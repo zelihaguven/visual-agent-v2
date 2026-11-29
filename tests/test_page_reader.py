@@ -1395,10 +1395,10 @@ def test_a_value_column_shifted_by_one_row_is_hidden(tmp_path: Path) -> None:
 
     rows = _uncertain_by_row(_read(tmp_path, _paddle_table(shifted), str, cloud))
 
-    # Hücreleri tutmayan satırın eşi yok: etiketi dahil bütün sözcükleri belirsiz.
-    assert rows["POM: LG040 Waist"] == ("14", "15", "LG040", "Waist")
-    assert rows["POM: LG050 Hip"] == ("16", "17", "Hip", "LG050")
-    assert rows["POM: LG060 Inseam"] == ("12", "13", "Inseam", "LG060")
+    # Sayısal hücreler hücre karşılaştırmasına girmez; kayan değerler sayımla gizlenir.
+    assert rows["POM: LG040 Waist"] == ("14", "15")
+    assert rows["POM: LG050 Hip"] == ("16", "17")
+    assert rows["POM: LG060 Inseam"] == ("12", "13")
 
 
 _TRUE_ROWS = [
@@ -1508,7 +1508,7 @@ def test_row_marks_stay_on_their_row_and_header_marks_cover_the_table(tmp_path: 
     rows = _uncertain_by_row(_read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other)))
 
     assert rows == {
-        "POM: LG1 Waist": ("POM", "28", "30", "12", "14", "LG1", "Waist"),
+        "POM: LG1 Waist": ("POM", "28", "30", "14"),
         "POM: LG2 Hip": ("POM", "28", "30", "13"),
         "POM: LG3 Inseam": ("POM", "28", "30"),
     }
@@ -1527,7 +1527,7 @@ def test_form_row_with_several_label_value_pairs_matches_split_rows(tmp_path: Pa
     wrong = "Sample Status | Fit Approved\nMain Material # | KNT-222889\nKNT-222888 | not"
 
     assert read(split) == ()
-    assert read(wrong) == ("Approved", "Fit", "KNT-222888", "Main", "Material", "Sample", "Status")
+    assert read(wrong) == ("KNT-222888",)
 
 
 def test_label_and_value_written_in_one_cell_still_match(tmp_path: Path) -> None:
@@ -1642,3 +1642,64 @@ def test_a_cell_written_as_its_own_line_still_matches_its_row(tmp_path: Path) ->
     [row] = _read_figure(tmp_path, lambda _: table, lambda _: lines)
 
     assert row.ocr_uncertain == ()
+
+
+def test_a_shifted_upper_case_text_table_is_hidden(tmp_path: Path) -> None:
+    """Rakamsız büyük harfli sözcükler kod sayılsa da metin hücresidir: kayan büyük harfli
+    azaltma sütunu da yakalanır."""
+    header = ["RISK", "MITIGATION"]
+    qwen = _figure_table(
+        header,
+        ["COLOR BLOCK 3S", "OVER SEAM PRESSER FOOT"],
+        ["INSERT BLOCK PANEL", "CONDUCT PROPER TESTING"],
+    )
+    gemma = _figure_table(
+        header,
+        ["COLOR BLOCK 3S", "CONDUCT PROPER TESTING"],
+        ["INSERT BLOCK PANEL", "CHOOSE THE BEST FIT WIDTH"],
+    )
+
+    rows = _uncertain_by_row(_read_figure(tmp_path, lambda _: qwen, lambda _: gemma))
+
+    assert all(rows[key] for key in ("RISK: COLOR BLOCK 3S", "RISK: INSERT BLOCK PANEL"))
+    assert "OVER" in rows["RISK: COLOR BLOCK 3S"]
+    assert "CONDUCT" in rows["RISK: INSERT BLOCK PANEL"]
+
+
+def test_one_misread_tolerance_does_not_hide_the_other_measures(tmp_path: Path) -> None:
+    """Tek bir yanlış okunan Tol(-) ("-⅜" → "-3 1/8") yalnız kendi değerlerini gizler; satırın
+    öbür ölçüleri gösterilir."""
+    paddle = [
+        ["POM", "Tol (-)", "Tol (+)", "S", "M"],
+        ["LG040 Waist", "-3 1/8", "3/8", "12", "13"],
+        ["LG050 Hip", "-1/4", "1/4", "14", "15"],
+    ]
+    other = "\n".join(
+        [
+            "POM | Tol (-) | Tol (+) | S | M",
+            "LG040 Waist | -3/8 | 3/8 | 12 | 13",
+            "LG050 Hip | -1/4 | 1/4 | 14 | 15",
+        ]
+    )
+
+    rows = _uncertain_by_row(_read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other)))
+
+    assert rows["POM: LG040 Waist"] == ("-3", "1/8")
+    assert rows["POM: LG050 Hip"] == ()
+
+
+@pytest.mark.parametrize(
+    ("cell", "numeric"),
+    [
+        ("-3 1/8", True),
+        ("1.5454", True),
+        ("KNIT 2 (K2)", True),
+        ("2.0697 in x 1.4 in", True),
+        ("RISK", False),
+        ("COLOR BLOCK", False),
+        ("3S MATERIAL SELECTION", False),
+        ("Over seam 3 stripes: T1 should ensure", False),
+    ],
+)
+def test_numeric_cells_are_numbers_or_numbers_with_units(cell: str, numeric: bool) -> None:
+    assert page_reader._numeric_cell(cell) is numeric

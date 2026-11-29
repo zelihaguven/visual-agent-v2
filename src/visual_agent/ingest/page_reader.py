@@ -246,6 +246,25 @@ def _candidates(label: str, keyed: _Keyed, used: set[int], taken: Sequence[int])
                 yield index
 
 
+_MIN_WORD_LETTERS = 3
+"""Sayısal hücre ölçütünde sözcük sayılan en kısa harf dizisi ("in", "mm", "W" birimdir)."""
+
+
+def _numeric_cell(cell: str) -> bool:
+    """Rakam içeren ve ağırlıklı olarak sayı ya da sayı + birim olan hücre ("-3 1/8", "1.5454",
+    "KNIT 2 (K2)"): rakamlı parçaları en az üç harfli sözcükleri kadar. Böyle hücrenin değerleri
+    sayımla denetlenir; hücre karşılaştırmasına girmez (tek bir yanlış okunan ölçü satırın
+    öbür ölçülerini gizlemesin). Rakamsız büyük harfli sözcük ("RISK") sözcük sayılır."""
+    words = _words(cell)
+    digits = sum(1 for word in words if _DIGIT_RE.search(word))
+    letters = sum(
+        1
+        for word in words
+        if not _DIGIT_RE.search(word) and sum(ch.isalpha() for ch in word) >= _MIN_WORD_LETTERS
+    )
+    return digits > 0 and digits >= letters
+
+
 def _bind(row: Sequence[str], keyed: _Keyed, used: set[int]) -> list[int] | None:
     """Satırın öbür okumadaki eşleri (`row_mismatches`); bulunamazsa None. Bulunanlar
     kullanılmış sayılır."""
@@ -255,7 +274,7 @@ def _bind(row: Sequence[str], keyed: _Keyed, used: set[int]) -> list[int] | None
     for first in _candidates(cells[0][1], keyed, used, ()):
         chosen = [first]
         for cell, text in cells:
-            if text in keyed[chosen[-1]][1]:
+            if text in keyed[chosen[-1]][1] or _numeric_cell(cell):
                 continue
             digits = _DIGIT_RE.search(cell)
             pair = None if digits else next(_candidates(text, keyed, used, chosen), None)
@@ -272,7 +291,8 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
     """Birinci okumanın her satırı öbür okumada eşine bağlanır: ilk dolu hücre (etiket) öbür
     satırın ilk hücresiyle eşleşir (önce birebir, yoksa ön ek; aynı etiket birden çok geçerse
     hücreleri tutan ilk satır; bir satır bir kez kullanılır), sonraki her hücre de eşlenen
-    satırda geçmelidir (harf büyüklüğü, noktalama ve boşluk yok sayılır). Geçmeyen rakamsız
+    satırda geçmelidir (harf büyüklüğü, noktalama ve boşluk yok sayılır); sayısal hücreler
+    (`_numeric_cell`) bu karşılaştırmaya girmez, değerleri sayımla denetlenir. Geçmeyen rakamsız
     hücre yeni bir "etiket | değer" çiftinin etiketi olabilir: form satırını öbür okuma çift
     çift ayrı satıra yazar ("Sample Status | … | Main Material # | KNT-222888"). Satırın sayı ve
     kodları eşlenen satırlarla sayılır.
