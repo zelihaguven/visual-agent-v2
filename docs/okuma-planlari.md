@@ -241,7 +241,8 @@ tahmini, sonra koşu.
 **Elle sorular** (arayüzde, her biri bir kez):
 - "OQL/SQL %90-94.99 puanı kaç?" (4 göstermemeli; o satır PTH tablosunun).
 - "Poly bag (BG-CV0007) rengi ne?"
-- "6013448 LG bel ölçüsü ne?"
+- "6013448 LG Chest Width 1'' below armhole ne?" (beklenen 25; BW005). (Önceki "6013448 LG bel ölçüsü ne?" düzeltildi,
+  2026-11-29: föyde "bel" satırı yok.)
 - B-21-3'ü soran bir soru (ör. "Bold 3 Stripes'ta color block riski nedir?" → color migration; gizli kalabilir: satır bağı
   yanlış olduğu için güvenli yön).
 
@@ -251,3 +252,56 @@ tahmini, sonra koşu.
 **Sonra**: kontroller tutunca PR açılır ve birleştirilir (CLAUDE.md birleştirme kuralı). İşlenmiş veri Windows'a
 `va-veri-<tarih>.zip` olarak, sha256 ile aktarılır (açık notlar, "Windows'a veri gönderme"); Windows'ta açılır,
 "Eski kural" 0 ve belge sayısı denetlenir.
+
+## Mac sonuçları (2026-11-27 → 29)
+
+**Yeniden işleme.** Hazırlık: yedek `data-yedek-20261127`; Mac 394 belge, Windows 396; Quality Manual v8.3 ve Bold 3 Stripes
+yüklendi (kural 27) → 396. ZDR ön kontrolü geçti. Koşu (A kuralı, 2026-11-27 21:46 → 28 00:48, ≈3 saat, 0,3168 $; iki
+belgenin yüklenmesi ≈5–6 sent, tahmin): 29 "Eski kural" belge. İki kısa internet kesintisinde 6026450 (17 blok,
+ReadTimeout) ve 6029278 (3 blok, ConnectTimeout) devre açtı; yalnız onlar yeniden işlendi. E kuralından sonra
+(`9a78019`, 0035) okuyucudan geçen 22 belge önbellekten yeniden işlendi (2026-11-29, 46 dk, 0,0185 $; yedek
+`data-yedek-20261129`). Son durum: 396 belge `ready`, "Eski kural" 0, devre açılan 0, bulutça reddedilen 0,
+`failed`/`waiting_reader` 0; testler geçiyor.
+
+**Yeniden puanlama (313 değer, satır etiketiyle; değerlerin hepsi elle karara bağlandı, kararlar scratchpad'de).**
+
+| | Doğru gösterilen | Yanlış gösterilen | Gizlenen doğru | Gizlenen yanlış | Okunamayan |
+|---|---|---|---|---|---|
+| Set 1, Mac, E | 103 | **0** | 30 | 9 | 8 |
+| Set 1, Mac, A | 101 | 0 | 32 | 9 | 8 |
+| Set 1, Windows prototipi A-q1 | 115 | 3 | 17 | 8 | 7 |
+| Set 2, Mac, E | 117 | **0** | 16 | 7 | 23 |
+| Set 2, Mac, A | 115 | 0 | 18 | 7 | 23 |
+| Set 2, Windows prototipi A-q1 | 119 | 0 | 14 | 7 | 23 |
+
+Geçme şartı tuttu: doğrulanmış yanlış değer 0 (QM s.16 düzeldi). E'den beri değişen değerler: F-24-6, F-24-8, F2-13-9,
+F2-13-10 (gizlenen doğru → doğru gösterilen; POM satırında yalnız yanlış okunan Tol(-) sayımla gizli). Prototiple fark
+büyük ölçüde satır kuralından (prototipte yoktu) ve 6013448 s.16 BOM satırlarından (uzun malzeme hücresi iki okumada
+farklı, blok sayımı da gizliyor). 6013448 s.14 dikiş talimatları (10 değer) artık okunuyor ve gösteriliyor.
+Değer değer prototip karşılaştırması yapılamadı (prototip kararları Windows'ta).
+
+**Ek kayıp, iki yol için ayrı (E, yalnız etikete bakan kurala göre; önbellekteki okumalarla yeniden hesap).**
+Paddle × Qwen: 2 doğru değer (F2-1-2, F2-1-4; kapak satırının uzun malzeme açıklaması hücresi). Qwen × Gemma: 1
+(B-21-1; Bold s.21'de Qwen ile Gemma metni farklı yazdı). F-20-2 (önceden kabul edilen) eski kuralda da gizli.
+Büyük harfli sözcüklerin kod sayılmasından gelen fazla gizleme: 5 doğru değer (QM-35-5 HEIGHT, B-6-2 KIDS, B2-17-1
+SIDESEAM, B2-23-1 ve B2-23-3 PRESSER); ayrıca B-21-1 ve B-21-3'ün metin parçalarında COLOR/BLOCK/REINFORCEMENT.
+
+**Bold.** s.21: düzen modeli sayfanın %93'ünü kaplayan tek şekil bloğu buldu; Qwen tabloyu bu kez **kaymasız** okudu (her
+risk kendi azaltmasıyla). B-21-4 doğru gösterilen, B-21-1/2/3 gizli (beklenti "gizli kalabilir"). s.14: düzen modeli
+küçük bloklar buldu (alanın ≈%2'si), tam sayfa yolu tetiklenmedi; 7 değerin hiçbiri okunmadı, sayı içermeyen bozuk tek
+cümle gösteriliyor ("shoulder seat"; açık notlar).
+
+**Taban setleri ve FastReact.** Taban 7 ve 11: A kuralıyla (2026-11-29) 40/40 ve 40/40, E kuralıyla yeniden işlenip 40/40 ve 40/40;
+doğrulanmış yanlış 0 (`evals/output/okuma-2026-11-29`, repoda değil). FastReact (Markdown, okuyucu yok): parçalar dondurmadakiyle aynı
+(40 dosyalık örnekte 40/40), 18 sorunun 0'ı değişti. Bulut: taban + FastReact 0,0065 $ (A), E tekrarı 0 $ (önbellek).
+
+**Elle sorular** (her biri bir kez, arayüz yolu): "OQL/SQL %90-94.99 puanı kaç?" → bulunamadı (4 gösterilmedi). "Poly bag
+(BG-CV0007) rengi ne?" → 6029278 / 6029322 netleştirmesi (eskisi gibi). B-21-3 sorusu → cümleler gizli (beklenen).
+"6013448 LG Chest Width 1'' below armhole ne?" (E sonrası, günlük #2247) → model "25" dedi, kaynak s.24 BW005; cümle
+gizli: alıntı satırın yanlış okunan Tol(-) değerini ("-1 1/2") de içeriyor ve hücre ortasında kesiliyor. Güvenli
+yön; değer gösterilmedi. (Önceki "6013448 LG bel ölçüsü ne?" → bulunamadı.)
+
+**Bölüm yolları.** Veride üçü de doğru (6013448 POM satırları "POMs", QM s.16 PTH satırları "4.3.2 QA Scorecard", `.sql`
+"Aylık ciro raporu"). Arayüzde yalnız `.sql` görünüyor: PDF parçalarında arayüzün okuduğu `location.section` boş (eskiden
+de; açık notlar, birleştirmeden sonra ayrı iş). 6013448 s.24'teki 8 ölçü tablosu bilgi satırı "BOM" bölümünde (açık notlar).
+
