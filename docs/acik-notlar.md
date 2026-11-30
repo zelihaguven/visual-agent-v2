@@ -16,6 +16,10 @@ Sonraya bırakılan konular; en üstte "Nerede kaldık" (son durum), en sonda ve
 - **Sıradaki ayrı iş:** PDF kaynaklarında bölüm yolu arayüzde görünmüyor ("Cevap ve doğrulama"). Başlatılması ekip kararı.
 - Birleşmemiş dallar yalnız kayıt için `origin`'de: `varyant-listeleme` (0020), `ocr-belirsiz-komsu-hucre` (0021), `ceviri-terim-secimi` (kararlar, "Sorgu çevirisi"), `istem-turu` (#171 kapatıldı; kararlar, "Bu repodaki istem değişiklikleri"), `beden-araligi-d6` (0032, dondurma istisnası, ölçüt tutmadı).
 
+### Gerçek belgeler (2026-11-30)
+
+Soru seti ölçümden önce sabitlendi (bu commit belge yüklemeden önce atıldı): `data/gercek-belgeler/soru-seti.md` (repo dışı, gerçek belge içeriği taşır; 27 soru, G01–G27), 6.237 bayt, sha256 `4eb72c1c985412711bdee4960557c9d8c2125d194e0a0e99b351d8a349de091d`. Ölçümden sonra `shasum -a 256 data/gercek-belgeler/soru-seti.md` aynı özeti vermeli. Belgeler (`data/gercek-belgeler/`, repo dışı): Nike Apparel & Equipment Quality Manual (28 sayfa), Ralph Lauren Product Quality Manual V09 (198 sayfa), Lacoste QC-SP-25 001 (64 sayfa).
+
 ### Windows'ta (paket 2026-11-29)
 
 Sırayla; her adımın çıktısı kontrol edilir.
