@@ -2,7 +2,9 @@
 
 import asyncio
 import logging
+import re
 from dataclasses import replace
+from difflib import SequenceMatcher
 
 from visual_agent.ask.deps import AskDeps
 from visual_agent.ask.intent import common_small_talk
@@ -10,7 +12,12 @@ from visual_agent.ask.steps import AskState
 from visual_agent.catalog.memory import DocumentCatalog
 from visual_agent.domain.answer import VerificationStatus
 from visual_agent.domain.result import Answered, Clarify, ConversationContext
-from visual_agent.verification.text import compact_identifier, identifiers_in, is_grounded
+from visual_agent.verification.text import (
+    compact_identifier,
+    identifiers_in,
+    is_grounded,
+    normalize,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +29,28 @@ _CANNOT_COMPLETE = (
 
 def _unresolved(state: AskState) -> AskState:
     return replace(state, context_resolved=False, result=Clarify(question=_CANNOT_COMPLETE))
+
+
+_CONTENT_WORD_RE = re.compile(r"\w{5,}")
+_PLAIN_LETTERS = str.maketrans("çğıöşü", "cgiosu")
+# Yazım düzeltmesi aynı sözcüktür ("kalabailr" → "kalabilir", 0,89); tek harfle başka bir fiil
+# değildir ("yapılır" → "yazılır", 0,86).
+_SAME_WORD_RATIO = 0.88
+
+
+def _content_words(text: str) -> list[str]:
+    return _CONTENT_WORD_RE.findall(normalize(text).translate(_PLAIN_LETTERS))
+
+
+def _drops_user_words(message: str, rewritten: str) -> bool:
+    """Tamamlama kullanıcının bir içerik sözcüğünü atıyorsa mesaj kendi başına bir sorudur:
+    "…ne yapılır?" önceki sorunun "…ne yazılır?" yüklemine dönüşmemeli. Kısa sözcükler
+    ("peki", "ne") tamamlamada düşebilir; sayılmaz."""
+    kept = _content_words(rewritten)
+    return any(
+        all(SequenceMatcher(None, word, other).ratio() < _SAME_WORD_RATIO for other in kept)
+        for word in _content_words(message)
+    )
 
 
 def _codes_in(text: str, deps: AskDeps) -> set[str]:
@@ -44,6 +73,9 @@ async def resolve_context(state: AskState, deps: AskDeps) -> AskState:
         logger.warning("Takip sorusu tamamlanamadı", exc_info=True)
         return _unresolved(state)
     if not rewrite.follows:
+        return state
+    if _drops_user_words(request.question, rewrite.question):
+        logger.info("Tamamlama kullanıcının sözcüğünü attı; soru takip sayılmadı")
         return state
     if not is_grounded(rewrite.question, (request.question, context.question)):
         logger.warning("Tamamlanan soruda kullanıcının söylemediği değer var")

@@ -400,9 +400,14 @@ def _words(text: str) -> set[str]:
     return {word.strip(_TOKEN_EDGES) for word in _WORD_RE.findall(normalize(text))}
 
 
+_DASHES = str.maketrans({"–": "-", "—": "-"})
+
+
 def marked_tokens(text: str) -> set[str]:
-    """Rakam içeren ya da tamamı büyük harf olan sözcükler: kod, sayı, beden."""
-    return {normalize(token).strip(_TOKEN_EDGES) for token in _MARKED_TOKEN_RE.findall(text)}
+    """Rakam içeren ya da tamamı büyük harf olan sözcükler: kod, sayı, beden. Uzun tire `_words`
+    gibi kısa tire sayılır: "6–9" iki sayı değil, tek aralıktır."""
+    tokens = _MARKED_TOKEN_RE.findall(text.translate(_DASHES))
+    return {normalize(token).strip(_TOKEN_EDGES) for token in tokens}
 
 
 def is_grounded(rewritten: str, inputs: Iterable[str]) -> bool:

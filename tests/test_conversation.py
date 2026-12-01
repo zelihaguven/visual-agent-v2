@@ -181,6 +181,60 @@ def test_unrelated_question_drops_the_context() -> None:
     assert not outcome.scope_inherited
 
 
+CALIBRATION = ConversationContext(
+    question="Kalibrasyon geçmezse QCI'ya ne yazılır?", doc_ids=("a",), titles=("RL QM",)
+)
+
+
+@pytest.mark.parametrize(
+    ("message", "rewritten"),
+    [
+        (  # 2026-12-01 arayüz testi: yeni soru önceki sorunun yüklemine dönüştürüldü
+            "Paketlemede MD makinesi kalibrasyondan gecmezse ne yapılır?",
+            "Paketlemede MD makinesi kalibrasyondan geçmezse QCI'ya ne yazılır?",
+        ),
+        (
+            "Görünür 3S alanında kesik dikiş olabilir mi?",
+            "Standart 3S alanında kesik dikiş olabilir mi?",
+        ),
+    ],
+)
+def test_rewrite_that_drops_a_word_of_the_message_searches_the_message(
+    message: str, rewritten: str
+) -> None:
+    retriever = FakeRetriever()
+
+    outcome = ask_with(
+        deps_with(follows(rewritten), FakeClient(VERIFIED), retriever), message, CALIBRATION
+    )
+
+    assert retriever.calls[0]["query"] == message
+    assert retriever.calls[0]["doc_ids"] == ("a", "b", "c")
+    assert not outcome.scope_inherited
+
+
+def test_rewrite_that_only_fixes_spelling_still_follows() -> None:
+    message = "Level 0 fabrika bu seviyede en fazla ne kadar kalabailr"
+    rewritten = "Level 0 fabrika bu seviyede en fazla ne kadar kalabilir?"
+    retriever = FakeRetriever()
+
+    outcome = ask_with(deps_with(follows(rewritten), FakeClient(VERIFIED), retriever), message)
+
+    assert retriever.calls[0]["query"] == rewritten
+    assert outcome.scope_inherited
+
+
+def test_range_written_with_an_en_dash_is_what_the_user_said() -> None:
+    # 2026-12-01 arayüz testi: "6–9" iki sayı sayıldı, soru "birleştiremedim" ile durdu.
+    message = "4 puan sisteminde 6–9 inç arası bir hata kaç puan alır?"
+    retriever = FakeRetriever()
+
+    outcome = ask_with(deps_with(follows(message), FakeClient(VERIFIED), retriever), message)
+
+    assert not isinstance(outcome.result, Clarify)
+    assert retriever.calls[0]["query"] == message
+
+
 @pytest.mark.parametrize(
     "rewriter",
     [
