@@ -17,11 +17,12 @@ _EXPECTED_LANGUAGES = {"tur": "Türkçe", "eng": "İngilizce"}
 
 
 def tesseract_text(
-    executable: str, image: Path, language: str, page_mode: str, timeout: float
+    executable: str, image: Path, language: str, page_mode: str, timeout: float, *configs: str
 ) -> str:
-    """Tesseract'ın bir görseldeki metni (eğiklik düzeltmesiz). Satır sonları `\n` olur."""
+    """Tesseract'ın bir görseldeki metni (eğiklik düzeltmesiz). Satır sonları `\n` olur.
+    configs: çıktı biçimi ("tsv": sözcük, güven ve konum)."""
     completed = subprocess.run(
-        [executable, str(image), "stdout", "-l", language, "--psm", page_mode],
+        [executable, str(image), "stdout", "-l", language, "--psm", page_mode, *configs],
         check=True,
         capture_output=True,
         timeout=timeout,

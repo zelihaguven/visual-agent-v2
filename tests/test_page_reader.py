@@ -472,6 +472,41 @@ def test_image_on_a_rotated_text_page_sends_the_whole_page_to_the_reader(tmp_pat
     assert page.kind is PageKind.SCANNED
 
 
+_SEEN = [f"sozcuk{chr(97 + index)}" for index in range(20)]
+
+
+@pytest.mark.parametrize(
+    ("seen", "layer", "missing"),
+    [
+        (_SEEN, "❑ ❑ 8->9 10->11", True),  # Bold s.12: yazı çizim, katmanda yalnız kutular
+        (_SEEN, " ".join(_SEEN), False),  # katman tam
+        (_SEEN, " ".join(_SEEN[:10]), True),  # 10 eksik, yarısı: sınırda gider
+        (_SEEN, " ".join(_SEEN[:11]), False),  # 9 eksik: 10'dan az
+        (_SEEN[:9], "", False),  # görünen 9 sözcük (logo, kapak)
+        ([*_SEEN, *_SEEN, *_SEEN], " ".join(_SEEN * 2), False),  # 20/60 eksik (altbilgi damgası)
+    ],
+    ids=["cizim", "tam", "sinir", "az-eksik", "az-sozcuk", "damga"],
+)
+def test_page_whose_visible_text_is_mostly_missing_from_the_layer(
+    seen: list[str], layer: str, missing: bool
+) -> None:
+    from visual_agent.ingest.tools import text_layer_missing
+
+    assert text_layer_missing(seen, layer) is missing
+
+
+def test_counting_needs_the_same_languages_as_the_second_reading() -> None:
+    from visual_agent.ingest.external import ExternalTools
+    from visual_agent.ingest.tools import _counting_tesseract
+
+    ready = ExternalTools(None, "t", frozenset({"tur", "eng", "osd"}))
+    english_only = ExternalTools(None, "t", frozenset({"eng"}))
+
+    assert _counting_tesseract(ready) == "t"
+    assert _counting_tesseract(english_only) is None
+    assert _counting_tesseract(ExternalTools(None, None)) is None
+
+
 def test_heading_inside_an_embedded_image_opens_no_section() -> None:
     region = _region(100, 100, 300, 300)
     [element] = page_elements(

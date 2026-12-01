@@ -88,8 +88,9 @@ RULES_VERSIONS: dict[InputFormat, int] = {
     #    (karar 0035). Aynı sürüm parçalamayı da kapsar (bulut anahtarı olmasa da): tablo satırının
     #    bölümü üstündeki ve yatayda örtüşen başlıktan; düzeyi bilinmeyen başlıklar kardeştir.
     # 28 (PDF, Office; görsel 19): okuyucunun sıra eki ve yıldız üst simgesi düz yazı ("9^{th}"
-    #    "9th"). Okuyucu ham çıktısının önbelleği ve bulut istek aralığı çıktıyı değiştirmez
-    #    (2026-12-01).
+    #    "9th"); görünen yazısının çoğu metin katmanında olmayan metinli sayfa okuyucuya gider
+    #    (B1, Tesseract sayımı). Okuyucu ham çıktısının önbelleği ve bulut istek aralığı çıktıyı
+    #    değiştirmez (2026-12-01).
     InputFormat.PDF: 28,
     InputFormat.OFFICE: 28,
     InputFormat.IMAGE: 19,
