@@ -24,6 +24,8 @@ import logging
 import math
 import re
 import tempfile
+import threading
+import time
 from collections import Counter
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -400,8 +402,18 @@ FIGURE_PROMPT = (
 CHECK_MAX_TOKENS = 4096
 FIGURE_MAX_TOKENS = 2048
 _CLOUD_SECONDS = 120.0
-_RATE_LIMIT_RETRIES = 3
-"""429 (istek sınırı) alınan çağrı en çok bu kadar kez beklenip yeniden denenir."""
+_RATE_LIMIT_RETRIES = 6
+"""429 (istek sınırı) alınan çağrı en çok bu kadar kez beklenip yeniden denenir (2, 4, 8, 16,
+32, 60 sn: devre yaklaşık 2 dakikalık sınırdan sonra açılır). 2026-12-01 Lacoste: Qwen'in tek ZDR
+sağlayıcısı 429'u saatte 3, 9, 15 kez verdi; 3 deneme (14 sn) tükendi, devre 13:41'de açıldı."""
+_MIN_REQUEST_GAP = 2.0
+"""Bulut okumaları arası en az bu kadar saniye ve aynı anda tek istek (süreç içinde). Saatte
+≈90 çağrı (dakikada 1,5) sınıra yetmez; 429'lar art arda isteklerde geldi (13:39'da 3 sn'de 4
+çağrı). 2 sn aralık okumayı yavaşlatmaz: okuyucu sayfası dakikalar sürer."""
+_pause = time.sleep
+"""Testler sahte bekleme verir."""
+_REQUEST_LOCK = threading.Lock()
+_last_request = [0.0]
 _RATE_LIMIT_FIRST_WAIT = 2.0
 _RATE_LIMIT_MAX_WAIT = 60.0
 _sleep = asyncio.sleep
@@ -469,6 +481,16 @@ def _rejected_request(error: Exception) -> bool:
     )
 
 
+def _paced[T](request: Callable[[], T]) -> T:
+    """Bulut istekleri sırayla ve aralıklı gider (`_MIN_REQUEST_GAP`)."""
+    with _REQUEST_LOCK:
+        _pause(max(_last_request[0] + _MIN_REQUEST_GAP - time.monotonic(), 0.0))
+        try:
+            return request()
+        finally:
+            _last_request[0] = time.monotonic()
+
+
 def _cached_content(path: Path) -> str | None:
     """Önbellekteki cevap; dosya yoksa ya da bozuksa (yarım yazılmış, elle değişmiş) None:
     bozuk dosya yok sayılır, cevap yeniden istenir ve dosyanın üstüne yazılır."""
@@ -529,7 +551,7 @@ def cloud_reader(
             raise CloudUnavailable(f"{model}: {outage.reasons[model]}")
         for _ in range(1 if accept is None else 2):
             try:
-                content = asyncio.run(call(png))
+                content = _paced(lambda: asyncio.run(call(png)))
             except Exception as error:  # okuma durmaz; çağıran yedeğe geçer ya da değeri gizler
                 if _rejected_request(error):
                     logger.warning("Bulut bu bloğu reddetti; yalnız blok yedeğe düşer: %s", error)

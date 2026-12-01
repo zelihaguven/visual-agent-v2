@@ -4,7 +4,9 @@ belge bekler."""
 import base64
 import io
 import json
+import time
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -921,6 +923,14 @@ class _OpenRouter:
         )
 
 
+@pytest.fixture(autouse=True)
+def _no_request_gap(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Bulut istekleri arası aralık testlerde beklenmez; istenen bekleme kaydedilir."""
+    gaps: list[float] = []
+    monkeypatch.setattr(page_reader, "_pause", gaps.append)
+    return gaps
+
+
 def _qwen_check(server: _OpenRouter, cache: Path) -> page_reader.SecondReader:
     config = server.config(cache)
     return page_reader.cloud_reader(
@@ -1180,9 +1190,43 @@ def test_rate_limit_opens_the_circuit_only_when_retries_run_out(
     server, waits, outage, text = _limited_read(tmp_path, monkeypatch, 10, "1")
 
     assert text is None
-    assert waits == [1.0, 1.0, 1.0]
-    assert server.requests == 1 + 4  # ZDR dizini + dört okuma denemesi
+    assert waits == [1.0] * 6
+    assert server.requests == 1 + 7  # ZDR dizini + yedi okuma denemesi
     assert QWEN in outage.reasons
+
+
+def test_reading_goes_on_through_a_run_of_rate_limits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """2026-12-01 Lacoste: art arda 429'lar 3 denemeyi tüketti, devre açıldı."""
+    _, waits, outage, text = _limited_read(tmp_path, monkeypatch, 6, None)
+
+    assert (text, outage.reasons) == ("Basınç 185 bar", {})
+    assert waits == [2.0, 4.0, 8.0, 16.0, 32.0, 60.0]
+
+
+def test_cloud_requests_go_one_at_a_time_and_spaced(
+    tmp_path: Path, _no_request_gap: list[float]
+) -> None:
+    in_flight, most = [0], [0]
+
+    class Counting(_OpenRouter):
+        def handle(self, request: httpx.Request) -> httpx.Response:
+            in_flight[0] += 1
+            most[0] = max(most[0], in_flight[0])
+            time.sleep(0.01)
+            in_flight[0] -= 1
+            return super().handle(request)
+
+    read = _qwen_check(Counting(reply="Basınç 185 bar"), tmp_path)
+    crops = [Image.new("RGB", (40, 20), (shade, shade, shade)) for shade in range(8)]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        texts = list(pool.map(read, crops))
+
+    assert texts == ["Basınç 185 bar"] * 8
+    assert most[0] == 1
+    assert len(_no_request_gap) == 8
+    assert max(_no_request_gap) <= page_reader._MIN_REQUEST_GAP
 
 
 def test_cache_key_separates_models_and_prompts(tmp_path: Path) -> None:
