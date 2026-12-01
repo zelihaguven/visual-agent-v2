@@ -193,13 +193,14 @@ def _cloud_readers(cloud: CloudConfig | None) -> CloudReaders | None:
     if cloud is None:
         return None
     return CloudReaders(
-        check=cloud_reader(cloud, cloud.reader_model, CHECK_PROMPT, CHECK_MAX_TOKENS),
+        check=cloud_reader(cloud, cloud.reader_model, CHECK_PROMPT, CHECK_MAX_TOKENS, paced=True),
         figure_read=cloud_reader(
             cloud,
             cloud.reader_model,
             FIGURE_PROMPT,
             FIGURE_MAX_TOKENS,
             accept=lambda content: figure_parts(content) is not None,
+            paced=True,
         ),
         figure_check=cloud_reader(
             cloud, cloud.figure_check_model, FIGURE_PROMPT, FIGURE_MAX_TOKENS

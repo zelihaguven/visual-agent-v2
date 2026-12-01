@@ -4,6 +4,7 @@ belge bekler."""
 import base64
 import io
 import json
+import threading
 import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -967,9 +968,21 @@ def _no_request_gap(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 
 def _qwen_check(server: _OpenRouter, cache: Path) -> page_reader.SecondReader:
+    """Uygulamadaki gibi: okuyucu modeli aralıklı ve uzun denemeli (`tools._cloud_readers`)."""
     config = server.config(cache)
     return page_reader.cloud_reader(
-        config, config.reader_model, page_reader.CHECK_PROMPT, page_reader.CHECK_MAX_TOKENS
+        config,
+        config.reader_model,
+        page_reader.CHECK_PROMPT,
+        page_reader.CHECK_MAX_TOKENS,
+        paced=True,
+    )
+
+
+def _gemma_check(server: _OpenRouter, cache: Path) -> page_reader.SecondReader:
+    config = server.config(cache)
+    return page_reader.cloud_reader(
+        config, config.figure_check_model, page_reader.CHECK_PROMPT, 100
     )
 
 
@@ -1238,6 +1251,31 @@ def test_reading_goes_on_through_a_run_of_rate_limits(
 
     assert (text, outage.reasons) == ("Basınç 185 bar", {})
     assert waits == [2.0, 4.0, 8.0, 16.0, 32.0, 60.0]
+
+
+def test_gemma_does_not_wait_for_the_qwen_lock_or_retry_longer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _no_request_gap: list[float]
+) -> None:
+    waits: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(page_reader, "_sleep", sleep)
+    crop = Image.new("RGB", (40, 20), "white")
+    done: list[str] = []
+    with page_reader._REQUEST_LOCK:  # Qwen isteği sürüyor
+        worker = threading.Thread(
+            target=lambda: done.append(_gemma_check(_OpenRouter(reply="ok"), tmp_path)(crop))
+        )
+        worker.start()
+        worker.join(timeout=5)
+    assert done == ["ok"]
+    assert _no_request_gap == []  # Gemma aralık beklemez
+
+    with pytest.raises(page_reader.CloudUnavailable):
+        _gemma_check(_Limited(10, "1"), tmp_path / "b")(crop)
+    assert waits == [1.0, 1.0, 1.0]  # Gemma'da eski 3 deneme
 
 
 def test_cloud_requests_go_one_at_a_time_and_spaced(

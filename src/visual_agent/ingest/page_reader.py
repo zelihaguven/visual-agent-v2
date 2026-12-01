@@ -402,14 +402,16 @@ FIGURE_PROMPT = (
 CHECK_MAX_TOKENS = 4096
 FIGURE_MAX_TOKENS = 2048
 _CLOUD_SECONDS = 120.0
-_RATE_LIMIT_RETRIES = 6
-"""429 (istek sınırı) alınan çağrı en çok bu kadar kez beklenip yeniden denenir (2, 4, 8, 16,
-32, 60 sn: devre yaklaşık 2 dakikalık sınırdan sonra açılır). 2026-12-01 Lacoste: Qwen'in tek ZDR
-sağlayıcısı 429'u saatte 3, 9, 15 kez verdi; 3 deneme (14 sn) tükendi, devre 13:41'de açıldı."""
+_RATE_LIMIT_RETRIES = 3
+"""429 (istek sınırı) alınan çağrı en çok bu kadar kez beklenip yeniden denenir."""
+_PACED_RETRIES = 6
+"""Okuyucu modelinde (Qwen; tek ZDR sağlayıcısı DeepInfra) 6 deneme (2, 4, 8, 16, 32, 60 sn: devre
+yaklaşık 2 dakikadan sonra açılır). 2026-12-01 Lacoste: 429'lar saatte 3, 9, 15; 3 deneme (14 sn)
+tükendi, devre 13:41'de açıldı. Gemma'nın 12 ZDR sağlayıcısı var; onun çağrıları değişmedi."""
 _MIN_REQUEST_GAP = 2.0
-"""Bulut okumaları arası en az bu kadar saniye ve aynı anda tek istek (süreç içinde). Saatte
-≈90 çağrı (dakikada 1,5) sınıra yetmez; 429'lar art arda isteklerde geldi (13:39'da 3 sn'de 4
-çağrı). 2 sn aralık okumayı yavaşlatmaz: okuyucu sayfası dakikalar sürer."""
+"""Okuyucu modelinin istekleri arası en az bu kadar saniye ve aynı anda tek istek (süreç
+içinde). Saatte ≈90 çağrı (dakikada 1,5) sınıra yetmez; 429'lar art arda isteklerde geldi
+(13:39'da 3 sn'de 4 çağrı). 2 sn aralık okumayı yavaşlatmaz: okuyucu sayfası dakikalar sürer."""
 _pause = time.sleep
 """Testler sahte bekleme verir."""
 _REQUEST_LOCK = threading.Lock()
@@ -439,10 +441,12 @@ def _rate_limit_wait(response: httpx.Response, attempt: int) -> float:
     return min(max(wait, 0.0), _RATE_LIMIT_MAX_WAIT)
 
 
-async def _with_retries[T](request: Callable[[], Awaitable[T]]) -> T:
+async def _with_retries[T](
+    request: Callable[[], Awaitable[T]], retries: int = _RATE_LIMIT_RETRIES
+) -> T:
     """429 alan istek (okuma ya da ZDR dizini) beklenip yeniden denenir; denemeler tükenirse
     hata yükselir ve çağıran belgenin devresini açar."""
-    for attempt in range(_RATE_LIMIT_RETRIES):
+    for attempt in range(retries):
         try:
             return await request()
         except httpx.HTTPStatusError as error:
@@ -482,7 +486,7 @@ def _rejected_request(error: Exception) -> bool:
 
 
 def _paced[T](request: Callable[[], T]) -> T:
-    """Bulut istekleri sırayla ve aralıklı gider (`_MIN_REQUEST_GAP`)."""
+    """Okuyucu modelinin istekleri sırayla ve aralıklı gider (`_MIN_REQUEST_GAP`)."""
     with _REQUEST_LOCK:
         _pause(max(_last_request[0] + _MIN_REQUEST_GAP - time.monotonic(), 0.0))
         try:
@@ -515,6 +519,7 @@ def cloud_reader(
     prompt: str,
     max_tokens: int,
     accept: Callable[[str], bool] | None = None,
+    paced: bool = False,
 ) -> SecondReader:
     """Bloğun kırpıntısını bulut modeli okur: buluta bütün sayfa değil blok gider, yalnız ZDR
     sağlayıcılarla (kural 4). Cevap diskte sha256(model + istem + görüntü) adıyla saklanır:
@@ -523,7 +528,11 @@ def cloud_reader(
 
     accept: cevabın kullanılabilir olduğu denetimi (ör. şekil okumasında JSON). Kullanılamayan
     cevap önbelleğe yazılmaz ve bir kez yeniden istenir; yine kullanılamazsa olduğu gibi döner.
-    Boş cevap da önbelleğe yazılmaz."""
+    Boş cevap da önbelleğe yazılmaz.
+
+    paced: istekler sırayla, aralıklı gider ve 429'da daha uzun denenir (okuyucu modeli, tek
+    ZDR sağlayıcısı); öbür modellerin çağrıları beklemez."""
+    retries = _PACED_RETRIES if paced else _RATE_LIMIT_RETRIES
     chosen: list[tuple[tuple[str, ...], tuple[str, ...]]] = []
     own = CloudOutage()
 
@@ -531,12 +540,12 @@ def cloud_reader(
         async with httpx.AsyncClient(transport=config.transport, timeout=_CLOUD_SECONDS) as http:
             if not chosen:
                 index = await _with_retries(
-                    lambda: fetch_zdr_index(http, config.base_url, config.api_key)
+                    lambda: fetch_zdr_index(http, config.base_url, config.api_key), retries
                 )
                 chosen.append(select_providers(model, (), index))
             providers, ignored = chosen[0]
             client = JsonModel(http, config.base_url, config.api_key, model, providers, ignored)
-            return await _with_retries(lambda: client.read_image(prompt, png, max_tokens))
+            return await _with_retries(lambda: client.read_image(prompt, png, max_tokens), retries)
 
     def read(image: Image.Image) -> str:
         buffer = io.BytesIO()
@@ -551,7 +560,9 @@ def cloud_reader(
             raise CloudUnavailable(f"{model}: {outage.reasons[model]}")
         for _ in range(1 if accept is None else 2):
             try:
-                content = _paced(lambda: asyncio.run(call(png)))
+                content = (
+                    _paced(lambda: asyncio.run(call(png))) if paced else asyncio.run(call(png))
+                )
             except Exception as error:  # okuma durmaz; çağıran yedeğe geçer ya da değeri gizler
                 if _rejected_request(error):
                     logger.warning("Bulut bu bloğu reddetti; yalnız blok yedeğe düşer: %s", error)
