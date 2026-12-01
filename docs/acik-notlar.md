@@ -16,6 +16,22 @@ Sonraya bırakılan konular; en üstte "Nerede kaldık" (son durum), en sonda ve
 - **Sıradaki ayrı iş:** PDF kaynaklarında bölüm yolu arayüzde görünmüyor ("Cevap ve doğrulama"). Başlatılması ekip kararı.
 - Birleşmemiş dallar yalnız kayıt için `origin`'de: `varyant-listeleme` (0020), `ocr-belirsiz-komsu-hucre` (0021), `ceviri-terim-secimi` (kararlar, "Sorgu çevirisi"), `istem-turu` (#171 kapatıldı; kararlar, "Bu repodaki istem değişiklikleri"), `beden-araligi-d6` (0032, dondurma istisnası, ölçüt tutmadı).
 
+### Mac'te 2026-12-02: yeniden işleme ve birleştirme
+
+Windows'ta (2026-12-01) hazırlandı; Windows'ta yeniden işleme yapılmadı. Sırayla, her adımın çıktısı kontrol edilir; bir adım beklenenden farklıysa durulur.
+
+1. `git fetch && git switch main && git pull`. `sohbet-takip-duzeltme` PR'ı birleştirilir (iki inceleme yapıldı, bulgular düzeltildi; birleştirmeden önce son bir inceleme önerilir).
+2. `yeniden-isleme-kurallari` PR'ı birleştirilir; `git pull`, `uv sync --frozen --extra retrieval --extra ingest`. Kural sürümleri: `uv run --no-sync python -c "from visual_agent.ingest.formats import RULES_VERSIONS as r; print(r)"` PDF 28, Office 28, görsel 19 vermeli.
+3. Uygulama kapalıyken yedek: `cp -R data data-yedek-20261202` (silinmez).
+4. Okuyucu sunucusu ayrı pencerede (README, "Taranmış sayfalar"; `.env`: `VA_PAGE_READER=mlx-vlm-server@http://localhost:8111/`, `VA_OPENROUTER_API_KEY` dolu). Bulut ön kontrolü (tek çağrı): [okuma-planlari.md](okuma-planlari.md) "Mac kontrol listesi" 6. adım; başarısızsa durulur. Uygulama günlükle açılır: `uv run --no-sync python -m apps.local --no-browser 2>&1 | tee ~/va-isleme-20261202.log`.
+5. "Eski kural" belgeler yeniden işlenir (beklenen 32: 17 föy, RL, Nike, QM v8.3, Bold, dikim-foto, dikim-pdf, dikim-rev-a, dikim-rev-b, dikim-tarama, dikim-word, ik-ihbar, ik-izin, sql-ekran, sql-kilavuz, sql-notlar). Başka bir pencerede:
+   `curl -s http://127.0.0.1:8080/api/documents | uv run --no-sync python -c "import json,sys; [print(d['doc_id']) for d in json.load(sys.stdin) if d['outdated']]" | while read id; do curl -s -X POST http://127.0.0.1:8080/api/documents/$id/reprocess > /dev/null; done`
+   İzlerken günlükte WARNING satırlarına da bakılır: `grep -E "WARNING|ERROR|429" ~/va-isleme-20261202.log | tail`.
+6. Bitince: `curl -s http://127.0.0.1:8080/api/documents | uv run --no-sync python -c "import json,sys,collections; d=json.load(sys.stdin); print(len(d), collections.Counter(x['status'] for x in d), sum(x['outdated'] for x in d))"` → "Eski kural" 0, `failed`/`waiting_reader` 0. Parça sayısı: `sqlite3 data/visual_agent.db 'select count(*) from chunks'`. Okuyucu önbelleği doldu mu: `ls data/okuma-onbellegi/paddle | wc -l` (okuyucuya giden sayfa + gömülü görsel sayısı kadar; ≈ 600, ≈ 7 MB). Devresi açılan belge 0: `sqlite3 data/visual_agent.db "SELECT filename FROM documents d, json_each(d.report, '\$.warnings') w WHERE w.value LIKE '%bulut alınamadı%'"`.
+7. RL ve Bold arayüz soruları yeniden sorulur (her soru bir kez, yeni sohbette; sorular ve beklenenler bu dosyada "Gerçek belgeler" altında ve soru günlüğünde 2249–2265, 2266–2283). Beklenen: Bold 12 (B4) açılır; Bold 7 ve 8 (B1) ile 1 ve 10 (B3) yalnız o değişiklikler birleştiyse açılır (Windows'ta karar bekliyordu); RL 1, 2, 3, 5 ve Bold 2, 3 başlıksız tablo turuna (B2) kaldı.
+8. Lacoste yüklenir (bulut istekleri sıralı, 2 sn aralıklı, 429'da 6 deneme). Süre ve 429 sayısı kaydedilir: `grep -c "429 Too Many" ~/va-isleme-20261202.log`; devre açıldıysa `bulut alınamadı` uyarısı (6. adımdaki sorgu).
+9. Windows veri paketi (aşağıda, "Windows'a veri gönderme"); paket `data/okuma-onbellegi/paddle`'ı da taşır. Not: Windows'ta paket kurulunca `data/models/fastembed` (BM25 modeli) paketle gelmiyor; eski `data-yedek-*`'ten kopyalanır (2026-12-01'de böyle yapıldı).
+
 ### Windows'ta (paket 2026-11-29)
 
 Sırayla; her adımın çıktısı kontrol edilir.
