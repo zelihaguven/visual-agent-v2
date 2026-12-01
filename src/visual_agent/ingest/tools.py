@@ -1,6 +1,8 @@
 """Dış araçlar: LibreOffice, Tesseract, sayfa okuyucusu ve Docling. İşçide çalışır."""
 
+import logging
 import re
+import subprocess
 import tempfile
 from collections import Counter
 from functools import partial
@@ -34,6 +36,8 @@ from visual_agent.ingest.pdf_tables import TableCell, group_table_rows
 from visual_agent.ingest.pipeline import MIN_IMAGE_SIDE_POINTS, IngestTools, PageInfo
 from visual_agent.ingest.text_layer import PageKind, classify_page, quality_score
 from visual_agent.verification.text import identifiers_in
+
+logger = logging.getLogger(__name__)
 
 _IMAGE_PAGE_DPI = 150
 
@@ -150,7 +154,15 @@ def inspect_pdf(path: Path, tesseract: str | None = None) -> list[PageInfo]:
                     for b in boxes
                     if min(b.right - b.left, b.bottom - b.top) >= MIN_IMAGE_SIDE_POINTS
                 ]
-                if text_layer_missing(_seen_words(page, read, tesseract), text):
+                try:
+                    missing = text_layer_missing(_seen_words(page, read, tesseract), text)
+                except (subprocess.SubprocessError, OSError, ValueError):
+                    # Ek denetim belgeyi düşürmez: sayfa bugünkü gibi metinli kalır.
+                    logger.warning(
+                        "Sayfa %d: metin katmanı sayımı yapılamadı", number, exc_info=True
+                    )
+                    missing = False
+                if missing:
                     kind = PageKind.WEAK
             result.append(PageInfo(page=number, kind=kind, chars=chars, image_boxes=boxes))
         return result

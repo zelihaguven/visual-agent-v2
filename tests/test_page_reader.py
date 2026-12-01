@@ -2,8 +2,10 @@
 belge bekler."""
 
 import base64
+import functools
 import io
 import json
+import subprocess
 import threading
 import time
 from collections.abc import Iterator
@@ -494,6 +496,92 @@ def test_page_whose_visible_text_is_mostly_missing_from_the_layer(
     from visual_agent.ingest.tools import text_layer_missing
 
     assert text_layer_missing(seen, layer) is missing
+
+
+_WORDS = [f"sozcuk{chr(97 + index)}" for index in range(12)]
+
+
+def _tsv(confidence: float, at: tuple[float, float]) -> str:
+    """Tesseract TSV: 12 sözcük, verilen sayfa noktasında (pt, üstten), 150 dpi pikselle."""
+    x, y = (round(v * 150 / 72) for v in at)
+    head = ["level", "page", "block", "par", "line", "word"]
+    head += ["left", "top", "width", "height", "conf", "text"]
+    rows = [
+        ["5", "1", "1", "1", "1", str(n), str(x - 5), str(y - 5), "10", "10", str(confidence), w]
+        for n, w in enumerate(_WORDS)
+    ]
+    return "\n".join("\t".join(row) for row in [head, *rows])
+
+
+@pytest.mark.parametrize(
+    ("reply", "kind"),
+    [
+        (_tsv(95, (400, 300)), "weak"),  # görünen yazı katmanda yok, okunan görsellerin dışında
+        (_tsv(50, (400, 300)), "text"),  # Tesseract emin değil: sayılmaz
+        (_tsv(95, (150, 150)), "text"),  # okuyucuya zaten giden görselin içinde
+        ("\t".join(["5"] * 10 + ["yuksek", "x"]) + "\n" * 2, "text"),  # bozuk TSV
+        (subprocess.TimeoutExpired("tesseract", 120), "text"),  # sayım belgeyi düşürmez
+    ],
+    ids=["katmanda-yok", "dusuk-guven", "gorsel-icinde", "bozuk-tsv", "zaman-asimi"],
+)
+def test_page_whose_visible_text_is_missing_goes_to_the_reader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reply: str | Exception, kind: str
+) -> None:
+    from visual_agent.ingest import tools
+
+    def fake_tesseract(*_: Any) -> str:
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(tools, "tesseract_text", fake_tesseract)
+    pdf = _two_images(tmp_path / "s.pdf")
+
+    [counted] = tools.inspect_pdf(pdf, tesseract="t")
+    [plain] = tools.inspect_pdf(pdf)
+
+    assert counted.kind.value == kind
+    assert plain.kind.value == "text"  # Tesseract verilmezse sayım yok
+
+
+def test_visible_text_already_in_the_layer_keeps_the_page_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from visual_agent.ingest import tools
+
+    monkeypatch.setattr(tools, "tesseract_text", lambda *_: _tsv(95, (400, 300)))
+    monkeypatch.setattr(tools, "_page_text", lambda _: " ".join(_WORDS) + " metinli sayfa " * 6)
+
+    [page] = tools.inspect_pdf(_two_images(tmp_path / "s.pdf"), tesseract="t")
+
+    assert page.kind.value == "text"
+
+
+def test_application_counts_and_paces_only_the_reader_model(tmp_path: Path) -> None:
+    from visual_agent.ingest import tools
+    from visual_agent.ingest.external import ExternalTools
+
+    found = tools.default_tools(ExternalTools(None, "t", frozenset({"tur", "eng"})))
+    assert isinstance(found.inspect_pdf, functools.partial)
+    assert found.inspect_pdf.keywords["tesseract"] == "t"
+
+    paced: dict[str, bool] = {}
+    original = tools.cloud_reader
+
+    def recording(config: Any, model: str, prompt: str, *args: Any, **kwargs: Any) -> Any:
+        paced[f"{model}:{prompt[:12]}"] = kwargs.get("paced", False)
+        return original(config, model, prompt, *args, **kwargs)
+
+    tools.cloud_reader = recording  # type: ignore[assignment]
+    try:
+        tools._cloud_readers(_OpenRouter(reply="x").config(tmp_path))
+    finally:
+        tools.cloud_reader = original  # type: ignore[assignment]
+
+    qwen = {key: value for key, value in paced.items() if key.startswith(QWEN)}
+    gemma = {key: value for key, value in paced.items() if key.startswith(GEMMA)}
+    assert len(qwen) == 2 and all(qwen.values())  # denetim ve şekil okuma
+    assert len(gemma) == 1 and not any(gemma.values())
 
 
 def test_counting_needs_the_same_languages_as_the_second_reading() -> None:
@@ -1276,6 +1364,18 @@ def test_gemma_does_not_wait_for_the_qwen_lock_or_retry_longer(
     with pytest.raises(page_reader.CloudUnavailable):
         _gemma_check(_Limited(10, "1"), tmp_path / "b")(crop)
     assert waits == [1.0, 1.0, 1.0]  # Gemma'da eski 3 deneme
+
+
+def test_second_reader_request_waits_out_the_gap(
+    monkeypatch: pytest.MonkeyPatch, _no_request_gap: list[float]
+) -> None:
+    monkeypatch.setattr(page_reader, "_last_request", [0.0])
+    monkeypatch.setattr(page_reader.time, "monotonic", lambda: 100.0)
+
+    page_reader._paced(lambda: None)
+    page_reader._paced(lambda: None)
+
+    assert _no_request_gap == [0.0, 2.0]
 
 
 def test_cloud_requests_go_one_at_a_time_and_spaced(
