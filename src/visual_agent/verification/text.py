@@ -406,7 +406,7 @@ _DASHES = str.maketrans({"–": "-", "—": "-"})
 def marked_tokens(text: str) -> set[str]:
     """Rakam içeren ya da tamamı büyük harf olan sözcükler: kod, sayı, beden. Uzun tire `_words`
     gibi kısa tire sayılır: "6–9" iki sayı değil, tek aralıktır."""
-    tokens = _MARKED_TOKEN_RE.findall(text.translate(_DASHES))
+    tokens = _MARKED_TOKEN_RE.findall(re.sub(r"\s*-\s*", "-", text.translate(_DASHES)))
     return {normalize(token).strip(_TOKEN_EDGES) for token in tokens}
 
 

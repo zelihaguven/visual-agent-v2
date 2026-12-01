@@ -186,22 +186,10 @@ CALIBRATION = ConversationContext(
 )
 
 
-@pytest.mark.parametrize(
-    ("message", "rewritten"),
-    [
-        (  # 2026-12-01 arayüz testi: yeni soru önceki sorunun yüklemine dönüştürüldü
-            "Paketlemede MD makinesi kalibrasyondan gecmezse ne yapılır?",
-            "Paketlemede MD makinesi kalibrasyondan geçmezse QCI'ya ne yazılır?",
-        ),
-        (
-            "Görünür 3S alanında kesik dikiş olabilir mi?",
-            "Standart 3S alanında kesik dikiş olabilir mi?",
-        ),
-    ],
-)
-def test_rewrite_that_drops_a_word_of_the_message_searches_the_message(
-    message: str, rewritten: str
-) -> None:
+def test_rewrite_that_swaps_the_users_word_for_the_previous_ones_searches_the_message() -> None:
+    # 2026-12-01 arayüz testi (günlük 2260): "…ne yapılır?" "…QCI'ya ne yazılır?" oldu.
+    message = "Paketlemede MD makinesi kalibrasyondan gecmezse ne yapılır?"
+    rewritten = "Paketlemede MD makinesi kalibrasyondan geçmezse QCI'ya ne yazılır?"
     retriever = FakeRetriever()
 
     outcome = ask_with(
@@ -209,24 +197,59 @@ def test_rewrite_that_drops_a_word_of_the_message_searches_the_message(
     )
 
     assert retriever.calls[0]["query"] == message
-    assert retriever.calls[0]["doc_ids"] == ("a", "b", "c")
-    assert not outcome.scope_inherited
+    assert retriever.calls[0]["doc_ids"] == ("a",)
+    assert outcome.scope_inherited
 
 
-def test_rewrite_that_only_fixes_spelling_still_follows() -> None:
-    message = "Level 0 fabrika bu seviyede en fazla ne kadar kalabailr"
-    rewritten = "Level 0 fabrika bu seviyede en fazla ne kadar kalabilir?"
+@pytest.mark.parametrize(
+    ("previous", "message", "rewritten"),
+    [
+        (
+            "Level 0 süresi?",
+            "Level 0 en fazla ne kadar kalabailr",
+            "Level 0 en fazla ne kadar kalabilir?",
+        ),
+        (
+            "Mavi pantolon M beden iç paça kaç?",
+            "What about XL?",
+            "Mavi pantolon XL beden iç paça kaç?",
+        ),
+        (
+            "Mavi pantolon genişliği nedir?",
+            "Peki bunun yüksekliği?",
+            "Mavi pantolonun yüksekliği nedir?",
+        ),
+        (
+            "Mavi pantolon modelin beli?",
+            "Peki modelinde etiketi?",
+            "Mavi pantolon modelin etiketi?",
+        ),
+        ("Mavi pantolon genişliği nedir?", "Peki height?", "Mavi pantolonun yüksekliği nedir?"),
+        (
+            "Hangisi: mavi pantolon mu gri pantolon mu?",
+            "İkincisi",
+            "Gri pantolonun genişliği nedir?",
+        ),
+        ("Mavi pantolon bel kaç?", "Teşekkürler, peki dış paça?", "Mavi pantolon dış paça kaç?"),
+    ],
+    ids=["yazim", "about", "zamir", "ek", "dil", "netlestirme", "dolgu"],
+)
+def test_ordinary_follow_ups_still_follow(previous: str, message: str, rewritten: str) -> None:
+    context = ConversationContext(question=previous, doc_ids=("a",), titles=("PNT-4417",))
     retriever = FakeRetriever()
 
-    outcome = ask_with(deps_with(follows(rewritten), FakeClient(VERIFIED), retriever), message)
+    outcome = ask_with(
+        deps_with(follows(rewritten), FakeClient(VERIFIED), retriever), message, context
+    )
 
     assert retriever.calls[0]["query"] == rewritten
     assert outcome.scope_inherited
 
 
-def test_range_written_with_an_en_dash_is_what_the_user_said() -> None:
-    # 2026-12-01 arayüz testi: "6–9" iki sayı sayıldı, soru "birleştiremedim" ile durdu.
-    message = "4 puan sisteminde 6–9 inç arası bir hata kaç puan alır?"
+@pytest.mark.parametrize("dash", ["–", "-", " – ", " - "])
+def test_range_written_with_any_dash_is_what_the_user_said(dash: str) -> None:
+    # 2026-12-01 arayüz testi (günlük 2263, 2264): "6–9" iki sayı sayıldı, soru durdu.
+    message = f"4 puan sisteminde 6{dash}9 inç arası bir hata kaç puan alır?"
     retriever = FakeRetriever()
 
     outcome = ask_with(deps_with(follows(message), FakeClient(VERIFIED), retriever), message)

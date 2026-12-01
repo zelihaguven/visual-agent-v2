@@ -1,7 +1,7 @@
 # Karar kaydı
 
 Bugüne kadar alınmış önemli kararlar: ne, ne zaman, neden, hangi durumda yeniden düşünülür.
-Kararların tek kaydı bu dosya. Numarayla anılan karar belgelerinin (0001–0035) tam metni en
+Kararların tek kaydı bu dosya. Numarayla anılan karar belgelerinin (0001–0036) tam metni en
 sonda: [Karar belgeleri](#karar-belgeleri).
 
 **Kural:** Burada "çıkarıldı", "eklenmedi" ya da "reddedildi" yazan bir şeyi yeniden önermek
@@ -938,6 +938,25 @@ Her birinin bulgusu commit mesajında. Sınır durumlarını sınayan set: `#f60
     `evals/baselines/taban` altındaki eski özetler (2026-11-23'te silindi; git geçmişinde) bu
     turu hâlâ kalan soru sayıyordu; 38 → 39
     iyileşme değil, beklenti değişikliğidir.
+- **Tamamlama kullanıcının sözcüğünü önceki sorununkiyle değiştirirse kullanıcının sorusu
+  aranır (2026-12-01, dal `sohbet-takip-duzeltme`; kod, istem değişmedi).** RL arayüz testinde
+  (Windows günlüğü 2260) "Kalibrasyon geçmezse QCI'ya ne yazılır?" ardından "Paketlemede MD
+  makinesi kalibrasyondan geçmezse ne yapılır?" "…QCI'ya ne yazılır?" diye tamamlandı;
+  "Tüm belgelerde ara" düğmesi de tamamlanmış soruyu gönderdi (`TurnView`, tasarım gereği).
+  - **Kural (`_swaps_user_word`):** kullanıcının 4+ harfli bir sözcüğü tamamlamada yoksa ve
+    yerine önceki soruda geçen, yazımı benzeyen (benzerlik ≥ 0,75) ama kökü farklı (ortak ön ek
+    < 4 harf; Türkçe ek sondadır) bir sözcük geldiyse soru takip sayılmaz: kullanıcının yazdığı
+    soru, konunun belgelerinde aranır (yeni kod söylendiyse kapsam devralınmaz). Kapsamda
+    yoksa mevcut "Tüm belgelerde ara" düğmesi çıkar.
+  - **Neden dar:** ilk sürüm (kullanıcının sözcüğü atılırsa takip değil) incelemede gerçek
+    takipleri bozdu ("What about XL?", "Peki bunun yüksekliği?", "İkincisi", ek ve dil
+    değişimi; bunlar kapsamsız aranıyordu). Bu kalıplar testte (`test_ordinary_follow_ups_still_follow`).
+    Yazım düzeltmesi ("kalabailr" → "kalabilir") tetiklemez: yeni sözcük önceki soruda yok.
+  - **Bilinen sınır:** benzemeyen sözcükle değiştirme yakalanmaz (3S testi, günlük 2275:
+    "Görünür 3S alanında…" → "Standart 3S alanında…"; cevap yine doğruydu).
+  - **Aynı dalda:** `marked_tokens` uzun tireyi ve tire çevresindeki boşluğu `_words` gibi
+    okur; "6–9" iki sayı sayılıp tamamlama "kullanıcının söylemediği değer" diye
+    reddediliyordu (günlük 2263, 2264).
 
 ### Gizlenen cevabın turunda da kullanıcının sorusu bağlama girer (değiştirildi)
 - **Ne zaman:** 2026-11-12, `sohbet-baglami` dalı, `ask/context.py` (`next_context`).
