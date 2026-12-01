@@ -557,7 +557,9 @@ def test_visible_text_already_in_the_layer_keeps_the_page_text(
     assert page.kind.value == "text"
 
 
-def test_application_counts_and_paces_only_the_reader_model(tmp_path: Path) -> None:
+def test_application_counts_and_paces_only_the_reader_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from visual_agent.ingest import tools
     from visual_agent.ingest.external import ExternalTools
 
@@ -566,17 +568,14 @@ def test_application_counts_and_paces_only_the_reader_model(tmp_path: Path) -> N
     assert found.inspect_pdf.keywords["tesseract"] == "t"
 
     paced: dict[str, bool] = {}
-    original = tools.cloud_reader
+    original = page_reader.cloud_reader
 
     def recording(config: Any, model: str, prompt: str, *args: Any, **kwargs: Any) -> Any:
         paced[f"{model}:{prompt[:12]}"] = kwargs.get("paced", False)
         return original(config, model, prompt, *args, **kwargs)
 
-    tools.cloud_reader = recording  # type: ignore[assignment]
-    try:
-        tools._cloud_readers(_OpenRouter(reply="x").config(tmp_path))
-    finally:
-        tools.cloud_reader = original  # type: ignore[assignment]
+    monkeypatch.setattr(tools, "cloud_reader", recording)
+    tools._cloud_readers(_OpenRouter(reply="x").config(tmp_path))
 
     qwen = {key: value for key, value in paced.items() if key.startswith(QWEN)}
     gemma = {key: value for key, value in paced.items() if key.startswith(GEMMA)}
@@ -1370,7 +1369,7 @@ def test_second_reader_request_waits_out_the_gap(
     monkeypatch: pytest.MonkeyPatch, _no_request_gap: list[float]
 ) -> None:
     monkeypatch.setattr(page_reader, "_last_request", [0.0])
-    monkeypatch.setattr(page_reader.time, "monotonic", lambda: 100.0)
+    monkeypatch.setattr(time, "monotonic", lambda: 100.0)  # _paced time.monotonic okur
 
     page_reader._paced(lambda: None)
     page_reader._paced(lambda: None)
