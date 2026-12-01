@@ -523,6 +523,40 @@ def test_blocks_go_to_the_server_one_at_a_time(
     assert seen["vl_rec_max_concurrency"] == 1
 
 
+def test_reader_output_is_cached_by_image_and_backend(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[str] = []
+
+    class FakePipeline:
+        def __init__(self, **_: Any) -> None:
+            pass
+
+        def predict(self, path: str) -> list[Any]:
+            calls.append(path)
+            blocks = [{"block_id": len(calls), "block_content": "okundu"}]
+            return [type("Result", (), {"json": {"res": {"parsing_res_list": blocks}}})()]
+
+    monkeypatch.setitem(
+        __import__("sys").modules, "paddleocr", type("M", (), {"PaddleOCRVL": FakePipeline})
+    )
+    monkeypatch.setattr("httpx.get", lambda *_, **__: None)
+    cache = tmp_path / "paddle"
+    page, other = tmp_path / "s1.png", tmp_path / "s2.png"
+    Image.new("L", (40, 20), 255).save(page)
+    Image.new("L", (40, 20), 0).save(other)
+    local = PaddleVlReader(ReaderConfig("local"), cache)
+
+    first = local.read(page)
+    again = PaddleVlReader(ReaderConfig("local"), cache).read(page)  # yeni süreç gibi
+    local.read(other)  # başka görüntü
+    PaddleVlReader(ReaderConfig("mlx-vlm-server", "http://127.0.0.1:8111/"), cache).read(page)
+
+    assert again == first
+    assert len(calls) == 3  # yalnız aynı arka uç ve aynı görüntü önbellekten
+    assert len(list(cache.glob("*.json"))) == 3
+
+
 def test_image_file_is_read_with_its_own_pixels_and_orientation(tmp_path: Path) -> None:
     photo = Image.new("RGB", (900, 500), "white")
     ImageDraw.Draw(photo).rectangle((50, 50, 400, 120), fill="black")

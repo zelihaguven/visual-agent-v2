@@ -479,6 +479,14 @@ def _cached_content(path: Path) -> str | None:
     return content if isinstance(content, str) else None
 
 
+def _store(path: Path, model: str, content: str) -> None:
+    """Önce geçici dosyaya yazılır: yarım kalan yazım önbellekte geçerli cevap sayılmaz."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_suffix(".tmp")
+    partial.write_text(json.dumps({"model": model, "content": content}), encoding="utf-8")
+    partial.replace(path)
+
+
 def cloud_reader(
     config: CloudConfig,
     model: str,
@@ -533,12 +541,7 @@ def cloud_reader(
                     )
                 raise CloudUnavailable(f"{model}: {error!r}"[:300]) from error
             if content.strip() and (accept is None or accept(content)):
-                config.cache.mkdir(parents=True, exist_ok=True)
-                partial = cached.with_suffix(".tmp")
-                partial.write_text(
-                    json.dumps({"model": model, "content": content}), encoding="utf-8"
-                )
-                partial.replace(cached)
+                _store(cached, model, content)
                 break
         return content
 
@@ -926,10 +929,16 @@ def _result_data(result: Any) -> dict[str, Any]:
 
 
 class PaddleVlReader:
-    """PaddleOCR-VL'nin resmi akışı. Model ve sunucu bağlantısı ilk sayfada kurulur."""
+    """PaddleOCR-VL'nin resmi akışı. Model ve sunucu bağlantısı ilk sayfada kurulur.
 
-    def __init__(self, config: ReaderConfig) -> None:
+    cache: ham çıktı diskte sha256(model + akış sürümü + arka uç + görüntü) adıyla saklanır
+    (bulut okumalarıyla aynı yol, 2026-12-01 kararı): kural değişince yeniden işlemede okuyucu
+    yeniden çalışmaz, kuralın etkisi aynı okumayla ölçülür. Arka uç anahtardadır: süreç içi ve
+    sunucu okuması aynı görüntüde farklı çıkabilir."""
+
+    def __init__(self, config: ReaderConfig, cache: Path | None = None) -> None:
         self._config = config
+        self._cache = cache
         self._pipeline: Any = None
 
     def _check_server(self) -> None:
@@ -964,15 +973,27 @@ class PaddleVlReader:
 
     def read(self, image_path: Path) -> dict[str, Any]:
         """Okuyucunun hatası belgeyi bozuk saydırmaz: belge okuyucuyu bekler."""
+        cached = None
+        if self._cache is not None:
+            parts = [_MODEL, _PIPELINE_VERSION, self._config.backend]
+            key = hashlib.sha256(
+                b"\0".join([*(part.encode() for part in parts), image_path.read_bytes()])
+            ).hexdigest()
+            cached = self._cache / f"{key}.json"
+            if (stored := _cached_content(cached)) is not None:
+                return cast(dict[str, Any], json.loads(stored))
         self._check_server()
         try:
             results = list(self._open().predict(str(image_path)))
-            return _result_data(results[0])
+            data = _result_data(results[0])
         except ReaderUnavailable:
             raise
         except Exception as error:
             logger.exception("Sayfa okuyucusu sayfayı okuyamadı")
             raise ReaderUnavailable(UNREACHABLE) from error
+        if cached is not None:
+            _store(cached, _MODEL, json.dumps(data, ensure_ascii=False))
+        return data
 
 
 _OCR_LAYER_SHARE = 0.9
@@ -1029,13 +1050,13 @@ def _native_scale(page: Any) -> float:
     return scale
 
 
-def page_reader_from_setting(value: str | None) -> ReadPage | None:
+def page_reader_from_setting(value: str | None, cache: Path | None = None) -> ReadPage | None:
     """Ayar boşsa okuyucu yoktur; taranmış sayfası olan belgeler okuyucuyu bekler."""
     config = parse_reader_setting(value)
     if config is None:
         logger.warning(NOT_CONFIGURED)
         return None
-    return PaddleVlReader(config).read
+    return PaddleVlReader(config, cache).read
 
 
 def _is_blank(image: Image.Image) -> bool:
