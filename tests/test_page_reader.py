@@ -120,6 +120,24 @@ def test_latex_fractions_with_double_or_group_braces_become_fractions(
 
 
 @pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("DATE: Apr 9 ^{th} ,2025", "DATE: Apr 9th ,2025"),  # Bold s.26 (3S sorusu 12)
+        ("Go lives: Apr 9^{th}, 2025", "Go lives: Apr 9th, 2025"),
+        ("APR 23 ^{RD} ,2025", "APR 23RD ,2025"),
+        ("1^{st} 2^{nd}", "1st 2nd"),
+        ("broken stitches, etc ^{*} .", "broken stitches, etc* ."),
+        # yanlış okunmuş inç işareti ve sayı üst simgesi dokunulmaz (yanlış birim olmasın)
+        ("2.61^{\\circ}W", "2.61^{\\circ}W"),
+        ("1.75^{{a}} W", "1.75^{{a}} W"),
+        ("190gm/ m^{2}", "190gm/ m^{2}"),
+    ],
+)
+def test_only_ordinal_and_star_superscripts_become_plain_text(text: str, expected: str) -> None:
+    assert page_reader.canonical(text) == expected
+
+
+@pytest.mark.parametrize(
     ("primary", "second", "expected"),
     [
         ("İç paça 77.0", "İç paça 77,0", ["77.0"]),  # virgül ve nokta farklı okumadır (0008)

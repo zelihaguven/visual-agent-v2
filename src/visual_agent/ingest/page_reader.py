@@ -100,6 +100,10 @@ _LATEX_GROUP_RE = re.compile(
     r"\{(\s*-?\d*\s*\\[dt]?frac\{(\{)?[^{}]*\}(?(2)\})\{(\{)?[^{}]*\}(?(3)\})\s*)\}"
 )
 """Kesri saran LaTeX grup parantezi biçimdir: "-{1\\frac{1}{4}}" "-1 1/4" okunur."""
+_ORDINAL_RE = re.compile(r"\s*\^\{(st|nd|rd|th|\*)\}", re.IGNORECASE)
+"""Okuyucunun sıra eki ve yıldız üst simgesi düz yazıdır: "Apr 9 ^{th}" "Apr 9th" okunur.
+Öbür üst simgeler ("^{\\circ}", "^{{a}}" çoğu kez yanlış okunmuş inç işareti, "^{2}") kalır:
+çevirmek yanlış birim gösterebilir."""
 _MINUS_RE = re.compile(r"[−–‑]")
 _SIGN_SPACE_RE = re.compile(r"(?<![\w)])- +(?=\d)")
 _SLASH_SPACE_RE = re.compile(r"(?<=\d) */ *(?=\d)")
@@ -116,6 +120,7 @@ def canonical(text: str) -> str:
     """Değerin karşılaştırılan yazımı: kesir, eksi, boşluk ve tırnak yazımları tekleşir.
     Kesir yazımları ölçülmüş kopyadan (evals/ocr_truth.py) geniştir: çift parantezli argüman ve
     kesri saran grup parantezi (2026-11-26); set A okumalarında ikisi de geçmez."""
+    text = _ORDINAL_RE.sub(r"\1", text)
     text = _LATEX_GROUP_RE.sub(r"\1", text)
     text = _LATEX_FRACTION_RE.sub(
         lambda m: f"{m.group(1)} {m.group(3)}/{m.group(5)}".lstrip(), text
