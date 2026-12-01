@@ -400,13 +400,14 @@ def _words(text: str) -> set[str]:
     return {word.strip(_TOKEN_EDGES) for word in _WORD_RE.findall(normalize(text))}
 
 
-_DASHES = str.maketrans({"–": "-", "—": "-"})
+_RANGE_DASH_RE = re.compile(r"(?<=[0-9A-ZÇĞİÖŞÜ])\s*[-–—]\s*(?=[0-9A-ZÇĞİÖŞÜ])")
+"""İki işaretli parça arasındaki tire (uzun ya da boşluklu): "6–9", "6 - 9" tek aralıktır
+(`_words` gibi). Yalnız iki yanı işaretliyse: "değeri - 12" birleşirse "12" denetimden kaçar."""
 
 
 def marked_tokens(text: str) -> set[str]:
-    """Rakam içeren ya da tamamı büyük harf olan sözcükler: kod, sayı, beden. Uzun tire `_words`
-    gibi kısa tire sayılır: "6–9" iki sayı değil, tek aralıktır."""
-    tokens = _MARKED_TOKEN_RE.findall(re.sub(r"\s*-\s*", "-", text.translate(_DASHES)))
+    """Rakam içeren ya da tamamı büyük harf olan sözcükler: kod, sayı, beden."""
+    tokens = _MARKED_TOKEN_RE.findall(_RANGE_DASH_RE.sub("-", text))
     return {normalize(token).strip(_TOKEN_EDGES) for token in tokens}
 
 

@@ -951,10 +951,12 @@ Her birinin bulgusu commit mesajında. Sınır durumlarını sınayan set: `#f60
   - **Neden dar:** ilk sürüm (kullanıcının sözcüğü atılırsa takip değil) incelemede gerçek
     takipleri bozdu ("What about XL?", "Peki bunun yüksekliği?", "İkincisi", ek ve dil
     değişimi; bunlar kapsamsız aranıyordu). Bu kalıplar testte (`test_ordinary_follow_ups_still_follow`).
-    Yazım düzeltmesi ("kalabailr" → "kalabilir") tetiklemez: yeni sözcük önceki soruda yok.
+    Yeni sözcüğün yazım düzeltmesi ("kalabailr" → "kalabilir") tetiklemez. Bilinen sınır:
+    önceki soruda geçen sözcük ilk harflerinde yanlış yazılırsa ("yazlım" → "yazılım")
+    tetikleyebilir; soru yine konunun belgelerinde, yazıldığı gibi aranır.
   - **Bilinen sınır:** benzemeyen sözcükle değiştirme yakalanmaz (3S testi, günlük 2275:
     "Görünür 3S alanında…" → "Standart 3S alanında…"; cevap yine doğruydu).
-  - **Aynı dalda:** `marked_tokens` uzun tireyi ve tire çevresindeki boşluğu `_words` gibi
+  - **Aynı dalda:** `marked_tokens` iki işaretli parça arasındaki uzun ya da boşluklu tireyi `_words` gibi
     okur; "6–9" iki sayı sayılıp tamamlama "kullanıcının söylemediği değer" diye
     reddediliyordu (günlük 2263, 2264).
 

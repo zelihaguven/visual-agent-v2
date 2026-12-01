@@ -33,7 +33,7 @@ def _unresolved(state: AskState) -> AskState:
 
 
 _CONTENT_WORD_RE = re.compile(r"\w{4,}")
-_PLAIN_LETTERS = str.maketrans("çğöşü", "cgosu")
+_PLAIN_LETTERS = str.maketrans("çğöşüâîû", "cgosuaiu")
 _LOOKALIKE_RATIO = 0.75
 _SHARED_STEM = 4  # Türkçe ek sözcüğün sonuna gelir: "modelinde" ile "modelin" aynı köktür
 
@@ -53,7 +53,9 @@ def _swaps_user_word(message: str, rewritten: str, previous: str) -> bool:
     """Tamamlama kullanıcının bir sözcüğünü önceki sorudaki benzer yazımlı başka bir sözcükle
     değiştirdiyse yeni soru önceki sorunun sorusuna dönüşmüştür: "Paketlemede kalibrasyon
     geçmezse ne yapılır?" → "…QCI'ya ne yazılır?". Zamirin yerine konunun adı ("bunun" → "A-100
-    modelinin"), ek değişimi ve yazım düzeltmesi (yeni sözcük önceki soruda yok) sayılmaz."""
+    modelinin"), ek değişimi ve yeni sözcüğün yazım düzeltmesi sayılmaz. Bilinen sınır: önceki
+    soruda geçen sözcüğü ilk harflerinde yanlış yazmak ("yazlım" → "yazılım") tetikleyebilir;
+    o zaman soru yazıldığı gibi, konunun belgelerinde aranır."""
     said = _content_words(message)
     kept = _content_words(rewritten)
     brought = (kept & _content_words(previous)) - said

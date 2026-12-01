@@ -201,6 +201,19 @@ def test_rewrite_that_swaps_the_users_word_for_the_previous_ones_searches_the_me
     assert outcome.scope_inherited
 
 
+def test_swapped_rewrite_with_a_new_code_does_not_keep_the_old_documents() -> None:
+    message = "PNT-4417 kalibrasyondan geçmezse ne yapılır?"
+    rewritten = "PNT-4417 kalibrasyondan geçmezse QCI'ya ne yazılır?"
+    retriever = FakeRetriever()
+
+    outcome = ask_with(
+        deps_with(follows(rewritten), FakeClient(VERIFIED), retriever), message, CALIBRATION
+    )
+
+    assert retriever.calls[0]["query"] == message
+    assert not outcome.scope_inherited
+
+
 @pytest.mark.parametrize(
     ("previous", "message", "rewritten"),
     [

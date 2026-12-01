@@ -3,6 +3,7 @@ import pytest
 from visual_agent.verification.text import (
     canon_chars,
     identifiers_in,
+    is_grounded,
     normalize,
     numbers_in,
     prefixed_codes_in,
@@ -134,3 +135,18 @@ def test_hyphen_variants_read_as_a_hyphen(dash: str) -> None:
     assert prefixed_codes_in(source) == prefixed_codes_in("PNT-1162")
     assert numbers_in(source) == {"12", "-5"}
     assert normalize(f"PNT{dash}1162") == normalize("PNT-1162")
+
+
+@pytest.mark.parametrize(
+    ("rewritten", "expected"),
+    [
+        ("6–9 inç kaç puan?", True),  # uzun tireli aralık kullanıcının yazdığı gibi
+        ("6 - 9 inç kaç puan?", True),
+        ("Tork değeri - 12 Nm mi?", False),  # tireden sonra eklenen sayı denetlenir
+        ("Sıcaklık ayarı - 5 derece mi?", False),
+        ("Sıcaklık –5 derece mi?", False),
+    ],
+)
+def test_a_dash_joins_only_a_range_the_user_wrote(rewritten: str, expected: bool) -> None:
+    said = ("Peki 6–9 inç?", "Vida kaç Nm, sıcaklık ayarı ne?")
+    assert is_grounded(rewritten, said) is expected
