@@ -279,3 +279,28 @@ def test_file_names_read_as_words_without_losing_codes_or_versions(
     stem: str, expected: str
 ) -> None:
     assert file_name_words(stem) == expected
+
+
+def test_clarify_buttons_keep_the_suffix_of_same_named_documents(tmp_path: Path) -> None:
+    repository = FakeRepository(
+        documents=[
+            _stored(tmp_path, "pdf", "ölçü_föyü.pdf", "x"),
+            _stored(tmp_path, "docx", "ölçü_föyü.docx", "x"),
+        ]
+    )
+    clarify = Clarify(
+        question="Hangisi?",
+        options=(
+            ClarifyChoice(doc_id="pdf", label="ölçü_föyü"),
+            ClarifyChoice(doc_id="docx", label="ölçü_föyü (2)"),
+        ),
+    )
+
+    events = _events(
+        _client(tmp_path, AskOutcome(result=clarify, timings={}), repository)
+        .post("/api/ask", json={"question": "soru"})
+        .text
+    )
+
+    options = events[-1]["result"]["options"]  # type: ignore[index]
+    assert [option["label"] for option in options] == ["ölçü föyü", "ölçü föyü (2)"]

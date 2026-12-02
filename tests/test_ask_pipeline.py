@@ -472,6 +472,32 @@ def test_clarification_offers_documents_of_cited_sources() -> None:
     assert [choice.doc_id for choice in result.options] == ["a", "b"]
 
 
+def test_same_named_documents_get_the_names_the_model_saw_on_their_buttons() -> None:
+    # "Föy.pdf", "Föy.docx", "Föy.xlsx": başlık üçünde de "Föy"; model "Föy", "Föy (2)", "Föy (3)"
+    # görür, düğmeler de aynı adı taşır (yalnız seçilen 1. ve 3. kaynak).
+    hits = [chunk(f"f{n}:1", f"f{n}", f"Beden M: 7{n}", title="Föy") for n in range(3)]
+    catalog = DocumentCatalog()
+    for item in hits:
+        catalog.add(DocumentMeta(doc_id=item.doc_id, title=item.title))
+    client = FakeClient(
+        {
+            "tur": "netlestirme",
+            "netlestirme": {"soru": "Hangisi?", "secenekler": [{"kaynak_no": 1}, {"kaynak_no": 3}]},
+            "cevap": [],
+        }
+    )
+    deps = replace(make_deps(client, FakeRetriever(hits=hits)), catalog=catalog)
+
+    result = ask(deps, "M beden kaç?").result
+
+    assert isinstance(result, Clarify)
+    assert [(choice.doc_id, choice.label) for choice in result.options] == [
+        ("f0", "Föy"),
+        ("f2", "Föy (3)"),
+    ]
+    assert 'belge="Föy (3)"' in client.calls[0][1]["content"]
+
+
 def test_clarification_within_one_document_offers_no_document_buttons() -> None:
     client = FakeClient(
         {

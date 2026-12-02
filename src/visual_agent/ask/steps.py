@@ -34,6 +34,7 @@ from visual_agent.generation.openrouter import AttemptRecord, ServiceUnavailable
 from visual_agent.generation.sources import (
     ParseFailure,
     build_user_message,
+    distinct_names,
     parse_answer,
     to_prompt_sources,
 )
@@ -145,10 +146,7 @@ def _code_not_found(missing: Sequence[str], state: AskState, deps: AskDeps) -> N
         )
     )
     codes = ", ".join(item.upper() for item in missing)
-    choices = tuple(
-        ClarifyChoice(doc_id=doc_id, label=deps.catalog.title(doc_id))
-        for doc_id in suggested[:_MAX_CLARIFY_DOCUMENTS]
-    )
+    choices = _choices(suggested[:_MAX_CLARIFY_DOCUMENTS], suggested, deps)
     if suggested and state.scope_inherited:
         # Kod başka belgede var; arayüz "bu belgede yok" der ve "Tüm belgelerde ara" önerir.
         return NotFound(reason="", suggestions=choices)
@@ -491,11 +489,21 @@ def _clarification(
         question=safe_clarify_question(
             answer.clarify.question if answer.clarify else "", state.question, state.language
         ),
-        options=tuple(
-            ClarifyChoice(doc_id=doc_id, label=deps.catalog.title(doc_id)) for doc_id in documents
-        )
+        options=_choices(documents, [hit.chunk.doc_id for hit in state.hits], deps)
         if show_choices
         else (),
+    )
+
+
+def _choices(
+    documents: Sequence[str], ordered: Sequence[str], deps: AskDeps
+) -> tuple[ClarifyChoice, ...]:
+    """Düğme etiketi modele giden adla aynı kuraldan: aynı adlı belgeler "Föy", "Föy (2)";
+    numara `ordered` sırasından (kaynaklar ya da öneriler), model kaynakları bu sırayla görür."""
+    names = distinct_names((doc_id, deps.catalog.title(doc_id)) for doc_id in ordered)
+    return tuple(
+        ClarifyChoice(doc_id=doc_id, label=names.get(doc_id, deps.catalog.title(doc_id)))
+        for doc_id in documents
     )
 
 
