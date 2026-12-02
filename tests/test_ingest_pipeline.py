@@ -646,3 +646,27 @@ def test_levelled_headings_still_nest() -> None:
     elements = [_heading("Kılavuz", 1), _heading("Kurulum", 2), _row("Adım: 1")]
 
     assert _sections(elements) == {"Adım: 1": "Kılavuz · Kurulum"}
+
+
+def _on_page(kind: ElementKind, text: str, page: int, top: float) -> Element:
+    box = Box(
+        page=page, left=40, top=top, right=500, bottom=top + 9, page_width=612, page_height=792
+    )
+    return Element(kind, text, SourceLocation(page=page, boxes=(box,)))
+
+
+def test_headerless_rows_at_the_top_of_a_page_do_not_take_the_previous_pages_section() -> None:
+    # B2 (h): 6013448 s.24; ölçü tablosunun bilgi satırları önceki sayfanın "BOM" bölümündeydi.
+    elements = [
+        _on_page(ElementKind.HEADING, "SS28-6026417-US-TORCH", 1, 10),
+        _on_page(ElementKind.HEADING, "BOM", 1, 30),
+        _on_page(ElementKind.TABLE_ROW, "Item: BG-1 | Color: Clear", 1, 60),
+        _on_page(ElementKind.TABLE_ROW, "Base Size | LG | Tolerance | KNIT 1", 2, 20),
+        _on_page(ElementKind.TABLE_ROW, "Item: BG-2 | Color: White", 2, 40),
+        _on_page(ElementKind.HEADING, "POMs", 2, 80),
+    ]
+
+    sections = _sections(elements)
+
+    assert sections["Base Size | LG | Tolerance | KNIT 1"] == "SS28-6026417-US-TORCH"
+    assert sections["Item: BG-2 | Color: White"].endswith("BOM")  # tablonun devamı

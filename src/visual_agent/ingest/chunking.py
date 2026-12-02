@@ -146,7 +146,7 @@ def _sectioned_chunks(elements: Iterable[Element]) -> list[tuple[Element, str, t
             flush()
             own = path
             if element.kind is ElementKind.TABLE_ROW:
-                own = _row_path(path, element, page_headings.get(element.location.page, []))
+                own = _table_row_path(path, element, page_headings.get(element.location.page, []))
             section = SECTION_SEPARATOR.join(p for p in (_section(own), element.context) if p)
             output.append((element, section, _outside(element, uncertain_of(own))))
     flush()
@@ -177,7 +177,8 @@ def _row_path(path: HeadingPath, row: Element, headings: Sequence[_PlacedHeading
     """Tablo satırının bölümü: aynı sayfada satırın üstünde başlayan ve yatayda satırla örtüşen
     en yakın başlığın yolu. Yan yana tablolarda okuma sırası başlıkları önce, tabloları sonra
     verebilir; son başlık öbür tablonun başlığıdır (QM s.16). Üstünde örtüşen başlık yoksa
-    sayfanın başlıkları devralınmaz: yol sayfadaki ilk başlıktan öncekidir. Satırın ya da
+    sayfanın başlıkları devralınmaz: yol sayfadaki ilk başlıktan öncekidir (başlıksız satırda
+    bölümsüz, `(h)`). Satırın ya da
     sayfadaki bir başlığın kutusu yoksa (Markdown, Excel) bölüm okuma sırasındaki son başlıktır."""
     box = _page_box(row)
     if box is None or not headings or any(heading is None for heading, _, _ in headings):
@@ -192,7 +193,31 @@ def _row_path(path: HeadingPath, row: Element, headings: Sequence[_PlacedHeading
     ]
     if above:
         return max(above, key=lambda item: item[0].bottom)[1]
-    return headings[0][1]
+    # (h) Sayfa başındaki başlıksız satır (bilgi bloğu, form) önceki sayfanın tablosunun devamı
+    # değildir; önceki sayfanın bölümünü devralmaz (6013448 s.24: ölçü tablosunun bilgileri "BOM"
+    # bölümündeydi). Başlıklı satır ("Başlık: değer") tablonun devamı olabilir, devralır.
+    inherited = headings[0][1]
+    return _root_only(inherited) if _headerless(row) else inherited
+
+
+def _table_row_path(
+    path: HeadingPath, row: Element, placed: Sequence[_PlacedHeading]
+) -> HeadingPath:
+    """(h) Sayfada başlık görülmeden gelen başlıksız satır (bilgi bloğu, form) önceki sayfanın
+    bölümünü devralmaz (6013448 s.24: ölçü tablosunun bilgileri "BOM" bölümündeydi). Başlıklı
+    satır önceki sayfadaki tablonun devamı olabilir, devralır."""
+    if not placed and _page_box(row) is not None and _headerless(row):
+        return _root_only(path)
+    return _row_path(path, row, placed)
+
+
+def _headerless(row: Element) -> bool:
+    return not any(": " in cell for cell in row.text.split(" | "))
+
+
+def _root_only(path: HeadingPath) -> HeadingPath:
+    """Kod taşıyan kök başlık (0025) kalır: kod dizini ve cevap denetimi onu bölümden okur."""
+    return path[:1] if path and path[0][0] == _ROOT_LEVEL else ()
 
 
 def _location(element: Element, section: str) -> SourceLocation:
