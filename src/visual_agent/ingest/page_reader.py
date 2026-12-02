@@ -142,26 +142,49 @@ def canonical(text: str) -> str:
 
 
 class _HtmlTable(HTMLParser):
-    """HTML tablonun satırları; birleşik hücre (colspan) kapladığı sütun kadar yer tutar."""
+    """HTML tablonun satırları; birleşik hücre kapladığı yer kadar yer tutar: colspan yanındaki
+    sütunlarda, rowspan alttaki satırlarda boş hücre ("") bırakır. Yer tutucu olmadan alt satırlar
+    kısa kalır, sütunlar sola kayar ve başlık uyumu (`header_fits`) tutmaz. Boş hücre metne
+    girmez; sayarak karşılaştırma değişmez."""
 
     def __init__(self) -> None:
         super().__init__()
         self.rows: list[list[str]] = []
         self._cell: list[str] | None = None
         self._span = 1
+        self._down = 1
+        self._carry: dict[int, int] = {}
+        """Sütun → yukarıdaki rowspan'in daha kaplayacağı satır sayısı."""
+
+    def _fill_carried(self) -> None:
+        row = self.rows[-1]
+        while self._carry.get(len(row), 0) > 0:
+            self._carry[len(row)] -= 1
+            row.append("")
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "tr":
             self.rows.append([])
         elif tag in ("td", "th"):
-            self._cell, self._span = [], int(dict(attrs).get("colspan") or 1)
+            values = dict(attrs)
+            self._cell = []
+            self._span = int(values.get("colspan") or 1)
+            self._down = int(values.get("rowspan") or 1)
+            if self.rows:
+                self._fill_carried()
 
     def handle_endtag(self, tag: str) -> None:
         if tag in ("td", "th") and self._cell is not None and self.rows:
             # PaddleOCR-VL hücre içi satır sonunu "\\n" diye yazar: biçimdir, boşluk sayılır.
             text = "".join(self._cell).replace("\\n", "\n")
+            start = len(self.rows[-1])
             self.rows[-1] += [" ".join(text.split())] + [""] * (self._span - 1)
+            for column in range(start, start + self._span):
+                if self._down > 1:
+                    self._carry[column] = self._down - 1
             self._cell = None
+        elif tag == "tr" and self.rows:
+            self._fill_carried()
 
     def handle_data(self, data: str) -> None:
         if self._cell is not None:

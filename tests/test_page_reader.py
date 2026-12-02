@@ -72,7 +72,11 @@ def test_copied_rules_match_the_measured_code_on_every_recorded_block(result: Pa
         assert page_reader.canonical(content) == ocr_truth.canonical(content)
         assert page_reader.value_tokens(content) == ocr_score.value_tokens(content)
         if label == "table":
-            assert page_reader.html_rows(content) == ocr_score.html_rows(content)
+            # Yer tutucu boş hücreler (rowspan, colspan) sayıma girmez; dolu hücreler aynı.
+            filled = [[cell for cell in row if cell] for row in page_reader.html_rows(content)]
+            assert filled == [
+                [cell for cell in row if cell] for row in ocr_score.html_rows(content)
+            ]
 
 
 def _replayed_second_reading(data: dict[str, Any]) -> list[str]:
@@ -1971,3 +1975,17 @@ def test_one_misread_tolerance_does_not_hide_the_other_measures(tmp_path: Path) 
 )
 def test_numeric_cells_are_numbers_or_numbers_with_units(cell: str, numeric: bool) -> None:
     assert page_reader._numeric_cell(cell) is numeric
+
+
+def test_merged_cells_keep_their_place_in_the_rows_below_and_beside() -> None:
+    # 6013448 s.10: iki satırlı başlık; rowspan olmadan alt satır kısa kalıyor, sütunlar kayıyordu.
+    table = (
+        '<table><tr><td rowspan="2">Dim</td><td colspan="2">LG 1</td></tr>'
+        "<tr><td>Target</td><td>Factory</td></tr><tr><td>BL005</td><td>29</td><td></td></tr></table>"
+    )
+
+    assert page_reader.html_rows(table) == [
+        ["Dim", "LG 1", ""],
+        ["", "Target", "Factory"],
+        ["BL005", "29", ""],
+    ]
