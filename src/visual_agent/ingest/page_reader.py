@@ -873,19 +873,42 @@ def _later_header(
     denetiminden işaretsiz geçmiş olmalı (denetim yapılmadıysa rakamlı aday kabul edilmez)."""
     for first in range(min(_HEADER_ROWS, len(rows) - 1)):
         height = max((down for _, _, down in spans[first]), default=1)
-        last = min(first + max(height, 1), _HEADER_ROWS)
-        if (first, last) == (0, 1) or last >= len(rows) or not _bands(rows[:first]):
+        last = first + max(height, 1)
+        if (
+            (first, last) == (0, 1)
+            or last > _HEADER_ROWS
+            or last >= len(rows)
+            or not _bands(rows[:first])
+            or _spans_past(spans, first, last)
+        ):
             continue
         header = _combined_header(rows, spans, first, last)
         body = rows[last:]
         if (
             header_fits(header, body)
+            and not _repeated_names(header, body)
             and _first_row_is_header([header, *body], series=True)
             and _aligned([header, *body], [[], *spans[last:]], 0)
             and _confirmed(rows, first, last, row_marks)
         ):
             return first, last
     return None
+
+
+def _spans_past(spans: Sequence[Sequence[tuple[int, int, int]]], first: int, last: int) -> bool:
+    """Başlık satırlarındaki bir hücre başlığın altına iniyorsa başlık daha çok katlıdır; kesilen
+    başlıkta alt katın adları eksik kalır (tolerans ölçü sütununun adını alır)."""
+    return any(index + down > last for index in range(first, last) for _, _, down in spans[index])
+
+
+def _repeated_names(header: Sequence[str], body: Sequence[Sequence[str]]) -> bool:
+    """Altında değer olan iki sütun aynı adı taşıyorsa birleşik başlık sütunları ayırmıyor."""
+    named = [
+        name
+        for column, name in enumerate(header)
+        if name and any(column < len(row) and row[column].strip() for row in body)
+    ]
+    return len(named) != len(set(named))
 
 
 def _bands(rows: Sequence[Sequence[str]]) -> bool:
@@ -967,8 +990,10 @@ def _label_rows(
         if len(row_spans) != 1 or width < 2 or not rows[index][row_spans[0][0]].strip():
             continue
         start, end, _ = row_spans[0]
-        if end - start < _MIN_LABEL_SHARE * width:
+        if start != 0 or end - start < _MIN_LABEL_SHARE * width:
             continue
+        if not any(len(spans[below]) > 1 for below in range(index + 1, len(spans))):
+            continue  # altında değer satırı yok: tablonun notu ya da sonraki sayfanın başı
         labels = [_row_label(rows[i]) for i in (index - 1, index - 2) if i >= 0]
         if not (len(labels) == 2 and labels[0] and labels[0] == labels[1]):
             found.add(index)

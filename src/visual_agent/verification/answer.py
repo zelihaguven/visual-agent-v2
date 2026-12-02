@@ -26,7 +26,6 @@ from visual_agent.verification.quote import (
 from visual_agent.verification.text import (
     FOREIGN_SCRIPT_RE,
     TOLERANCE_RE,
-    canon_chars,
     canonical_number,
     compact_identifier,
     contains_token,
@@ -118,9 +117,6 @@ def code_source_number(item: ModelItem, sources: Sources) -> int | None:
     return None
 
 
-_DIGIT = re.compile(r"\d")
-
-
 def _ocr_problems(item: ModelItem, sources: Sources) -> list[str]:
     """Belirsiz okunan değer ne alıntıda ne cümlede geçebilir: satırın bağlamından ya da
     başlıktan gelen kod alıntılanmadan cümleye yazılabiliyor (satır bağlamı ve bölüm adı
@@ -131,15 +127,9 @@ def _ocr_problems(item: ModelItem, sources: Sources) -> list[str]:
     tokens = {
         token for number in numbers if number in sources for token in sources[number].ocr_uncertain
     }
-    raw = [canon_chars(text) for text in (item.text, *(quote.text for quote in item.quotes))]
-    texts = [normalize(text) for text in raw]
-    # (f) Rakamsız işaret (büyük harfli sözcük: "KIDS") yazıldığı gibi aranır; harf büyüklüğü
-    # yok sayılınca başka bloktaki "kids" sözcüğü de gizleniyordu. Rakamlı değerler normalize.
+    texts = [normalize(text) for text in (item.text, *(quote.text for quote in item.quotes))]
     uncertain = sorted(
-        token
-        for token in tokens
-        if any(contains_token(text, normalize(token)) for text in texts)
-        and (_DIGIT.search(token) or any(contains_token(text, token) for text in raw))
+        token for token in tokens if any(contains_token(text, normalize(token)) for text in texts)
     )
     return [f"OCR değeri belirsiz: {uncertain}"] if uncertain else []
 

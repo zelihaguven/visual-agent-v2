@@ -63,7 +63,7 @@ def _shares_uncertain(group: Sequence[Element], next_element: Element) -> bool:
     """(f) Parçanın işaretleri bütün parçaya uygulanır: bir öğede belirsiz okunan sözcük komşu
     öğede doğru okunmuşsa birleşince orada da gizlenirdi ("KIDS"). Böyle öğeler ayrı kalır."""
     return any(
-        contains_token(other.text, token)
+        contains_token(other.text.casefold(), token.casefold())
         for a, b in ((group, [next_element]), ([next_element], group))
         for element in a
         for token in element.ocr_uncertain
@@ -171,10 +171,15 @@ def _sectioned_chunks(elements: Iterable[Element]) -> list[tuple[Element, str, t
 
 
 def _outside(element: Element, tokens: Sequence[str]) -> tuple[str, ...]:
-    """(f) Bölüm adının belirsiz değerleri yalnız parçanın kendi metninde geçmiyorsa parçaya
-    geçer: metinde geçen aynı değer o metinde okunmuştur (belirsizse öğenin kendi işaretidir);
-    başlığın işareti bölümün her parçasındaki aynı sözcüğü gizliyordu."""
-    return tuple(token for token in tokens if not contains_token(element.text, token))
+    """(f) Bölüm adının rakamsız belirsiz sözcükleri yalnız parçanın kendi metninde geçmiyorsa
+    parçaya geçer: metinde geçen aynı sözcük o metinde okunmuştur (belirsizse öğenin kendi
+    işaretidir); başlığın "KIDS" işareti bölümün her parçasını gizliyordu. Rakamlı değerler her
+    zaman geçer: başlıktaki belirsiz "12" metindeki başka bir "12" yüzünden açılmamalı."""
+    return tuple(
+        token
+        for token in tokens
+        if any(ch.isdigit() for ch in token) or not contains_token(element.text, token)
+    )
 
 
 def _section(path: HeadingPath) -> str:

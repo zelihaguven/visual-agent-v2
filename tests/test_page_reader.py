@@ -2099,3 +2099,34 @@ def test_a_page_whose_blocks_cover_almost_nothing_is_also_read_as_a_whole_figure
     _read(tmp_path, small, str, _counting_cloud(calls))
 
     assert calls  # tam sayfa şekil okuması da istendi
+
+
+def test_a_header_taller_than_three_rows_or_with_repeated_names_is_not_used() -> None:
+    # İnceleme (KRİTİK): üç katlı başlık kesilince tolerans ölçü sütununun adını alıyordu.
+    three = (
+        '<table><tr><td></td><td colspan="2">Band</td></tr>'
+        '<tr><td rowspan="3">POM</td><td colspan="2">Size M</td></tr>'
+        '<tr><td colspan="2">Reg</td></tr><tr><td>Target</td><td>Tol</td></tr>'
+        "<tr><td>Waist</td><td>30</td><td>0.5</td></tr></table>"
+    )
+    repeated = (
+        '<table><tr><td rowspan="2">POM</td><td colspan="2">LG A</td></tr>'
+        "<tr><td></td><td></td></tr><tr><td>Waist</td><td>30</td><td>0.5</td></tr></table>"
+    )
+
+    for table in (three, repeated):
+        rows = page_elements(
+            _page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}}
+        )
+        assert not any("0.5" in row.text and ": 0.5" in row.text for row in rows), rows
+
+
+def test_a_label_row_without_value_rows_below_is_not_a_context() -> None:
+    # İnceleme (YÜKSEK): sondaki tam genişlik satır not sayılıp bütün satırlara geçiyordu.
+    table = _pom(
+        '<tr><td>10</td><td>SL095</td><td>11 1/4</td></tr><tr><td colspan="3">Tall</td></tr>'
+    )
+
+    rows = page_elements(_page([_block(0, "table", table)]), 1, (5.0, 9.0), {})
+
+    assert all(row.context == "" for row in rows)

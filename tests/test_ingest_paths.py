@@ -321,7 +321,7 @@ def test_an_uncertain_word_does_not_spread_to_its_neighbours_or_the_section() ->
     elements = [
         _ocr(ElementKind.HEADING, "KIDS SIZES", ("KIDS",)),
         _ocr(ElementKind.TEXT, "KIDS stripe 12 mm", ("12",)),
-        _ocr(ElementKind.TEXT, "Shoulder KIDS 48mm", ("KIDS",)),
+        _ocr(ElementKind.TEXT, "Shoulder kids 48mm", ("KIDS",)),
         _ocr(ElementKind.TEXT, "Collar 7 mm"),
     ]
 
@@ -329,4 +329,16 @@ def test_an_uncertain_word_does_not_spread_to_its_neighbours_or_the_section() ->
 
     by_text = {chunk.text: chunk.ocr_uncertain for chunk in chunks}
     assert by_text["KIDS stripe 12 mm"] == ("12",)
-    assert "KIDS" in by_text["Shoulder KIDS 48mm Collar 7 mm"]
+    assert "KIDS" in by_text["Shoulder kids 48mm Collar 7 mm"]
+
+
+def test_an_uncertain_number_in_the_heading_still_reaches_the_chunk() -> None:
+    # İnceleme (ORTA): başlıkta belirsiz "12", metindeki başka bir "12" yüzünden açılmamalı.
+    elements = [
+        _ocr(ElementKind.HEADING, "Tork 12 Nm", ("12",)),
+        _ocr(ElementKind.TEXT, "Paket 12 pcs"),
+    ]
+
+    [chunk] = build_chunks(elements, META)
+
+    assert "12" in chunk.ocr_uncertain
