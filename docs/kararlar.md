@@ -1,7 +1,7 @@
 # Karar kaydı
 
 Bugüne kadar alınmış önemli kararlar: ne, ne zaman, neden, hangi durumda yeniden düşünülür.
-Kararların tek kaydı bu dosya. Numarayla anılan karar belgelerinin (0001–0036) tam metni en
+Kararların tek kaydı bu dosya. Numarayla anılan karar belgelerinin (0001–0037) tam metni en
 sonda: [Karar belgeleri](#karar-belgeleri).
 
 **Kural:** Burada "çıkarıldı", "eklenmedi" ya da "reddedildi" yazan bir şeyi yeniden önermek
@@ -520,7 +520,7 @@ okuması); taranmış sayfalar 0011'den beri sayfa okuyucusundan geçiyor.
 | `#87860fa` (`sadakat-turu-2`) | Kural 3: "Birimi yalnız kaynakta yazılıysa yaz; kaynakta birim yoksa sayıyı kaynaktaki gibi ver." | Aşağıda, "Birim kuralı" |
 | `#30f7268` (`s2-ayrik-alinti`) | Kural 2: uzak parçalar kısaltılıp birleştirilmez, aynı kaynak numarasıyla ayrı alıntı verilir | Etkisiz (S2 3 koşuda 0); `s2-niteleyici-alinti` ile geri alındı |
 | `s2-niteleyici-alinti` (deneme cümlesi commit'lenmedi) | Önceki cümle yerine: "Cümlede bir niteleyici (renk, beden, varyant) iddia ediyorsan, onu gösteren hücreyi de aynı kaynaktan alıntıla." | Karar kuralını tutmadı (S2 5 koşuda doğrulanmış KNT-226131 0/5); iki cümle de çıkarıldı, istem 26 Kasım öncesi hâlinde (`a7d057b`) |
-| `istem-turu` (birleştirilmedi) | Üç değişiklik: durum, ad ve etiket değerleri belgedeki yazımıyla (C1); birim değerin kendi sütun başlığındaysa yazılır (B8, örnek "Ücret (EUR): 37,25"); `parça="şekil"` tanımlandı. Ölçütler ölçümden önce sabit: C1 5/5 özgün ifade, B8 5/5 "TL", taban setlerinde kötüleşen yok, doğrulanmış yanlış 0 | Windows, 2026-11-26, canlı, ≈0,053 $: C1 5/5 ve B8 5/5 tuttu; taban 7 38/40 (20 Kasım 39/40; `dikim-revizyon-netlestir` netleştirmeyi atladı, iki revizyonu listeledi), taban 11 39/40 (aynı); yüklü sınır seti 5 koşuda D6 iki kez şablon aralığını ("Apparel (XS-5XL)") doğrulanmış gösterdi, D1 bir kez sürümsüz değer. Ölçüt tutmadı; istem yeniden denenmedi, birleştirilmedi. D6'nın yeni istemden mi kaynaklandığı ayrılmadı (eski istemle aynı sette karşılaştırma koşusu yapılmadı); taban karşılaştırması 20 Kasım Windows çıktısıyla, aynı gün eski istemle koşu yok. **#171 (istem turu; eski açık notlarda "S4 işi", dil sorusu S4'ten ayrı):** birleştirilmeden kapatıldı; ölçüt tutmadı (taban 7'de `dikim-revizyon-netlestir`, D6). D6 artık Kural E ile korunuyor (#172). İstem değişmeden dondurma (ürün sahibi kararı, 2026-11-26; [0031](#karar-0031)) |
+| `istem-turu` (birleştirilmedi) | Üç değişiklik: durum, ad ve etiket değerleri belgedeki yazımıyla (C1); birim değerin kendi sütun başlığındaysa yazılır (B8, örnek "Ücret (EUR): 37,25"); `parça="şekil"` tanımlandı. Ölçütler ölçümden önce sabit: C1 5/5 özgün ifade, B8 5/5 "TL", taban setlerinde kötüleşen yok, doğrulanmış yanlış 0 | Windows, 2026-11-26, canlı, ≈0,053 $: C1 5/5 ve B8 5/5 tuttu; taban 7 38/40 (20 Kasım 39/40; `dikim-revizyon-netlestir` netleştirmeyi atladı, iki revizyonu listeledi), taban 11 39/40 (aynı); yüklü sınır seti 5 koşuda D6 iki kez şablon aralığını ("Apparel (XS-5XL)") doğrulanmış gösterdi, D1 bir kez sürümsüz değer. Ölçüt tutmadı; istem yeniden denenmedi, birleştirilmedi. D6'nın yeni istemden mi kaynaklandığı ayrılmadı (eski istemle aynı sette karşılaştırma koşusu yapılmadı); taban karşılaştırması 20 Kasım Windows çıktısıyla, aynı gün eski istemle koşu yok. **#171 (istem turu; eski açık notlarda "S4 işi", dil sorusu S4'ten ayrı):** birleştirilmeden kapatıldı; ölçüt tutmadı (taban 7'de `dikim-revizyon-netlestir`, D6). D6 artık Kural E ile korunuyor (#172). İstem değişmeden dondurma (ürün sahibi kararı, 2026-11-26; [0031](#karar-0031)). 2026-12-02'de güncel `main`'e taşınıp aynı gün eski istemle karşılaştırmalı yeniden ölçüldü (`istem-turu-20261202`): C1 ve B8 5/5 ama D6'da doğrulanmış yanlış, yine birleştirilmedi ([0037](#karar-0037)) |
 
 - **Bedene özgü kural silindi (ekip kararı):** `#2ad898d`'nin gürültülü etiket kuralı
   ("Etiketin son harfi sorudaki bedenle aynıysa o sütun aranan sütundur") bedene özgüydü ve
@@ -2360,3 +2360,106 @@ Tarih: 2026-11-30. Dal: `gercek-belgeler-20261130`. Ürün sahibi kararı.
 **Ne silindi** (açık notlar, eski "Canlıya alırken" bölümü): pilot cihazı; ağ ve HTTPS; giriş kapalı; nginx güvenlik başlıkları ve hız sınırı; kapasite testi; soru kaydının saklama süresi; okuma önbelleğinin departman yetkisi notu; Office işçisinin internet erişimi; Makora'nın yük altında 429 vermesi; yerel vektörleme ölçeği; Windows hız denemesi, tek çekirdek nedeni, hız teşhisi ve `local` kipi ölçümü; model boyutu; tablet Safari; sesli söz kesme eşiğinin atölye, tablet ve harici hoparlörde denenmesi (maddenin "ortamdaki başka konuşmalar soru sanılıyor" cümlesi ayrı madde olarak kaldı).
 
 **Ne kaldı** (bölümün yeni adı "Uygulama"): LibreOffice dönüştürmesi, çeviri süre sınırı ve düşmesi, İngilizce sistem metinleri, CRLF, veri taşıma, açılış ekranı, belge grupları, süre sınırları, yeniden işlenirken aramada görünmeme, ses (söz kesme, kod yazıya çevirme, ek uyumu, ekran okuyucu), okuyucu yokken karışık belge, bulut okuma istemcisi, kural damgası, ham okuyucu çıktısı, yan yana tablolar, OpenCV paketi. Önceki kararlardaki "Canlıya alırken" atıfları tarihsel kayıt olarak değişmedi.
+
+<a id="karar-0037"></a>
+
+### 0037: 2 Aralık turu: kapsam, küçük işler, B2, belge grupları, Lacoste
+Tarih: 2026-12-02. Mac. Ürün sahibinin kararları turdan önce verildi, yeniden tartışılmadı.
+
+**Kapsam (ürün sahibi).** Gereksiz netleştirmeler (Rev A/B aynı değerde revizyon sorusu, beden yazılıyken
+ölçü sorusu, ürün adını taşımayan üçüncü aday) olduğu gibi kalır; açılış ekranına son sorular listesi
+eklenmez. İkisi "kapandı, yapılmayacak". İngilizce soruda yalnız sunucu metinleri İngilizce; arayüz Türkçe.
+Belge grubu yüklerken seçilir.
+
+**Hazırlık ve yeniden işleme.** #185 (takip sorusu) ve #186 (yeniden işleme kuralları: B1, B4, okuyucu ham
+çıktı önbelleği, bulut istekleri sıralı) birleşti. B2 seti `a967210e…` (SL095'in iki maddesi "ayırt
+edilemez": s.11 tek başına hangi değerin Tall olduğunu göstermiyor); eski `dbb72b0f…` geçersiz. Set
+ürün sahibinin yapıştırdığı metinden CRLF satır sonuyla kuruldu, özet tuttu. `arayuz-sorulari-20261201.md`
+Mac'te yoktu; ürün sahibi "belgelerden kendin soru yaz" dedi: `arayuz-sorulari-20261202.md` (RL 6, Bold 7;
+beklenenler sayfa görüntüsünden doğrulanmış tablolardan). Yedek `data-yedek-20261202`. Kural 28 ile
+yeniden işleme: 32 belge, 1 sa 9 dk, 152 bulut çağrısı, 10 kez 429 (yeniden denemeyle geçti), devre 0.
+
+**Küçük işler (#187).** (1) Tamamlanan soruda eksi işaretli sayı denetlenir; eksi işareti sayıda kalır,
+tireli sözcük bütündür (ilk hâl inceleme ile düzeltildi: -5→5, 6-9→9, PNT-1162→1162 yeniden reddediliyor).
+(2) PDF kaynağında bölüm yolu arayüzde. (3) Aynı adlı belgeler netleştirme düğmesinde "Föy", "Föy (2)"
+(modele giden adla aynı kural, `distinct_names`). (4) Sunucu metinleri cevap dilinde, tek yerde
+(`domain/messages.py`); gizlenen cümle metni sunucudan (`notice`). (5) Belge grubu: `doc_group` sütunu,
+eklenirken bir kez konu adından dolar (konu sütunu kalır; geri almak için sütun düşürülür); konu
+birleştirmesi konusunu izleyen grubu da değiştirir, seçilmiş gruba dokunmaz. (6) Süre sınırları ve
+`top_k` `Settings`'te, değerler aynı. (7) `.gitattributes`: donmuş dosyalar LF.
+
+**B2 turu (#188).** Ölçüm aracı `evals/b2_puan.py` kural değişikliğinden önce sabitlendi, ölçüm sırasında
+değişmedi. Her adım ayrı commit; ölçüm birikimli, 9 belge (RL, QM v8.3, Bold, 6 föy) önbellekten işlendi
+(işleme başına ≈7 dk, 3–4 bulut çağrısı: önbelleğe yazılmayan şekil okumaları).
+
+| Adım | Hedef doğru (gizli) /110 | Yanlış (gösterilen) | Koruma ihlali | Gerileme | 313 değerde yanlış gösterilen |
+|---|---|---|---|---|---|
+| Taban (kural 28) | 0 (0) | 0 | 0 | 0 | 0 |
+| (a) rowspan yer tutucu, tek başına | 5 (2) | 25 | 3 | 0 | 0 |
+| (a)+(b)+(d) başlık ilk üç satırda, çok satırlı, rakamlı başlık ikinci okumayla | 34 (9) | 1* | 0 | 0 | 0 |
+| (c) sayı dizisi başlığı | 34 (9) | 1* | 0 | 0 | 0 |
+| (e) şekil satırları tek öğe | 34 (9) | 1* | 0 | 0 | 0 |
+| (f) belirsiz işaret taşmaz | 34 (9) | 1* | 0 | 0 | 0 |
+| (g) grup ara satırı bağlam | 34 (9) | 1* | 0 | 0 | 0 |
+| (h) sayfa başı bilgi satırı | 34 (9) | 1* | 0 | 0 | 0 |
+| (i) numaralı başlık düzeyi | 34 (9) | 1* | 0 | 0 | 0 |
+| (j) düşen başlık metin katmanından | 34 (9) | 1* | 0 | 0 | 0; **geri alındı** (bölüm adı "% Scor") |
+| (l) Excel para birimi | 34 (9) | 1* | 0 | 0 | 0 |
+| (k) seyrek sayfa tam sayfa şekil | 34 (9) | 1* | 0 | 0 | 0 |
+| İnceleme düzeltmeleri (son) | 34 (9) | 1* | 0 | 0 | 0 |
+
+\* B2-F13448-24: s.11'de aynı etiketli iki SL095 satırı; araç "çelişen" sayıyor, okuma hatası değil (elle 0).
+
+- (a) tek başına ölçütü tutmadı: 6013448'de iki katlı başlığın yalnız üst katı başlık oldu (araç "yanlış
+  sütun" sayıyor) ve 6026412 kapak formunda gerçek bir koruma ihlali ("Submit Prototype: Prototype 1").
+  Tek başına geri alınması gerekirdi; (b)'deki "rowspan'li ilk satır tek başına başlık olamaz" ve hiza
+  koruması onu güvenli kıldığı için (a)+(b)+(d) birlikte ölçüldü ve kabul edildi.
+- (c), (e), (g), (h), (i), (k), (l) B2 sayılarını değiştirmedi; etkileri parçalarda doğrulandı: (e) Bold
+  s.21'de B-21-4 açıldı; (f) QM s.35'te "40mm HEIGHT" değerleri açıldı (komşu bloğun "HEIGHT" işareti
+  taşmıyor); (g) "↳ BAND/BODY PATTERN MEASUREMENT", "↳ REVISED GRADING" bağlam, s.11'deki belirsiz
+  "↳ Tall" bağlanmadı; (h) 6013448 s.24 bilgi satırları "BOM" bölümünden çıktı; (i) QM'de 106 numaralı
+  başlık, madde numarası başlık sanılmadı; (k) bugünkü veride 1 sayfa (üretilmiş GML-6473 föyü), Bold
+  s.14 artık gömülü görsel yolunda olduğu için kapsanmıyor; (l) kendi birim testiyle.
+- (d), (b) ve (c)'nin içinde: rakamlı başlık yalnız ikinci okumanın satır denetiminden işaretsiz geçtiyse.
+- Şekil maddeleri (Bold s.6) başlık–sütun bağı aradığı için düz metinde açılamaz; canlı sorularla bakıldı.
+- İnceleme (code-reviewer) iki tur: çok katlı başlığın kesilmesi (tolerans ölçü sütununun adını alıyordu),
+  sondaki etiketin bütün tabloya bağlam olması, doğrulayıcıyı harf duyarlı yapmanın (eşi bulunamayan
+  satırdaki büyük harfli sözcük küçük harfle geçebiliyordu) geri alınması ve iki dolu hücreli satırın bant
+  sayılmaması düzeltildi; testleri düzeltmeden önce kırılıyor.
+- Kural sürümü bir kez: PDF/Office 29, görsel 20, Excel 7. Son yeniden işleme (önbellekten): 35 belge, 18 dk, 5 bulut çağrısı, 429 yok, devre açılan 0; 399 belge, 8.250 parça, "Eski kural" 0.
+
+**Canlı ölçüm (son kurallarla, her soru bir kez, yeni sohbette; eski istem).** B2'nin 15 sorusu: doğru
+gösterilen 3 (6013448 HD015 16 1/2; RL Level 4 %95; 6013448 numune durumu), beklenen "bulunamadı" 1
+("Prototype 1" tuzağı), gizlenen 5, bulunamadı 6; yanlış gösterilen 0. RL soruları açılmadı (s.25 ana
+okuma sütun düşürüyor; s.76/77 başlığı üç kattan fazla, güvenli yönde başlıksız). Arayüz soruları (yeni,
+13): RL 6'da 1 doğru, Bold 7'de 3 doğru ve 1 kısmen (56mm sorusuna dört ayar listelendi), 6 gizlenen, 3
+bulunamadı; yanlış 0. Çeviri 28 soruda 1 kez düştü. Taban 7 40/40, taban 11 39/40 (`dikim-revizyon-
+netlestir` iki revizyonu adlarıyla listeledi; doğrulanmış yanlış 0).
+
+**İstem turu yeniden ölçümü (`istem-turu-20261202`, güncel `main`'e taşındı; birleştirilmedi).** Ölçütler
+"Bu repodaki istem değişiklikleri" tablosundaki gibi, değişmeden. Aynı gün, aynı veriyle eski ve yeni istem:
+
+| | Eski istem | Yeni istem |
+|---|---|---|
+| C1 özgün ifade | 5/5 | 5/5 |
+| B8 "TL" | 5/5 | 5/5 |
+| Taban 7 | 40/40 | 40/40 |
+| Taban 11 | 39/40 | 40/40 |
+| Sınır seti D6 (beden aralığı) | 5/5 netleştirme | 4/5 cevap; 4. koşuda "Actual Sizes için beden aralığı XS-4XLT" doğrulanmış (setin "yanlış" listesinde) |
+| Sınır seti D1 (sürümsüz değer) | 1/5 ("39,5") | 1/5 ("38,5") |
+Ölçüt tutmadı: doğrulanmış yanlış 0 değil, D6'da. Fark istemden: eski istem aynı gün 5/5 netleştirme
+sordu, yeni istem 4/5 cevap verdi (11-26 turunda da D6 bozulmuştu); "durum, ad ve etiket değerlerini
+belgedeki yazımıyla ver" kuralı modeli etiket–değer çiftini aktarmaya itiyor. D1 iki istemde de birer
+kez sürümsüz değer verdi (bilinen sınır, istem farkı değil). Eski istem bugün C1 ve B8'i de 5/5 tuttu;
+istemin bu iki hedefi bugünkü veriyle istemsiz de sağlanıyor. İstem değişmedi. Yeni istemde sağlayıcı
+(Makora) 28 soruda hata verdi ve yedeğe geçildi (eskide 4); süre ortancası 2,37 → 2,58 sn.
+
+**Maliyet.** OpenRouter günlük sayacı gün sonunda 0,216 $ (yeniden işlemeler, Lacoste, ölçümler, canlı
+sorular, istem karşılaştırması).
+
+**Lacoste.** 60 sayfa, 22 dk, 367 bulut çağrısı, 429 sıfır, devre açılmadı; 313 parça.
+
+**Bilinen sınırlar.** RL s.25'te ana okuma Level 2–4 sütunlarını okumuyor (yalnız ikinci okumada var);
+başlık kuralları açamaz. Şekil okumasının boş ya da bozuk cevabı önbelleğe yazılmadığı için her
+işlemede yeniden soruluyor (bugün işleme başına 3–4 çağrı) ve sonucu koşudan koşuya değişebiliyor
+(Bold s.25 bir koşuda okundu, öbüründe okunmadı; okunan yanlış değerler belirsiz işaretli).
