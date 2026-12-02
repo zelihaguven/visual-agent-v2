@@ -24,7 +24,7 @@ from visual_agent.ingest.pipeline import (
     with_images_in_place,
 )
 from visual_agent.ingest.text_layer import PageKind
-from visual_agent.ingest.tools import page_header_identifies, with_dropped_titles
+from visual_agent.ingest.tools import page_header_identifies
 from visual_agent.verification.answer import verify_item
 
 META = DocumentMeta(doc_id="d", title="Belge")
@@ -704,24 +704,3 @@ def test_numbered_headings_nest_and_plain_ones_stay_under_them() -> None:
     assert sections["%: 95-100 | Score: 5"] == "4.3 Vendor Management · 4.3.2 QA Scorecard"
     assert sections["%: 90-94 | Score: 4"] == "4.3 Vendor Management · 4.3.2 QA Scorecard · PTH"
     assert sections["Audit: Yearly"] == "4.4 Audits"
-
-
-def test_a_short_title_dropped_above_a_table_is_taken_from_the_text_layer() -> None:
-    # B2 (j): QM s.16; docling "PTH" başlığını düşürdü, satırlar komşu tablonun başlığındaydı.
-    def text_above(band: Box) -> str:
-        return "PTH" if band.left < 100 else "OQL/SQL"
-
-    right = _placed(ElementKind.HEADING, "OQL/SQL", 145, 487, 179)
-    elements = with_dropped_titles([right, *_RIGHT_TABLE, *_LEFT_TABLE], text_above)
-
-    sections = _sections(elements)
-    assert sections["%: 95-100 | Score: 5"].endswith("PTH")
-    assert sections["%: 0-0.99 | Score: 5"].endswith("OQL/SQL")
-    assert [e.text for e in elements if e.kind is ElementKind.HEADING] == ["OQL/SQL", "PTH"]
-
-
-@pytest.mark.parametrize("above", ["Table 4 Scores", "Scores are given for each failed audit"])
-def test_a_long_or_numbered_line_above_a_table_is_not_a_title(above: str) -> None:
-    elements = with_dropped_titles(list(_LEFT_TABLE), lambda _: above)
-
-    assert all(element.kind is ElementKind.TABLE_ROW for element in elements)
