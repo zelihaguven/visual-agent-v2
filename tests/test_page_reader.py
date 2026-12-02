@@ -2057,3 +2057,30 @@ def test_the_text_lines_of_a_figure_stay_in_one_element() -> None:
 
     assert [element.text for element in elements][0] == "48mm\nKIDS INFANTS"
     assert len(elements) == 2
+
+
+def _pom(rows: str) -> str:
+    return f"<table><tr><td>Sort</td><td>Dim</td><td>LG</td></tr>{rows}</table>"
+
+
+def test_a_group_row_is_the_context_of_the_rows_below_unless_it_follows_two_variants() -> None:
+    # B2 (g): 6013448 s.28 SL095, "↳ Tall", SL095 → alttaki SL095 Tall; s.11 SL095, SL095,
+    # "↳ Tall" → hangi varyantın Tall olduğu belli değil, bağlam olmaz.
+    tall = '<tr><td colspan="3">↳ Tall</td></tr>'
+    first = "<tr><td>10</td><td>SL095</td><td>11 1/4</td></tr>"
+    second = "<tr><td>11</td><td>SL095</td><td>10 3/4</td></tr>"
+    after = "<tr><td>12</td><td>SL100</td><td>7 1/2</td></tr>"
+
+    between = page_elements(
+        _page([_block(0, "table", _pom(first + tall + second))]), 1, (5.0, 9.0), {}
+    )
+    behind = page_elements(
+        _page([_block(0, "table", _pom(first + second + tall + after))]), 1, (5.0, 9.0), {}
+    )
+
+    assert [(row.text, row.context) for row in between] == [
+        ("Sort: 10 | Dim: SL095 | LG: 11 1/4", ""),
+        ("Sort: 11 | Dim: SL095 | LG: 10 3/4", "↳ Tall"),
+    ]
+    assert all(row.context == "" for row in behind)
+    assert "Sort: ↳ Tall" in [row.text for row in behind]  # bugünkü gibi ayrı satır

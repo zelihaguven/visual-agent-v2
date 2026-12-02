@@ -28,6 +28,7 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from html.parser import HTMLParser
@@ -45,6 +46,7 @@ from visual_agent.generation.helpers import JsonModel
 from visual_agent.generation.openrouter import fetch_zdr_index, select_providers
 from visual_agent.ingest.elements import (
     CLOUD_OUTAGE,
+    NUMERIC_TEXT_RE,
     CloudOutage,
     Element,
     ElementKind,
@@ -926,18 +928,56 @@ def _confirmed(
 
 
 def _grouped(
-    rows: Sequence[Sequence[str]], has_header: bool, origins: Sequence[Sequence[int]]
+    rows: Sequence[Sequence[str]],
+    has_header: bool,
+    origins: Sequence[Sequence[int]],
+    labels: AbstractSet[int] = frozenset(),
 ) -> list[TableRow]:
-    """Satırlar "Başlık: değer" satırlarına; kaynak satır numaraları tablodaki asıl satırlardır."""
+    """Satırlar "Başlık: değer" satırlarına; kaynak satır numaraları tablodaki asıl satırlardır.
+
+    (g) Tabloyu tek hücreyle kaplayan ara satır ("↳ Tall") gerçek genişliğiyle kurulur: altındaki
+    satırların bağlamı olur (`group_table_rows`). Aynı etiketli satırlardan hemen sonra gelen ara
+    satır hangi varyanta ait belli değildir (6013448 s.11: SL095, SL095, "↳ Tall"); bağlam olmaz,
+    satır olarak kalır."""
     cells = [
-        TableCell(r, r + 1, c, c + 1, text, header=has_header and r == 0)
+        TableCell(
+            r, r + 1, c, len(row) if r in labels else c + 1, text, header=has_header and r == 0
+        )
         for r, row in enumerate(rows)
         for c, text in enumerate(row)
+        if not (r in labels and c > 0)
     ]
     return [
         replace(row, sources=tuple(sorted({o for r in row.sources for o in origins[r]})))
         for row in group_table_rows(cells, infer_header=False)
     ]
+
+
+_MIN_LABEL_SHARE = 0.8
+
+
+def _label_rows(
+    rows: Sequence[Sequence[str]], spans: Sequence[Sequence[tuple[int, int, int]]]
+) -> set[int]:
+    """(g) Tek hücresi tablonun en az %80'ini kaplayan satırlar (okuyucunun colspan'i); önündeki
+    iki satırın etiketi aynıysa ara satır o varyantların hangisine ait belli değildir, alınmaz."""
+    found = set()
+    for index, row_spans in enumerate(spans):
+        width = len(rows[index]) if index < len(rows) else 0
+        if len(row_spans) != 1 or width < 2 or not rows[index][row_spans[0][0]].strip():
+            continue
+        start, end, _ = row_spans[0]
+        if end - start < _MIN_LABEL_SHARE * width:
+            continue
+        labels = [_row_label(rows[i]) for i in (index - 1, index - 2) if i >= 0]
+        if not (len(labels) == 2 and labels[0] and labels[0] == labels[1]):
+            found.add(index)
+    return found
+
+
+def _row_label(row: Sequence[str]) -> str:
+    """Satırın etiketi: ilk sayısal olmayan dolu hücre (sıra numarası atlanır)."""
+    return next((cell for cell in row if cell.strip() and not NUMERIC_TEXT_RE.match(cell)), "")
 
 
 def _table_elements(
@@ -999,10 +1039,13 @@ def _table_elements(
                 [_combined_header(rows, spans, first, last), *rows[last:]],
                 True,
                 [range(first, last), *([r] for r in range(last, len(rows)))],
+                {r - last + 1 for r in _label_rows(rows, spans) if r >= last},
             ),
         ]
     elif has_header:
-        grouped = _grouped(rows, True, [[r] for r in range(len(rows))])
+        grouped = _grouped(
+            rows, True, [[r] for r in range(len(rows))], _label_rows(rows, spans) - {0}
+        )
     else:
         grouped = _grouped(
             [with_empty_cells_marked(row) for row in own], False, [[r] for r in range(len(rows))]
