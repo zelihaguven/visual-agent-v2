@@ -5,6 +5,7 @@ import re
 import subprocess
 import tempfile
 from collections import Counter
+from collections.abc import Callable, Sequence
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -405,9 +406,98 @@ def parse_with_docling(path: Path) -> list[Element]:
     bilgi sayıyordu ve yalnız gövde gezildiği için kod taşıyan üst bilgi kuralı hiç çalışmıyor,
     model kodu hiçbir parçaya geçmiyordu."""
     document = _converter().convert(str(path)).document
-    return [
+    elements = [
         element
         for item, _level in document.iterate_items(included_content_layers={_BODY, _FURNITURE})
         if _kept(item)
         for element in _item_elements(document, item)
     ]
+    return with_dropped_titles(elements, partial(_text_above, path))
+
+
+_TITLE_BAND = 18.0
+"""(j) Tablonun üstünde başlık aranan bant (pt): bir satır yüksekliği ve aralığı."""
+_MAX_TITLE_WORDS = 4
+_DIGIT_RE = re.compile(r"\d")
+TextAbove = Callable[[Box], str]
+
+
+def with_dropped_titles(elements: Sequence[Element], text_above: TextAbove) -> list[Element]:
+    """(j) Docling yan yana tablolarda kısa başlığı düşürebiliyor (QM s.16: "PTH", "Customer
+    Complaint"); satırları o zaman komşu tablonun başlığına bağlanıyordu. Tablonun hemen
+    üstündeki metin katmanı satırı kısa (en çok dört sözcük), rakamsız ve sayfadaki hiçbir
+    öğede geçmiyorsa başlık adayıdır: tablonun ilk satırından önce başlık olarak girer, satırlar
+    konumdan bölümünü bulur (`chunking._row_path`)."""
+    output: list[Element] = []
+    seen: set[int] = set()
+    for index, element in enumerate(elements):
+        if element.kind is ElementKind.TABLE_ROW and id(element) not in seen:
+            table = _table_of(elements, index)
+            seen |= {id(row) for row in table}
+            if (title := _title_above(elements, table, text_above)) is not None:
+                output.append(title)
+        output.append(element)
+    return output
+
+
+def _table_of(elements: Sequence[Element], start: int) -> list[Element]:
+    """Ardışık satırlardan bir tablo: yatayda öncekiyle örtüşmeyen satır yan tablonundur."""
+    table: list[Element] = []
+    for element in elements[start:]:
+        if element.kind is not ElementKind.TABLE_ROW or (
+            table and not _overlaps(table[-1], element)
+        ):
+            break
+        table.append(element)
+    return table
+
+
+def _overlaps(a: Element, b: Element) -> bool:
+    first, second = a.location.boxes, b.location.boxes
+    if not first or not second:
+        return False
+    x, y = first[0], second[0]
+    return x.page == y.page and x.left < y.right and y.left < x.right
+
+
+def _title_above(
+    elements: Sequence[Element], table: Sequence[Element], text_above: TextAbove
+) -> Element | None:
+    boxes = [box for row in table for box in row.location.boxes]
+    if not boxes or len({box.page for box in boxes}) != 1:
+        return None
+    first = boxes[0]
+    band = first.model_copy(
+        update={
+            "left": min(box.left for box in boxes),
+            "right": max(box.right for box in boxes),
+            "top": max(0.0, min(box.top for box in boxes) - _TITLE_BAND),
+            "bottom": min(box.top for box in boxes),
+        }
+    )
+    text = " ".join(text_above(band).split())
+    words = text.split()
+    if not words or len(words) > _MAX_TITLE_WORDS or _DIGIT_RE.search(text):
+        return None
+    folded = text.casefold()
+    if any(
+        folded in element.text.casefold()
+        for element in elements
+        if element.location.page == band.page and element.kind is not ElementKind.TABLE_ROW
+    ):
+        return None
+    return Element(ElementKind.HEADING, text, SourceLocation(page=band.page, boxes=(band,)))
+
+
+def _text_above(path: Path, band: Box) -> str:
+    document = pypdfium2.PdfDocument(path)
+    try:
+        page = document[band.page - 1]
+        height = page.get_height()
+        return str(
+            page.get_textpage().get_text_bounded(
+                left=band.left, bottom=height - band.bottom, right=band.right, top=height - band.top
+            )
+        )
+    finally:
+        document.close()
