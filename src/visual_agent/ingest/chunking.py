@@ -83,6 +83,16 @@ def _merge_group(group: Sequence[Element]) -> Element:
     )
 
 
+_NUMBERED_HEADING_RE = re.compile(r"^(\d{1,2}(?:\.\d{1,2})+)\.?\s+[A-ZÇĞİÖŞÜ]")
+
+
+def numbered_depth(text: str) -> int | None:
+    """(i) Numaralı başlığın düzeyi: "4.3 Vendor Management" 2, "4.3.2 QA Scorecard" 3. Tek
+    numara ("1. Hood crossover", "3 Kurulum") madde numarası olabilir; düzey vermez."""
+    match = _NUMBERED_HEADING_RE.match(text.strip())
+    return match.group(1).count(".") + 1 if match else None
+
+
 HeadingPath = tuple[tuple[int, str], ...]
 _ROOT_LEVEL = 0
 _UNKNOWN_LEVEL = 99
@@ -101,6 +111,13 @@ def _next_path(path: HeadingPath, heading: Element) -> HeadingPath:
     if heading.level is not None:
         kept = tuple(item for item in path if item[0] < heading.level)
         return (*kept, (heading.level, heading.text))
+    if (depth := numbered_depth(heading.text)) is not None:
+        kept = tuple(item for item in path if item[0] < depth)
+        return (*kept, (depth, heading.text))
+    if any(_ROOT_LEVEL < item[0] < _UNKNOWN_LEVEL for item in path):
+        # Numaralı bölümün içindeki numarasız başlık, numaralı yolun altında kardeştir.
+        kept = tuple(item for item in path if item[0] < _UNKNOWN_LEVEL)
+        return (*kept, (_UNKNOWN_LEVEL, heading.text))
     if not path:
         return ((_ROOT_LEVEL if identifiers_in(heading.text) else _UNKNOWN_LEVEL, heading.text),)
     root = path[0]
