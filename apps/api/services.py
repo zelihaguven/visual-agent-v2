@@ -16,10 +16,12 @@ from apps.api.voice import fixed_notice_texts, fixed_reply_texts
 from apps.worker.indexing import LazyIndexer, SharedEncoders
 from visual_agent.ask.clients import build_ask_deps
 from visual_agent.ask.deps import AskDeps, AskRequest
+from visual_agent.ask.language import detect_language
 from visual_agent.ask.orchestrator import answer_question
 from visual_agent.catalog.identifiers import SnapshotProvider, build_identifier_index
 from visual_agent.catalog.memory import DocumentCatalog
 from visual_agent.catalog.repository import DocumentRepository, open_repository
+from visual_agent.domain.messages import Message, localized
 from visual_agent.domain.result import AskOutcome, Failed
 from visual_agent.ingest.elements import IngestState
 from visual_agent.retrieval.hybrid import HybridRetriever
@@ -28,8 +30,6 @@ from visual_agent.settings import Settings
 from visual_agent.voice.client import CachingVoice, OpenRouterVoice, Voice
 
 logger = logging.getLogger(__name__)
-
-_MISSING_KEY = "Cevap servisi yapılandırılmamış. OpenRouter anahtarını ekleyin."
 
 
 class AskRuntime:
@@ -84,7 +84,8 @@ class AskRuntime:
     async def ask(self, request: AskRequest) -> AskOutcome:
         key = self._settings.openrouter_api_key
         if key is None or not key.get_secret_value():
-            return AskOutcome(result=Failed(reason=_MISSING_KEY), timings={})
+            reason = localized(Message.MISSING_KEY, detect_language(request.question))
+            return AskOutcome(result=Failed(reason=reason), timings={})
         deps = await self._ensure_deps(key.get_secret_value())
         snapshot = await self._snapshots.current()
         deps = replace(deps, catalog=snapshot.catalog, identifiers=snapshot.identifiers)

@@ -161,8 +161,14 @@ def test_a_dash_joins_only_a_range_the_user_wrote(rewritten: str, expected: bool
         ("PNT-1162 tork kaç Nm?", True),  # kod tiresi eksi değildir
         ("abc-12 kodunun torku kaç?", True),  # kullanıcının yazdığı tireli sözcük bozulmaz
         ("Sıcaklık -3 derece ise tork kaç?", True),
+        ("Sıcaklık 3 derece ise tork kaç?", False),  # eksi düşmez
+        ("Tork 7 Nm mi?", True),
+        ("Tork -7 Nm mi?", False),  # eksi eklenmez
+        ("6-9 inç için tork?", True),
+        ("9 inç için tork?", False),  # aralık daralmaz
+        ("1162 Nm mi?", False),  # kodun parçası tek başına söylenmemiştir
     ],
 )
 def test_a_number_after_an_ascii_minus_is_checked(rewritten: str, expected: bool) -> None:
-    said = ("PNT-1162 ve abc-12 kodunun torku?", "Sıcaklık -3 derece ise?")
+    said = ("PNT-1162 ve abc-12 kodunun torku?", "Sıcaklık -3 derece ise? Tork 7 Nm, 6-9 inç")
     assert is_grounded(rewritten, said) is expected

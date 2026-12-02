@@ -245,9 +245,12 @@ class DocumentRepository:
         return [(row["topic"], row["n"]) for row in rows]
 
     async def rename_topic(self, old: str, new: str) -> None:
+        """Konusunu izleyen grup (konuyla aynı ad) birleştirmeyle birlikte değişir."""
         await self._db.run(
             lambda connection: connection.execute(
-                "UPDATE documents SET topic = ? WHERE topic = ?", (new, old)
+                "UPDATE documents SET doc_group = CASE WHEN doc_group = topic THEN ?"
+                " ELSE doc_group END, topic = ? WHERE topic = ?",
+                (new, new, old),
             )
         )
 

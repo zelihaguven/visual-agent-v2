@@ -47,7 +47,7 @@ Tablo ve şekilde değerin başlığından kopması ve belirsiz işaretin blokta
 
 Sırayla; her adımın çıktısı kontrol edilir.
 
-1. Uygulama kapalı, repo kökünde `git checkout main`, `git pull`, `uv sync` (`main` en az `7b7efc4`; kural sürümleri paketle aynı olmalı).
+1. Uygulama kapalı, repo kökünde `git checkout main`, `git pull`, `uv sync`. `.gitattributes` (2026-12-02) donmuş dosyaları LF'ye sabitledi; daha önce CRLF ile alınmış kopya bir kez yenilenir: `git rm -r --cached -q . ; git reset --hard` (yerel değişiklik yoksa) (`main` en az `7b7efc4`; kural sürümleri paketle aynı olmalı).
 2. sha256: paket kurulmadan önce `(Get-FileHash "$HOME\Downloads\va-veri-20261129.zip" -Algorithm SHA256).Hash -eq '4B4D25DAC4431D7DD1841E6A5947288301651B283E93B5B3CFAE6C0E1FA6319E'` `True` vermeli; `False` ise paket kurulmaz, yeniden taşınır.
 3. Paket kurulumu: aşağıdaki "Windows'ta" komutu (`$z` = `va-veri-20261129.zip`). "Veri geçerli; kural sürümleri aynı" yazmalı; depo `7b7efc4`'ten yeniyse "Commit farklı (yalnız bilgi)" uyarısı beklenir. Eski `data-yedek-<tarih>` silinmez: kararlardaki Windows günlük numaraları (#2192–2197, #2279, #2311, #2375, #2389) yalnız orada; günlük numaraları bilgisayara özgüdür.
 4. Uygulama açılır: 396 belge, 6.702 parça, "Eski kural" 0 (Belgeler paneli ya da `PAKET.txt` ile karşılaştırma).

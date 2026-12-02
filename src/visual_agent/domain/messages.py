@@ -24,9 +24,19 @@ class Message(StrEnum):
     HIDDEN = "hidden"
     HIDDEN_SEE_SOURCE = "hidden_see_source"
     HIDDEN_OCR = "hidden_ocr"
+    MISSING_KEY = "missing_key"
+    GENERIC_ERROR = "generic_error"
 
 
 _TEXTS: dict[Message, dict[str, str]] = {
+    Message.MISSING_KEY: {
+        "tr": "Cevap servisi yapılandırılmamış. OpenRouter anahtarını ekleyin.",
+        "en": "The answer service is not configured. Add the OpenRouter key.",
+    },
+    Message.GENERIC_ERROR: {
+        "tr": "Cevap hazırlanırken bir sorun oluştu. Lütfen yeniden deneyin.",
+        "en": "Something went wrong while preparing the answer. Please try again.",
+    },
     Message.SERVICE_DOWN: {
         "tr": "Cevap servisi şu an kullanılamıyor. Bulunan kaynak sayfaları aşağıda.",
         "en": "The answer service is not available right now. The source pages found are below.",

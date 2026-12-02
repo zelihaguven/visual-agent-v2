@@ -29,6 +29,7 @@ from visual_agent.ask.language import detect_language
 from visual_agent.ask.streaming import Event
 from visual_agent.catalog.repository import DocumentStatus, StoredDocument
 from visual_agent.domain.document import UNDETECTED_LANGUAGE, Chunk
+from visual_agent.domain.messages import Message, localized
 from visual_agent.domain.result import (
     MAX_QUESTION_CHARS,
     Answered,
@@ -52,7 +53,6 @@ _UPLOAD_LIMIT_MESSAGE = f"Dosya {MAX_UPLOAD_BYTES // (1024 * 1024)} MB sınırı
 _UPLOAD_CHUNK_BYTES = 1024 * 1024
 _MAX_TITLE_CHARS = 200
 _MAX_GROUP_CHARS = 60
-_GENERIC_ERROR = "Cevap hazırlanırken bir sorun oluştu. Lütfen yeniden deneyin."
 _END_OF_STREAM: Event = {"type": "__end__"}
 _HEALTH_TIMEOUT_SECONDS = 1.0
 
@@ -310,7 +310,8 @@ async def _answer_events(request: AskBody, services: ApiServices) -> AsyncIterat
             except Exception:
                 logger.exception("Soru cevaplanamadı")
                 outcome = None
-                queue.put_nowait({"type": "error", "message": _GENERIC_ERROR})
+                message = localized(Message.GENERIC_ERROR, detect_language(request.question))
+                queue.put_nowait({"type": "error", "message": message})
             try:
                 _record_question(request, services, outcome, clock)
             except Exception:

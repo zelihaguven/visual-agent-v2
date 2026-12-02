@@ -260,7 +260,9 @@ class StreamAssembler:
                         "source_numbers": numbers,
                         "quote": check.quote if check is not None else None,
                         "notice": hidden_notice(
-                            self._language, bool(numbers), check is not None and check.from_ocr
+                            self._language,
+                            any(number in self._sources for number in numbers),
+                            check is not None and check.from_ocr,
                         ),
                     }
                 )

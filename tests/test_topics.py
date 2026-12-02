@@ -79,6 +79,59 @@ def test_old_database_gets_the_topic_column(tmp_path: Path) -> None:
     assert document is not None and document.topic is None
 
 
+def test_group_column_is_filled_once_from_the_topic(tmp_path: Path) -> None:
+    # 2026-12-02 göçü: grup sütunu eklenirken mevcut belgelerin grubu konu adıdır; konu kalır.
+    path = tmp_path / "konulu.db"
+    connection = sqlite3.connect(path)
+    connection.execute(
+        "CREATE TABLE documents (doc_id TEXT PRIMARY KEY, title TEXT NOT NULL,"
+        " filename TEXT NOT NULL, status TEXT NOT NULL, stored_path TEXT NOT NULL,"
+        " language TEXT NOT NULL DEFAULT 'tr', display_pdf TEXT, report TEXT, error TEXT,"
+        " created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '', topic TEXT)"
+    )
+    connection.executemany(
+        "INSERT INTO documents (doc_id, title, filename, status, stored_path, topic)"
+        " VALUES (?, ?, ?, 'ready', ?, ?)",
+        [("a", "A", "a.pdf", "/a.pdf", "Föyler"), ("b", "B", "b.pdf", "/b.pdf", None)],
+    )
+    connection.commit()
+    connection.close()
+    repository = open_repository(path)
+
+    asyncio.run(repository.migrate())
+    asyncio.run(repository.set_topic("b", "Kılavuzlar"))
+    asyncio.run(repository.migrate())  # ikinci açılış grubu yeniden doldurmaz
+
+    a, b = (asyncio.run(repository.get_document(doc_id)) for doc_id in ("a", "b"))
+    assert a is not None and (a.topic, a.group) == ("Föyler", "Föyler")
+    assert b is not None and (b.topic, b.group) == ("Kılavuzlar", "Kılavuzlar")
+
+
+def test_topic_does_not_replace_a_group_the_user_chose(tmp_path: Path) -> None:
+    repository = _repository(tmp_path)
+    asyncio.run(repository.create_document(_document("a").model_copy(update={"group": "Dikim"})))
+
+    asyncio.run(repository.set_topic("a", "Ürün ölçü föyleri"))
+
+    document = asyncio.run(repository.get_document("a"))
+    assert document is not None
+    assert (document.topic, document.group) == ("Ürün ölçü föyleri", "Dikim")
+
+
+def test_merged_topic_renames_the_group_that_follows_it_only(tmp_path: Path) -> None:
+    repository = _repository(tmp_path)
+    chosen = _document("b").model_copy(update={"group": "Dikim"})
+    for document in (_document("a"), chosen):
+        asyncio.run(repository.create_document(document))
+        asyncio.run(repository.set_topic(document.doc_id, "Yazılım kullanım"))
+
+    asyncio.run(repository.rename_topic("Yazılım kullanım", "Yazılım yardım"))
+
+    a, b = (asyncio.run(repository.get_document(doc_id)) for doc_id in ("a", "b"))
+    assert a is not None and (a.topic, a.group) == ("Yazılım yardım", "Yazılım yardım")
+    assert b is not None and (b.topic, b.group) == ("Yazılım yardım", "Dikim")
+
+
 def test_ready_documents_without_a_topic_are_named_one_by_one(tmp_path: Path) -> None:
     repository = _repository(tmp_path)
     for doc_id in ("a", "b"):

@@ -295,7 +295,12 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
           accept={ACCEPTED_TYPES}
           aria-label="Belge Yükle"
           // Liste gelmeden seçilen dosya aynı ad denetiminden geçemezdi.
-          disabled={isUploading || (!hasLoaded && listError === null)}
+          // "Yeni grup…" seçiliyken adı yazılmadan yüklenmez (belge sessizce başka gruba düşmesin).
+          disabled={
+            isUploading ||
+            (!hasLoaded && listError === null) ||
+            (groupChoice === NEW_GROUP && !newGroup.trim())
+          }
           onChange={(event) => void handleFile(event)}
         />
       </label>
