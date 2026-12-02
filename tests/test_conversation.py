@@ -181,6 +181,96 @@ def test_unrelated_question_drops_the_context() -> None:
     assert not outcome.scope_inherited
 
 
+CALIBRATION = ConversationContext(
+    question="Kalibrasyon geçmezse QCI'ya ne yazılır?", doc_ids=("a",), titles=("RL QM",)
+)
+
+
+def test_rewrite_that_swaps_the_users_word_for_the_previous_ones_searches_the_message() -> None:
+    # 2026-12-01 arayüz testi (günlük 2260): "…ne yapılır?" "…QCI'ya ne yazılır?" oldu.
+    message = "Paketlemede MD makinesi kalibrasyondan gecmezse ne yapılır?"
+    rewritten = "Paketlemede MD makinesi kalibrasyondan geçmezse QCI'ya ne yazılır?"
+    retriever = FakeRetriever()
+
+    outcome = ask_with(
+        deps_with(follows(rewritten), FakeClient(VERIFIED), retriever), message, CALIBRATION
+    )
+
+    assert retriever.calls[0]["query"] == message
+    assert retriever.calls[0]["doc_ids"] == ("a",)
+    assert outcome.scope_inherited
+
+
+def test_swapped_rewrite_with_a_new_code_does_not_keep_the_old_documents() -> None:
+    message = "PNT-4417 kalibrasyondan geçmezse ne yapılır?"
+    rewritten = "PNT-4417 kalibrasyondan geçmezse QCI'ya ne yazılır?"
+    retriever = FakeRetriever()
+
+    outcome = ask_with(
+        deps_with(follows(rewritten), FakeClient(VERIFIED), retriever), message, CALIBRATION
+    )
+
+    assert retriever.calls[0]["query"] == message
+    assert not outcome.scope_inherited
+
+
+@pytest.mark.parametrize(
+    ("previous", "message", "rewritten"),
+    [
+        (
+            "Level 0 süresi?",
+            "Level 0 en fazla ne kadar kalabailr",
+            "Level 0 en fazla ne kadar kalabilir?",
+        ),
+        (
+            "Mavi pantolon M beden iç paça kaç?",
+            "What about XL?",
+            "Mavi pantolon XL beden iç paça kaç?",
+        ),
+        (
+            "Mavi pantolon genişliği nedir?",
+            "Peki bunun yüksekliği?",
+            "Mavi pantolonun yüksekliği nedir?",
+        ),
+        (
+            "Mavi pantolon modelin beli?",
+            "Peki modelinde etiketi?",
+            "Mavi pantolon modelin etiketi?",
+        ),
+        ("Mavi pantolon genişliği nedir?", "Peki height?", "Mavi pantolonun yüksekliği nedir?"),
+        (
+            "Hangisi: mavi pantolon mu gri pantolon mu?",
+            "İkincisi",
+            "Gri pantolonun genişliği nedir?",
+        ),
+        ("Mavi pantolon bel kaç?", "Teşekkürler, peki dış paça?", "Mavi pantolon dış paça kaç?"),
+    ],
+    ids=["yazim", "about", "zamir", "ek", "dil", "netlestirme", "dolgu"],
+)
+def test_ordinary_follow_ups_still_follow(previous: str, message: str, rewritten: str) -> None:
+    context = ConversationContext(question=previous, doc_ids=("a",), titles=("PNT-4417",))
+    retriever = FakeRetriever()
+
+    outcome = ask_with(
+        deps_with(follows(rewritten), FakeClient(VERIFIED), retriever), message, context
+    )
+
+    assert retriever.calls[0]["query"] == rewritten
+    assert outcome.scope_inherited
+
+
+@pytest.mark.parametrize("dash", ["–", "-", " – ", " - "])
+def test_range_written_with_any_dash_is_what_the_user_said(dash: str) -> None:
+    # 2026-12-01 arayüz testi (günlük 2263, 2264): "6–9" iki sayı sayıldı, soru durdu.
+    message = f"4 puan sisteminde 6{dash}9 inç arası bir hata kaç puan alır?"
+    retriever = FakeRetriever()
+
+    outcome = ask_with(deps_with(follows(message), FakeClient(VERIFIED), retriever), message)
+
+    assert not isinstance(outcome.result, Clarify)
+    assert retriever.calls[0]["query"] == message
+
+
 @pytest.mark.parametrize(
     "rewriter",
     [

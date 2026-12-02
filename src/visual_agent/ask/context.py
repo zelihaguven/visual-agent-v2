@@ -2,7 +2,10 @@
 
 import asyncio
 import logging
+import os
+import re
 from dataclasses import replace
+from difflib import SequenceMatcher
 
 from visual_agent.ask.deps import AskDeps
 from visual_agent.ask.intent import common_small_talk
@@ -10,7 +13,12 @@ from visual_agent.ask.steps import AskState
 from visual_agent.catalog.memory import DocumentCatalog
 from visual_agent.domain.answer import VerificationStatus
 from visual_agent.domain.result import Answered, Clarify, ConversationContext
-from visual_agent.verification.text import compact_identifier, identifiers_in, is_grounded
+from visual_agent.verification.text import (
+    compact_identifier,
+    identifiers_in,
+    is_grounded,
+    turkish_lower,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +30,36 @@ _CANNOT_COMPLETE = (
 
 def _unresolved(state: AskState) -> AskState:
     return replace(state, context_resolved=False, result=Clarify(question=_CANNOT_COMPLETE))
+
+
+_CONTENT_WORD_RE = re.compile(r"\w{4,}")
+_PLAIN_LETTERS = str.maketrans("çğöşüâîû", "cgosuaiu")
+_LOOKALIKE_RATIO = 0.75
+_SHARED_STEM = 4  # Türkçe ek sözcüğün sonuna gelir: "modelinde" ile "modelin" aynı köktür
+
+
+def _content_words(text: str) -> set[str]:
+    folded = turkish_lower(text, merge_dotless_i=True).translate(_PLAIN_LETTERS)
+    return set(_CONTENT_WORD_RE.findall(folded))
+
+
+def _lookalike(word: str, other: str) -> bool:
+    """Yazımı benzeyen ama kökü başka sözcük ("yapılır" ile "yazılır")."""
+    stem = len(os.path.commonprefix((word, other)))
+    return stem < _SHARED_STEM and SequenceMatcher(None, word, other).ratio() >= _LOOKALIKE_RATIO
+
+
+def _swaps_user_word(message: str, rewritten: str, previous: str) -> bool:
+    """Tamamlama kullanıcının bir sözcüğünü önceki sorudaki benzer yazımlı başka bir sözcükle
+    değiştirdiyse yeni soru önceki sorunun sorusuna dönüşmüştür: "Paketlemede kalibrasyon
+    geçmezse ne yapılır?" → "…QCI'ya ne yazılır?". Zamirin yerine konunun adı ("bunun" → "A-100
+    modelinin"), ek değişimi ve yeni sözcüğün yazım düzeltmesi sayılmaz. Bilinen sınır: önceki
+    soruda geçen sözcüğü ilk harflerinde yanlış yazmak ("yazlım" → "yazılım") tetikleyebilir;
+    o zaman soru yazıldığı gibi, konunun belgelerinde aranır."""
+    said = _content_words(message)
+    kept = _content_words(rewritten)
+    brought = (kept & _content_words(previous)) - said
+    return any(_lookalike(word, other) for word in said - kept for other in brought)
 
 
 def _codes_in(text: str, deps: AskDeps) -> set[str]:
@@ -45,17 +83,18 @@ async def resolve_context(state: AskState, deps: AskDeps) -> AskState:
         return _unresolved(state)
     if not rewrite.follows:
         return state
+    has_new_identifier = bool(_codes_in(request.question, deps) - _codes_in(context.question, deps))
+    inherited = () if has_new_identifier else context.doc_ids
+    if _swaps_user_word(request.question, rewrite.question, context.question):
+        # Kullanıcının sorusu kendi başına tamdır; konunun belgelerinde olduğu gibi aranır.
+        logger.info("Tamamlama kullanıcının sözcüğünü önceki sorununkiyle değiştirdi")
+        return replace(state, inherited_doc_ids=inherited)
     if not is_grounded(rewrite.question, (request.question, context.question)):
         logger.warning("Tamamlanan soruda kullanıcının söylemediği değer var")
         return _unresolved(state)
     if request.on_event is not None:
         request.on_event({"type": "resolved", "question": rewrite.question})
-    has_new_identifier = bool(_codes_in(request.question, deps) - _codes_in(context.question, deps))
-    return replace(
-        state,
-        resolved_question=rewrite.question,
-        inherited_doc_ids=() if has_new_identifier else context.doc_ids,
-    )
+    return replace(state, resolved_question=rewrite.question, inherited_doc_ids=inherited)
 
 
 def _from_verified(state: AskState, result: Answered) -> ConversationContext | None:
