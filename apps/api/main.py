@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Literal, Protocol
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, Form, HTTPException, Response, UploadFile
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
@@ -51,6 +51,7 @@ MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 _UPLOAD_LIMIT_MESSAGE = f"Dosya {MAX_UPLOAD_BYTES // (1024 * 1024)} MB sınırını aşıyor."
 _UPLOAD_CHUNK_BYTES = 1024 * 1024
 _MAX_TITLE_CHARS = 200
+_MAX_GROUP_CHARS = 60
 _GENERIC_ERROR = "Cevap hazırlanırken bir sorun oluştu. Lütfen yeniden deneyin."
 _END_OF_STREAM: Event = {"type": "__end__"}
 _HEALTH_TIMEOUT_SECONDS = 1.0
@@ -139,8 +140,8 @@ class DocumentResponse(BaseModel):
     report: dict[str, object] | None
     outdated: bool
     """Belge, biçiminin bugünkü parçalama kuralından eski bir kuralla işlendi."""
-    topic: str | None = None
-    """Arayüzün belgeyi gruplamak için kullandığı konu adı; henüz verilmediyse None."""
+    group: str | None = None
+    """Belge grubu (kullanıcının seçtiği ya da konu adı); panel buna göre gruplar."""
     progress: ProcessingProgress | None = None
     """İşlenen belgenin adımı ve ilerlemesi (ör. görsel 12 / 54); işlenmiyorsa None."""
 
@@ -161,7 +162,7 @@ async def _document_response(
         error=document.error,
         report=document.report,
         outdated=document.report is not None and is_outdated(document.report, document.filename),
-        topic=document.topic,
+        group=document.group,
         progress=_processing_progress(document, progress or {}),
     )
 
@@ -365,7 +366,9 @@ async def _discard_upload(
     shutil.rmtree(directory, ignore_errors=True)
 
 
-async def _store_upload(file: UploadFile, services: ApiServices) -> StoredDocument:
+async def _store_upload(
+    file: UploadFile, services: ApiServices, group: str | None = None
+) -> StoredDocument:
     filename = Path((file.filename or "belge").replace("\\", "/")).name
     doc_id = uuid.uuid4().hex
     directory = services.storage_directory / doc_id
@@ -382,6 +385,7 @@ async def _store_upload(file: UploadFile, services: ApiServices) -> StoredDocume
             status=DocumentStatus.QUEUED,
             stored_path=str(target),
             language=UNDETECTED_LANGUAGE,
+            group=group,
         )
         registering = asyncio.ensure_future(services.repository.create_document(document))
         await asyncio.shield(registering)
@@ -478,9 +482,15 @@ def _library_router(app: FastAPI) -> APIRouter:
         ]
 
     @router.post("/documents", response_model=DocumentResponse, status_code=201)
-    async def upload(file: UploadFile, services: ServicesDep) -> DocumentResponse:
+    async def upload(
+        file: UploadFile,
+        services: ServicesDep,
+        group: Annotated[str | None, Form(max_length=_MAX_GROUP_CHARS)] = None,
+    ) -> DocumentResponse:
+        """Grup verilmezse konu adlandırıcı belgeye konu verince grup o olur."""
+        chosen = " ".join((group or "").split()) or None
         return await _document_response(
-            await _store_upload(file, services), services.document_names
+            await _store_upload(file, services, chosen), services.document_names
         )
 
     @router.delete("/documents/{doc_id}", status_code=204)

@@ -35,13 +35,13 @@ describe("groupDocuments", () => {
   });
 });
 
-describe("groupDocuments by topic", () => {
-  it("groups by topic first and keeps documents without a topic under their file type", () => {
+describe("groupDocuments by group", () => {
+  it("groups by group first and keeps documents without a group under their file type", () => {
     const groups = groupDocuments([
-      { filename: "a.pdf", topic: "Ürün ölçü föyleri" },
-      { filename: "b.md", topic: "Yazılım kullanım kılavuzu" },
-      { filename: "c.pdf", topic: "Ürün ölçü föyleri" },
-      { filename: "d.xlsx", topic: null },
+      { filename: "a.pdf", group: "Ürün ölçü föyleri" },
+      { filename: "b.md", group: "Yazılım kullanım kılavuzu" },
+      { filename: "c.pdf", group: "Ürün ölçü föyleri" },
+      { filename: "d.xlsx", group: null },
       { filename: "e.docx" },
     ]);
 

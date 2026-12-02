@@ -187,6 +187,35 @@ def test_upload_stores_file_and_queues_it(tmp_path: Path) -> None:
     assert Path(created.stored_path).is_relative_to(tmp_path)
 
 
+@pytest.mark.parametrize(
+    ("group", "expected"), [("  Dikim   föyleri ", "Dikim föyleri"), ("", None)]
+)
+def test_upload_keeps_the_group_the_user_chose(
+    tmp_path: Path, group: str, expected: str | None
+) -> None:
+    repository = FakeRepository()
+
+    response = make_client(tmp_path, repository).post(
+        "/api/documents",
+        files={"file": ("rapor.pdf", b"%PDF-1.7", "application/pdf")},
+        data={"group": group},
+    )
+
+    assert response.status_code == 201
+    assert repository.created[0].group == expected
+    assert response.json()["group"] == expected
+
+
+def test_upload_rejects_an_overlong_group(tmp_path: Path) -> None:
+    response = make_client(tmp_path, FakeRepository()).post(
+        "/api/documents",
+        files={"file": ("rapor.pdf", b"%PDF-1.7", "application/pdf")},
+        data={"group": "x" * 61},
+    )
+
+    assert response.status_code == 422
+
+
 def test_upload_title_is_the_file_name(tmp_path: Path) -> None:
     repository = FakeRepository()
 
