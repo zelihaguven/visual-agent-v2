@@ -11,8 +11,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from visual_agent.settings import DEFAULT_SOFFICE_TIMEOUT_SECONDS
+
 _LIST_LANGUAGES_TIMEOUT_SECONDS = 30
-_CONVERT_TIMEOUT_SECONDS = 180
 _EXPECTED_LANGUAGES = {"tur": "Türkçe", "eng": "İngilizce"}
 
 
@@ -80,6 +81,7 @@ class ExternalTools:
     soffice: str | None
     tesseract: str | None
     tesseract_languages: frozenset[str] = frozenset()
+    convert_seconds: float = DEFAULT_SOFFICE_TIMEOUT_SECONDS
 
     def require_soffice(self) -> str:
         if self.soffice is None:
@@ -105,9 +107,7 @@ class ExternalTools:
             str(path),
         ]
         try:
-            subprocess.run(
-                command, check=True, capture_output=True, timeout=_CONVERT_TIMEOUT_SECONDS
-            )
+            subprocess.run(command, check=True, capture_output=True, timeout=self.convert_seconds)
         finally:
             shutil.rmtree(profile, ignore_errors=True)
         output = work / f"{path.stem}.{target}"
@@ -152,8 +152,9 @@ def locate_tools(
     tesseract: str | None,
     which: Which = shutil.which,
     list_languages: ListLanguages = list_tesseract_languages,
+    convert_seconds: float = DEFAULT_SOFFICE_TIMEOUT_SECONDS,
 ) -> ExternalTools:
     found_soffice = find_tool(soffice, ("soffice", "libreoffice"), which)
     found_tesseract = find_tool(tesseract, ("tesseract",), which)
     languages = list_languages(found_tesseract) if found_tesseract else frozenset()
-    return ExternalTools(found_soffice, found_tesseract, languages)
+    return ExternalTools(found_soffice, found_tesseract, languages, convert_seconds)

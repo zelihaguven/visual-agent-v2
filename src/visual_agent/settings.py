@@ -5,6 +5,14 @@ from typing import Literal
 from pydantic import AliasChoices, AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Süre sınırları ve kaynak sayısı (2026-12-02'de koddan ayara taşındı; değerler aynı).
+DEFAULT_TOP_K = 8
+DEFAULT_TRANSLATION_LIMIT_SECONDS = 1.5
+DEFAULT_REWRITE_LIMIT_SECONDS = 4.0
+DEFAULT_INTENT_LIMIT_SECONDS = 1.5
+DEFAULT_ANSWER_STALL_SECONDS = 10.0
+DEFAULT_SOFFICE_TIMEOUT_SECONDS = 180.0
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -46,6 +54,16 @@ class Settings(BaseSettings):
     answer_max_tokens: int = Field(default=1200, gt=0)
     answer_first_token_seconds: float = Field(default=2.5, gt=0)
     stream_runaway_limit: int = Field(default=40, gt=0)
+    # Cevap akışı bu kadar saniye yeni veri getirmezse sağlayıcı düşmüş sayılır (durma sınırı).
+    answer_stall_seconds: float = Field(default=DEFAULT_ANSWER_STALL_SECONDS, gt=0)
+    # Modele giden kaynak sayısı.
+    top_k: int = Field(default=DEFAULT_TOP_K, gt=0)
+    # Yardımcı model adımlarının süre sınırları: sorgu çevirisi, takip sorusu, niyet.
+    translation_limit_seconds: float = Field(default=DEFAULT_TRANSLATION_LIMIT_SECONDS, gt=0)
+    rewrite_limit_seconds: float = Field(default=DEFAULT_REWRITE_LIMIT_SECONDS, gt=0)
+    intent_limit_seconds: float = Field(default=DEFAULT_INTENT_LIMIT_SECONDS, gt=0)
+    # LibreOffice ile Office → PDF çevirisinin süre sınırı.
+    soffice_timeout_seconds: float = Field(default=DEFAULT_SOFFICE_TIMEOUT_SECONDS, gt=0)
     helper_model: str = "google/gemma-4-26b-a4b-it"
     helper_providers: tuple[str, ...] = ("parasail", "venice", "nextbit")
     stt_model: str = "elevenlabs/scribe-v2"

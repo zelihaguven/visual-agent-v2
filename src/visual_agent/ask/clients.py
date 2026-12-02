@@ -57,6 +57,7 @@ async def build_ask_deps(
             schema=load_answer_schema(),
             max_tokens=settings.answer_max_tokens,
             first_token_seconds=settings.answer_first_token_seconds,
+            stall_seconds=settings.answer_stall_seconds,
             runaway_whitespace_limit=settings.stream_runaway_limit,
         ),
     )
@@ -71,4 +72,8 @@ async def build_ask_deps(
         translator=make_translator(helper),
         rewriter=make_rewriter(helper),
         intent_classifier=make_intent_classifier(helper),
+        top_k=settings.top_k,
+        translation_limit_seconds=settings.translation_limit_seconds,
+        rewrite_limit_seconds=settings.rewrite_limit_seconds,
+        intent_limit_seconds=settings.intent_limit_seconds,
     )
