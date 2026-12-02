@@ -45,7 +45,7 @@
   Adım adım tablo: [0037](kararlar.md#karar-0037).
 - **B2'nin 15 canlı sorusu (bugün, her biri bir kez, yeni sohbette):** doğru gösterilen 3 (6013448 HD015 16 1/2, RL Level 4 %95, 6013448 numune durumu), beklenen "bulunamadı" 1 ('Prototype 1' tuzağı), gizlenen 5, bulunamadı 6; yanlış gösterilen 0. RL soruları açılmadı: s.25'te ana okuma sütun düşürüyor, s.76/77 çok katlı başlık olduğu için güvenli yönde başlıksız.
 - **RL ve Bold arayüz soruları:** 2026-12-01'de RL 12'de 6, Bold 12'de 5 doğru, yanlış 0; bugün (yeni
-  sorular, 13): RL 6'da 1 doğru (Level 4 VQA ≥97%), Bold 7'de 3 doğru ve 1 kısmen (56mm sorusuna dört ayarın hepsi listelendi), 6 gizlenen, 3 bulunamadı; yanlış gösterilen 0.
+  sorular, 13): RL 6'da 1 doğru (Level 4 VQA ≥97%), 2 gizlenen, 3 bulunamadı; Bold 7'de 2 doğru, 1 kısmen (56mm sorusuna dört ayarın hepsi listelendi), 4 gizlenen; yanlış gösterilen 0.
 
 - **İstem turu (C1 özgün ifade, B8 "TL", şekil parçası tanımı):** aynı gün eski ve yeni istemle ölçüldü;
   C1 ve B8 ikisinde de 5/5, taban setleri kötüleşmedi, ama yeni istemde D6'da doğrulanmış yanlış çıktı

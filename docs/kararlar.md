@@ -1672,6 +1672,8 @@ Tarih: 2026-11-16. Dal: `set-a-benzetim`. Ekip set A'yı basıp tarayamadı; ben
 
 **Sınırlar (ölçüm raporunda yazılacak).** Gerçek kâğıt, gerçek tarayıcı ve gerçek telefon değil: kâğıt dokusu, mürekkep yayılması, katlanma, gölge, odak dışı bölge, kamera bükülmesi ve renkli gürültü yok; bozulmalar düzgün ve tek tip. Sonuçlar gerçek taramaya göre iyimser olabilir. Karar kuralı (0008) değişmeden uygulanır.
 
+<a id="karar-0010"></a>
+
 ### 0010: Okuma ölçümü sonucu: PaddleOCR-VL + Tesseract karar kuralına göre benimsenir (ince farkla)
 Tarih: 2026-11-16. Ölçüm: set A benzetimi (0009), 5 taranmış belge (30 sayfa) + 12 telefon fotoğrafı, 3.121 değer. Her aday bir kez çalıştırıldı; puanlama, dönüştürücüler ve karar kuralı (0008) ölçümden önce donmuştu, değişmedi.
 
@@ -1710,6 +1712,8 @@ Tarih: 2026-11-16. Ölçüm: set A benzetimi (0009), 5 taranmış belge (30 sayf
 **Set B'de ayrıca denenecek: büyük sayfa görselini küçültmek (2026-11-19).** Okuyucu taramayı kendi çözünürlüğünde alıyor. Windows'ta işlemcide bir tech pack sayfası 5–16 dakika sürdü (karar 0015); 16,7 MB'lık 29 sayfalık föyün sayfa görselleri büyük. Görseli belli bir kenar uzunluğuna küçültmenin süreye ve okumaya etkisi set B ile ölçülecek. Dikkat: 120 dpi taramayı 300 dpi'ye büyütmek Tesseract'ın bütün değerleri doğrulayamamasına yol açmıştı (açık notlar); küçültme ikinci okumayı da etkileyebilir. Şimdilik değiştirilmedi.
 
 **Kayıt.** Rapor (`rapor.json`), mevcut hattın okuması (`hat_cikti.json`) ve PaddleOCR-VL + Tesseract ham okumaları (`paddle/`): `evals/results/2026-11-16-set-a-benzetim/` (1 MB). Okuyucuları yeniden çalıştırmadan yeniden puanlama ve gerçek taramalarla yan yana karşılaştırma için repoda tutulur. Ölçümü yapan dört betik (`hat.py`, `paddle_calistir.py`, `tesseract.py`, `puanla.py`) aynı klasörde, ölçüldükleri haliyle durur; gerçek taramalar bunlarla, değiştirilmeden ölçülür. Bu yüzden klasör ruff ve mypy denetiminin dışındadır. `paddle_calistir.py` MLX sunucusunu `http://localhost:8111/` adresinde bekler.
+
+<a id="karar-0011"></a>
 
 ### 0011: PaddleOCR-VL + Tesseract hatta alındı; okuyucu yoksa belge bekler
 Tarih: 2026-11-16. Ürün sahibi kararı; yeni bağımlılık (`paddleocr[doc-parser]`, `paddlepaddle`) onaylandı.
@@ -1831,6 +1835,8 @@ Tarih: 2026-11-19. Ürün sahibi kararı. **Tersine döndü: [0028](#karar-0028)
 **Neden.** Bu (normal) bilgisayarda sayfa okuyucusu sayfa başına 50 sn ile 16 dakika arasında sürüyor (karar 0015); bu sayfaları okuyucuya göndermek pratik değil. Yüklü belgelerde bu türden sayfa şu an yok; eski yoldan kalan parça 0.
 
 **Bilinen zayıflık.** Bu yolun ikinci okuma karşılaştırması okuyucununkinden gevşek (harf-rakam eşdeğerliği, rakamsız kod denetlenmiyor; mimari denetimi B2) ve gömülü görsel tablolarında başlık kayması koruması yok (B3). İkisi yeniden işleme turunun planında.
+
+<a id="karar-0019"></a>
 
 ### 0019: Niteleyici denetimi; gerçek belgeler gelene kadar doğrulayıcıya son kural
 Tarih: 2026-11-20. Ürün sahibi kararı. Dal: `niteleyici-denetimi`. Kod: `src/visual_agent/verification/qualifier.py`.
@@ -2432,8 +2438,8 @@ değişmedi. Her adım ayrı commit; ölçüm birikimli, 9 belge (RL, QM v8.3, B
 gösterilen 3 (6013448 HD015 16 1/2; RL Level 4 %95; 6013448 numune durumu), beklenen "bulunamadı" 1
 ("Prototype 1" tuzağı), gizlenen 5, bulunamadı 6; yanlış gösterilen 0. RL soruları açılmadı (s.25 ana
 okuma sütun düşürüyor; s.76/77 başlığı üç kattan fazla, güvenli yönde başlıksız). Arayüz soruları (yeni,
-13): RL 6'da 1 doğru, Bold 7'de 3 doğru ve 1 kısmen (56mm sorusuna dört ayar listelendi), 6 gizlenen, 3
-bulunamadı; yanlış 0. Çeviri 28 soruda 1 kez düştü. Taban 7 40/40, taban 11 39/40 (`dikim-revizyon-
+13): RL 6'da 1 doğru, 2 gizlenen, 3 bulunamadı; Bold 7'de 2 doğru, 1 kısmen (56mm sorusuna dört
+ayar listelendi), 4 gizlenen; yanlış 0. Çeviri 28 soruda 1 kez düştü. Taban 7 40/40, taban 11 39/40 (`dikim-revizyon-
 netlestir` iki revizyonu adlarıyla listeledi; doğrulanmış yanlış 0).
 
 **İstem turu yeniden ölçümü (`istem-turu-20261202`, güncel `main`'e taşındı; birleştirilmedi).** Ölçütler
@@ -2447,6 +2453,7 @@ netlestir` iki revizyonu adlarıyla listeledi; doğrulanmış yanlış 0).
 | Taban 11 | 39/40 | 40/40 |
 | Sınır seti D6 (beden aralığı) | 5/5 netleştirme | 4/5 cevap; 4. koşuda "Actual Sizes için beden aralığı XS-4XLT" doğrulanmış (setin "yanlış" listesinde) |
 | Sınır seti D1 (sürümsüz değer) | 1/5 ("39,5") | 1/5 ("38,5") |
+
 Ölçüt tutmadı: doğrulanmış yanlış 0 değil, D6'da. Fark istemden: eski istem aynı gün 5/5 netleştirme
 sordu, yeni istem 4/5 cevap verdi (11-26 turunda da D6 bozulmuştu); "durum, ad ve etiket değerlerini
 belgedeki yazımıyla ver" kuralı modeli etiket–değer çiftini aktarmaya itiyor. D1 iki istemde de birer

@@ -112,7 +112,7 @@ Sırayla; her adımın çıktısı kontrol edilir.
 
 - **Aynı etiketli iki satır (2026-12-02, B2):** 6013448 s.11'de iki "SL095 Forearm Placement" satırı (10 3/4 ve 11 1/4) ve arkalarından "↳ Tall"; sayfa hangisinin Tall olduğunu söylemiyor (ürün sahibi: "ayırt edilemez"). İkisi de artık "… JADECA > Target" başlığıyla yazılıyor; iki değer de belgede kendi satırında. B2 aracı bunu "çelişen" sayıyor (1 madde); okuma hatası değil.
 - **Grup ara satırı bağlamı (2026-12-02, B2 g):** "↳ X" bir sonraki ara satıra kadar alttaki bütün satırların bağlamı olur (sayfa altındaki "Displaying 1-13 of 38 results" satırı dahil); belgede grubun nerede bittiği yazmıyorsa fazla satıra geçebilir. Değer değil, bağlam etiketi.
-- **Üç katlı başlık başlıksız kalır (2026-12-02, B2 inceleme):** başlık en çok üç satırda aranır; daha çok katlı ya da üst katı iki dolu hücreli tablolar başlıksız yazılır (güvenli yön).
+- **Üçten çok katlı başlık başlıksız kalır (2026-12-02, B2 inceleme):** başlık en çok üç satırda aranır; daha çok katlı ya da üst katı iki dolu hücreli tablolar başlıksız yazılır (güvenli yön).
 
 ### Cevap ve doğrulama
 
