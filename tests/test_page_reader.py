@@ -2042,3 +2042,18 @@ def test_a_numbered_series_is_a_header_only_when_the_second_reading_confirms_it(
         row.text for row in confirmed
     ]
     assert not any("Level 1:" in row.text for row in unchecked)
+
+
+def test_the_text_lines_of_a_figure_stay_in_one_element() -> None:
+    # B2 (e): Bold s.6; çubuğun sayıları adıyla aynı parçada kalmalı. Şekil tablosu ayrı kalır.
+    figure = [
+        ("text", "48mm"),
+        ("text", "KIDS INFANTS"),
+        ("table", "<table><tr><td>Risk</td><td>Note</td></tr></table>"),
+    ]
+    page = _page([_block(4, "image", "")])
+
+    elements = page_elements(page, 1, (500.0, 1000.0), {}, figures={4: figure})
+
+    assert [element.text for element in elements][0] == "48mm\nKIDS INFANTS"
+    assert len(elements) == 2

@@ -1079,7 +1079,25 @@ def page_elements(
         )
         location = SourceLocation(page=page, boxes=(box,))
         tokens = marks.get(block_id, ())
+        if not content.strip():
+            # (e) Şekil bloğunun metin satırları tek öğedir: çubukların sayıları ve adları aynı
+            # parçada kalır (Bold s.6). Şekil tabloları satır denetimiyle ayrı kalır (0035).
+            lines = [canonical(part) for label, part in parts if label != "table"]
+            if lines:
+                text = "\n".join(lines)
+                elements.append(
+                    Element(
+                        ElementKind.TEXT,
+                        text,
+                        location,
+                        from_ocr=True,
+                        ocr_uncertain=_uncertain(text, tokens),
+                    )
+                )
+            parts = [(label, part) if label == "table" else ("", "") for label, part in parts]
         for index, (label, part) in enumerate(parts):
+            if not label:
+                continue
             if label == "table":
                 rows = (tables or {}).get((block_id, index))
                 elements += _table_elements(part, location, tokens, known_headers, learned, rows)
