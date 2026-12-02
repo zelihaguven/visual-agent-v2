@@ -150,6 +150,18 @@ def test_verified_answer_carries_citation_and_cost() -> None:
     assert {"retrieve", "generate"} <= set(outcome.timings)
 
 
+def test_page_citation_carries_the_chunks_section_path() -> None:
+    # PDF parçasında bölüm yolu konumda değil parçada; arayüz konumdan okur (2026-11-29 notu).
+    row = CHUNKS[0].model_copy(update={"section": "POMs"})
+    retriever = FakeRetriever(hits=[row])
+
+    outcome = ask(make_deps(FakeClient(answer_payload("İç paça 76,5.")), retriever), "İç paça kaç?")
+
+    assert isinstance(outcome.result, Answered)
+    location = outcome.result.items[0].citations[0].location
+    assert (location.page, location.section) == (2, "POMs")
+
+
 def test_wrong_number_is_not_verified() -> None:
     outcome = ask(make_deps(FakeClient(answer_payload("İç paça 99."))), "İç paça kaç?")
 

@@ -102,9 +102,13 @@ class AskState:
 
 
 def _citation(hit: Hit) -> Citation:
+    """Sayfalı parçada bölüm yolu konumda değil parçadadır (PDF); arayüz konumdan okur."""
     chunk = hit.chunk
+    location = chunk.location
+    if location.section is None and chunk.section:
+        location = location.model_copy(update={"section": chunk.section})
     return Citation(
-        chunk_id=chunk.chunk_id, doc_id=chunk.doc_id, title=chunk.title, location=chunk.location
+        chunk_id=chunk.chunk_id, doc_id=chunk.doc_id, title=chunk.title, location=location
     )
 
 
