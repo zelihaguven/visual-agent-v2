@@ -1179,3 +1179,18 @@ def test_prefixed_label_in_another_document_is_not_compared() -> None:
     model_item = item("Beden aralığı XS-5XL'dir.", quote=_CHART_QUOTE)
 
     assert verify_item(model_item, sources, "tr", build_qualifiers(sources, asked="")).ok
+
+
+def test_an_uncertain_upper_case_word_does_not_hide_the_same_word_in_lower_case() -> None:
+    # B2 (f): Bold 1 ve 10; "KIDS" işareti başka bloktaki "kids"i gizliyordu.
+    sources = {
+        1: PromptSource(
+            number=1, text="Bold stripes for kids: 48mm", ocr_uncertain=("KIDS",), from_ocr=True
+        )
+    }
+
+    lower = verify_item(item("Bold stripes for kids: 48mm.", quote="for kids: 48mm"), sources, "tr")
+    upper = verify_item(item("KIDS çizgisi 48mm.", quote="for kids: 48mm"), sources, "tr")
+
+    assert lower.ok, lower.problems
+    assert not upper.ok

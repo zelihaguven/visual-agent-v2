@@ -56,7 +56,19 @@ def _can_merge(group: Sequence[Element], next_element: Element) -> bool:
     if not group or group[0].location.page != next_element.location.page:
         return False
     length = sum(len(element.text) + 1 for element in group) + len(next_element.text)
-    return length <= CHUNK_MAX_CHARS
+    return length <= CHUNK_MAX_CHARS and not _shares_uncertain(group, next_element)
+
+
+def _shares_uncertain(group: Sequence[Element], next_element: Element) -> bool:
+    """(f) Parçanın işaretleri bütün parçaya uygulanır: bir öğede belirsiz okunan sözcük komşu
+    öğede doğru okunmuşsa birleşince orada da gizlenirdi ("KIDS"). Böyle öğeler ayrı kalır."""
+    return any(
+        contains_token(other.text, token)
+        for a, b in ((group, [next_element]), ([next_element], group))
+        for element in a
+        for token in element.ocr_uncertain
+        for other in b
+    )
 
 
 def _merge_group(group: Sequence[Element]) -> Element:
@@ -114,7 +126,8 @@ def _sectioned_chunks(elements: Iterable[Element]) -> list[tuple[Element, str, t
 
     def flush() -> None:
         if group:
-            output.append((_merge_group(group), _section(path), uncertain_of(path)))
+            merged = _merge_group(group)
+            output.append((merged, _section(path), _outside(merged, uncertain_of(path))))
             group.clear()
 
     for element in elements:
@@ -135,9 +148,16 @@ def _sectioned_chunks(elements: Iterable[Element]) -> list[tuple[Element, str, t
             if element.kind is ElementKind.TABLE_ROW:
                 own = _row_path(path, element, page_headings.get(element.location.page, []))
             section = SECTION_SEPARATOR.join(p for p in (_section(own), element.context) if p)
-            output.append((element, section, uncertain_of(own)))
+            output.append((element, section, _outside(element, uncertain_of(own))))
     flush()
     return output
+
+
+def _outside(element: Element, tokens: Sequence[str]) -> tuple[str, ...]:
+    """(f) Bölüm adının belirsiz değerleri yalnız parçanın kendi metninde geçmiyorsa parçaya
+    geçer: metinde geçen aynı değer o metinde okunmuştur (belirsizse öğenin kendi işaretidir);
+    başlığın işareti bölümün her parçasındaki aynı sözcüğü gizliyordu."""
+    return tuple(token for token in tokens if not contains_token(element.text, token))
 
 
 def _section(path: HeadingPath) -> str:
