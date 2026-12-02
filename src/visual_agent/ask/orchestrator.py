@@ -8,6 +8,7 @@ from visual_agent.ask.context import next_context, resolve_context
 from visual_agent.ask.deps import AskDeps, AskRequest
 from visual_agent.ask.intent import resolve_intent
 from visual_agent.ask.steps import AskState, generate, resolve_scope, retrieve, verify
+from visual_agent.domain.messages import Message, localized
 from visual_agent.domain.result import AskOutcome, AskResult, Failed, Hit, NotFound
 from visual_agent.generation.helpers import HELPER_PROVIDERS
 
@@ -62,7 +63,7 @@ async def answer_question(request: AskRequest, deps: AskDeps) -> AskOutcome:
         # Erken başlatılan çeviri beklenmeden hat bittiyse (adımlar arasında hata) açık kalmaz.
         if state.translation is not None:
             state.translation.cancel()
-    result = state.result or Failed(reason="Cevap üretilemedi.")
+    result = state.result or Failed(reason=localized(Message.NO_ANSWER, state.language))
     final = replace(state, result=with_related_headings(result, state.hits, state.language))
     timings = _split_translation(timings, final.translate_seconds)
     assert final.result is not None
@@ -97,10 +98,6 @@ async def answer_question(request: AskRequest, deps: AskDeps) -> AskOutcome:
 # cevap gibi aktarılmaz.
 
 MAX_RELATED = 4
-_LEADS = {
-    "tr": "Doğrudan cevap bulunamadı. Aramada en yakın çıkan başlıklar: ",
-    "en": "No direct answer was found. Closest headings in the search: ",
-}
 
 
 def _heading(hit: Hit) -> str:
@@ -113,5 +110,5 @@ def with_related_headings(result: AskResult, hits: Sequence[Hit], language: str)
     if not isinstance(result, NotFound) or result.reason or not hits:
         return result
     headings = list(dict.fromkeys(_heading(hit) for hit in hits))[:MAX_RELATED]
-    lead = _LEADS.get(language, _LEADS["tr"])
+    lead = localized(Message.RELATED_LEAD, language)
     return NotFound(reason=lead + "; ".join(headings) + ".", suggestions=result.suggestions)

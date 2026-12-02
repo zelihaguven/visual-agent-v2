@@ -10,11 +10,12 @@ from visual_agent.catalog.memory import DocumentCatalog
 from visual_agent.domain.result import ConversationContext, Hit
 from visual_agent.generation.helpers import IntentClassifier, Rewriter, Translator
 from visual_agent.generation.openrouter import StreamCallbacks, StreamResult
-
-DEFAULT_TOP_K = 8
-DEFAULT_TRANSLATION_LIMIT_SECONDS = 1.5
-DEFAULT_REWRITE_LIMIT_SECONDS = 4.0
-DEFAULT_INTENT_LIMIT_SECONDS = 1.5
+from visual_agent.settings import (
+    DEFAULT_INTENT_LIMIT_SECONDS,
+    DEFAULT_REWRITE_LIMIT_SECONDS,
+    DEFAULT_TOP_K,
+    DEFAULT_TRANSLATION_LIMIT_SECONDS,
+)
 
 
 class Retriever(Protocol):

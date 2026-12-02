@@ -19,6 +19,8 @@ export type AnsweredItem = {
   from_ocr: boolean;
   code: string | null;
   source_quote?: string | null;
+  /** Gizlenen cümlenin yerindeki metin; sunucudan, cevabın dilinde. */
+  notice?: string;
 };
 
 /** Kullanıcının tek tıkla o belgede yeniden sorabileceği belge. */
@@ -73,6 +75,7 @@ export type AskEvent =
       index: number;
       source_numbers: number[];
       quote?: string | null;
+      notice?: string;
     }
   | { type: "reset" }
   | { type: "incomplete"; message: string }
@@ -100,8 +103,8 @@ export type DocumentInfo = {
   error: string | null;
   report: DocumentReport | null;
   outdated?: boolean;
-  /** Sunucunun verdiği konu adı; belgeler bu ada göre gruplanır. */
-  topic?: string | null;
+  /** Belge grubu: yüklerken seçilen ya da sunucunun verdiği konu; belgeler buna göre gruplanır. */
+  group?: string | null;
   /** İşlenen belgenin adımı; sayfa ve görsel okunurken işlenen ve toplam sayı. */
   progress?: ProcessingProgress | null;
 };
@@ -205,9 +208,13 @@ export async function listDocuments(signal?: AbortSignal): Promise<DocumentInfo[
   return (await response.json()) as DocumentInfo[];
 }
 
-export async function uploadDocument(file: File): Promise<void> {
+/** Grup boşsa sunucu belgeye konu adı verince grup o olur. */
+export async function uploadDocument(file: File, group = ""): Promise<void> {
   const form = new FormData();
   form.append("file", file);
+  if (group.trim()) {
+    form.append("group", group.trim());
+  }
   const response = await fetch("/api/documents", { method: "POST", body: form });
   if (!response.ok) {
     throw new Error(await readError(response));

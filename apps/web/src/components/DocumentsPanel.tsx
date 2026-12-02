@@ -10,10 +10,15 @@ import {
   type ProcessingProgress,
   type ProcessingStep,
 } from "../api";
-import { groupDocuments } from "../documentGroups";
+import { documentGroupNames, groupDocuments } from "../documentGroups";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Icon } from "./Icon";
 import { ACCEPTED_TYPES, MAX_UPLOAD_BYTES, uploadLimitMessage } from "../limits";
+
+/** "Yeni grup…" seçeneğinin değeri; boş karakterle başladığı için bir grup adıyla çakışmaz. */
+const NEW_GROUP = "\u0000yeni";
+/** Sunucudaki sınırla aynı (`_MAX_GROUP_CHARS`). */
+const MAX_GROUP_CHARS = 60;
 
 const POLL_MILLISECONDS = 3000;
 // Bekleyen belge yokken de seyrek bakılır: başka sekmeden ya da komutla yüklenen belge görünür.
@@ -119,6 +124,10 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
   const [pending, setPending] = useState<PendingAction | null>(null);
   // Yüklü bir belgeyle aynı adı taşıyan dosya: yüklemeden önce sorulur.
   const [duplicate, setDuplicate] = useState<File | null>(null);
+  // Boş seçim: grubu sunucu verir (konu adı). Yeni grup seçilince adı ayrı yazılır.
+  const [groupChoice, setGroupChoice] = useState("");
+  const [newGroup, setNewGroup] = useState("");
+  const chosenGroup = groupChoice === NEW_GROUP ? newGroup : groupChoice;
 
   useEffect(() => {
     // Liste gelmeden sayı gösterilmez: "0 belge" yanlış izlenim verir.
@@ -197,7 +206,7 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
     setError(null);
     setIsUploading(true);
     try {
-      await uploadDocument(file);
+      await uploadDocument(file, chosenGroup);
       await refresh();
     } catch (uploadError: unknown) {
       setError(uploadError instanceof Error ? uploadError.message : "Belge yüklenemedi.");
@@ -246,6 +255,35 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
           Kapat
         </button>
       </header>
+      <div className="upload-group">
+        <label>
+          <span>Grup</span>
+          <select
+            value={groupChoice}
+            disabled={isUploading}
+            onChange={(event) => setGroupChoice(event.target.value)}
+          >
+            <option value="">Otomatik (konuya göre)</option>
+            {documentGroupNames(documents).map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+            <option value={NEW_GROUP}>Yeni grup…</option>
+          </select>
+        </label>
+        {groupChoice === NEW_GROUP && (
+          <input
+            type="text"
+            aria-label="Yeni grubun adı"
+            placeholder="Yeni grubun adı"
+            maxLength={MAX_GROUP_CHARS}
+            value={newGroup}
+            disabled={isUploading}
+            onChange={(event) => setNewGroup(event.target.value)}
+          />
+        )}
+      </div>
       <label className={`upload ${isUploading ? "is-busy" : ""}`}>
         <span>
           {!isUploading && <Icon name="plus" />}
@@ -257,7 +295,12 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
           accept={ACCEPTED_TYPES}
           aria-label="Belge Yükle"
           // Liste gelmeden seçilen dosya aynı ad denetiminden geçemezdi.
-          disabled={isUploading || (!hasLoaded && listError === null)}
+          // "Yeni grup…" seçiliyken adı yazılmadan yüklenmez (belge sessizce başka gruba düşmesin).
+          disabled={
+            isUploading ||
+            (!hasLoaded && listError === null) ||
+            (groupChoice === NEW_GROUP && !newGroup.trim())
+          }
           onChange={(event) => void handleFile(event)}
         />
       </label>

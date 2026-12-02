@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from pydantic import ValidationError
 
 from visual_agent.domain.answer import ItemCheck, ModelItem, PromptSource
+from visual_agent.domain.messages import Message, hidden_notice, localized
 from visual_agent.verification.answer import code_source_number, verify_item
 from visual_agent.verification.qualifier import build_qualifiers
 from visual_agent.verification.text import (
@@ -20,7 +21,6 @@ from visual_agent.verification.text import (
 Event = dict[str, object]
 EventSink = Callable[[Event], None]
 
-INCOMPLETE_MESSAGE = "Cevap tamamlanamadı, kaynağa bakın."
 _HIDDEN = "▒▒▒"
 _ANSWER_KEY = '"cevap"'
 _TEXT_KEY = "metin"
@@ -259,6 +259,11 @@ class StreamAssembler:
                         "index": index,
                         "source_numbers": numbers,
                         "quote": check.quote if check is not None else None,
+                        "notice": hidden_notice(
+                            self._language,
+                            any(number in self._sources for number in numbers),
+                            check is not None and check.from_ocr,
+                        ),
                     }
                 )
             self._cursor += 1
@@ -275,4 +280,4 @@ class StreamAssembler:
         self._emit({"type": "reset"})
 
     def interrupted(self) -> None:
-        self._emit({"type": "incomplete", "message": INCOMPLETE_MESSAGE})
+        self._emit({"type": "incomplete", "message": localized(Message.INCOMPLETE, self._language)})

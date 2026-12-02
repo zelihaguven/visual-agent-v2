@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from visual_agent.ask.agreement import agreed_answer, candidate_documents
 from visual_agent.ask.deps import AskDeps, AskRequest
 from visual_agent.ask.language import detect_language
-from visual_agent.ask.streaming import INCOMPLETE_MESSAGE, StreamAssembler
+from visual_agent.ask.streaming import StreamAssembler
 from visual_agent.domain.answer import (
     AnswerKind,
     ItemCheck,
@@ -19,6 +19,7 @@ from visual_agent.domain.answer import (
     VerificationStatus,
 )
 from visual_agent.domain.document import Chunk, ChunkKind
+from visual_agent.domain.messages import Message, hidden_notice, localized
 from visual_agent.domain.result import (
     Answered,
     AnsweredItem,
@@ -34,6 +35,7 @@ from visual_agent.generation.openrouter import AttemptRecord, ServiceUnavailable
 from visual_agent.generation.sources import (
     ParseFailure,
     build_user_message,
+    distinct_names,
     parse_answer,
     to_prompt_sources,
 )
@@ -53,8 +55,6 @@ _MIN_CLARIFY_DOCUMENTS = 2
 _MAX_CLARIFY_DOCUMENTS = 4
 """Netleştirmede en çok bu kadar belge düğmesi; sorudaki kod da en çok bu kadar belgeye daraltır
 (kapsam netleştirilebilir kalır)."""
-_SERVICE_DOWN = "Cevap servisi şu an kullanılamıyor. Bulunan kaynak sayfaları aşağıda."
-_MODEL_FAILED = "Model güvenilir bir cevap üretemedi. Değeri kaynaktan kontrol edin."
 
 
 Translation = tuple[str, bool, bool]
@@ -102,9 +102,13 @@ class AskState:
 
 
 def _citation(hit: Hit) -> Citation:
+    """Sayfalı parçada bölüm yolu konumda değil parçadadır (PDF); arayüz konumdan okur."""
     chunk = hit.chunk
+    location = chunk.location
+    if location.section is None and chunk.section:
+        location = location.model_copy(update={"section": chunk.section})
     return Citation(
-        chunk_id=chunk.chunk_id, doc_id=chunk.doc_id, title=chunk.title, location=chunk.location
+        chunk_id=chunk.chunk_id, doc_id=chunk.doc_id, title=chunk.title, location=location
     )
 
 
@@ -141,22 +145,14 @@ def _code_not_found(missing: Sequence[str], state: AskState, deps: AskDeps) -> N
         )
     )
     codes = ", ".join(item.upper() for item in missing)
-    choices = tuple(
-        ClarifyChoice(doc_id=doc_id, label=deps.catalog.title(doc_id))
-        for doc_id in suggested[:_MAX_CLARIFY_DOCUMENTS]
-    )
+    choices = _choices(suggested[:_MAX_CLARIFY_DOCUMENTS], suggested, deps)
     if suggested and state.scope_inherited:
         # Kod başka belgede var; arayüz "bu belgede yok" der ve "Tüm belgelerde ara" önerir.
         return NotFound(reason="", suggestions=choices)
     # Kod kapsam dışındaki bir belgede varsa (seçilen, adı geçen ya da önceki turun belgesi)
     # "belgelerde geçmiyor" denmez; o belge düğme olarak önerilir.
-    place = "seçilen belgelerde" if suggested else "belgelerde"
-    return NotFound(reason=f"{codes} {place} geçmiyor.", suggestions=choices)
-
-
-CONTEXT_GONE_QUESTION = (
-    "Önceki belge silinmiş ya da şu an yeniden işleniyor. Hangi belgeden soruyorsunuz?"
-)
+    message = Message.CODE_NOT_IN_SELECTED if suggested else Message.CODE_NOT_FOUND
+    return NotFound(reason=localized(message, state.language, codes=codes), suggestions=choices)
 
 
 def _context_documents_gone(
@@ -189,7 +185,9 @@ async def resolve_scope(state: AskState, deps: AskDeps) -> AskState:
             state,
             allowed=allowed,
             scope=state.inherited_doc_ids,
-            result=Clarify(question=CONTEXT_GONE_QUESTION),
+            result=Clarify(
+                question=localized(Message.CONTEXT_GONE, detect_language(state.question))
+            ),
         )
     current = replace(
         state,
@@ -389,13 +387,16 @@ def _stream_callbacks(
     )
 
 
-def _partial_result(assembler: StreamAssembler, hits: Sequence[Hit], sources: Sources) -> Answered:
+def _partial_result(
+    assembler: StreamAssembler, hits: Sequence[Hit], sources: Sources, language: str
+) -> Answered:
     return Answered(
         status=VerificationStatus.PARTIAL,
         items=tuple(
-            _answered_item(item, check, hits, sources) for item, check in assembler.verified
+            _answered_item(item, check, hits, sources, language)
+            for item, check in assembler.verified
         ),
-        problems=(INCOMPLETE_MESSAGE,),
+        problems=(localized(Message.INCOMPLETE, language),),
     )
 
 
@@ -427,7 +428,9 @@ async def generate(state: AskState, deps: AskDeps) -> AskState:
         logger.exception("Cevap servisine ulaşılamadı")
         return replace(
             _with_attempts(state, error.attempts),
-            result=Failed(reason=_SERVICE_DOWN, citations=citations),
+            result=Failed(
+                reason=localized(Message.SERVICE_DOWN, state.language), citations=citations
+            ),
         )
     current = replace(
         _with_attempts(state, stream.attempts),
@@ -438,11 +441,14 @@ async def generate(state: AskState, deps: AskDeps) -> AskState:
     )
     if stream.incomplete and assembler is not None:
         assembler.interrupted()
-        return replace(current, result=_partial_result(assembler, state.hits, sources))
+        return replace(
+            current, result=_partial_result(assembler, state.hits, sources, state.language)
+        )
     parsed = parse_answer(stream.content, stream.finish)
     if isinstance(parsed, ParseFailure):
         logger.warning("Model çıktısı okunamadı: %s %s", parsed.reason, parsed.detail)
-        return replace(current, result=Failed(reason=_MODEL_FAILED, citations=citations))
+        failed = Failed(reason=localized(Message.MODEL_FAILED, state.language), citations=citations)
+        return replace(current, result=failed)
     return replace(current, answer=parsed)
 
 
@@ -451,7 +457,7 @@ def _hit_at(number: int, hits: Sequence[Hit]) -> Hit | None:
 
 
 def _answered_item(
-    item: ModelItem, check: ItemCheck, hits: Sequence[Hit], sources: Sources
+    item: ModelItem, check: ItemCheck, hits: Sequence[Hit], sources: Sources, language: str
 ) -> AnsweredItem:
     numbers = [n for n in check.source_numbers if 1 <= n <= len(hits)]
     number = code_source_number(item, sources)
@@ -464,6 +470,7 @@ def _answered_item(
         code=code_hit.chunk.text if check.ok and code_hit is not None else None,
         problems=check.problems,
         source_quote=check.quote,
+        notice="" if check.ok else hidden_notice(language, bool(numbers), check.from_ocr),
     )
 
 
@@ -487,11 +494,21 @@ def _clarification(
         question=safe_clarify_question(
             answer.clarify.question if answer.clarify else "", state.question, state.language
         ),
-        options=tuple(
-            ClarifyChoice(doc_id=doc_id, label=deps.catalog.title(doc_id)) for doc_id in documents
-        )
+        options=_choices(documents, [hit.chunk.doc_id for hit in state.hits], deps)
         if show_choices
         else (),
+    )
+
+
+def _choices(
+    documents: Sequence[str], ordered: Sequence[str], deps: AskDeps
+) -> tuple[ClarifyChoice, ...]:
+    """Düğme etiketi modele giden adla aynı kuraldan: aynı adlı belgeler "Föy", "Föy (2)";
+    numara `ordered` sırasından (kaynaklar ya da öneriler), model kaynakları bu sırayla görür."""
+    names = distinct_names((doc_id, deps.catalog.title(doc_id)) for doc_id in ordered)
+    return tuple(
+        ClarifyChoice(doc_id=doc_id, label=names.get(doc_id, deps.catalog.title(doc_id)))
+        for doc_id in documents
     )
 
 
@@ -540,13 +557,14 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
         return replace(state, result=result, cost_usd=state.cost_usd + cost)
     if answer.kind is not AnswerKind.ANSWER:
         citations = tuple(_citation(hit) for hit in state.hits)
-        return replace(state, result=Failed(reason=_MODEL_FAILED, citations=citations))
+        failed = Failed(reason=localized(Message.MODEL_FAILED, state.language), citations=citations)
+        return replace(state, result=failed)
     checks = verification.items
     if checks and all(ABSENCE_CLAIM in check.problems for check in checks):
         # Cevabın tamamı "belgede yok" diyor: bu iddia yalnız "bulunamadı" olarak verilir.
         return replace(state, result=NotFound())
     items = _without_repeats(
-        _answered_item(item, check, state.hits, sources)
+        _answered_item(item, check, state.hits, sources, state.language)
         for item, check in zip(answer.items, verification.items, strict=True)
     )
     result = Answered(

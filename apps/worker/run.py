@@ -42,7 +42,11 @@ def default_ingest(settings: Settings) -> Ingest:
     from visual_agent.ingest.pipeline import ingest_document
     from visual_agent.ingest.tools import default_tools
 
-    external = locate_tools(settings.soffice_path, settings.tesseract_path)
+    external = locate_tools(
+        settings.soffice_path,
+        settings.tesseract_path,
+        convert_seconds=settings.soffice_timeout_seconds,
+    )
     for problem in external.problems():
         logger.warning(problem)
     reader = page_reader_from_setting(

@@ -13,6 +13,7 @@ from visual_agent.domain.answer import (
     PromptSource,
     VerificationStatus,
 )
+from visual_agent.domain.messages import Message, localized
 from visual_agent.verification.qualifier import Qualifiers, build_qualifiers, qualifier_problems
 from visual_agent.verification.quote import (
     contains_whole,
@@ -352,9 +353,6 @@ def _unit_only_quote(item: ModelItem, problems: list[str], others: int) -> str |
     return " … ".join(quote.text for quote in item.quotes) if unit_only else None
 
 
-_SAFE_CLARIFY_QUESTION = {"tr": "Hangisi için soruyorsunuz?", "en": "Which one do you mean?"}
-
-
 def _values_in(text: str, language: str) -> set[str]:
     codes = {compact_identifier(value) for value in identifiers_in(text)} | prefixed_codes_in(text)
     words = word_numbers(text) | {value for value, _ in turkish_tens(text, language)}
@@ -369,7 +367,7 @@ def safe_clarify_question(question: str, user_question: str, language: str) -> s
     values = _values_in(question, language) | {n for n, _ in list_marks(question)}
     if question.strip() and values <= said:
         return question
-    return _SAFE_CLARIFY_QUESTION.get(language, _SAFE_CLARIFY_QUESTION["tr"])
+    return localized(Message.SAFE_CLARIFY, language)
 
 
 def _verify_clarification(answer: ModelAnswer, sources: Sources) -> AnswerVerification:

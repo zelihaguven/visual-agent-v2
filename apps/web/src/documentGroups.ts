@@ -37,31 +37,32 @@ export function groupOf(filename: string): DocumentGroup {
   return (extension && GROUP_BY_EXTENSION[extension]) || "Diğer";
 }
 
-const TOPIC_COLLATOR = new Intl.Collator("tr");
+const GROUP_COLLATOR = new Intl.Collator("tr");
+
+/** Belgelerin taşıdığı grup adları, alfabetik (yükleme formundaki seçenekler). */
+export function documentGroupNames(documents: { group?: string | null }[]): string[] {
+  return [
+    ...new Set(documents.flatMap((document) => (document.group ? [document.group] : []))),
+  ].sort(GROUP_COLLATOR.compare);
+}
 
 /**
- * Konusu verilmiş belgeler konusuna göre (sunucuda model belirler, alfabetik), henüz konusu
- * olmayanlar dosya türüne göre (sabit sırada) gruplanır. Boş grup yok.
+ * Grubu olan belgeler grubuna göre (yüklerken seçilen ya da sunucunun verdiği konu,
+ * alfabetik), henüz grubu olmayanlar dosya türüne göre (sabit sırada) gruplanır. Boş grup yok.
  */
 export function groupDocuments<
-  T extends { filename: string; topic?: string | null },
+  T extends { filename: string; group?: string | null },
 >(documents: T[]): { group: string; documents: T[] }[] {
-  const topics = [
-    ...new Set(
-      documents.flatMap((document) => (document.topic ? [document.topic] : [])),
-    ),
-  ]
-    .sort(TOPIC_COLLATOR.compare)
-    .map((topic) => ({
-      group: topic,
-      documents: documents.filter((document) => document.topic === topic),
-    }));
-  const untopiced = documents.filter((document) => !document.topic);
+  const named = documentGroupNames(documents).map((group) => ({
+    group,
+    documents: documents.filter((document) => document.group === group),
+  }));
+  const ungrouped = documents.filter((document) => !document.group);
   const byType = GROUP_ORDER.map((group) => ({
     group: group as string,
-    documents: untopiced.filter(
+    documents: ungrouped.filter(
       (document) => groupOf(document.filename) === group,
     ),
   })).filter((entry) => entry.documents.length > 0);
-  return [...topics, ...byType];
+  return [...named, ...byType];
 }

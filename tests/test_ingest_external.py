@@ -141,3 +141,21 @@ def test_combined_ocr_language_needs_every_part() -> None:
     assert both.require_tesseract("tur+eng") == "/t/tesseract"
     with pytest.raises(MissingTool, match="'eng' dil verisi yok"):
         ExternalTools(None, "/t/tesseract", frozenset({"tur"})).require_tesseract("tur+eng")
+
+
+def test_conversion_time_limit_comes_from_the_setting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    limits: list[object] = []
+
+    def run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        limits.append(kwargs.get("timeout"))
+        (tmp_path / "föy.pdf").write_bytes(b"x")
+        return subprocess.CompletedProcess(command, 0, b"", b"")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    tools = locate_tools("soffice", None, lambda name: name, lambda _: frozenset(), 42.0)
+
+    tools.convert(tmp_path / "föy.docx", tmp_path, "pdf")
+
+    assert limits == [42.0]

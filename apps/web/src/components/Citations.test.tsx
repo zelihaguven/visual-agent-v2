@@ -24,6 +24,17 @@ describe("CitationList", () => {
     expect(onOpenSource).toHaveBeenCalledWith(CITATION);
   });
 
+  it("shows the section path of a page source in the detail", () => {
+    const citation = {
+      ...CITATION,
+      location: { ...CITATION.location, section: "PNT-4417 ölçü föyü · POMs" },
+    };
+    render(<CitationList citations={[citation]} onOpenSource={() => undefined} />);
+
+    const button = screen.getByRole("button", { name: "PNT-4417 ölçü föyü · s.2" });
+    expect(button).toHaveAttribute("title", "PNT-4417 ölçü föyü · Sayfa 2 · POMs");
+  });
+
   it("draws no empty list when there is no source", () => {
     render(<CitationList citations={[]} onOpenSource={() => undefined} />);
 

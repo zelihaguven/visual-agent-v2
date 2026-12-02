@@ -12,6 +12,7 @@ from visual_agent.catalog.identifiers import build_identifier_index
 from visual_agent.catalog.memory import DocumentCatalog
 from visual_agent.domain.answer import VerificationStatus
 from visual_agent.domain.document import Box, Chunk, ChunkKind, DocumentMeta, SourceLocation
+from visual_agent.domain.messages import Message, localized
 from visual_agent.domain.result import (
     Answered,
     AskOutcome,
@@ -148,6 +149,18 @@ def test_verified_answer_carries_citation_and_cost() -> None:
     assert item.citations[0].location.page == 2
     assert outcome.cost_usd == 0.001
     assert {"retrieve", "generate"} <= set(outcome.timings)
+
+
+def test_page_citation_carries_the_chunks_section_path() -> None:
+    # PDF parçasında bölüm yolu konumda değil parçada; arayüz konumdan okur (2026-11-29 notu).
+    row = CHUNKS[0].model_copy(update={"section": "POMs"})
+    retriever = FakeRetriever(hits=[row])
+
+    outcome = ask(make_deps(FakeClient(answer_payload("İç paça 76,5.")), retriever), "İç paça kaç?")
+
+    assert isinstance(outcome.result, Answered)
+    location = outcome.result.items[0].citations[0].location
+    assert (location.page, location.section) == (2, "POMs")
 
 
 def test_wrong_number_is_not_verified() -> None:
@@ -460,6 +473,32 @@ def test_clarification_offers_documents_of_cited_sources() -> None:
     assert [choice.doc_id for choice in result.options] == ["a", "b"]
 
 
+def test_same_named_documents_get_the_names_the_model_saw_on_their_buttons() -> None:
+    # "Föy.pdf", "Föy.docx", "Föy.xlsx": başlık üçünde de "Föy"; model "Föy", "Föy (2)", "Föy (3)"
+    # görür, düğmeler de aynı adı taşır (yalnız seçilen 1. ve 3. kaynak).
+    hits = [chunk(f"f{n}:1", f"f{n}", f"Beden M: 7{n}", title="Föy") for n in range(3)]
+    catalog = DocumentCatalog()
+    for item in hits:
+        catalog.add(DocumentMeta(doc_id=item.doc_id, title=item.title))
+    client = FakeClient(
+        {
+            "tur": "netlestirme",
+            "netlestirme": {"soru": "Hangisi?", "secenekler": [{"kaynak_no": 1}, {"kaynak_no": 3}]},
+            "cevap": [],
+        }
+    )
+    deps = replace(make_deps(client, FakeRetriever(hits=hits)), catalog=catalog)
+
+    result = ask(deps, "M beden kaç?").result
+
+    assert isinstance(result, Clarify)
+    assert [(choice.doc_id, choice.label) for choice in result.options] == [
+        ("f0", "Föy"),
+        ("f2", "Föy (3)"),
+    ]
+    assert 'belge="Föy (3)"' in client.calls[0][1]["content"]
+
+
 def test_clarification_within_one_document_offers_no_document_buttons() -> None:
     client = FakeClient(
         {
@@ -585,6 +624,19 @@ def test_service_outage_returns_found_sources() -> None:
     assert isinstance(result, Failed)
     assert result.citations[0].doc_id == "a"
     assert "kullanılamıyor" in result.reason
+
+
+def test_server_texts_follow_the_language_of_an_english_question() -> None:
+    down = ask(make_deps(FakeClient(error=ServiceUnavailable("yok"))), "What is the inseam?")
+    hidden = ask(make_deps(FakeClient(answer_payload("Inseam 99."))), "What is the inseam?")
+    hidden_tr = ask(make_deps(FakeClient(answer_payload("İç paça 99."))), "İç paça kaç?")
+
+    assert isinstance(down.result, Failed)
+    assert down.result.reason == localized(Message.SERVICE_DOWN, "en")
+    assert isinstance(hidden.result, Answered)
+    assert hidden.result.items[0].notice == localized(Message.HIDDEN_SEE_SOURCE, "en")
+    assert isinstance(hidden_tr.result, Answered)
+    assert hidden_tr.result.items[0].notice == localized(Message.HIDDEN_SEE_SOURCE, "tr")
 
 
 def test_code_reference_returns_command_from_the_source() -> None:

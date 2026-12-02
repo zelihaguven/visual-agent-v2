@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { DocumentInfo } from "../api";
@@ -129,6 +129,40 @@ describe("DocumentsPanel", () => {
     const uploaded = { doc_id: "n", title: "yeni", filename: "yeni.pdf", status: "queued" };
     await act(async () => finish(new Response(JSON.stringify(uploaded), { status: 201 })));
     expect(leave()).toBe(false);
+  });
+  it("uploads into an existing or a new group the user picks", async () => {
+    const existing = {
+      doc_id: "a",
+      title: "föy",
+      filename: "föy.pdf",
+      status: "ready",
+      error: null,
+      report: null,
+      group: "Ölçü föyleri",
+    };
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+      Promise.resolve(
+        init?.method === "POST"
+          ? new Response("{}", { status: 201 })
+          : new Response(JSON.stringify([existing])),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<DocumentsPanel onClose={() => undefined} />);
+    const picker = await screen.findByRole("combobox", { name: "Grup" });
+    expect(within(picker).getByRole("option", { name: "Ölçü föyleri" })).toBeInTheDocument();
+
+    fireEvent.change(picker, { target: { value: "Ölçü föyleri" } });
+    const first = new File(["x"], "b.pdf", { type: "application/pdf" });
+    fireEvent.change(screen.getByLabelText("Belge Yükle"), { target: { files: [first] } });
+    await waitFor(() => expect(uploadedGroups(fetchMock)).toEqual(["Ölçü föyleri"]));
+
+    const newGroup = within(picker).getByRole("option", { name: "Yeni grup…" });
+    fireEvent.change(picker, { target: { value: newGroup.getAttribute("value") } });
+    fireEvent.change(screen.getByLabelText("Yeni grubun adı"), { target: { value: " Dikim " } });
+    const second = new File(["x"], "c.pdf", { type: "application/pdf" });
+    fireEvent.change(screen.getByLabelText("Belge Yükle"), { target: { files: [second] } });
+    await waitFor(() => expect(uploadedGroups(fetchMock)).toEqual(["Ölçü föyleri", "Dikim"]));
   });
   it("shows a document waiting for the page reader and lets it be reprocessed", async () => {
     const waiting: DocumentInfo = {
@@ -315,3 +349,11 @@ describe("documents drawer", () => {
     }
   });
 });
+
+type FetchCalls = { mock: { calls: [string, RequestInit?][] } };
+
+function uploadedGroups(fetchMock: FetchCalls): (string | null)[] {
+  return fetchMock.mock.calls
+    .filter(([, init]) => init?.method === "POST")
+    .map(([, init]) => (init?.body as FormData).get("group") as string | null);
+}

@@ -8,11 +8,12 @@ export function citationLocation(citation: Citation): string {
   if (location.sheet !== null) {
     return `${location.sheet} · satır ${location.row ?? "?"}`;
   }
-  if (location.page !== null) {
-    return `Sayfa ${location.page}`;
-  }
   const parts = location.section ? location.section.split(SECTION_SEPARATOR) : [];
-  return (parts[0] === title ? parts.slice(1) : parts).join(SECTION_SEPARATOR);
+  const path = (parts[0] === title ? parts.slice(1) : parts).join(SECTION_SEPARATOR);
+  if (location.page !== null) {
+    return path ? `Sayfa ${location.page} · ${path}` : `Sayfa ${location.page}`;
+  }
+  return path;
 }
 
 /** Cevabın altındaki kısa etiket: okunur ad (sunucudan) ve sayfa ya da satır. Ayrıntı panelde. */

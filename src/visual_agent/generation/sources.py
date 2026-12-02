@@ -3,7 +3,7 @@ model çıktısı güvenli biçimde tipli cevaba çevrilir (hiçbir çıktı ist
 
 import json
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -42,22 +42,27 @@ def _attribute(value: str) -> str:
     return value.replace('"', "'")
 
 
-def _document_names(hits: Sequence[Hit]) -> dict[str, str]:
-    """Belgenin modele görünen adı. Aynı adla yüklenmiş farklı belgeler ayırt edilir ("Föy",
-    "Föy (2)"): model belge sayısına göre karar verir (istem, 7. kural) ve aynı adlı iki
-    belgeyi tek belge sanmamalı. Üretilen ad başka bir belgenin gerçek adıyla çakışmaz."""
-    titles = {hit.chunk.doc_id: hit.chunk.title for hit in reversed(hits)}
+def distinct_names(documents: Iterable[tuple[str, str]]) -> dict[str, str]:
+    """Belgenin modele ve netleştirme düğmesine görünen adı; `documents` (belge, başlık) çiftleri
+    sırayla. Aynı adla yüklenmiş farklı belgeler ayırt edilir ("Föy", "Föy (2)"): model belge
+    sayısına göre karar verir (istem, 7. kural) ve aynı adlı iki belgeyi tek belge sanmamalı.
+    Üretilen ad başka bir belgenin gerçek adıyla çakışmaz."""
+    titles = dict(documents)
     names: dict[str, str] = {}
     used = set(titles.values())
     seen: set[str] = set()
-    for doc_id in dict.fromkeys(hit.chunk.doc_id for hit in hits):
-        title, name, number = titles[doc_id], titles[doc_id], 1
+    for doc_id, title in titles.items():
+        name, number = title, 1
         while name in seen or (number > 1 and name in used):
             number += 1
             name = f"{title} ({number})"
         seen.add(name)
         names[doc_id] = name
     return names
+
+
+def _document_names(hits: Sequence[Hit]) -> dict[str, str]:
+    return distinct_names((hit.chunk.doc_id, hit.chunk.title) for hit in hits)
 
 
 def format_sources(hits: Sequence[Hit]) -> str:

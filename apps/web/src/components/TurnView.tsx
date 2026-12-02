@@ -8,7 +8,6 @@ export { citationDetail, citationLabel, citationLocation } from "./Citations";
 export {
   SOURCE_LINE_SPOKEN,
   SOURCE_QUOTE_LABEL,
-  unverifiedText,
   type SpeechStatus,
 } from "./FinalAnswer";
 
@@ -70,7 +69,7 @@ function StreamedItems({
             {item.state === "streaming" && <MaskedText text={item.text} />}
             {item.state === "verified" && item.text}
             {item.state === "unverified" && (
-              <HiddenText quote={item.quote} hasSources={citations.length > 0} />
+              <HiddenText quote={item.quote} notice={item.notice} />
             )}
             {item.state !== "streaming" && (
               <CitationList citations={citations} onOpenSource={onOpenSource} />

@@ -356,3 +356,23 @@ def test_measurement_scripts_are_frozen() -> None:
         for name in FROZEN_MEASUREMENT_SCRIPTS
     }
     assert current == FROZEN_MEASUREMENT_SCRIPTS
+
+
+def test_frozen_files_keep_lf_on_every_checkout() -> None:
+    """Windows'ta core.autocrlf=true donmuş dosyaları CRLF'e çevirip özetleri kırıyordu."""
+    import shutil
+    import subprocess
+
+    git = shutil.which("git")
+    if git is None:
+        pytest.skip("git yok")
+    frozen = [
+        *FROZEN_SCORING,
+        *(f"evals/results/2026-11-16-set-a-benzetim/{name}" for name in FROZEN_MEASUREMENT_SCRIPTS),
+        "evals/assets/techpack_set_a/syn1.json",
+    ]
+    root = Path(__file__).parent.parent
+    output = subprocess.run(
+        [git, "check-attr", "eol", "--", *frozen], cwd=root, capture_output=True, text=True
+    ).stdout
+    assert [line.rsplit(": ", 1)[-1] for line in output.splitlines()] == ["lf"] * len(frozen)

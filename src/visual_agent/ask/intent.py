@@ -9,6 +9,7 @@ from dataclasses import replace
 from visual_agent.ask.deps import AskDeps
 from visual_agent.ask.steps import AskState, start_translation
 from visual_agent.catalog.memory import DocumentCatalog, squash
+from visual_agent.domain.messages import SMALL_TALK_REPLIES
 from visual_agent.domain.result import AskResult, Inventory, InventoryDocument, SmallTalk
 from visual_agent.generation.helpers import Intent, IntentClassifier
 from visual_agent.verification.text import identifiers_in, normalize
@@ -20,23 +21,6 @@ MAX_LISTED_DOCUMENTS = 4
 _MIN_TOPIC_WORDS = 2
 _MAX_TOPIC_WORDS = 4
 _WORD_RE = re.compile(r"\w+")
-SMALL_TALK_REPLIES: dict[str, dict[Intent, str]] = {
-    "tr": {
-        "greeting": "Merhaba, nasıl yardımcı olabilirim?",
-        "how_are_you": "İyiyim, teşekkürler. Nasıl yardımcı olabilirim?",
-        "thanks": "Rica ederim. Başka bir sorunuz var mı?",
-        "goodbye": "Görüşmek üzere, iyi çalışmalar.",
-        "about_to_ask": "Tabii, sorunuzu dinliyorum.",
-    },
-    "en": {
-        "greeting": "Hello, how can I help?",
-        "how_are_you": "I am well, thank you. How can I help?",
-        "thanks": "You are welcome. Anything else?",
-        "goodbye": "Goodbye, have a good day.",
-        "about_to_ask": "Sure, go ahead.",
-    },
-}
-
 _ANNOUNCING_RE = re.compile(
     r"(?:(?:merhaba|merhabalar|selam|selamlar|günaydın|iyi günler|iyi akşamlar"
     r"|tamam|peki|şimdi)[\s,.!]+)*"

@@ -39,6 +39,8 @@ class AnsweredItem(FrozenModel):
     problems: tuple[str, ...] = ()
     source_quote: str | None = None
     """Cümle yalnız birim yüzünden gizlendiyse yerine gösterilen kaynak alıntısı."""
+    notice: str = ""
+    """Gizlenen cümlenin yerindeki metin, cevabın dilinde (`domain.messages`)."""
 
 
 class Answered(FrozenModel):

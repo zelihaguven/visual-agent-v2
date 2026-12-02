@@ -10,10 +10,11 @@ from typing import Any
 
 import httpx
 
+from visual_agent.settings import DEFAULT_ANSWER_STALL_SECONDS
+
 logger = logging.getLogger(__name__)
 
 _CONNECT_SECONDS = 10.0
-_STALL_SECONDS = 10.0
 """İlk tokendan sonra akışın sessiz kalabileceği en uzun süre; ilk token sınırı ayrıdır."""
 _ERROR_PREVIEW = 200
 _FINISH_TRUNCATED = "length"
@@ -95,6 +96,7 @@ class AnswerClientOptions:
     max_tokens: int
     first_token_seconds: float
     runaway_whitespace_limit: int
+    stall_seconds: float = DEFAULT_ANSWER_STALL_SECONDS
 
 
 @dataclass(frozen=True)
@@ -246,7 +248,7 @@ class AnswerClient:
         attempt = _Attempt(provider=provider, started=time.perf_counter())
         timeout = httpx.Timeout(
             connect=_CONNECT_SECONDS,
-            read=_STALL_SECONDS,
+            read=self._options.stall_seconds,
             write=_CONNECT_SECONDS,
             pool=_CONNECT_SECONDS,
         )

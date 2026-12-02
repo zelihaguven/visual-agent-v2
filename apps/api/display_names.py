@@ -83,6 +83,13 @@ class DocumentNames:
         self._names[doc_id] = _readable(document, head)
         return self._names[doc_id]
 
+    async def _option_label(self, doc_id: str, label: str, find: FindDocument) -> str:
+        """Aynı adlı belgelerin düğmedeki ayırt edici eki ("Föy (2)") okunur adda da kalır."""
+        document = await find(doc_id)
+        if document is None or not label.startswith(document.title):
+            return label
+        return await self.name(doc_id, label, find) + label[len(document.title) :]
+
     async def _citations(self, citations: list[dict[str, Any]], find: FindDocument) -> None:
         for citation in citations:
             citation["title"] = await self.name(citation["doc_id"], citation["title"], find)
@@ -92,7 +99,7 @@ class DocumentNames:
             await self._citations(item.get("citations", []), find)
         await self._citations(result.get("citations", []), find)
         for option in [*result.get("options", []), *result.get("suggestions", [])]:
-            option["label"] = await self.name(option["doc_id"], option["label"], find)
+            option["label"] = await self._option_label(option["doc_id"], option["label"], find)
         if result.get("kind") == "inventory":
             for document in result.get("documents", []):
                 document["title"] = await self.name(document["doc_id"], document["title"], find)

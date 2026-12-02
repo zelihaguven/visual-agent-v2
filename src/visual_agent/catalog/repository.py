@@ -38,7 +38,9 @@ class StoredDocument(FrozenModel):
     report: dict[str, Any] | None = None
     error: str | None = None
     topic: str | None = None
-    """Arayüzün belgeyi gruplamak için kullandığı konu adı; henüz verilmediyse None."""
+    """Konu adlandırıcının verdiği ad; grubu seçilmeden yüklenen belgenin grubu olur."""
+    group: str | None = None
+    """Belge grubu: yüklerken kullanıcı seçer; seçmediyse konu adı. Panel buna göre gruplar."""
 
 
 _SCHEMA = f"""
@@ -65,10 +67,14 @@ CREATE TABLE IF NOT EXISTS chunks (
 CREATE INDEX IF NOT EXISTS chunks_doc_idx ON chunks (doc_id, position);
 """
 _COLUMNS = (
-    "doc_id, title, filename, status, stored_path, language, display_pdf, report, error, topic"
+    "doc_id, title, filename, status, stored_path, language, display_pdf, report, error, topic,"
+    " doc_group"
 )
-_ADDED_COLUMNS = {"topic": "TEXT"}
+_ADDED_COLUMNS = {"topic": "TEXT", "doc_group": "TEXT"}
 """Sonradan eklenen sütunlar: var olan veritabanına açılışta eklenir."""
+_FILLED_FROM = {"doc_group": "topic"}
+"""Eklenirken bir kez başka sütundan doldurulan sütunlar (2026-12-02: grup, bugünkü konudan).
+Kaynak sütuna dokunulmaz; geri almak için `ALTER TABLE documents DROP COLUMN doc_group`."""
 _VISIBLE = "status != 'deleting'"
 
 
@@ -99,6 +105,8 @@ def _add_missing_columns(connection: sqlite3.Connection) -> None:
     for name, kind in _ADDED_COLUMNS.items():
         if name not in present:
             connection.execute(f"ALTER TABLE documents ADD COLUMN {name} {kind}")
+            if name in _FILLED_FROM:
+                connection.execute(f"UPDATE documents SET {name} = {_FILLED_FROM[name]}")  # noqa: S608
 
 
 def _to_chunk(payload: str) -> Chunk:
@@ -188,6 +196,7 @@ class DocumentRepository:
             report=json.loads(report) if report else None,
             error=row["error"],
             topic=row["topic"],
+            group=row["doc_group"],
         )
 
     async def topics(self) -> list[str]:
@@ -236,16 +245,22 @@ class DocumentRepository:
         return [(row["topic"], row["n"]) for row in rows]
 
     async def rename_topic(self, old: str, new: str) -> None:
+        """Konusunu izleyen grup (konuyla aynı ad) birleştirmeyle birlikte değişir."""
         await self._db.run(
             lambda connection: connection.execute(
-                "UPDATE documents SET topic = ? WHERE topic = ?", (new, old)
+                "UPDATE documents SET doc_group = CASE WHEN doc_group = topic THEN ?"
+                " ELSE doc_group END, topic = ? WHERE topic = ?",
+                (new, new, old),
             )
         )
 
     async def set_topic(self, doc_id: str, topic: str) -> None:
+        """Konu, grubu seçilmemiş belgenin grubu da olur; seçilmiş gruba dokunulmaz."""
         await self._db.run(
             lambda connection: connection.execute(
-                "UPDATE documents SET topic = ? WHERE doc_id = ?", (topic, doc_id)
+                "UPDATE documents SET topic = ?, doc_group = COALESCE(doc_group, ?)"
+                " WHERE doc_id = ?",
+                (topic, topic, doc_id),
             )
         )
 
@@ -256,8 +271,8 @@ class DocumentRepository:
         await self._db.run(
             lambda connection: connection.execute(
                 "INSERT INTO documents"
-                " (doc_id, title, filename, status, stored_path, language)"
-                " VALUES (?, ?, ?, ?, ?, ?)",
+                " (doc_id, title, filename, status, stored_path, language, doc_group)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
                     document.doc_id,
                     document.title,
@@ -265,6 +280,7 @@ class DocumentRepository:
                     document.status.value,
                     self._stored(document.stored_path, document.doc_id),
                     document.language,
+                    document.group,
                 ),
             )
         )
