@@ -1361,7 +1361,8 @@ def _read_image(
     """Okuyucu sonucu, ikinci okumanın işaretleri ve şekil blokları; görüntü boşsa None (okuyucu
     gerekmez). Bulut yoksa ikinci okuma `second`, şekil blokları bugünkü gibi atlanır.
     whole_page: görüntü metin katmanı olmayan bir sayfanın tamamı; düzen modeli üzerinde hiç
-    blok bulamazsa (Bold s.14) sayfa tek şekil bloğu sayılır ve şekil gibi okunur."""
+    blok bulamazsa ya da blokları sayfanın çok küçük bir kısmını kaplıyorsa (k, `_sparse`; Bold
+    s.14) sayfa ayrıca tek şekil bloğu sayılır ve şekil gibi okunur."""
     if _is_blank(image):
         return None
     if read_page is None:
@@ -1371,12 +1372,31 @@ def _read_image(
     if cloud is None:
         return data, second_reading_marks(data, image, second), {}, {}
     marks, tables = _cloud_marks(data, image, second, cloud)
-    if whole_page and not data["parsing_res_list"]:
+    if whole_page and _sparse(data, image):
         width, height = data.get("width") or image.width, data.get("height") or image.height
-        page_block = {"block_id": 0, "block_label": "image", "block_content": ""}
-        data = {**data, "parsing_res_list": [{**page_block, "block_bbox": [0, 0, width, height]}]}
+        blocks = list(data["parsing_res_list"])
+        number = max((int(block.get("block_id", -1)) for block in blocks), default=-1) + 1
+        page_block = {"block_id": number, "block_label": "image", "block_content": ""}
+        blocks.append({**page_block, "block_bbox": [0, 0, width, height]})
+        data = {**data, "parsing_res_list": blocks}
     read, figure_marks, figure_tables = read_figures(data, image, cloud)
     return data, {**marks, **figure_marks}, read, {**tables, **figure_tables}
+
+
+_SPARSE_PAGE_SHARE = 0.05
+"""(k) Düzen modelinin blokları sayfanın bundan azını kaplıyorsa (Bold s.14: ≈%2) sayfa ayrıca
+tek şekil bloğu olarak da okunur."""
+
+
+def _sparse(data: Mapping[str, Any], image: Image.Image) -> bool:
+    """Blok yok ya da bloklar sayfanın çok küçük bir kısmı: sayfanın içeriği okunmamış olabilir."""
+    width = float(data.get("width") or image.width)
+    height = float(data.get("height") or image.height)
+    covered = sum(
+        max(0.0, right - left) * max(0.0, bottom - top)
+        for left, top, right, bottom in (block["block_bbox"] for block in data["parsing_res_list"])
+    )
+    return bool(covered < _SPARSE_PAGE_SHARE * width * height)
 
 
 _MIN_IMAGE_SCALE = 1.0

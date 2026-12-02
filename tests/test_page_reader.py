@@ -1080,7 +1080,7 @@ def _gemma_check(server: _OpenRouter, cache: Path) -> page_reader.SecondReader:
 def _paddle(content: str, label: str = "text") -> Any:
     def read_page(image: Path) -> dict[str, Any]:
         width, height = Image.open(image).size
-        block = {**_block(0, label, content), "block_bbox": [100, 100, 300, 160]}
+        block = {**_block(0, label, content), "block_bbox": [100, 100, 500, 300]}
         return {"width": width, "height": height, "parsing_res_list": [block]}
 
     return read_page
@@ -1129,7 +1129,7 @@ def test_qwen_check_hides_a_value_paddle_read_differently(tmp_path: Path) -> Non
     assert body["provider"]["only"] == ["zdr-saglayici"]
     image_part = body["messages"][0]["content"][1]["image_url"]["url"]
     sent = Image.open(io.BytesIO(base64.b64decode(image_part.split(",", 1)[1])))
-    assert sent.size == (208, 68)  # blok + 4 piksel kenar, bütün sayfa (600x800) değil
+    assert sent.size == (408, 208)  # blok + 4 piksel kenar, bütün sayfa (600x800) değil
 
 
 def test_unreachable_qwen_falls_back_to_tesseract_and_reading_completes(tmp_path: Path) -> None:
@@ -1145,8 +1145,8 @@ def test_unreachable_qwen_falls_back_to_tesseract_and_reading_completes(tmp_path
 def _two_blocks(image: Path) -> dict[str, Any]:
     width, height = Image.open(image).size
     blocks = [
-        {**_block(0, "text", "Basınç 185 bar"), "block_bbox": [100, 100, 300, 130]},
-        {**_block(1, "text", "Tork 12 Nm"), "block_bbox": [100, 130, 300, 160]},
+        {**_block(0, "text", "Basınç 185 bar"), "block_bbox": [100, 100, 500, 200]},
+        {**_block(1, "text", "Tork 12 Nm"), "block_bbox": [100, 200, 500, 300]},
     ]
     return {"width": width, "height": height, "parsing_res_list": blocks}
 
@@ -1466,7 +1466,7 @@ def test_figure_block_values_are_shown_only_when_qwen_and_gemma_agree(tmp_path: 
     assert [e.ocr_uncertain for e in differ] == [("12",)]
     assert [e.ocr_uncertain for e in unchecked] == [("12",)]
     box = agree[0].location.boxes[0]
-    assert (box.left, box.top, box.right, box.bottom) == (100, 100, 300, 160)
+    assert (box.left, box.top, box.right, box.bottom) == (100, 100, 500, 300)
 
 
 def test_figure_block_is_skipped_when_qwen_fails_or_no_cloud(tmp_path: Path) -> None:
@@ -1643,7 +1643,7 @@ _TRUE_TABLE = "POM | S | M\nLG040 Waist | 12 | 13\nLG050 Hip | 14 | 15\nLG060 In
 def _paddle_table(rows: list[list[str]]) -> Any:
     def read_page(image: Path) -> dict[str, Any]:
         width, height = Image.open(image).size
-        block = {**_block(0, "table", _html(rows)), "block_bbox": [100, 100, 300, 160]}
+        block = {**_block(0, "table", _html(rows)), "block_bbox": [100, 100, 500, 300]}
         return {"width": width, "height": height, "parsing_res_list": [block]}
 
     return read_page
@@ -2084,3 +2084,18 @@ def test_a_group_row_is_the_context_of_the_rows_below_unless_it_follows_two_vari
     ]
     assert all(row.context == "" for row in behind)
     assert "Sort: ↳ Tall" in [row.text for row in behind]  # bugünkü gibi ayrı satır
+
+
+def test_a_page_whose_blocks_cover_almost_nothing_is_also_read_as_a_whole_figure(
+    tmp_path: Path,
+) -> None:
+    # B2 (k): Bold s.14; düzen modeli sayfanın ≈%2'sini kaplayan küçük bloklar buldu, sayfa okunmadı.
+    def small(image: Path) -> dict[str, Any]:
+        width, height = Image.open(image).size
+        block = {**_block(0, "text", "35"), "block_bbox": [10, 10, 60, 40]}
+        return {"width": width, "height": height, "parsing_res_list": [block]}
+
+    calls: list[str] = []
+    _read(tmp_path, small, str, _counting_cloud(calls))
+
+    assert calls  # tam sayfa şekil okuması da istendi
