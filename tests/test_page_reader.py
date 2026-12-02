@@ -1989,3 +1989,18 @@ def test_merged_cells_keep_their_place_in_the_rows_below_and_beside() -> None:
         ["", "Target", "Factory"],
         ["BL005", "29", ""],
     ]
+
+
+def test_a_band_over_row_groups_does_not_become_the_header() -> None:
+    # RL s.25 biçimi: ilk sütunu boş üst satır, gövdenin ilk sütununda rowspan'li grup etiketi.
+    # Yer tutucularla satır uzunlukları tutar ama hiza doğrulanamaz; tablo başlıksız kalır.
+    table = (
+        '<table><tr><td colspan="2"></td><td>Coaching</td><td>Delegation</td></tr>'
+        '<tr><td rowspan="2" colspan="2">GROUP</td><td>Coverage</td><td>0%</td></tr>'
+        "<tr><td>Released</td><td>85%</td></tr></table>"
+    )
+
+    rows = page_elements(_page([_block(0, "table", table)]), 1, (500.0, 1000.0), {})
+
+    assert not any("Coaching:" in row.text or "Delegation:" in row.text for row in rows)
+    assert any(row.text.startswith("Released") for row in rows)

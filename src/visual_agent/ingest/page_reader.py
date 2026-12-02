@@ -155,6 +155,9 @@ class _HtmlTable(HTMLParser):
         self._down = 1
         self._carry: dict[int, int] = {}
         """Sütun → yukarıdaki rowspan'in daha kaplayacağı satır sayısı."""
+        self.spans: list[list[tuple[int, int, int]]] = []
+        self.own: list[list[str]] = []
+        """Satırların yalnız kendi hücreleri (rowspan yer tutucusu yok); başlıksız yazım için."""
 
     def _fill_carried(self) -> None:
         row = self.rows[-1]
@@ -165,6 +168,8 @@ class _HtmlTable(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "tr":
             self.rows.append([])
+            self.spans.append([])
+            self.own.append([])
         elif tag in ("td", "th"):
             values = dict(attrs)
             self._cell = []
@@ -179,6 +184,8 @@ class _HtmlTable(HTMLParser):
             text = "".join(self._cell).replace("\\n", "\n")
             start = len(self.rows[-1])
             self.rows[-1] += [" ".join(text.split())] + [""] * (self._span - 1)
+            self.spans[-1].append((start, start + self._span, self._down))
+            self.own[-1] += [" ".join(text.split())] + [""] * (self._span - 1)
             for column in range(start, start + self._span):
                 if self._down > 1:
                     self._carry[column] = self._down - 1
@@ -191,10 +198,20 @@ class _HtmlTable(HTMLParser):
             self._cell.append(data)
 
 
-def html_rows(table: str) -> list[list[str]]:
+def html_rows(table: str, merged_down: bool = True) -> list[list[str]]:
+    """merged_down=False: rowspan alttaki satırlarda yer tutmaz (başlıksız yazım; yer tutucu
+    "(boş)" olurdu, oysa hücre boş değil, üstteki grup etiketinin devamıdır)."""
     parser = _HtmlTable()
     parser.feed(table)
-    return parser.rows
+    return parser.rows if merged_down else parser.own
+
+
+def html_spans(table: str) -> list[list[tuple[int, int, int]]]:
+    """Her satırın gerçek hücreleri: (ilk sütun, son sütun + 1, kapladığı satır sayısı); yer
+    tutucular yok."""
+    parser = _HtmlTable()
+    parser.feed(table)
+    return parser.spans
 
 
 _TOKEN_EDGES = ".,;:()[]{}|\"'"
@@ -647,8 +664,8 @@ def _cloud_marks(
             marks[block_id] = mismatched
         if rows and block.get("block_label") == "table":
             primary = html_rows(str(block.get("block_content") or ""))
-            if table := row_mismatches(primary, text_rows(text)):
-                tables[(block_id, 0)] = table
+            # Boş sözlük de yazılır: satırlar denetlendi, hepsi tuttu (başlık onayı buna bakar).
+            tables[(block_id, 0)] = row_mismatches(primary, text_rows(text))
     return marks, tables
 
 
@@ -794,6 +811,18 @@ def _first_row_is_header(rows: Sequence[Sequence[str]]) -> bool:
     return evidence and not counter
 
 
+def _aligned(
+    rows: Sequence[Sequence[str]], spans: Sequence[Sequence[tuple[int, int, int]]], header: int
+) -> bool:
+    """Başlık hücreleriyle değer sütunlarının hizası doğrulanabilir mi. Başlık satırının ilk
+    sütunu boşken gövdenin ilk sütununda birleşik (rowspan) grup hücresi varsa okuyucu başlığı
+    bir sütun kaydırmış olabilir (RL s.25: ok bandı ve seviyeler etiket sütununun üstünde); hiza
+    doğrulanamaz, tablo başlıksız yazılır (güvenli yön)."""
+    if rows[header] and rows[header][0].strip():
+        return True
+    return not any(start == 0 and down > 1 for row in spans[header + 1 :] for start, _, down in row)
+
+
 HeaderKey = tuple[str, ...]
 
 
@@ -830,11 +859,17 @@ def _table_elements(
     rows = [[canonical(text) for text in row] for row in html_rows(content)]
     structural = len(rows) > 1 and _first_row_is_header(rows)
     repeated = len(rows) > 1 and _header_key(rows[0]) in known_headers
-    has_header = len(rows) > 1 and header_fits(rows[0], rows[1:]) and (structural or repeated)
+    has_header = (
+        len(rows) > 1
+        and header_fits(rows[0], rows[1:])
+        and (structural or repeated)
+        and _aligned(rows, html_spans(content), 0)
+    )
     if has_header and structural and learned is not None:
         learned.add(_header_key(rows[0]))
     if not has_header:
-        rows = [with_empty_cells_marked(row) for row in rows]
+        own = [[canonical(text) for text in row] for row in html_rows(content, merged_down=False)]
+        rows = [with_empty_cells_marked(row) for row in own]
     cells = [
         TableCell(r, r + 1, c, c + 1, text, header=has_header and r == 0)
         for r, row in enumerate(rows)
