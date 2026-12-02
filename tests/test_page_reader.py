@@ -2130,3 +2130,11 @@ def test_a_label_row_without_value_rows_below_is_not_a_context() -> None:
     rows = page_elements(_page([_block(0, "table", table)]), 1, (5.0, 9.0), {})
 
     assert all(row.context == "" for row in rows)
+
+
+
+def test_an_upper_header_row_with_two_names_is_not_a_band() -> None:
+    # İnceleme (ORTA): "POM | LG A" bant sayılınca alt kat tek başına başlık oluyordu.
+    assert page_reader._bands([["", "", "Coaching and Control", ""]])
+    assert not page_reader._bands([["POM", "LG A", ""]])
+    assert not page_reader._bands([["Style #", "6013448", ""]])

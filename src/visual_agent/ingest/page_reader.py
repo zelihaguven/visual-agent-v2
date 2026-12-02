@@ -912,11 +912,13 @@ def _repeated_names(header: Sequence[str], body: Sequence[Sequence[str]]) -> boo
 
 
 def _bands(rows: Sequence[Sequence[str]]) -> bool:
-    """Başlığın üstünde kalan satırlar bant ya da başlık yazısıdır: rakam taşımaz ve boş hücresi
-    vardır. Rakamlı ya da dolu satır bir veri satırıdır (form tablosunun ilk satırı: "Style # |
-    6013448 | …"); altındaki satır başlık sayılmaz."""
+    """Başlığın üstünde kalan satırlar bant ya da başlık yazısıdır: rakam taşımaz ve en çok bir
+    dolu hücresi vardır. İki dolu hücreli satır başlığın üst katı olabilir ("POM | LG A"); rakamlı
+    satır bir veri satırıdır (form tablosunun ilk satırı: "Style # | 6013448 | …"). Altındaki
+    satır başlık sayılmaz."""
     return all(
-        not any(_DIGIT_RE.search(cell) for cell in row) and not all(cell.strip() for cell in row)
+        not any(_DIGIT_RE.search(cell) for cell in row)
+        and sum(1 for cell in row if cell.strip()) <= 1
         for row in rows
     )
 
