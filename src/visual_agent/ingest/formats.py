@@ -91,13 +91,20 @@ RULES_VERSIONS: dict[InputFormat, int] = {
     #    "9th"); görünen yazısının çoğu metin katmanında olmayan metinli sayfa okuyucuya gider
     #    (B1, Tesseract sayımı). Okuyucu ham çıktısının önbelleği ve bulut istek aralığı çıktıyı
     #    değiştirmez (2026-12-01).
-    InputFormat.PDF: 28,
-    InputFormat.OFFICE: 28,
-    InputFormat.IMAGE: 19,
+    # 29 (PDF, Office; görsel 20): B2 turu (2026-12-02). Okuyucu tablosunda rowspan yer tutar,
+    #    başlık ilk üç satırda ve birden çok satırda aranır (rakamlı başlık ikinci okumayla
+    #    onaylı), sayı dizisi başlığı, grup ara satırı bağlam olur, şekil satırları tek öğe,
+    #    seyrek sayfa tam sayfa şekil olarak da okunur; parçalamada belirsiz işaret komşu öğeye
+    #    ve başlıktan parçaya taşmaz, sayfa başındaki başlıksız satır önceki sayfanın bölümünü
+    #    devralmaz, numaralı başlıklar düzey verir ("4.3" > "4.3.2").
+    InputFormat.PDF: 29,
+    InputFormat.OFFICE: 29,
+    InputFormat.IMAGE: 20,
     # Excel 5: altında satır olmayan başlık satırı başlık sayılmaz; satırları etiketsiz yazılır.
     # Excel 6: tek sütunlu sayfa başlıksızdır; her hücre ayrı, etiketsiz satır (ürün sahibi kararı).
-    InputFormat.SPREADSHEET: 6,
-    InputFormat.LEGACY_SPREADSHEET: 6,
+    # Excel 7: para birimi simgesi ("[$₺-41F]", tırnaksız "TL") gösterilen yazıda kalır (B2 l).
+    InputFormat.SPREADSHEET: 7,
+    InputFormat.LEGACY_SPREADSHEET: 7,
     # SQL 3: içerikten sonra gelen kodsuz ilk başlık kök değildir (bölüm yolu ortak kodda).
     # SQL 4: yorum başlıkları düzeysizdir, kardeştir; kod taşımayan ilk başlık kök değildir
     #    ("-- Rapor A" / "-- Rapor B": ikinci bölüm "Rapor B"; karar 0035).
@@ -149,6 +156,7 @@ _CHANGED_PAGE_KINDS = {
     25: ("none", "weak", "scanned", "text"),
     26: ("none", "weak", "scanned", "text"),
     27: ("none", "weak", "scanned", "text"),
+    28: ("none", "weak", "scanned", "text"),
 }
 """Bu sürümden bir sonrakine geçiş yalnız bu tür sayfası olan belgelerin çıktısını değiştirdi:
 7→8 taranmış sayfalar sayfa okuyucusuna gitti ("scanned": OCR katmanlı tarama öyle kaydedilmiş
@@ -162,7 +170,8 @@ sayfalar (okuyucuya) ve metinli sayfalar (gömülü görseller okunmaz); 24→25
 (gömülü görseller okuyucuyla okunur); 25→26 okuyucudan geçen bütün sayfalar (taranmış sayfa ve
 metinli sayfadaki gömülü görsel; LaTeX kesri); 26→27 yine okuyucudan geçen bütün sayfalar
 (ikinci okuma ve şekil blokları, 0035); 27→28 okuyucudan geçen bütün sayfalar ve metinli
-sayfalar (metinli sayfadaki gömülü görsel; kayıt onu metinli sayfadan ayırmaz)."""
+sayfalar (metinli sayfadaki gömülü görsel; kayıt onu metinli sayfadan ayırmaz); 28→29 bütün
+sayfa türleri (okuyucu tabloları ve ortak parçalama kuralları, B2 turu)."""
 _PAGE_FORMATS = (InputFormat.PDF, InputFormat.OFFICE, InputFormat.IMAGE)
 
 
