@@ -45,7 +45,9 @@ def default_ingest(settings: Settings) -> Ingest:
     external = locate_tools(settings.soffice_path, settings.tesseract_path)
     for problem in external.problems():
         logger.warning(problem)
-    reader = page_reader_from_setting(settings.page_reader)
+    reader = page_reader_from_setting(
+        settings.page_reader, Path(settings.reader_cache_directory) / "paddle"
+    )
     tools = default_tools(external, reader, cloud_config(settings))
 
     def ingest(path: Path, meta: DocumentMeta, work: Path) -> IngestResult:

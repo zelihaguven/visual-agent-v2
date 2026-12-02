@@ -87,9 +87,13 @@ RULES_VERSIONS: dict[InputFormat, int] = {
     #    Tesseract); okuyucunun boş bıraktığı şekil blokları Qwen3-VL ile okunur, Gemma denetler
     #    (karar 0035). Aynı sürüm parçalamayı da kapsar (bulut anahtarı olmasa da): tablo satırının
     #    bölümü üstündeki ve yatayda örtüşen başlıktan; düzeyi bilinmeyen başlıklar kardeştir.
-    InputFormat.PDF: 27,
-    InputFormat.OFFICE: 27,
-    InputFormat.IMAGE: 18,
+    # 28 (PDF, Office; görsel 19): okuyucunun sıra eki ve yıldız üst simgesi düz yazı ("9^{th}"
+    #    "9th"); görünen yazısının çoğu metin katmanında olmayan metinli sayfa okuyucuya gider
+    #    (B1, Tesseract sayımı). Okuyucu ham çıktısının önbelleği ve bulut istek aralığı çıktıyı
+    #    değiştirmez (2026-12-01).
+    InputFormat.PDF: 28,
+    InputFormat.OFFICE: 28,
+    InputFormat.IMAGE: 19,
     # Excel 5: altında satır olmayan başlık satırı başlık sayılmaz; satırları etiketsiz yazılır.
     # Excel 6: tek sütunlu sayfa başlıksızdır; her hücre ayrı, etiketsiz satır (ürün sahibi kararı).
     InputFormat.SPREADSHEET: 6,
@@ -144,6 +148,7 @@ _CHANGED_PAGE_KINDS = {
     24: ("text",),
     25: ("none", "weak", "scanned", "text"),
     26: ("none", "weak", "scanned", "text"),
+    27: ("none", "weak", "scanned", "text"),
 }
 """Bu sürümden bir sonrakine geçiş yalnız bu tür sayfası olan belgelerin çıktısını değiştirdi:
 7→8 taranmış sayfalar sayfa okuyucusuna gitti ("scanned": OCR katmanlı tarama öyle kaydedilmiş
@@ -156,7 +161,8 @@ metinli sayfadaki gömülü görsellerin belirsiz değerleri; 21→22 metinli sa
 sayfalar (okuyucuya) ve metinli sayfalar (gömülü görseller okunmaz); 24→25 metinli sayfalar
 (gömülü görseller okuyucuyla okunur); 25→26 okuyucudan geçen bütün sayfalar (taranmış sayfa ve
 metinli sayfadaki gömülü görsel; LaTeX kesri); 26→27 yine okuyucudan geçen bütün sayfalar
-(ikinci okuma ve şekil blokları, 0035)."""
+(ikinci okuma ve şekil blokları, 0035); 27→28 okuyucudan geçen bütün sayfalar ve metinli
+sayfalar (metinli sayfadaki gömülü görsel; kayıt onu metinli sayfadan ayırmaz)."""
 _PAGE_FORMATS = (InputFormat.PDF, InputFormat.OFFICE, InputFormat.IMAGE)
 
 

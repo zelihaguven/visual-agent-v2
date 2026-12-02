@@ -2,9 +2,14 @@
 belge bekler."""
 
 import base64
+import functools
 import io
 import json
+import subprocess
+import threading
+import time
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -116,6 +121,24 @@ def test_copied_counting_gives_the_same_marks_as_the_measured_code(result: Path)
 def test_latex_fractions_with_double_or_group_braces_become_fractions(
     text: str, expected: str
 ) -> None:
+    assert page_reader.canonical(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("DATE: Apr 9 ^{th} ,2025", "DATE: Apr 9th ,2025"),  # Bold s.26 (3S sorusu 12)
+        ("Go lives: Apr 9^{th}, 2025", "Go lives: Apr 9th, 2025"),
+        ("APR 23 ^{RD} ,2025", "APR 23RD ,2025"),
+        ("1^{st} 2^{nd}", "1st 2nd"),
+        ("broken stitches, etc ^{*} .", "broken stitches, etc* ."),
+        # yanlış okunmuş inç işareti ve sayı üst simgesi dokunulmaz (yanlış birim olmasın)
+        ("2.61^{\\circ}W", "2.61^{\\circ}W"),
+        ("1.75^{{a}} W", "1.75^{{a}} W"),
+        ("190gm/ m^{2}", "190gm/ m^{2}"),
+    ],
+)
+def test_only_ordinal_and_star_superscripts_become_plain_text(text: str, expected: str) -> None:
     assert page_reader.canonical(text) == expected
 
 
@@ -452,6 +475,126 @@ def test_image_on_a_rotated_text_page_sends_the_whole_page_to_the_reader(tmp_pat
     assert page.kind is PageKind.SCANNED
 
 
+_SEEN = [f"sozcuk{chr(97 + index)}" for index in range(20)]
+
+
+@pytest.mark.parametrize(
+    ("seen", "layer", "missing"),
+    [
+        (_SEEN, "❑ ❑ 8->9 10->11", True),  # Bold s.12: yazı çizim, katmanda yalnız kutular
+        (_SEEN, " ".join(_SEEN), False),  # katman tam
+        (_SEEN, " ".join(_SEEN[:10]), True),  # 10 eksik, yarısı: sınırda gider
+        (_SEEN, " ".join(_SEEN[:11]), False),  # 9 eksik: 10'dan az
+        (_SEEN[:9], "", False),  # görünen 9 sözcük (logo, kapak)
+        ([*_SEEN, *_SEEN, *_SEEN], " ".join(_SEEN * 2), False),  # 20/60 eksik (altbilgi damgası)
+    ],
+    ids=["cizim", "tam", "sinir", "az-eksik", "az-sozcuk", "damga"],
+)
+def test_page_whose_visible_text_is_mostly_missing_from_the_layer(
+    seen: list[str], layer: str, missing: bool
+) -> None:
+    from visual_agent.ingest.tools import text_layer_missing
+
+    assert text_layer_missing(seen, layer) is missing
+
+
+_WORDS = [f"sozcuk{chr(97 + index)}" for index in range(12)]
+
+
+def _tsv(confidence: float, at: tuple[float, float]) -> str:
+    """Tesseract TSV: 12 sözcük, verilen sayfa noktasında (pt, üstten), 150 dpi pikselle."""
+    x, y = (round(v * 150 / 72) for v in at)
+    head = ["level", "page", "block", "par", "line", "word"]
+    head += ["left", "top", "width", "height", "conf", "text"]
+    rows = [
+        ["5", "1", "1", "1", "1", str(n), str(x - 5), str(y - 5), "10", "10", str(confidence), w]
+        for n, w in enumerate(_WORDS)
+    ]
+    return "\n".join("\t".join(row) for row in [head, *rows])
+
+
+@pytest.mark.parametrize(
+    ("reply", "kind"),
+    [
+        (_tsv(95, (400, 300)), "weak"),  # görünen yazı katmanda yok, okunan görsellerin dışında
+        (_tsv(50, (400, 300)), "text"),  # Tesseract emin değil: sayılmaz
+        (_tsv(95, (150, 150)), "text"),  # okuyucuya zaten giden görselin içinde
+        ("\t".join(["5"] * 10 + ["yuksek", "x"]) + "\n" * 2, "text"),  # bozuk TSV
+        (subprocess.TimeoutExpired("tesseract", 120), "text"),  # sayım belgeyi düşürmez
+    ],
+    ids=["katmanda-yok", "dusuk-guven", "gorsel-icinde", "bozuk-tsv", "zaman-asimi"],
+)
+def test_page_whose_visible_text_is_missing_goes_to_the_reader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reply: str | Exception, kind: str
+) -> None:
+    from visual_agent.ingest import tools
+
+    def fake_tesseract(*_: Any) -> str:
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(tools, "tesseract_text", fake_tesseract)
+    pdf = _two_images(tmp_path / "s.pdf")
+
+    [counted] = tools.inspect_pdf(pdf, tesseract="t")
+    [plain] = tools.inspect_pdf(pdf)
+
+    assert counted.kind.value == kind
+    assert plain.kind.value == "text"  # Tesseract verilmezse sayım yok
+
+
+def test_visible_text_already_in_the_layer_keeps_the_page_text(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from visual_agent.ingest import tools
+
+    monkeypatch.setattr(tools, "tesseract_text", lambda *_: _tsv(95, (400, 300)))
+    monkeypatch.setattr(tools, "_page_text", lambda _: " ".join(_WORDS) + " metinli sayfa " * 6)
+
+    [page] = tools.inspect_pdf(_two_images(tmp_path / "s.pdf"), tesseract="t")
+
+    assert page.kind.value == "text"
+
+
+def test_application_counts_and_paces_only_the_reader_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from visual_agent.ingest import tools
+    from visual_agent.ingest.external import ExternalTools
+
+    found = tools.default_tools(ExternalTools(None, "t", frozenset({"tur", "eng"})))
+    assert isinstance(found.inspect_pdf, functools.partial)
+    assert found.inspect_pdf.keywords["tesseract"] == "t"
+
+    paced: dict[str, bool] = {}
+    original = page_reader.cloud_reader
+
+    def recording(config: Any, model: str, prompt: str, *args: Any, **kwargs: Any) -> Any:
+        paced[f"{model}:{prompt[:12]}"] = kwargs.get("paced", False)
+        return original(config, model, prompt, *args, **kwargs)
+
+    monkeypatch.setattr(tools, "cloud_reader", recording)
+    tools._cloud_readers(_OpenRouter(reply="x").config(tmp_path))
+
+    qwen = {key: value for key, value in paced.items() if key.startswith(QWEN)}
+    gemma = {key: value for key, value in paced.items() if key.startswith(GEMMA)}
+    assert len(qwen) == 2 and all(qwen.values())  # denetim ve şekil okuma
+    assert len(gemma) == 1 and not any(gemma.values())
+
+
+def test_counting_needs_the_same_languages_as_the_second_reading() -> None:
+    from visual_agent.ingest.external import ExternalTools
+    from visual_agent.ingest.tools import _counting_tesseract
+
+    ready = ExternalTools(None, "t", frozenset({"tur", "eng", "osd"}))
+    english_only = ExternalTools(None, "t", frozenset({"eng"}))
+
+    assert _counting_tesseract(ready) == "t"
+    assert _counting_tesseract(english_only) is None
+    assert _counting_tesseract(ExternalTools(None, None)) is None
+
+
 def test_heading_inside_an_embedded_image_opens_no_section() -> None:
     region = _region(100, 100, 300, 300)
     [element] = page_elements(
@@ -503,6 +646,40 @@ def test_blocks_go_to_the_server_one_at_a_time(
     )
 
     assert seen["vl_rec_max_concurrency"] == 1
+
+
+def test_reader_output_is_cached_by_image_and_backend(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[str] = []
+
+    class FakePipeline:
+        def __init__(self, **_: Any) -> None:
+            pass
+
+        def predict(self, path: str) -> list[Any]:
+            calls.append(path)
+            blocks = [{"block_id": len(calls), "block_content": "okundu"}]
+            return [type("Result", (), {"json": {"res": {"parsing_res_list": blocks}}})()]
+
+    monkeypatch.setitem(
+        __import__("sys").modules, "paddleocr", type("M", (), {"PaddleOCRVL": FakePipeline})
+    )
+    monkeypatch.setattr("httpx.get", lambda *_, **__: None)
+    cache = tmp_path / "paddle"
+    page, other = tmp_path / "s1.png", tmp_path / "s2.png"
+    Image.new("L", (40, 20), 255).save(page)
+    Image.new("L", (40, 20), 0).save(other)
+    local = PaddleVlReader(ReaderConfig("local"), cache)
+
+    first = local.read(page)
+    again = PaddleVlReader(ReaderConfig("local"), cache).read(page)  # yeni süreç gibi
+    local.read(other)  # başka görüntü
+    PaddleVlReader(ReaderConfig("mlx-vlm-server", "http://127.0.0.1:8111/"), cache).read(page)
+
+    assert again == first
+    assert len(calls) == 3  # yalnız aynı arka uç ve aynı görüntü önbellekten
+    assert len(list(cache.glob("*.json"))) == 3
 
 
 def test_image_file_is_read_with_its_own_pixels_and_orientation(tmp_path: Path) -> None:
@@ -869,10 +1046,30 @@ class _OpenRouter:
         )
 
 
+@pytest.fixture(autouse=True)
+def _no_request_gap(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Bulut istekleri arası aralık testlerde beklenmez; istenen bekleme kaydedilir."""
+    gaps: list[float] = []
+    monkeypatch.setattr(page_reader, "_pause", gaps.append)
+    return gaps
+
+
 def _qwen_check(server: _OpenRouter, cache: Path) -> page_reader.SecondReader:
+    """Uygulamadaki gibi: okuyucu modeli aralıklı ve uzun denemeli (`tools._cloud_readers`)."""
     config = server.config(cache)
     return page_reader.cloud_reader(
-        config, config.reader_model, page_reader.CHECK_PROMPT, page_reader.CHECK_MAX_TOKENS
+        config,
+        config.reader_model,
+        page_reader.CHECK_PROMPT,
+        page_reader.CHECK_MAX_TOKENS,
+        paced=True,
+    )
+
+
+def _gemma_check(server: _OpenRouter, cache: Path) -> page_reader.SecondReader:
+    config = server.config(cache)
+    return page_reader.cloud_reader(
+        config, config.figure_check_model, page_reader.CHECK_PROMPT, 100
     )
 
 
@@ -1128,9 +1325,80 @@ def test_rate_limit_opens_the_circuit_only_when_retries_run_out(
     server, waits, outage, text = _limited_read(tmp_path, monkeypatch, 10, "1")
 
     assert text is None
-    assert waits == [1.0, 1.0, 1.0]
-    assert server.requests == 1 + 4  # ZDR dizini + dört okuma denemesi
+    assert waits == [1.0] * 6
+    assert server.requests == 1 + 7  # ZDR dizini + yedi okuma denemesi
     assert QWEN in outage.reasons
+
+
+def test_reading_goes_on_through_a_run_of_rate_limits(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """2026-12-01 Lacoste: art arda 429'lar 3 denemeyi tüketti, devre açıldı."""
+    _, waits, outage, text = _limited_read(tmp_path, monkeypatch, 6, None)
+
+    assert (text, outage.reasons) == ("Basınç 185 bar", {})
+    assert waits == [2.0, 4.0, 8.0, 16.0, 32.0, 60.0]
+
+
+def test_gemma_does_not_wait_for_the_qwen_lock_or_retry_longer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _no_request_gap: list[float]
+) -> None:
+    waits: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(page_reader, "_sleep", sleep)
+    crop = Image.new("RGB", (40, 20), "white")
+    done: list[str] = []
+    with page_reader._REQUEST_LOCK:  # Qwen isteği sürüyor
+        worker = threading.Thread(
+            target=lambda: done.append(_gemma_check(_OpenRouter(reply="ok"), tmp_path)(crop))
+        )
+        worker.start()
+        worker.join(timeout=5)
+    assert done == ["ok"]
+    assert _no_request_gap == []  # Gemma aralık beklemez
+
+    with pytest.raises(page_reader.CloudUnavailable):
+        _gemma_check(_Limited(10, "1"), tmp_path / "b")(crop)
+    assert waits == [1.0, 1.0, 1.0]  # Gemma'da eski 3 deneme
+
+
+def test_second_reader_request_waits_out_the_gap(
+    monkeypatch: pytest.MonkeyPatch, _no_request_gap: list[float]
+) -> None:
+    monkeypatch.setattr(page_reader, "_last_request", [0.0])
+    monkeypatch.setattr(time, "monotonic", lambda: 100.0)  # _paced time.monotonic okur
+
+    page_reader._paced(lambda: None)
+    page_reader._paced(lambda: None)
+
+    assert _no_request_gap == [0.0, 2.0]
+
+
+def test_cloud_requests_go_one_at_a_time_and_spaced(
+    tmp_path: Path, _no_request_gap: list[float]
+) -> None:
+    in_flight, most = [0], [0]
+
+    class Counting(_OpenRouter):
+        def handle(self, request: httpx.Request) -> httpx.Response:
+            in_flight[0] += 1
+            most[0] = max(most[0], in_flight[0])
+            time.sleep(0.01)
+            in_flight[0] -= 1
+            return super().handle(request)
+
+    read = _qwen_check(Counting(reply="Basınç 185 bar"), tmp_path)
+    crops = [Image.new("RGB", (40, 20), (shade, shade, shade)) for shade in range(8)]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        texts = list(pool.map(read, crops))
+
+    assert texts == ["Basınç 185 bar"] * 8
+    assert most[0] == 1
+    assert len(_no_request_gap) == 8
+    assert max(_no_request_gap) <= page_reader._MIN_REQUEST_GAP
 
 
 def test_cache_key_separates_models_and_prompts(tmp_path: Path) -> None:

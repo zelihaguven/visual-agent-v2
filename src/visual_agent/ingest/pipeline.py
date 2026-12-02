@@ -36,7 +36,7 @@ _SQL_STATEMENT = (
 )
 _SQL_KEYWORDS_RE = re.compile(_SQL_STATEMENT, re.DOTALL)
 _SQL_ANY_CASE_RE = re.compile(_SQL_STATEMENT, re.DOTALL | re.IGNORECASE)
-_MIN_IMAGE_SIDE_POINTS = 50.0
+MIN_IMAGE_SIDE_POINTS = 50.0
 """Kısa kenarı bundan küçük gömülü görsel (simge, çizgi) okunmaz; raporda uyarı çıkar."""
 
 
@@ -120,12 +120,12 @@ def embedded_images(pages: Sequence[PageInfo]) -> tuple[list[Box], list[str]]:
     images, warnings = [], []
     for box in (box for page in pages if page.kind is PageKind.TEXT for box in page.image_boxes):
         side = min(box.right - box.left, box.bottom - box.top)
-        if side >= _MIN_IMAGE_SIDE_POINTS:
+        if side >= MIN_IMAGE_SIDE_POINTS:
             images.append(box)
         else:
             warnings.append(
                 f"Sayfa {box.page}: görsel okunmadı (kısa kenarı {side:.0f} pt,"
-                f" en az {_MIN_IMAGE_SIDE_POINTS:.0f} pt gerekir)."
+                f" en az {MIN_IMAGE_SIDE_POINTS:.0f} pt gerekir)."
             )
     return images, warnings
 

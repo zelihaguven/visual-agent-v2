@@ -1,5 +1,10 @@
 """Dış araçlar: LibreOffice, Tesseract, sayfa okuyucusu ve Docling. İşçide çalışır."""
 
+import logging
+import re
+import subprocess
+import tempfile
+from collections import Counter
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -10,7 +15,7 @@ from PIL import Image, ImageOps
 
 from visual_agent.domain.document import Box, SourceLocation
 from visual_agent.ingest.elements import Element, ElementKind, carries_value
-from visual_agent.ingest.external import ExternalTools, locate_tools
+from visual_agent.ingest.external import ExternalTools, locate_tools, tesseract_text
 from visual_agent.ingest.page_reader import (
     CHECK_MAX_TOKENS,
     CHECK_PROMPT,
@@ -28,9 +33,11 @@ from visual_agent.ingest.page_reader import (
     tesseract_reader,
 )
 from visual_agent.ingest.pdf_tables import TableCell, group_table_rows
-from visual_agent.ingest.pipeline import IngestTools, PageInfo
+from visual_agent.ingest.pipeline import MIN_IMAGE_SIDE_POINTS, IngestTools, PageInfo
 from visual_agent.ingest.text_layer import PageKind, classify_page, quality_score
 from visual_agent.verification.text import identifiers_in
+
+logger = logging.getLogger(__name__)
 
 _IMAGE_PAGE_DPI = 150
 
@@ -83,7 +90,49 @@ def _page_text(page: Any) -> str:
     return str(page.get_textpage().get_text_bounded())
 
 
-def inspect_pdf(path: Path) -> list[PageInfo]:
+_COUNT_SCALE = 150 / 72  # sayım için 150 dpi yeter (B1 ölçümü, 2026-12-01)
+_CONFIDENT = 70.0
+_COUNT_TIMEOUT = 120
+_COUNT_WORD_RE = re.compile(r"[^\W\d_]{3,}")
+MISSING_WORDS = 10
+MISSING_SHARE = 0.5
+"""Görünen metnin metin katmanında olmaması (2026-12-01 ölçümü, 277 metinli sayfa): katmanda
+olmayan sözcük en az 10 ve görünen sözcüklerin en az yarısı. Bold s.2, 11, 12'de oran ≥ 0,85;
+öbür belgelerde en çok 0,19 (her sayfadaki altbilgi damgası). Logolu kapak 6 sözcükte kalır."""
+
+
+def _count_words(text: str) -> list[str]:
+    return [word.casefold() for word in _COUNT_WORD_RE.findall(text)]
+
+
+def text_layer_missing(seen: list[str], layer: str) -> bool:
+    """Sayfada görünen sözcüklerin çoğu metin katmanında yok: çizim ya da görsel olarak basılmış
+    yazı. Sayfa metinli sayılırsa bu yazı hiç okunmaz (içerik kaybı)."""
+    missing = sum((Counter(seen) - Counter(_count_words(layer))).values())
+    return missing >= MISSING_WORDS and missing >= MISSING_SHARE * len(seen)
+
+
+def _seen_words(page: Any, read_boxes: list[Box], tesseract: str) -> list[str]:
+    """Tesseract'ın emin olduğu sözcükler; okuyucuya zaten giden görsellerin içindekiler hariç."""
+    with tempfile.TemporaryDirectory() as work:
+        image = Path(work) / "sayfa.png"
+        page.render(scale=_COUNT_SCALE, grayscale=True).to_pil().save(image)
+        tsv = tesseract_text(tesseract, image, "tur+eng", "11", _COUNT_TIMEOUT, "tsv")
+    seen: list[str] = []
+    for line in tsv.splitlines()[1:]:
+        cells = line.split("\t")
+        if len(cells) != 12 or not cells[11].strip() or float(cells[10]) < _CONFIDENT:
+            continue
+        x = (int(cells[6]) + int(cells[8]) / 2) / _COUNT_SCALE
+        y = (int(cells[7]) + int(cells[9]) / 2) / _COUNT_SCALE
+        if not any(b.left <= x <= b.right and b.top <= y <= b.bottom for b in read_boxes):
+            seen += _count_words(cells[11])
+    return seen
+
+
+def inspect_pdf(path: Path, tesseract: str | None = None) -> list[PageInfo]:
+    """tesseract: verilirse metinli sayfada görünen metin katmanla karşılaştırılır; katmanda
+    yoksa sayfa zayıf sayılır ve okuyucuya gider."""
     document = pypdfium2.PdfDocument(path)
     try:
         result = []
@@ -99,6 +148,22 @@ def inspect_pdf(path: Path) -> list[PageInfo]:
                 kind, chars = PageKind.NONE, 0  # OCR katmanı metin katmanı sayılmaz
             elif kind is PageKind.TEXT and boxes and _shifted(page):
                 kind = PageKind.SCANNED  # görselli sayfa bütünüyle okuyucuya gider
+            elif kind is PageKind.TEXT and tesseract is not None:
+                read = [
+                    b
+                    for b in boxes
+                    if min(b.right - b.left, b.bottom - b.top) >= MIN_IMAGE_SIDE_POINTS
+                ]
+                try:
+                    missing = text_layer_missing(_seen_words(page, read, tesseract), text)
+                except (subprocess.SubprocessError, OSError, ValueError):
+                    # Ek denetim belgeyi düşürmez: sayfa bugünkü gibi metinli kalır.
+                    logger.warning(
+                        "Sayfa %d: metin katmanı sayımı yapılamadı", number, exc_info=True
+                    )
+                    missing = False
+                if missing:
+                    kind = PageKind.WEAK
             result.append(PageInfo(page=number, kind=kind, chars=chars, image_boxes=boxes))
         return result
     finally:
@@ -140,13 +205,14 @@ def _cloud_readers(cloud: CloudConfig | None) -> CloudReaders | None:
     if cloud is None:
         return None
     return CloudReaders(
-        check=cloud_reader(cloud, cloud.reader_model, CHECK_PROMPT, CHECK_MAX_TOKENS),
+        check=cloud_reader(cloud, cloud.reader_model, CHECK_PROMPT, CHECK_MAX_TOKENS, paced=True),
         figure_read=cloud_reader(
             cloud,
             cloud.reader_model,
             FIGURE_PROMPT,
             FIGURE_MAX_TOKENS,
             accept=lambda content: figure_parts(content) is not None,
+            paced=True,
         ),
         figure_check=cloud_reader(
             cloud, cloud.figure_check_model, FIGURE_PROMPT, FIGURE_MAX_TOKENS
@@ -181,6 +247,12 @@ def _read_images(
     return read_embedded_images(path, images, work, read_page, second, readers)
 
 
+def _counting_tesseract(external: ExternalTools) -> str | None:
+    """Sayım ikinci okumayla aynı dillerle; dil verisi yoksa sayım yapılmaz (bugünkü sınıflama)."""
+    ready = {"tur", "eng"} <= external.tesseract_languages
+    return external.tesseract if ready else None
+
+
 def default_tools(
     external: ExternalTools | None = None,
     read_page: ReadPage | None = None,
@@ -195,7 +267,7 @@ def default_tools(
         office_to_pdf=partial(office_to_pdf, external=found),
         legacy_spreadsheet_to_xlsx=partial(legacy_spreadsheet_to_xlsx, external=found),
         image_to_pdf=image_to_pdf,
-        inspect_pdf=inspect_pdf,
+        inspect_pdf=partial(inspect_pdf, tesseract=_counting_tesseract(found)),
         parse_pdf=parse_pdf,
         recover_page_text=recover_page_text,
         read_embedded_images=partial(
