@@ -2089,7 +2089,7 @@ def test_a_group_row_is_the_context_of_the_rows_below_unless_it_follows_two_vari
 def test_a_page_whose_blocks_cover_almost_nothing_is_also_read_as_a_whole_figure(
     tmp_path: Path,
 ) -> None:
-    # B2 (k): Bold s.14; düzen modeli sayfanın ≈%2'sini kaplayan küçük bloklar buldu, sayfa okunmadı.
+    # B2 (k): Bold s.14; düzen modeli sayfanın ≈%2.sini kaplayan bloklar buldu, sayfa okunmadı.
     def small(image: Path) -> dict[str, Any]:
         width, height = Image.open(image).size
         block = {**_block(0, "text", "35"), "block_bbox": [10, 10, 60, 40]}
