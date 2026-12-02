@@ -150,7 +150,7 @@ describe("DocumentsPanel", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<DocumentsPanel onClose={() => undefined} />);
     const picker = await screen.findByRole("combobox", { name: "Grup" });
-    expect(within(picker).getByRole("option", { name: "Ölçü föyleri" })).toBeInTheDocument();
+    expect(await within(picker).findByRole("option", { name: "Ölçü föyleri" })).toBeInTheDocument();
 
     fireEvent.change(picker, { target: { value: "Ölçü föyleri" } });
     const first = new File(["x"], "b.pdf", { type: "application/pdf" });

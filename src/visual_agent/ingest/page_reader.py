@@ -28,6 +28,7 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from html.parser import HTMLParser
@@ -45,6 +46,7 @@ from visual_agent.generation.helpers import JsonModel
 from visual_agent.generation.openrouter import fetch_zdr_index, select_providers
 from visual_agent.ingest.elements import (
     CLOUD_OUTAGE,
+    NUMERIC_TEXT_RE,
     CloudOutage,
     Element,
     ElementKind,
@@ -54,7 +56,7 @@ from visual_agent.ingest.elements import (
     with_empty_cells_marked,
 )
 from visual_agent.ingest.external import ReaderUnavailable, tesseract_text
-from visual_agent.ingest.pdf_tables import TableCell, group_table_rows
+from visual_agent.ingest.pdf_tables import TableCell, TableRow, group_table_rows
 from visual_agent.ingest.text_layer import IMAGE_COVER_RATIO
 
 logger = logging.getLogger(__name__)
@@ -142,36 +144,76 @@ def canonical(text: str) -> str:
 
 
 class _HtmlTable(HTMLParser):
-    """HTML tablonun satırları; birleşik hücre (colspan) kapladığı sütun kadar yer tutar."""
+    """HTML tablonun satırları; birleşik hücre kapladığı yer kadar yer tutar: colspan yanındaki
+    sütunlarda, rowspan alttaki satırlarda boş hücre ("") bırakır. Yer tutucu olmadan alt satırlar
+    kısa kalır, sütunlar sola kayar ve başlık uyumu (`header_fits`) tutmaz. Boş hücre metne
+    girmez; sayarak karşılaştırma değişmez."""
 
     def __init__(self) -> None:
         super().__init__()
         self.rows: list[list[str]] = []
         self._cell: list[str] | None = None
         self._span = 1
+        self._down = 1
+        self._carry: dict[int, int] = {}
+        """Sütun → yukarıdaki rowspan'in daha kaplayacağı satır sayısı."""
+        self.spans: list[list[tuple[int, int, int]]] = []
+        self.own: list[list[str]] = []
+        """Satırların yalnız kendi hücreleri (rowspan yer tutucusu yok); başlıksız yazım için."""
+
+    def _fill_carried(self) -> None:
+        row = self.rows[-1]
+        while self._carry.get(len(row), 0) > 0:
+            self._carry[len(row)] -= 1
+            row.append("")
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag == "tr":
             self.rows.append([])
+            self.spans.append([])
+            self.own.append([])
         elif tag in ("td", "th"):
-            self._cell, self._span = [], int(dict(attrs).get("colspan") or 1)
+            values = dict(attrs)
+            self._cell = []
+            self._span = int(values.get("colspan") or 1)
+            self._down = int(values.get("rowspan") or 1)
+            if self.rows:
+                self._fill_carried()
 
     def handle_endtag(self, tag: str) -> None:
         if tag in ("td", "th") and self._cell is not None and self.rows:
             # PaddleOCR-VL hücre içi satır sonunu "\\n" diye yazar: biçimdir, boşluk sayılır.
             text = "".join(self._cell).replace("\\n", "\n")
+            start = len(self.rows[-1])
             self.rows[-1] += [" ".join(text.split())] + [""] * (self._span - 1)
+            self.spans[-1].append((start, start + self._span, self._down))
+            self.own[-1] += [" ".join(text.split())] + [""] * (self._span - 1)
+            for column in range(start, start + self._span):
+                if self._down > 1:
+                    self._carry[column] = self._down - 1
             self._cell = None
+        elif tag == "tr" and self.rows:
+            self._fill_carried()
 
     def handle_data(self, data: str) -> None:
         if self._cell is not None:
             self._cell.append(data)
 
 
-def html_rows(table: str) -> list[list[str]]:
+def html_rows(table: str, merged_down: bool = True) -> list[list[str]]:
+    """merged_down=False: rowspan alttaki satırlarda yer tutmaz (başlıksız yazım; yer tutucu
+    "(boş)" olurdu, oysa hücre boş değil, üstteki grup etiketinin devamıdır)."""
     parser = _HtmlTable()
     parser.feed(table)
-    return parser.rows
+    return parser.rows if merged_down else parser.own
+
+
+def html_spans(table: str) -> list[list[tuple[int, int, int]]]:
+    """Her satırın gerçek hücreleri: (ilk sütun, son sütun + 1, kapladığı satır sayısı); yer
+    tutucular yok."""
+    parser = _HtmlTable()
+    parser.feed(table)
+    return parser.spans
 
 
 _TOKEN_EDGES = ".,;:()[]{}|\"'"
@@ -624,8 +666,8 @@ def _cloud_marks(
             marks[block_id] = mismatched
         if rows and block.get("block_label") == "table":
             primary = html_rows(str(block.get("block_content") or ""))
-            if table := row_mismatches(primary, text_rows(text)):
-                tables[(block_id, 0)] = table
+            # Boş sözlük de yazılır: satırlar denetlendi, hepsi tuttu (başlık onayı buna bakar).
+            tables[(block_id, 0)] = row_mismatches(primary, text_rows(text))
     return marks, tables
 
 
@@ -751,24 +793,59 @@ def _uncertain(text: str, tokens: Sequence[str]) -> tuple[str, ...]:
 _DIGIT_RE = re.compile(r"\d")
 
 
-def _first_row_is_header(rows: Sequence[Sequence[str]]) -> bool:
+_SERIES_RE = re.compile(r"^([^\W\d_][^\d]*?)\s*(\d+)")
+_MIN_SERIES = 3
+
+
+def _series_cells(header: Sequence[str]) -> set[int]:
+    """(c) Sayı dizisi başlığı: aynı sözcükle başlayıp ardışık sayıyla süren en az üç hücre
+    ("LEVEL 0 (NEW)", "LEVEL 1", "LEVEL 2"). Rakamı sütunun adıdır, değer değildir."""
+    groups: dict[str, list[tuple[int, int]]] = {}
+    for column, cell in enumerate(header):
+        if match := _SERIES_RE.match(cell.strip()):
+            key = match.group(1).casefold().strip()
+            groups.setdefault(key, []).append((int(match.group(2)), column))
+    series: set[int] = set()
+    for members in groups.values():
+        numbers = sorted(number for number, _ in members)
+        if len(members) >= _MIN_SERIES and numbers == list(
+            range(numbers[0], numbers[0] + len(numbers))
+        ):
+            series |= {column for _, column in members}
+    return series
+
+
+def _first_row_is_header(rows: Sequence[Sequence[str]], series: bool = False) -> bool:
     """Okuyucu başlık hücresini işaretlemez (HTML'de yalnız <td> var); karar tablonun yapısından
     verilir. Başlık kanıtı: bir sütunda ilk hücrede rakam yok, altındaki dolu hücrelerin en az
     yarısında var (etiketin altında değerler). Karşı kanıt: ilk hücrede rakam var, altındakilerin
     çoğunda yok (ilk hücre kendisi bir değer). Form gibi tablolarda (etiket ile değeri aynı
     satırda yan yana) kanıt çıkmaz ya da karşı kanıt çıkar: ilk satır başlık değildir."""
     evidence = counter = False
+    named = _series_cells(rows[0]) if series else set()
     for column in range(max((len(row) for row in rows), default=0)):
         head = rows[0][column] if column < len(rows[0]) else ""
         body = [row[column] for row in rows[1:] if column < len(row) and row[column].strip()]
         if not head.strip() or not body:
             continue
         numeric = sum(bool(_DIGIT_RE.search(cell)) for cell in body) * 2 >= len(body)
-        if _DIGIT_RE.search(head):
+        if _DIGIT_RE.search(head) and column not in named:
             counter = counter or not numeric
         else:
             evidence = evidence or numeric
     return evidence and not counter
+
+
+def _aligned(
+    rows: Sequence[Sequence[str]], spans: Sequence[Sequence[tuple[int, int, int]]], header: int
+) -> bool:
+    """Başlık hücreleriyle değer sütunlarının hizası doğrulanabilir mi. Başlık satırının ilk
+    sütunu boşken gövdenin ilk sütununda birleşik (rowspan) grup hücresi varsa okuyucu başlığı
+    bir sütun kaydırmış olabilir (RL s.25: ok bandı ve seviyeler etiket sütununun üstünde); hiza
+    doğrulanamaz, tablo başlıksız yazılır (güvenli yön)."""
+    if rows[header] and rows[header][0].strip():
+        return True
+    return not any(start == 0 and down > 1 for row in spans[header + 1 :] for start, _, down in row)
 
 
 HeaderKey = tuple[str, ...]
@@ -777,6 +854,157 @@ HeaderKey = tuple[str, ...]
 def _header_key(row: Sequence[str]) -> HeaderKey:
     """Başlık satırının karşılaştırma biçimi: hücre hücre, boşluksuz ("// " ile "/ /" aynı)."""
     return tuple("".join(cell.split()) for cell in row)
+
+
+_HEADER_ROWS = 3
+"""(b) İlk satır başlık değilse başlık ilk üç satırda aranır."""
+
+
+def _later_header(
+    rows: Sequence[Sequence[str]],
+    spans: Sequence[Sequence[tuple[int, int, int]]],
+    row_marks: Mapping[int, Sequence[str]] | None,
+) -> tuple[int, int] | None:
+    """(b) İlk satır tek başına başlık değilse başlık ilk üç satırda aranır: üstte bant ya da
+    başlık yazısı olabilir (bu satırlar başlıksız yazılır); başlık birden çok satır kaplayabilir
+    (birleşik hücrenin rowspan'i kadar, 6013448 s.10: "LG 1 … > Target"). Aday, birleşik başlıkla
+    gövde aynı sayıda hücre taşıyorsa, yapıdan başlıksa ve hizası doğrulanabiliyorsa kabul edilir.
+    (d) Rakamlı başlık hücresi ikinci okumada birebir eşlenmeli: başlık satırları satır
+    denetiminden işaretsiz geçmiş olmalı (denetim yapılmadıysa rakamlı aday kabul edilmez)."""
+    for first in range(min(_HEADER_ROWS, len(rows) - 1)):
+        height = max((down for _, _, down in spans[first]), default=1)
+        last = first + max(height, 1)
+        if (
+            (first, last) == (0, 1)
+            or last > _HEADER_ROWS
+            or last >= len(rows)
+            or not _bands(rows[:first])
+            or _spans_past(spans, first, last)
+        ):
+            continue
+        header = _combined_header(rows, spans, first, last)
+        body = rows[last:]
+        if (
+            header_fits(header, body)
+            and not _repeated_names(header, body)
+            and _first_row_is_header([header, *body], series=True)
+            and _aligned([header, *body], [[], *spans[last:]], 0)
+            and _confirmed(rows, first, last, row_marks)
+        ):
+            return first, last
+    return None
+
+
+def _spans_past(spans: Sequence[Sequence[tuple[int, int, int]]], first: int, last: int) -> bool:
+    """Başlık satırlarındaki bir hücre başlığın altına iniyorsa başlık daha çok katlıdır; kesilen
+    başlıkta alt katın adları eksik kalır (tolerans ölçü sütununun adını alır)."""
+    return any(index + down > last for index in range(first, last) for _, _, down in spans[index])
+
+
+def _repeated_names(header: Sequence[str], body: Sequence[Sequence[str]]) -> bool:
+    """Altında değer olan iki sütun aynı adı taşıyorsa birleşik başlık sütunları ayırmıyor."""
+    named = [
+        name
+        for column, name in enumerate(header)
+        if name and any(column < len(row) and row[column].strip() for row in body)
+    ]
+    return len(named) != len(set(named))
+
+
+def _bands(rows: Sequence[Sequence[str]]) -> bool:
+    """Başlığın üstünde kalan satırlar bant ya da başlık yazısıdır: rakam taşımaz ve en çok bir
+    dolu hücresi vardır. İki dolu hücreli satır başlığın üst katı olabilir ("POM | LG A"); rakamlı
+    satır bir veri satırıdır (form tablosunun ilk satırı: "Style # | 6013448 | …"). Altındaki
+    satır başlık sayılmaz."""
+    return all(
+        not any(_DIGIT_RE.search(cell) for cell in row)
+        and sum(1 for cell in row if cell.strip()) <= 1
+        for row in rows
+    )
+
+
+def _combined_header(
+    rows: Sequence[Sequence[str]],
+    spans: Sequence[Sequence[tuple[int, int, int]]],
+    first: int,
+    last: int,
+) -> list[str]:
+    """Başlık satırlarının sütun sütun birleşimi: birleşik hücre kapladığı her sütunun adıdır,
+    üst üste adlar " > " ile ("6013448 - FW27 - … - LG 1 - JADECA > Target")."""
+    names: list[list[str]] = [[] for _ in range(max(len(row) for row in rows))]
+    for index in range(first, last):
+        for start, end, _ in spans[index]:
+            text = rows[index][start]
+            for column in range(start, end):
+                if text and text not in names[column]:
+                    names[column].append(text)
+    return [" > ".join(parts) for parts in names]
+
+
+def _confirmed(
+    rows: Sequence[Sequence[str]],
+    first: int,
+    last: int,
+    row_marks: Mapping[int, Sequence[str]] | None,
+) -> bool:
+    if not any(_DIGIT_RE.search(cell) for row in rows[first:last] for cell in row):
+        return True
+    return row_marks is not None and not any(index in row_marks for index in range(first, last))
+
+
+def _grouped(
+    rows: Sequence[Sequence[str]],
+    has_header: bool,
+    origins: Sequence[Sequence[int]],
+    labels: AbstractSet[int] = frozenset(),
+) -> list[TableRow]:
+    """Satırlar "Başlık: değer" satırlarına; kaynak satır numaraları tablodaki asıl satırlardır.
+
+    (g) Tabloyu tek hücreyle kaplayan ara satır ("↳ Tall") gerçek genişliğiyle kurulur: altındaki
+    satırların bağlamı olur (`group_table_rows`). Aynı etiketli satırlardan hemen sonra gelen ara
+    satır hangi varyanta ait belli değildir (6013448 s.11: SL095, SL095, "↳ Tall"); bağlam olmaz,
+    satır olarak kalır."""
+    cells = [
+        TableCell(
+            r, r + 1, c, len(row) if r in labels else c + 1, text, header=has_header and r == 0
+        )
+        for r, row in enumerate(rows)
+        for c, text in enumerate(row)
+        if not (r in labels and c > 0)
+    ]
+    return [
+        replace(row, sources=tuple(sorted({o for r in row.sources for o in origins[r]})))
+        for row in group_table_rows(cells, infer_header=False)
+    ]
+
+
+_MIN_LABEL_SHARE = 0.8
+
+
+def _label_rows(
+    rows: Sequence[Sequence[str]], spans: Sequence[Sequence[tuple[int, int, int]]]
+) -> set[int]:
+    """(g) Tek hücresi tablonun en az %80'ini kaplayan satırlar (okuyucunun colspan'i); önündeki
+    iki satırın etiketi aynıysa ara satır o varyantların hangisine ait belli değildir, alınmaz."""
+    found = set()
+    for index, row_spans in enumerate(spans):
+        width = len(rows[index]) if index < len(rows) else 0
+        if len(row_spans) != 1 or width < 2 or not rows[index][row_spans[0][0]].strip():
+            continue
+        start, end, _ = row_spans[0]
+        if start != 0 or end - start < _MIN_LABEL_SHARE * width:
+            continue
+        if not any(len(spans[below]) > 1 for below in range(index + 1, len(spans))):
+            continue  # altında değer satırı yok: tablonun notu ya da sonraki sayfanın başı
+        labels = [_row_label(rows[i]) for i in (index - 1, index - 2) if i >= 0]
+        if not (len(labels) == 2 and labels[0] and labels[0] == labels[1]):
+            found.add(index)
+    return found
+
+
+def _row_label(row: Sequence[str]) -> str:
+    """Satırın etiketi: ilk sayısal olmayan dolu hücre (sıra numarası atlanır)."""
+    return next((cell for cell in row if cell.strip() and not NUMERIC_TEXT_RE.match(cell)), "")
 
 
 def _table_elements(
@@ -805,19 +1033,50 @@ def _table_elements(
     rakamsız olan sayfada ("As Artwork") rakamlı başlık hücresi ("100: White") karşı kanıt
     sayılıyordu. Yalnız yapıdan kabul edilen başlıklar öğrenilir (learned); kabul zincirlenmez."""
     rows = [[canonical(text) for text in row] for row in html_rows(content)]
+    spans = html_spans(content)
     structural = len(rows) > 1 and _first_row_is_header(rows)
     repeated = len(rows) > 1 and _header_key(rows[0]) in known_headers
-    has_header = len(rows) > 1 and header_fits(rows[0], rows[1:]) and (structural or repeated)
+    # (c) Sayı dizisi başlığı yalnız ikinci okumanın onayıyla (d) başlıktır.
+    counted = (
+        len(rows) > 1
+        and _first_row_is_header(rows, series=True)
+        and _confirmed(rows, 0, 1, row_marks)
+    )
+    has_header = (
+        len(rows) > 1
+        and header_fits(rows[0], rows[1:])
+        and (structural or repeated or counted)
+        and _aligned(rows, spans, 0)
+        # Birleşik hücresi alttaki satıra inen ilk satır başlığın yalnız üst katıdır (b).
+        and all(down == 1 for _, _, down in spans[0])
+    )
     if has_header and structural and learned is not None:
         learned.add(_header_key(rows[0]))
-    if not has_header:
-        rows = [with_empty_cells_marked(row) for row in rows]
-    cells = [
-        TableCell(r, r + 1, c, c + 1, text, header=has_header and r == 0)
-        for r, row in enumerate(rows)
-        for c, text in enumerate(row)
-    ]
-    grouped = group_table_rows(cells, infer_header=False)
+    own = [[canonical(text) for text in row] for row in html_rows(content, merged_down=False)]
+    found = None if has_header else _later_header(rows, spans, row_marks)
+    if found is not None:
+        first, last = found
+        grouped = [
+            *_grouped(
+                [with_empty_cells_marked(row) for row in own[:first]],
+                False,
+                [[r] for r in range(first)],
+            ),
+            *_grouped(
+                [_combined_header(rows, spans, first, last), *rows[last:]],
+                True,
+                [range(first, last), *([r] for r in range(last, len(rows)))],
+                {r - last + 1 for r in _label_rows(rows, spans) if r >= last},
+            ),
+        ]
+    elif has_header:
+        grouped = _grouped(
+            rows, True, [[r] for r in range(len(rows))], _label_rows(rows, spans) - {0}
+        )
+    else:
+        grouped = _grouped(
+            [with_empty_cells_marked(row) for row in own], False, [[r] for r in range(len(rows))]
+        )
     by_row = row_marks or {}
     covered = {source for row in grouped for source in row.sources}
     header_marks = (t for r, marks in by_row.items() if r not in covered for t in marks)
@@ -890,7 +1149,25 @@ def page_elements(
         )
         location = SourceLocation(page=page, boxes=(box,))
         tokens = marks.get(block_id, ())
+        if not content.strip():
+            # (e) Şekil bloğunun metin satırları tek öğedir: çubukların sayıları ve adları aynı
+            # parçada kalır (Bold s.6). Şekil tabloları satır denetimiyle ayrı kalır (0035).
+            lines = [canonical(part) for label, part in parts if label != "table"]
+            if lines:
+                text = "\n".join(lines)
+                elements.append(
+                    Element(
+                        ElementKind.TEXT,
+                        text,
+                        location,
+                        from_ocr=True,
+                        ocr_uncertain=_uncertain(text, tokens),
+                    )
+                )
+            parts = [(label, part) if label == "table" else ("", "") for label, part in parts]
         for index, (label, part) in enumerate(parts):
+            if not label:
+                continue
             if label == "table":
                 rows = (tables or {}).get((block_id, index))
                 elements += _table_elements(part, location, tokens, known_headers, learned, rows)
@@ -1111,7 +1388,8 @@ def _read_image(
     """Okuyucu sonucu, ikinci okumanın işaretleri ve şekil blokları; görüntü boşsa None (okuyucu
     gerekmez). Bulut yoksa ikinci okuma `second`, şekil blokları bugünkü gibi atlanır.
     whole_page: görüntü metin katmanı olmayan bir sayfanın tamamı; düzen modeli üzerinde hiç
-    blok bulamazsa (Bold s.14) sayfa tek şekil bloğu sayılır ve şekil gibi okunur."""
+    blok bulamazsa ya da blokları sayfanın çok küçük bir kısmını kaplıyorsa (k, `_sparse`; Bold
+    s.14) sayfa ayrıca tek şekil bloğu sayılır ve şekil gibi okunur."""
     if _is_blank(image):
         return None
     if read_page is None:
@@ -1121,12 +1399,31 @@ def _read_image(
     if cloud is None:
         return data, second_reading_marks(data, image, second), {}, {}
     marks, tables = _cloud_marks(data, image, second, cloud)
-    if whole_page and not data["parsing_res_list"]:
+    if whole_page and _sparse(data, image):
         width, height = data.get("width") or image.width, data.get("height") or image.height
-        page_block = {"block_id": 0, "block_label": "image", "block_content": ""}
-        data = {**data, "parsing_res_list": [{**page_block, "block_bbox": [0, 0, width, height]}]}
+        blocks = list(data["parsing_res_list"])
+        number = max((int(block.get("block_id", -1)) for block in blocks), default=-1) + 1
+        page_block = {"block_id": number, "block_label": "image", "block_content": ""}
+        blocks.append({**page_block, "block_bbox": [0, 0, width, height]})
+        data = {**data, "parsing_res_list": blocks}
     read, figure_marks, figure_tables = read_figures(data, image, cloud)
     return data, {**marks, **figure_marks}, read, {**tables, **figure_tables}
+
+
+_SPARSE_PAGE_SHARE = 0.05
+"""(k) Düzen modelinin blokları sayfanın bundan azını kaplıyorsa (Bold s.14: ≈%2) sayfa ayrıca
+tek şekil bloğu olarak da okunur."""
+
+
+def _sparse(data: Mapping[str, Any], image: Image.Image) -> bool:
+    """Blok yok ya da bloklar sayfanın çok küçük bir kısmı: sayfanın içeriği okunmamış olabilir."""
+    width = float(data.get("width") or image.width)
+    height = float(data.get("height") or image.height)
+    covered = sum(
+        max(0.0, right - left) * max(0.0, bottom - top)
+        for left, top, right, bottom in (block["block_bbox"] for block in data["parsing_res_list"])
+    )
+    return bool(covered < _SPARSE_PAGE_SHARE * width * height)
 
 
 _MIN_IMAGE_SCALE = 1.0

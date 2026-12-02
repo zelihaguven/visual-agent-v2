@@ -5,7 +5,7 @@ import pytest
 
 from visual_agent.domain.answer import ModelItem, PromptSource, Quote
 from visual_agent.domain.document import Box, ChunkKind, DocumentMeta, SourceLocation
-from visual_agent.ingest.chunking import build_chunks
+from visual_agent.ingest.chunking import build_chunks, numbered_depth
 from visual_agent.ingest.elements import (
     CLOUD_OUTAGE,
     INGEST_PROGRESS,
@@ -646,3 +646,61 @@ def test_levelled_headings_still_nest() -> None:
     elements = [_heading("Kılavuz", 1), _heading("Kurulum", 2), _row("Adım: 1")]
 
     assert _sections(elements) == {"Adım: 1": "Kılavuz · Kurulum"}
+
+
+def _on_page(kind: ElementKind, text: str, page: int, top: float) -> Element:
+    box = Box(
+        page=page, left=40, top=top, right=500, bottom=top + 9, page_width=612, page_height=792
+    )
+    return Element(kind, text, SourceLocation(page=page, boxes=(box,)))
+
+
+def test_headerless_rows_at_the_top_of_a_page_do_not_take_the_previous_pages_section() -> None:
+    # B2 (h): 6013448 s.24; ölçü tablosunun bilgi satırları önceki sayfanın "BOM" bölümündeydi.
+    elements = [
+        _on_page(ElementKind.HEADING, "SS28-6026417-US-TORCH", 1, 10),
+        _on_page(ElementKind.HEADING, "BOM", 1, 30),
+        _on_page(ElementKind.TABLE_ROW, "Item: BG-1 | Color: Clear", 1, 60),
+        _on_page(ElementKind.TABLE_ROW, "Base Size | LG | Tolerance | KNIT 1", 2, 20),
+        _on_page(ElementKind.TABLE_ROW, "Item: BG-2 | Color: White", 2, 40),
+        _on_page(ElementKind.HEADING, "POMs", 2, 80),
+    ]
+
+    sections = _sections(elements)
+
+    assert sections["Base Size | LG | Tolerance | KNIT 1"] == "SS28-6026417-US-TORCH"
+    assert sections["Item: BG-2 | Color: White"].endswith("BOM")  # tablonun devamı
+
+
+@pytest.mark.parametrize(
+    ("text", "depth"),
+    [
+        ("4.3 Vendor Management", 2),
+        ("4.3.2 QA Scorecard", 3),
+        ("1.6 VENDOR QUALITY PROGRAM (VQP)", 2),
+        ("1. Hood crossover should be 7/8", None),  # madde numarası
+        ("3 Kurulum", None),
+        ("12.5 mm stripe width", None),  # değer taşıyan başlık
+    ],
+)
+def test_only_dotted_numbers_give_a_heading_level(text: str, depth: int | None) -> None:
+    assert numbered_depth(text) == depth
+
+
+def test_numbered_headings_nest_and_plain_ones_stay_under_them() -> None:
+    # B2 (i): QM "4.3 …" > "4.3.2 …"; numarasız başlık numaralı yolun altında kardeş.
+    elements = [
+        _on_page(ElementKind.HEADING, "4.3 Vendor Management", 1, 10),
+        _on_page(ElementKind.HEADING, "4.3.2 QA Scorecard", 1, 30),
+        _on_page(ElementKind.TABLE_ROW, "%: 95-100 | Score: 5", 1, 50),
+        _on_page(ElementKind.HEADING, "PTH", 1, 70),
+        _on_page(ElementKind.TABLE_ROW, "%: 90-94 | Score: 4", 1, 90),
+        _on_page(ElementKind.HEADING, "4.4 Audits", 1, 110),
+        _on_page(ElementKind.TABLE_ROW, "Audit: Yearly", 1, 130),
+    ]
+
+    sections = _sections(elements)
+
+    assert sections["%: 95-100 | Score: 5"] == "4.3 Vendor Management · 4.3.2 QA Scorecard"
+    assert sections["%: 90-94 | Score: 4"] == "4.3 Vendor Management · 4.3.2 QA Scorecard · PTH"
+    assert sections["Audit: Yearly"] == "4.4 Audits"

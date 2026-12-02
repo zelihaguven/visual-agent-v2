@@ -56,7 +56,19 @@ def _can_merge(group: Sequence[Element], next_element: Element) -> bool:
     if not group or group[0].location.page != next_element.location.page:
         return False
     length = sum(len(element.text) + 1 for element in group) + len(next_element.text)
-    return length <= CHUNK_MAX_CHARS
+    return length <= CHUNK_MAX_CHARS and not _shares_uncertain(group, next_element)
+
+
+def _shares_uncertain(group: Sequence[Element], next_element: Element) -> bool:
+    """(f) Parçanın işaretleri bütün parçaya uygulanır: bir öğede belirsiz okunan sözcük komşu
+    öğede doğru okunmuşsa birleşince orada da gizlenirdi ("KIDS"). Böyle öğeler ayrı kalır."""
+    return any(
+        contains_token(other.text.casefold(), token.casefold())
+        for a, b in ((group, [next_element]), ([next_element], group))
+        for element in a
+        for token in element.ocr_uncertain
+        for other in b
+    )
 
 
 def _merge_group(group: Sequence[Element]) -> Element:
@@ -69,6 +81,16 @@ def _merge_group(group: Sequence[Element]) -> Element:
         from_ocr=any(element.from_ocr for element in group),
         ocr_uncertain=tuple(token for element in group for token in element.ocr_uncertain),
     )
+
+
+_NUMBERED_HEADING_RE = re.compile(r"^(\d{1,2}(?:\.\d{1,2})+)\.?\s+[A-ZÇĞİÖŞÜ]")
+
+
+def numbered_depth(text: str) -> int | None:
+    """(i) Numaralı başlığın düzeyi: "4.3 Vendor Management" 2, "4.3.2 QA Scorecard" 3. Tek
+    numara ("1. Hood crossover", "3 Kurulum") madde numarası olabilir; düzey vermez."""
+    match = _NUMBERED_HEADING_RE.match(text.strip())
+    return match.group(1).count(".") + 1 if match else None
 
 
 HeadingPath = tuple[tuple[int, str], ...]
@@ -89,6 +111,13 @@ def _next_path(path: HeadingPath, heading: Element) -> HeadingPath:
     if heading.level is not None:
         kept = tuple(item for item in path if item[0] < heading.level)
         return (*kept, (heading.level, heading.text))
+    if (depth := numbered_depth(heading.text)) is not None:
+        kept = tuple(item for item in path if item[0] < depth)
+        return (*kept, (depth, heading.text))
+    if any(_ROOT_LEVEL < item[0] < _UNKNOWN_LEVEL for item in path):
+        # Numaralı bölümün içindeki numarasız başlık, numaralı yolun altında kardeştir.
+        kept = tuple(item for item in path if item[0] < _UNKNOWN_LEVEL)
+        return (*kept, (_UNKNOWN_LEVEL, heading.text))
     if not path:
         return ((_ROOT_LEVEL if identifiers_in(heading.text) else _UNKNOWN_LEVEL, heading.text),)
     root = path[0]
@@ -114,7 +143,8 @@ def _sectioned_chunks(elements: Iterable[Element]) -> list[tuple[Element, str, t
 
     def flush() -> None:
         if group:
-            output.append((_merge_group(group), _section(path), uncertain_of(path)))
+            merged = _merge_group(group)
+            output.append((merged, _section(path), _outside(merged, uncertain_of(path))))
             group.clear()
 
     for element in elements:
@@ -133,11 +163,23 @@ def _sectioned_chunks(elements: Iterable[Element]) -> list[tuple[Element, str, t
             flush()
             own = path
             if element.kind is ElementKind.TABLE_ROW:
-                own = _row_path(path, element, page_headings.get(element.location.page, []))
+                own = _table_row_path(path, element, page_headings.get(element.location.page, []))
             section = SECTION_SEPARATOR.join(p for p in (_section(own), element.context) if p)
-            output.append((element, section, uncertain_of(own)))
+            output.append((element, section, _outside(element, uncertain_of(own))))
     flush()
     return output
+
+
+def _outside(element: Element, tokens: Sequence[str]) -> tuple[str, ...]:
+    """(f) Bölüm adının rakamsız belirsiz sözcükleri yalnız parçanın kendi metninde geçmiyorsa
+    parçaya geçer: metinde geçen aynı sözcük o metinde okunmuştur (belirsizse öğenin kendi
+    işaretidir); başlığın "KIDS" işareti bölümün her parçasını gizliyordu. Rakamlı değerler her
+    zaman geçer: başlıktaki belirsiz "12" metindeki başka bir "12" yüzünden açılmamalı."""
+    return tuple(
+        token
+        for token in tokens
+        if any(ch.isdigit() for ch in token) or not contains_token(element.text, token)
+    )
 
 
 def _section(path: HeadingPath) -> str:
@@ -157,7 +199,8 @@ def _row_path(path: HeadingPath, row: Element, headings: Sequence[_PlacedHeading
     """Tablo satırının bölümü: aynı sayfada satırın üstünde başlayan ve yatayda satırla örtüşen
     en yakın başlığın yolu. Yan yana tablolarda okuma sırası başlıkları önce, tabloları sonra
     verebilir; son başlık öbür tablonun başlığıdır (QM s.16). Üstünde örtüşen başlık yoksa
-    sayfanın başlıkları devralınmaz: yol sayfadaki ilk başlıktan öncekidir. Satırın ya da
+    sayfanın başlıkları devralınmaz: yol sayfadaki ilk başlıktan öncekidir (başlıksız satırda
+    bölümsüz, `(h)`). Satırın ya da
     sayfadaki bir başlığın kutusu yoksa (Markdown, Excel) bölüm okuma sırasındaki son başlıktır."""
     box = _page_box(row)
     if box is None or not headings or any(heading is None for heading, _, _ in headings):
@@ -172,7 +215,31 @@ def _row_path(path: HeadingPath, row: Element, headings: Sequence[_PlacedHeading
     ]
     if above:
         return max(above, key=lambda item: item[0].bottom)[1]
-    return headings[0][1]
+    # (h) Sayfa başındaki başlıksız satır (bilgi bloğu, form) önceki sayfanın tablosunun devamı
+    # değildir; önceki sayfanın bölümünü devralmaz (6013448 s.24: ölçü tablosunun bilgileri "BOM"
+    # bölümündeydi). Başlıklı satır ("Başlık: değer") tablonun devamı olabilir, devralır.
+    inherited = headings[0][1]
+    return _root_only(inherited) if _headerless(row) else inherited
+
+
+def _table_row_path(
+    path: HeadingPath, row: Element, placed: Sequence[_PlacedHeading]
+) -> HeadingPath:
+    """(h) Sayfada başlık görülmeden gelen başlıksız satır (bilgi bloğu, form) önceki sayfanın
+    bölümünü devralmaz (6013448 s.24: ölçü tablosunun bilgileri "BOM" bölümündeydi). Başlıklı
+    satır önceki sayfadaki tablonun devamı olabilir, devralır."""
+    if not placed and _page_box(row) is not None and _headerless(row):
+        return _root_only(path)
+    return _row_path(path, row, placed)
+
+
+def _headerless(row: Element) -> bool:
+    return not any(": " in cell for cell in row.text.split(" | "))
+
+
+def _root_only(path: HeadingPath) -> HeadingPath:
+    """Kod taşıyan kök başlık (0025) kalır: kod dizini ve cevap denetimi onu bölümden okur."""
+    return path[:1] if path and path[0][0] == _ROOT_LEVEL else ()
 
 
 def _location(element: Element, section: str) -> SourceLocation:

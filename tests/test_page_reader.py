@@ -72,7 +72,11 @@ def test_copied_rules_match_the_measured_code_on_every_recorded_block(result: Pa
         assert page_reader.canonical(content) == ocr_truth.canonical(content)
         assert page_reader.value_tokens(content) == ocr_score.value_tokens(content)
         if label == "table":
-            assert page_reader.html_rows(content) == ocr_score.html_rows(content)
+            # Yer tutucu boş hücreler (rowspan, colspan) sayıma girmez; dolu hücreler aynı.
+            filled = [[cell for cell in row if cell] for row in page_reader.html_rows(content)]
+            assert filled == [
+                [cell for cell in row if cell] for row in ocr_score.html_rows(content)
+            ]
 
 
 def _replayed_second_reading(data: dict[str, Any]) -> list[str]:
@@ -1076,7 +1080,7 @@ def _gemma_check(server: _OpenRouter, cache: Path) -> page_reader.SecondReader:
 def _paddle(content: str, label: str = "text") -> Any:
     def read_page(image: Path) -> dict[str, Any]:
         width, height = Image.open(image).size
-        block = {**_block(0, label, content), "block_bbox": [100, 100, 300, 160]}
+        block = {**_block(0, label, content), "block_bbox": [100, 100, 500, 300]}
         return {"width": width, "height": height, "parsing_res_list": [block]}
 
     return read_page
@@ -1125,7 +1129,7 @@ def test_qwen_check_hides_a_value_paddle_read_differently(tmp_path: Path) -> Non
     assert body["provider"]["only"] == ["zdr-saglayici"]
     image_part = body["messages"][0]["content"][1]["image_url"]["url"]
     sent = Image.open(io.BytesIO(base64.b64decode(image_part.split(",", 1)[1])))
-    assert sent.size == (208, 68)  # blok + 4 piksel kenar, bütün sayfa (600x800) değil
+    assert sent.size == (408, 208)  # blok + 4 piksel kenar, bütün sayfa (600x800) değil
 
 
 def test_unreachable_qwen_falls_back_to_tesseract_and_reading_completes(tmp_path: Path) -> None:
@@ -1141,8 +1145,8 @@ def test_unreachable_qwen_falls_back_to_tesseract_and_reading_completes(tmp_path
 def _two_blocks(image: Path) -> dict[str, Any]:
     width, height = Image.open(image).size
     blocks = [
-        {**_block(0, "text", "Basınç 185 bar"), "block_bbox": [100, 100, 300, 130]},
-        {**_block(1, "text", "Tork 12 Nm"), "block_bbox": [100, 130, 300, 160]},
+        {**_block(0, "text", "Basınç 185 bar"), "block_bbox": [100, 100, 500, 200]},
+        {**_block(1, "text", "Tork 12 Nm"), "block_bbox": [100, 200, 500, 300]},
     ]
     return {"width": width, "height": height, "parsing_res_list": blocks}
 
@@ -1462,7 +1466,7 @@ def test_figure_block_values_are_shown_only_when_qwen_and_gemma_agree(tmp_path: 
     assert [e.ocr_uncertain for e in differ] == [("12",)]
     assert [e.ocr_uncertain for e in unchecked] == [("12",)]
     box = agree[0].location.boxes[0]
-    assert (box.left, box.top, box.right, box.bottom) == (100, 100, 300, 160)
+    assert (box.left, box.top, box.right, box.bottom) == (100, 100, 500, 300)
 
 
 def test_figure_block_is_skipped_when_qwen_fails_or_no_cloud(tmp_path: Path) -> None:
@@ -1639,7 +1643,7 @@ _TRUE_TABLE = "POM | S | M\nLG040 Waist | 12 | 13\nLG050 Hip | 14 | 15\nLG060 In
 def _paddle_table(rows: list[list[str]]) -> Any:
     def read_page(image: Path) -> dict[str, Any]:
         width, height = Image.open(image).size
-        block = {**_block(0, "table", _html(rows)), "block_bbox": [100, 100, 300, 160]}
+        block = {**_block(0, "table", _html(rows)), "block_bbox": [100, 100, 500, 300]}
         return {"width": width, "height": height, "parsing_res_list": [block]}
 
     return read_page
@@ -1971,3 +1975,165 @@ def test_one_misread_tolerance_does_not_hide_the_other_measures(tmp_path: Path) 
 )
 def test_numeric_cells_are_numbers_or_numbers_with_units(cell: str, numeric: bool) -> None:
     assert page_reader._numeric_cell(cell) is numeric
+
+
+def test_merged_cells_keep_their_place_in_the_rows_below_and_beside() -> None:
+    # 6013448 s.10: iki satırlı başlık; rowspan olmadan alt satır kısa kalıyor, sütunlar kayıyordu.
+    table = (
+        '<table><tr><td rowspan="2">Dim</td><td colspan="2">LG 1</td></tr>'
+        "<tr><td>Target</td><td>Factory</td></tr><tr><td>BL005</td><td>29</td><td></td></tr></table>"
+    )
+
+    assert page_reader.html_rows(table) == [
+        ["Dim", "LG 1", ""],
+        ["", "Target", "Factory"],
+        ["BL005", "29", ""],
+    ]
+
+
+def test_a_band_over_row_groups_does_not_become_the_header() -> None:
+    # RL s.25 biçimi: ilk sütunu boş üst satır, gövdenin ilk sütununda rowspan'li grup etiketi.
+    # Yer tutucularla satır uzunlukları tutar ama hiza doğrulanamaz; tablo başlıksız kalır.
+    table = (
+        '<table><tr><td colspan="2"></td><td>Coaching</td><td>Delegation</td></tr>'
+        '<tr><td rowspan="2" colspan="2">GROUP</td><td>Coverage</td><td>0%</td></tr>'
+        "<tr><td>Released</td><td>85%</td></tr></table>"
+    )
+
+    rows = page_elements(_page([_block(0, "table", table)]), 1, (500.0, 1000.0), {})
+
+    assert not any("Coaching:" in row.text or "Delegation:" in row.text for row in rows)
+    assert any(row.text.startswith("Released") for row in rows)
+
+
+_TWO_ROW_HEADER = (
+    '<table><tr><td rowspan="2">Dim</td><td colspan="2">LG 1 - JADECA</td></tr>'
+    "<tr><td>Target</td><td>Factory</td></tr>"
+    "<tr><td>BL005</td><td>29</td><td></td></tr><tr><td>BL015</td><td>31</td><td></td></tr></table>"
+)
+
+
+def test_a_header_spanning_two_rows_is_combined_when_the_second_reading_confirms_it() -> None:
+    # B2 (b) ve (d): 6013448 s.10 biçimi; birleşik hücre iki satır kaplıyor.
+    page = _page([_block(0, "table", _TWO_ROW_HEADER)])
+
+    confirmed = page_elements(page, 1, (500.0, 1000.0), {}, tables={(0, 0): {}})
+    unchecked = page_elements(page, 1, (500.0, 1000.0), {})
+    marked = page_elements(page, 1, (500.0, 1000.0), {}, tables={(0, 0): {1: ["1"]}})
+
+    assert "Dim: BL005 | LG 1 - JADECA > Target: 29" in [row.text for row in confirmed]
+    for rows in (unchecked, marked):
+        assert not any("Target:" in row.text for row in rows)
+
+
+def test_a_numbered_series_is_a_header_only_when_the_second_reading_confirms_it() -> None:
+    # B2 (c): "Level 0 … Level 2" rakamlı ama sütun adı; (d) onayı olmadan başlık değil.
+    table = (
+        "<table><tr><td>Item</td><td>Level 0</td><td>Level 1</td><td>Level 2</td></tr>"
+        "<tr><td>Coverage</td><td>0%</td><td>100%</td><td>100%</td></tr>"
+        "<tr><td>Released</td><td>N/A</td><td>85%</td><td>90%</td></tr></table>"
+    )
+    page = _page([_block(0, "table", table)])
+
+    confirmed = page_elements(page, 1, (500.0, 1000.0), {}, tables={(0, 0): {}})
+    unchecked = page_elements(page, 1, (500.0, 1000.0), {})
+
+    assert "Item: Released | Level 0: N/A | Level 1: 85% | Level 2: 90%" in [
+        row.text for row in confirmed
+    ]
+    assert not any("Level 1:" in row.text for row in unchecked)
+
+
+def test_the_text_lines_of_a_figure_stay_in_one_element() -> None:
+    # B2 (e): Bold s.6; çubuğun sayıları adıyla aynı parçada kalmalı. Şekil tablosu ayrı kalır.
+    figure = [
+        ("text", "48mm"),
+        ("text", "KIDS INFANTS"),
+        ("table", "<table><tr><td>Risk</td><td>Note</td></tr></table>"),
+    ]
+    page = _page([_block(4, "image", "")])
+
+    elements = page_elements(page, 1, (500.0, 1000.0), {}, figures={4: figure})
+
+    assert [element.text for element in elements][0] == "48mm\nKIDS INFANTS"
+    assert len(elements) == 2
+
+
+def _pom(rows: str) -> str:
+    return f"<table><tr><td>Sort</td><td>Dim</td><td>LG</td></tr>{rows}</table>"
+
+
+def test_a_group_row_is_the_context_of_the_rows_below_unless_it_follows_two_variants() -> None:
+    # B2 (g): 6013448 s.28 SL095, "↳ Tall", SL095 → alttaki SL095 Tall; s.11 SL095, SL095,
+    # "↳ Tall" → hangi varyantın Tall olduğu belli değil, bağlam olmaz.
+    tall = '<tr><td colspan="3">↳ Tall</td></tr>'
+    first = "<tr><td>10</td><td>SL095</td><td>11 1/4</td></tr>"
+    second = "<tr><td>11</td><td>SL095</td><td>10 3/4</td></tr>"
+    after = "<tr><td>12</td><td>SL100</td><td>7 1/2</td></tr>"
+
+    between = page_elements(
+        _page([_block(0, "table", _pom(first + tall + second))]), 1, (5.0, 9.0), {}
+    )
+    behind = page_elements(
+        _page([_block(0, "table", _pom(first + second + tall + after))]), 1, (5.0, 9.0), {}
+    )
+
+    assert [(row.text, row.context) for row in between] == [
+        ("Sort: 10 | Dim: SL095 | LG: 11 1/4", ""),
+        ("Sort: 11 | Dim: SL095 | LG: 10 3/4", "↳ Tall"),
+    ]
+    assert all(row.context == "" for row in behind)
+    assert "Sort: ↳ Tall" in [row.text for row in behind]  # bugünkü gibi ayrı satır
+
+
+def test_a_page_whose_blocks_cover_almost_nothing_is_also_read_as_a_whole_figure(
+    tmp_path: Path,
+) -> None:
+    # B2 (k): Bold s.14; düzen modeli sayfanın ≈%2.sini kaplayan bloklar buldu, sayfa okunmadı.
+    def small(image: Path) -> dict[str, Any]:
+        width, height = Image.open(image).size
+        block = {**_block(0, "text", "35"), "block_bbox": [10, 10, 60, 40]}
+        return {"width": width, "height": height, "parsing_res_list": [block]}
+
+    calls: list[str] = []
+    _read(tmp_path, small, str, _counting_cloud(calls))
+
+    assert calls  # tam sayfa şekil okuması da istendi
+
+
+def test_a_header_taller_than_three_rows_or_with_repeated_names_is_not_used() -> None:
+    # İnceleme (KRİTİK): üç katlı başlık kesilince tolerans ölçü sütununun adını alıyordu.
+    three = (
+        '<table><tr><td></td><td colspan="2">Band</td></tr>'
+        '<tr><td rowspan="3">POM</td><td colspan="2">Size M</td></tr>'
+        '<tr><td colspan="2">Reg</td></tr><tr><td>Target</td><td>Tol</td></tr>'
+        "<tr><td>Waist</td><td>30</td><td>0.5</td></tr></table>"
+    )
+    repeated = (
+        '<table><tr><td rowspan="2">POM</td><td colspan="2">LG A</td></tr>'
+        "<tr><td></td><td></td></tr><tr><td>Waist</td><td>30</td><td>0.5</td></tr></table>"
+    )
+
+    for table in (three, repeated):
+        rows = page_elements(
+            _page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}}
+        )
+        assert not any("0.5" in row.text and ": 0.5" in row.text for row in rows), rows
+
+
+def test_a_label_row_without_value_rows_below_is_not_a_context() -> None:
+    # İnceleme (YÜKSEK): sondaki tam genişlik satır not sayılıp bütün satırlara geçiyordu.
+    table = _pom(
+        '<tr><td>10</td><td>SL095</td><td>11 1/4</td></tr><tr><td colspan="3">Tall</td></tr>'
+    )
+
+    rows = page_elements(_page([_block(0, "table", table)]), 1, (5.0, 9.0), {})
+
+    assert all(row.context == "" for row in rows)
+
+
+def test_an_upper_header_row_with_two_names_is_not_a_band() -> None:
+    # İnceleme (ORTA): "POM | LG A" bant sayılınca alt kat tek başına başlık oluyordu.
+    assert page_reader._bands([["", "", "Coaching and Control", ""]])
+    assert not page_reader._bands([["POM", "LG A", ""]])
+    assert not page_reader._bands([["Style #", "6013448", ""]])

@@ -25,8 +25,14 @@ _THOUSANDS = "."
 bölge ayarıyla açılıyor sayılır: ondalık virgül, binlik nokta."""
 _GENERAL = "general"
 _SEGMENT_RE = re.compile(
-    r'"(?P<quoted>[^"]*)"|\\(?P<escaped>.)|(?P<skip>_.|\*.|\[[^\]]*\])|(?P<code>[^"\\_*\[]+)'
+    r'"(?P<quoted>[^"]*)"|\\(?P<escaped>.)|\[\$(?P<currency>[^\]-]*)(?:-[0-9A-Fa-f]+)?\]'
+    r'|(?P<skip>_.|\*.|\[[^\]]*\])|(?P<code>[^"\\_*\[]+)'
 )
+"""(l) Köşeli parantezli para birimi ("[$₺-41F]", "[$TL-41F]") görünen yazıdır; öbür köşeli
+parantezler (renk, koşul, dil) görünmez."""
+_CURRENCY_WORD_RE = re.compile(r"(?<![A-Za-z])(?!AM|PM)[A-Z]{2,3}(?![A-Za-z])")
+"""(l) Tırnaksız para birimi kodu ("TL", "USD"): yazıdır, biçim kodu değil. "AM/PM" ve bilimsel
+gösterimin "E"si biçim kodudur."""
 _DIGITS_RE = re.compile(r"[0#?][0#?,.]*")
 _UNSUPPORTED_CODE_RE = re.compile(r"[A-Za-z/@]")
 
@@ -57,12 +63,16 @@ def _code_and_visible(section: str) -> tuple[str, str] | None:
     code, visible = "", ""
     for match in _SEGMENT_RE.finditer(section):
         if match.group("code"):
-            if _UNSUPPORTED_CODE_RE.search(match.group("code")):
+            text = match.group("code")
+            masked = _CURRENCY_WORD_RE.sub(lambda word: " " * len(word.group()), text)
+            if _UNSUPPORTED_CODE_RE.search(masked):
                 return None
-            code += match.group("code")
-            visible += match.group("code")
+            code += masked
+            visible += text
         elif match.group("skip") is None:
-            literal = match.group("quoted") or match.group("escaped") or ""
+            literal = (
+                match.group("quoted") or match.group("escaped") or match.group("currency") or ""
+            )
             code += " " * len(literal)
             visible += literal
     return code, visible
