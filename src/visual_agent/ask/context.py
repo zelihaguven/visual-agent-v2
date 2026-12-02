@@ -9,9 +9,11 @@ from difflib import SequenceMatcher
 
 from visual_agent.ask.deps import AskDeps
 from visual_agent.ask.intent import common_small_talk
+from visual_agent.ask.language import detect_language
 from visual_agent.ask.steps import AskState
 from visual_agent.catalog.memory import DocumentCatalog
 from visual_agent.domain.answer import VerificationStatus
+from visual_agent.domain.messages import Message, localized
 from visual_agent.domain.result import Answered, Clarify, ConversationContext
 from visual_agent.verification.text import (
     compact_identifier,
@@ -23,13 +25,11 @@ from visual_agent.verification.text import (
 logger = logging.getLogger(__name__)
 
 _CONTEXT_STATUSES = (VerificationStatus.VERIFIED, VerificationStatus.PARTIAL)
-_CANNOT_COMPLETE = (
-    "Soruyu önceki konuşmayla birleştiremedim. Model ya da konuyu da yazarak yeniden sorar mısınız?"
-)
 
 
 def _unresolved(state: AskState) -> AskState:
-    return replace(state, context_resolved=False, result=Clarify(question=_CANNOT_COMPLETE))
+    question = localized(Message.CANNOT_COMPLETE, detect_language(state.request.question))
+    return replace(state, context_resolved=False, result=Clarify(question=question))
 
 
 _CONTENT_WORD_RE = re.compile(r"\w{4,}")

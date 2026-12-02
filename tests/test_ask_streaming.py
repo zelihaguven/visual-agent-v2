@@ -4,6 +4,7 @@ import pytest
 
 from visual_agent.ask.streaming import StreamAssembler, mask_values
 from visual_agent.domain.answer import PromptSource
+from visual_agent.domain.messages import Message, localized
 
 SOURCES = {
     1: PromptSource(number=1, text="Beden M: 76,5 | Tolerans: 0,5"),
@@ -86,6 +87,9 @@ def test_failed_item_is_reported_and_does_not_block_the_next() -> None:
     feed_all(assembler, content(item("Değer 99."), item("Değer 76,5.")))
 
     assert of_type(events, "item_unverified")[0]["index"] == 0
+    assert of_type(events, "item_unverified")[0]["notice"] == localized(
+        Message.HIDDEN_SEE_SOURCE, "tr"
+    )
     assert of_type(events, "item_verified")[0]["index"] == 1
 
 

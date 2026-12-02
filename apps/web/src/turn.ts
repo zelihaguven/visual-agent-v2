@@ -7,6 +7,7 @@ export type TurnItem = {
   text: string;
   sourceNumbers: number[];
   quote?: string | null;
+  notice?: string;
 };
 
 export type Turn = {
@@ -73,6 +74,7 @@ export function applyEvent(turn: Turn, event: AskEvent): Turn {
         text: "",
         sourceNumbers: event.source_numbers,
         quote: event.quote ?? null,
+        notice: event.notice ?? "",
       });
     case "item_repeat":
       return {

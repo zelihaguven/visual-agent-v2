@@ -16,9 +16,9 @@ from apps.api.main import ApiServices, create_app
 from apps.api.voice import GREETING, MAX_AUDIO_BYTES, fixed_notice_texts, fixed_reply_texts
 from tests.test_api_documents import FakeRepository, _events
 from visual_agent.ask.deps import AskRequest
-from visual_agent.ask.streaming import INCOMPLETE_MESSAGE
 from visual_agent.domain.answer import VerificationStatus
 from visual_agent.domain.document import SourceLocation
+from visual_agent.domain.messages import Message, localized
 from visual_agent.domain.result import (
     Answered,
     AnsweredItem,
@@ -191,7 +191,7 @@ def test_command_is_not_read_aloud(tmp_path: Path) -> None:
             Answered(
                 status=VerificationStatus.PARTIAL,
                 items=(OCR_ITEM,),
-                problems=(INCOMPLETE_MESSAGE,),
+                problems=(localized(Message.INCOMPLETE, "tr"),),
             ),
             "Cevap tamamlanamadı, ekrana bakın.",
         ),
@@ -215,7 +215,11 @@ def test_unverified_outcomes_read_a_fixed_notice(
             "This answer was read from an image or scan, please check the source on screen.",
         ),
         (
-            Answered(status=VerificationStatus.PARTIAL, items=(), problems=(INCOMPLETE_MESSAGE,)),
+            Answered(
+                status=VerificationStatus.PARTIAL,
+                items=(),
+                problems=(localized(Message.INCOMPLETE, "tr"),),
+            ),
             "The answer could not be completed, please check the screen.",
         ),
     ],

@@ -19,8 +19,8 @@ from tests.test_ask_pipeline import (
 )
 from visual_agent.ask.deps import AskDeps, AskRequest
 from visual_agent.ask.orchestrator import answer_question
-from visual_agent.ask.steps import CONTEXT_GONE_QUESTION
 from visual_agent.domain.answer import VerificationStatus
+from visual_agent.domain.messages import Message, localized
 from visual_agent.domain.result import Answered, AskOutcome, Clarify, ConversationContext, NotFound
 from visual_agent.generation import helpers
 from visual_agent.generation.helpers import JsonModel, Rewrite, make_rewriter
@@ -520,7 +520,7 @@ def test_follow_up_whose_documents_are_all_gone_asks_which_document() -> None:
     )
 
     assert isinstance(outcome.result, Clarify)
-    assert outcome.result.question == CONTEXT_GONE_QUESTION
+    assert outcome.result.question == localized(Message.CONTEXT_GONE, "tr")
     assert retriever.calls == []
 
 
@@ -532,7 +532,7 @@ def test_code_carried_from_a_deleted_document_asks_which_document() -> None:
     outcome = ask_with(deps, "Peki kalça?", previous)
 
     assert isinstance(outcome.result, Clarify)
-    assert outcome.result.question == CONTEXT_GONE_QUESTION
+    assert outcome.result.question == localized(Message.CONTEXT_GONE, "tr")
     assert retriever.calls == []
 
 
@@ -573,7 +573,7 @@ def test_gone_documents_stay_in_the_context_so_the_next_follow_up_asks_again() -
 
     assert first.context is not None and first.context.doc_ids == ("silindi",)
     assert isinstance(second.result, Clarify)
-    assert second.result.question == CONTEXT_GONE_QUESTION
+    assert second.result.question == localized(Message.CONTEXT_GONE, "tr")
     assert retriever.calls == []
 
 

@@ -76,40 +76,20 @@ function headlineValue(result: AnsweredResult): string | null {
   return values.length === 1 ? values[0] : null;
 }
 
-const UNVERIFIED_TEXT = "Bu cümle kaynakla doğrulanamadığı için gösterilmiyor.";
-
-const UNVERIFIED_OCR_TEXT = "Bu değeri doğrulayamadım. Kaynağı aşağıda; değeri oradan okuyun.";
-
-/** Taramadan okunup doğrulanamayan değerde kullanıcı kaynağa yönlendirilir. */
-export function unverifiedText(hasSources: boolean, fromOcr = false): string {
-  if (hasSources && fromOcr) {
-    return UNVERIFIED_OCR_TEXT;
-  }
-  return hasSources ? `${UNVERIFIED_TEXT} Kaynağa bakın.` : UNVERIFIED_TEXT;
-}
-
 /** Alıntı birden çok bedenin değerini taşıyabilir; sesle okunmaz, ekranda olduğu söylenir. */
 export const SOURCE_LINE_SPOKEN = "Kaynaktaki satır ekranda gösteriliyor.";
 
 /** Cümle yalnız kaynakta yazmayan birim yüzünden gizlendiyse kaynağın kendi yazdığı gösterilir. */
 export const SOURCE_QUOTE_LABEL = "Kaynaktaki metin";
 
-/** Kaynak alıntısı nötr metin; gizleme mesajı uyarı rengiyle ayrılır. */
-export function HiddenText({
-  quote,
-  hasSources,
-  fromOcr = false,
-}: {
-  quote?: string | null;
-  hasSources: boolean;
-  fromOcr?: boolean;
-}) {
+/** Kaynak alıntısı nötr metin; gizleme mesajı (sunucudan, cevabın dilinde) uyarı rengiyle. */
+export function HiddenText({ quote, notice }: { quote?: string | null; notice?: string }) {
   return quote ? (
     <span className="source-quote">
       <span className="quote-label">{SOURCE_QUOTE_LABEL}</span> <q>{quote}</q>
     </span>
   ) : (
-    <span className="hidden-note">{unverifiedText(hasSources, fromOcr)}</span>
+    <span className="hidden-note">{notice}</span>
   );
 }
 
@@ -124,8 +104,7 @@ function mergeHidden(items: AnsweredItem[]): AnsweredItem[] {
       !last.verified &&
       !item.source_quote &&
       !last.source_quote &&
-      unverifiedText(item.citations.length > 0, item.from_ocr) ===
-        unverifiedText(last.citations.length > 0, last.from_ocr);
+      item.notice === last.notice;
     if (!repeats) {
       merged.push(item);
       continue;
@@ -218,11 +197,7 @@ export function FinalAnswer({
         {mergeHidden(result.items).map((item, index) => (
           <li key={index} className={`answer-item ${item.verified ? "is-verified" : "is-unverified"}`}>
             {!item.verified && (
-              <HiddenText
-                quote={item.source_quote}
-                hasSources={item.citations.length > 0}
-                fromOcr={item.from_ocr}
-              />
+              <HiddenText quote={item.source_quote} notice={item.notice} />
             )}
             {shouldShowText(item, value) && item.text}
             {item.code !== null && (

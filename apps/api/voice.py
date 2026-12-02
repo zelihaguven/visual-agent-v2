@@ -9,10 +9,15 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
-from visual_agent.ask.intent import SMALL_TALK_REPLIES
 from visual_agent.ask.language import detect_language
-from visual_agent.ask.streaming import INCOMPLETE_MESSAGE, Event
+from visual_agent.ask.streaming import Event
 from visual_agent.domain.answer import VerificationStatus
+from visual_agent.domain.messages import (
+    SMALL_TALK_REPLIES,
+    VOICE_NOTICES,
+    Message,
+    all_texts,
+)
 from visual_agent.domain.result import (
     MAX_QUESTION_CHARS,
     Answered,
@@ -43,36 +48,10 @@ _MAX_SPOKEN_CHARS = 2000
 _NOTICE_INDEX = -1
 GREETING = "Merhaba, hoş geldiniz. Sorunuzu sorabilirsiniz."
 _WAITING = ("Bir saniye, bakıyorum.", "Hemen kontrol ediyorum.")
-_NOTICES = {
-    "tr": {
-        "clarify": "Netleştirmem gereken bir nokta var, ekrana bakın.",
-        "not_found": (
-            "Bu bilgi belgelerde bulunamadı. Soruyu başka sözcüklerle sorarsanız yeniden bakarım."
-        ),
-        "failed": "Cevap doğrulanamadı, ekrana bakın.",
-        "partial": "Bazı değerler doğrulanamadı, ekrana bakın.",
-        "from_ocr": "Bu cevap görsel ya da taramadan okundu, kaynağı ekrandan kontrol edin.",
-        "ocr_hidden": "Bu değeri doğrulayamadım; değeri ekrandaki kaynaktan okuyun.",
-        "incomplete": "Cevap tamamlanamadı, ekrana bakın.",
-        "source_line": "Kaynaktaki satır ekranda gösteriliyor.",
-    },
-    "en": {
-        "clarify": "I need to clarify something, please check the screen.",
-        "not_found": "Not found in the documents. Ask in other words and I will look again.",
-        "failed": "The answer could not be verified, please check the screen.",
-        "partial": "Some values could not be verified, please check the screen.",
-        "from_ocr": (
-            "This answer was read from an image or scan, please check the source on screen."
-        ),
-        "ocr_hidden": "I could not verify this value; please read it from the source on screen.",
-        "incomplete": "The answer could not be completed, please check the screen.",
-        "source_line": "The source line is shown on the screen.",
-    },
-}
 
 
 def fixed_notice_texts() -> tuple[str, ...]:
-    return tuple(text for notices in _NOTICES.values() for text in notices.values())
+    return tuple(text for notices in VOICE_NOTICES.values() for text in notices.values())
 
 
 def fixed_reply_texts() -> tuple[str, ...]:
@@ -165,7 +144,7 @@ def _answered_notice_key(result: Answered) -> str | None:
     if result.status is VerificationStatus.VERIFIED:
         return None
     if result.status is VerificationStatus.PARTIAL:
-        if INCOMPLETE_MESSAGE in result.problems:
+        if all_texts(Message.INCOMPLETE) & set(result.problems):
             return "incomplete"
         if any(item.from_ocr for item in result.items):
             return "from_ocr"
@@ -207,7 +186,7 @@ class SpokenAnswer:
             self._speak(int(str(event["index"])), text)
         elif event["type"] == "item_unverified" and event.get("quote"):
             # Alıntı birden çok bedenin değerini taşıyabilir; okunmaz, ekranda olduğu söylenir.
-            notices = _NOTICES.get(self._language, _NOTICES["tr"])
+            notices = VOICE_NOTICES.get(self._language, VOICE_NOTICES["tr"])
             self._speak(int(str(event["index"])), notices["source_line"])
 
     def announce(self, result: AskResult) -> None:
@@ -224,7 +203,7 @@ class SpokenAnswer:
             return
         key = _notice_key(result)
         if key is not None:
-            notices = _NOTICES.get(self._language, _NOTICES["tr"])
+            notices = VOICE_NOTICES.get(self._language, VOICE_NOTICES["tr"])
             self._speak(_NOTICE_INDEX, notices[key])
 
     def _speak(self, index: int, text: str) -> None:

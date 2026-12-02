@@ -6,6 +6,10 @@ import { WAITING_DELAY_MS } from "./components/ConversationMode";
 import { citationDetail, citationLabel } from "./components/TurnView";
 import { applyEvent, newTurn } from "./turn";
 
+/** Sunucunun gizlenen cümle yerine gönderdiği metinler (Türkçe soru). */
+const HIDDEN = "Bu cümle kaynakla doğrulanamadığı için gösterilmiyor.";
+const HIDDEN_OCR = "Bu değeri doğrulayamadım. Kaynağı aşağıda; değeri oradan okuyun.";
+
 const listening = vi.hoisted(() => ({
   open: vi.fn(),
   listen: vi.fn(),
@@ -233,7 +237,13 @@ describe("App", () => {
   });
 
   it("keeps the unverified badge when a scanned answer has a hidden sentence", async () => {
-    const hidden = { ...answered.result.items[0], text: "", verified: false, from_ocr: true };
+    const hidden = {
+      ...answered.result.items[0],
+      text: "",
+      verified: false,
+      from_ocr: true,
+      notice: HIDDEN_OCR,
+    };
     const failed = scannedAnswer(["OCR değeri belirsiz"]);
     stubApi({
       "/api/documents": () => jsonResponse([]),
@@ -528,15 +538,15 @@ describe("App", () => {
       "/api/documents": () => jsonResponse([]),
       "/api/ask": () =>
         sse([
-          { type: "item_unverified", index: 0, source_numbers: [] },
+          { type: "item_unverified", index: 0, source_numbers: [], notice: HIDDEN },
           {
             ...answered,
             result: {
               ...answered.result,
               status: "failed",
               items: [
-                { ...answered.result.items[0], verified: false, citations: [] },
-                { ...answered.result.items[0], verified: false },
+                { ...answered.result.items[0], verified: false, citations: [], notice: HIDDEN },
+                { ...answered.result.items[0], verified: false, notice: `${HIDDEN} Kaynağa bakın.` },
               ],
             },
           },
@@ -555,7 +565,13 @@ describe("App", () => {
   });
 
   it("tells the user to read a scanned value it could not verify from the source, once", async () => {
-    const hidden = { ...answered.result.items[0], text: "", verified: false, from_ocr: true };
+    const hidden = {
+      ...answered.result.items[0],
+      text: "",
+      verified: false,
+      from_ocr: true,
+      notice: HIDDEN_OCR,
+    };
     const second = { ...CITATION, chunk_id: "d1:7", location: { ...CITATION.location, page: 16 } };
     stubApi({
       "/api/documents": () => jsonResponse([]),
@@ -2137,7 +2153,7 @@ describe("landing actions", () => {
         status: "failed",
         items: [
           { ...answered.result.items[0], verified: false, source_quote: "L: 42,5" },
-          { ...answered.result.items[0], verified: false, source_quote: null },
+          { ...answered.result.items[0], verified: false, source_quote: null, notice: HIDDEN },
         ],
       },
     };

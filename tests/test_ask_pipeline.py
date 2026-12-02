@@ -12,6 +12,7 @@ from visual_agent.catalog.identifiers import build_identifier_index
 from visual_agent.catalog.memory import DocumentCatalog
 from visual_agent.domain.answer import VerificationStatus
 from visual_agent.domain.document import Box, Chunk, ChunkKind, DocumentMeta, SourceLocation
+from visual_agent.domain.messages import Message, localized
 from visual_agent.domain.result import (
     Answered,
     AskOutcome,
@@ -623,6 +624,19 @@ def test_service_outage_returns_found_sources() -> None:
     assert isinstance(result, Failed)
     assert result.citations[0].doc_id == "a"
     assert "kullanılamıyor" in result.reason
+
+
+def test_server_texts_follow_the_language_of_an_english_question() -> None:
+    down = ask(make_deps(FakeClient(error=ServiceUnavailable("yok"))), "What is the inseam?")
+    hidden = ask(make_deps(FakeClient(answer_payload("Inseam 99."))), "What is the inseam?")
+    hidden_tr = ask(make_deps(FakeClient(answer_payload("İç paça 99."))), "İç paça kaç?")
+
+    assert isinstance(down.result, Failed)
+    assert down.result.reason == localized(Message.SERVICE_DOWN, "en")
+    assert isinstance(hidden.result, Answered)
+    assert hidden.result.items[0].notice == localized(Message.HIDDEN_SEE_SOURCE, "en")
+    assert isinstance(hidden_tr.result, Answered)
+    assert hidden_tr.result.items[0].notice == localized(Message.HIDDEN_SEE_SOURCE, "tr")
 
 
 def test_code_reference_returns_command_from_the_source() -> None:

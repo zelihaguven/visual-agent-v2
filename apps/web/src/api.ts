@@ -19,6 +19,8 @@ export type AnsweredItem = {
   from_ocr: boolean;
   code: string | null;
   source_quote?: string | null;
+  /** Gizlenen cümlenin yerindeki metin; sunucudan, cevabın dilinde. */
+  notice?: string;
 };
 
 /** Kullanıcının tek tıkla o belgede yeniden sorabileceği belge. */
@@ -73,6 +75,7 @@ export type AskEvent =
       index: number;
       source_numbers: number[];
       quote?: string | null;
+      notice?: string;
     }
   | { type: "reset" }
   | { type: "incomplete"; message: string }
