@@ -391,13 +391,16 @@ def identifiers_in(text: str) -> set[str]:
 # --- grounding -----------------------------------------------------------------------------------
 # Tamamlanan soruda kullanıcının söylemediği bir değer olmamasını denetler.
 
-_MARKED_TOKEN_RE = re.compile(r"(?<![\w-])[A-ZÇĞİÖŞÜ0-9][A-ZÇĞİÖŞÜ0-9_.,/-]*(?!\w)")
+_MARKED_TOKEN_RE = re.compile(r"(?<!\w)[A-ZÇĞİÖŞÜ0-9][A-ZÇĞİÖŞÜ0-9_.,/-]*(?!\w)")
+"""Tireden sonraki parça da işaretlidir: "-5", "değeri-12" (eksi `_TOKEN_EDGES` ile düşer)."""
 _WORD_RE = re.compile(r"[\w.,/-]+")
 _TOKEN_EDGES = ".,/-"
 
 
 def _words(text: str) -> set[str]:
-    return {word.strip(_TOKEN_EDGES) for word in _WORD_RE.findall(normalize(text))}
+    """Kullanıcının sözcükleri; tireli sözcüğün parçaları da ("abc-12" → "abc", "12")."""
+    words = {word.strip(_TOKEN_EDGES) for word in _WORD_RE.findall(normalize(text))}
+    return words | {part for word in words for part in word.split("-") if part}
 
 
 _RANGE_DASH_RE = re.compile(r"(?<=[0-9A-ZÇĞİÖŞÜ])\s*[-–—]\s*(?=[0-9A-ZÇĞİÖŞÜ])")

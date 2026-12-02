@@ -150,3 +150,19 @@ def test_hyphen_variants_read_as_a_hyphen(dash: str) -> None:
 def test_a_dash_joins_only_a_range_the_user_wrote(rewritten: str, expected: bool) -> None:
     said = ("Peki 6–9 inç?", "Vida kaç Nm, sıcaklık ayarı ne?")
     assert is_grounded(rewritten, said) is expected
+
+
+@pytest.mark.parametrize(
+    ("rewritten", "expected"),
+    [
+        ("Sıcaklık -5 derece mi?", False),  # ASCII eksiden sonraki sayı da denetlenir
+        ("Sıcaklık değeri-17 mi?", False),
+        ("Sıcaklık -5 derece ise vida kaç Nm?", False),
+        ("PNT-1162 tork kaç Nm?", True),  # kod tiresi eksi değildir
+        ("abc-12 kodunun torku kaç?", True),  # kullanıcının yazdığı tireli sözcük bozulmaz
+        ("Sıcaklık -3 derece ise tork kaç?", True),
+    ],
+)
+def test_a_number_after_an_ascii_minus_is_checked(rewritten: str, expected: bool) -> None:
+    said = ("PNT-1162 ve abc-12 kodunun torku?", "Sıcaklık -3 derece ise?")
+    assert is_grounded(rewritten, said) is expected
