@@ -54,7 +54,7 @@ from visual_agent.ingest.elements import (
     with_empty_cells_marked,
 )
 from visual_agent.ingest.external import ReaderUnavailable, tesseract_text
-from visual_agent.ingest.pdf_tables import TableCell, group_table_rows
+from visual_agent.ingest.pdf_tables import TableCell, TableRow, group_table_rows
 from visual_agent.ingest.text_layer import IMAGE_COVER_RATIO
 
 logger = logging.getLogger(__name__)
@@ -831,6 +831,92 @@ def _header_key(row: Sequence[str]) -> HeaderKey:
     return tuple("".join(cell.split()) for cell in row)
 
 
+_HEADER_ROWS = 3
+"""(b) İlk satır başlık değilse başlık ilk üç satırda aranır."""
+
+
+def _later_header(
+    rows: Sequence[Sequence[str]],
+    spans: Sequence[Sequence[tuple[int, int, int]]],
+    row_marks: Mapping[int, Sequence[str]] | None,
+) -> tuple[int, int] | None:
+    """(b) İlk satır tek başına başlık değilse başlık ilk üç satırda aranır: üstte bant ya da
+    başlık yazısı olabilir (bu satırlar başlıksız yazılır); başlık birden çok satır kaplayabilir
+    (birleşik hücrenin rowspan'i kadar, 6013448 s.10: "LG 1 … > Target"). Aday, birleşik başlıkla
+    gövde aynı sayıda hücre taşıyorsa, yapıdan başlıksa ve hizası doğrulanabiliyorsa kabul edilir.
+    (d) Rakamlı başlık hücresi ikinci okumada birebir eşlenmeli: başlık satırları satır
+    denetiminden işaretsiz geçmiş olmalı (denetim yapılmadıysa rakamlı aday kabul edilmez)."""
+    for first in range(min(_HEADER_ROWS, len(rows) - 1)):
+        height = max((down for _, _, down in spans[first]), default=1)
+        last = min(first + max(height, 1), _HEADER_ROWS)
+        if (first, last) == (0, 1) or last >= len(rows) or not _bands(rows[:first]):
+            continue
+        header = _combined_header(rows, spans, first, last)
+        body = rows[last:]
+        if (
+            header_fits(header, body)
+            and _first_row_is_header([header, *body])
+            and _aligned([header, *body], [[], *spans[last:]], 0)
+            and _confirmed(rows, first, last, row_marks)
+        ):
+            return first, last
+    return None
+
+
+def _bands(rows: Sequence[Sequence[str]]) -> bool:
+    """Başlığın üstünde kalan satırlar bant ya da başlık yazısıdır: rakam taşımaz ve boş hücresi
+    vardır. Rakamlı ya da dolu satır bir veri satırıdır (form tablosunun ilk satırı: "Style # |
+    6013448 | …"); altındaki satır başlık sayılmaz."""
+    return all(
+        not any(_DIGIT_RE.search(cell) for cell in row) and not all(cell.strip() for cell in row)
+        for row in rows
+    )
+
+
+def _combined_header(
+    rows: Sequence[Sequence[str]],
+    spans: Sequence[Sequence[tuple[int, int, int]]],
+    first: int,
+    last: int,
+) -> list[str]:
+    """Başlık satırlarının sütun sütun birleşimi: birleşik hücre kapladığı her sütunun adıdır,
+    üst üste adlar " > " ile ("6013448 - FW27 - … - LG 1 - JADECA > Target")."""
+    names: list[list[str]] = [[] for _ in range(max(len(row) for row in rows))]
+    for index in range(first, last):
+        for start, end, _ in spans[index]:
+            text = rows[index][start]
+            for column in range(start, end):
+                if text and text not in names[column]:
+                    names[column].append(text)
+    return [" > ".join(parts) for parts in names]
+
+
+def _confirmed(
+    rows: Sequence[Sequence[str]],
+    first: int,
+    last: int,
+    row_marks: Mapping[int, Sequence[str]] | None,
+) -> bool:
+    if not any(_DIGIT_RE.search(cell) for row in rows[first:last] for cell in row):
+        return True
+    return row_marks is not None and not any(index in row_marks for index in range(first, last))
+
+
+def _grouped(
+    rows: Sequence[Sequence[str]], has_header: bool, origins: Sequence[Sequence[int]]
+) -> list[TableRow]:
+    """Satırlar "Başlık: değer" satırlarına; kaynak satır numaraları tablodaki asıl satırlardır."""
+    cells = [
+        TableCell(r, r + 1, c, c + 1, text, header=has_header and r == 0)
+        for r, row in enumerate(rows)
+        for c, text in enumerate(row)
+    ]
+    return [
+        replace(row, sources=tuple(sorted({o for r in row.sources for o in origins[r]})))
+        for row in group_table_rows(cells, infer_header=False)
+    ]
+
+
 def _table_elements(
     content: str,
     location: SourceLocation,
@@ -857,25 +943,41 @@ def _table_elements(
     rakamsız olan sayfada ("As Artwork") rakamlı başlık hücresi ("100: White") karşı kanıt
     sayılıyordu. Yalnız yapıdan kabul edilen başlıklar öğrenilir (learned); kabul zincirlenmez."""
     rows = [[canonical(text) for text in row] for row in html_rows(content)]
+    spans = html_spans(content)
     structural = len(rows) > 1 and _first_row_is_header(rows)
     repeated = len(rows) > 1 and _header_key(rows[0]) in known_headers
     has_header = (
         len(rows) > 1
         and header_fits(rows[0], rows[1:])
         and (structural or repeated)
-        and _aligned(rows, html_spans(content), 0)
+        and _aligned(rows, spans, 0)
+        # Birleşik hücresi alttaki satıra inen ilk satır başlığın yalnız üst katıdır (b).
+        and all(down == 1 for _, _, down in spans[0])
     )
     if has_header and structural and learned is not None:
         learned.add(_header_key(rows[0]))
-    if not has_header:
-        own = [[canonical(text) for text in row] for row in html_rows(content, merged_down=False)]
-        rows = [with_empty_cells_marked(row) for row in own]
-    cells = [
-        TableCell(r, r + 1, c, c + 1, text, header=has_header and r == 0)
-        for r, row in enumerate(rows)
-        for c, text in enumerate(row)
-    ]
-    grouped = group_table_rows(cells, infer_header=False)
+    own = [[canonical(text) for text in row] for row in html_rows(content, merged_down=False)]
+    found = None if has_header else _later_header(rows, spans, row_marks)
+    if found is not None:
+        first, last = found
+        grouped = [
+            *_grouped(
+                [with_empty_cells_marked(row) for row in own[:first]],
+                False,
+                [[r] for r in range(first)],
+            ),
+            *_grouped(
+                [_combined_header(rows, spans, first, last), *rows[last:]],
+                True,
+                [range(first, last), *([r] for r in range(last, len(rows)))],
+            ),
+        ]
+    elif has_header:
+        grouped = _grouped(rows, True, [[r] for r in range(len(rows))])
+    else:
+        grouped = _grouped(
+            [with_empty_cells_marked(row) for row in own], False, [[r] for r in range(len(rows))]
+        )
     by_row = row_marks or {}
     covered = {source for row in grouped for source in row.sources}
     header_marks = (t for r, marks in by_row.items() if r not in covered for t in marks)

@@ -2004,3 +2004,23 @@ def test_a_band_over_row_groups_does_not_become_the_header() -> None:
 
     assert not any("Coaching:" in row.text or "Delegation:" in row.text for row in rows)
     assert any(row.text.startswith("Released") for row in rows)
+
+
+_TWO_ROW_HEADER = (
+    '<table><tr><td rowspan="2">Dim</td><td colspan="2">LG 1 - JADECA</td></tr>'
+    "<tr><td>Target</td><td>Factory</td></tr>"
+    "<tr><td>BL005</td><td>29</td><td></td></tr><tr><td>BL015</td><td>31</td><td></td></tr></table>"
+)
+
+
+def test_a_header_spanning_two_rows_is_combined_when_the_second_reading_confirms_it() -> None:
+    # B2 (b) ve (d): 6013448 s.10 biçimi; birleşik hücre iki satır kaplıyor.
+    page = _page([_block(0, "table", _TWO_ROW_HEADER)])
+
+    confirmed = page_elements(page, 1, (500.0, 1000.0), {}, tables={(0, 0): {}})
+    unchecked = page_elements(page, 1, (500.0, 1000.0), {})
+    marked = page_elements(page, 1, (500.0, 1000.0), {}, tables={(0, 0): {1: ["1"]}})
+
+    assert "Dim: BL005 | LG 1 - JADECA > Target: 29" in [row.text for row in confirmed]
+    for rows in (unchecked, marked):
+        assert not any("Target:" in row.text for row in rows)
