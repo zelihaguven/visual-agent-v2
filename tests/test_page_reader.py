@@ -2024,3 +2024,21 @@ def test_a_header_spanning_two_rows_is_combined_when_the_second_reading_confirms
     assert "Dim: BL005 | LG 1 - JADECA > Target: 29" in [row.text for row in confirmed]
     for rows in (unchecked, marked):
         assert not any("Target:" in row.text for row in rows)
+
+
+def test_a_numbered_series_is_a_header_only_when_the_second_reading_confirms_it() -> None:
+    # B2 (c): "Level 0 … Level 2" rakamlı ama sütun adı; (d) onayı olmadan başlık değil.
+    table = (
+        "<table><tr><td>Item</td><td>Level 0</td><td>Level 1</td><td>Level 2</td></tr>"
+        "<tr><td>Coverage</td><td>0%</td><td>100%</td><td>100%</td></tr>"
+        "<tr><td>Released</td><td>N/A</td><td>85%</td><td>90%</td></tr></table>"
+    )
+    page = _page([_block(0, "table", table)])
+
+    confirmed = page_elements(page, 1, (500.0, 1000.0), {}, tables={(0, 0): {}})
+    unchecked = page_elements(page, 1, (500.0, 1000.0), {})
+
+    assert "Item: Released | Level 0: N/A | Level 1: 85% | Level 2: 90%" in [
+        row.text for row in confirmed
+    ]
+    assert not any("Level 1:" in row.text for row in unchecked)

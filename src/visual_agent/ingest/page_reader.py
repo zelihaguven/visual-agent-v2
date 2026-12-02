@@ -791,20 +791,43 @@ def _uncertain(text: str, tokens: Sequence[str]) -> tuple[str, ...]:
 _DIGIT_RE = re.compile(r"\d")
 
 
-def _first_row_is_header(rows: Sequence[Sequence[str]]) -> bool:
+_SERIES_RE = re.compile(r"^([^\W\d_][^\d]*?)\s*(\d+)")
+_MIN_SERIES = 3
+
+
+def _series_cells(header: Sequence[str]) -> set[int]:
+    """(c) Sayı dizisi başlığı: aynı sözcükle başlayıp ardışık sayıyla süren en az üç hücre
+    ("LEVEL 0 (NEW)", "LEVEL 1", "LEVEL 2"). Rakamı sütunun adıdır, değer değildir."""
+    groups: dict[str, list[tuple[int, int]]] = {}
+    for column, cell in enumerate(header):
+        if match := _SERIES_RE.match(cell.strip()):
+            key = match.group(1).casefold().strip()
+            groups.setdefault(key, []).append((int(match.group(2)), column))
+    series: set[int] = set()
+    for members in groups.values():
+        numbers = sorted(number for number, _ in members)
+        if len(members) >= _MIN_SERIES and numbers == list(
+            range(numbers[0], numbers[0] + len(numbers))
+        ):
+            series |= {column for _, column in members}
+    return series
+
+
+def _first_row_is_header(rows: Sequence[Sequence[str]], series: bool = False) -> bool:
     """Okuyucu başlık hücresini işaretlemez (HTML'de yalnız <td> var); karar tablonun yapısından
     verilir. Başlık kanıtı: bir sütunda ilk hücrede rakam yok, altındaki dolu hücrelerin en az
     yarısında var (etiketin altında değerler). Karşı kanıt: ilk hücrede rakam var, altındakilerin
     çoğunda yok (ilk hücre kendisi bir değer). Form gibi tablolarda (etiket ile değeri aynı
     satırda yan yana) kanıt çıkmaz ya da karşı kanıt çıkar: ilk satır başlık değildir."""
     evidence = counter = False
+    named = _series_cells(rows[0]) if series else set()
     for column in range(max((len(row) for row in rows), default=0)):
         head = rows[0][column] if column < len(rows[0]) else ""
         body = [row[column] for row in rows[1:] if column < len(row) and row[column].strip()]
         if not head.strip() or not body:
             continue
         numeric = sum(bool(_DIGIT_RE.search(cell)) for cell in body) * 2 >= len(body)
-        if _DIGIT_RE.search(head):
+        if _DIGIT_RE.search(head) and column not in named:
             counter = counter or not numeric
         else:
             evidence = evidence or numeric
@@ -855,7 +878,7 @@ def _later_header(
         body = rows[last:]
         if (
             header_fits(header, body)
-            and _first_row_is_header([header, *body])
+            and _first_row_is_header([header, *body], series=True)
             and _aligned([header, *body], [[], *spans[last:]], 0)
             and _confirmed(rows, first, last, row_marks)
         ):
@@ -946,10 +969,16 @@ def _table_elements(
     spans = html_spans(content)
     structural = len(rows) > 1 and _first_row_is_header(rows)
     repeated = len(rows) > 1 and _header_key(rows[0]) in known_headers
+    # (c) Sayı dizisi başlığı yalnız ikinci okumanın onayıyla (d) başlıktır.
+    counted = (
+        len(rows) > 1
+        and _first_row_is_header(rows, series=True)
+        and _confirmed(rows, 0, 1, row_marks)
+    )
     has_header = (
         len(rows) > 1
         and header_fits(rows[0], rows[1:])
-        and (structural or repeated)
+        and (structural or repeated or counted)
         and _aligned(rows, spans, 0)
         # Birleşik hücresi alttaki satıra inen ilk satır başlığın yalnız üst katıdır (b).
         and all(down == 1 for _, _, down in spans[0])
