@@ -615,7 +615,7 @@ def test_application_counts_and_paces_only_the_reader_model(
     qwen = {key: value for key, value in paced.items() if key.startswith(QWEN)}
     gemma = {key: value for key, value in paced.items() if key.startswith(GEMMA)}
     assert len(qwen) == 2 and all(qwen.values())  # denetim ve şekil okuma
-    assert len(gemma) == 1 and not any(gemma.values())
+    assert len(gemma) == 2 and not any(gemma.values())  # şekil denetimi, kesirde üçüncü okuma
 
 
 def test_counting_needs_the_same_languages_as_the_second_reading() -> None:
@@ -2351,6 +2351,167 @@ def test_swapped_tolerance_signs_are_not_confirmed() -> None:
     )
 
     assert not any("Tol (+): 1/4" in row.text for row in rows)
+
+
+_TOL_ONE_ROW = (
+    "<table><tr><td>POM</td><td>Tol (+)</td><td>Tol (-)</td><td>MD</td></tr>"
+    "<tr><td>Waist</td><td>1/4</td><td>3/8</td><td>30</td></tr>"
+    "<tr><td>Hip</td><td>1/2</td><td>5/8</td><td>40</td></tr></table>"
+)
+
+
+@pytest.mark.parametrize(
+    ("second", "shown"),
+    [
+        ("POM | Tol (-) | Tol (+) | MD\nWaist | 1/4 | 3/8 | 30\nHip | 1/2 | 5/8 | 40", False),
+        ("POM | Tol (+) | Tol (-) | MD\nWaist | 1/4 | 3/8 | 30\nHip | 1/2 | 5/8 | 40", True),
+    ],
+    ids=["isaretler-ters", "isaretler-ayni"],
+)
+def test_a_header_whose_signs_the_readings_dispute_is_not_used(second: str, shown: bool) -> None:
+    # Kural 1 açığı (notlar, 2026-12-03): eski başlık onayı rakamsız hücrede işareti görmüyordu;
+    # okumalar "+" toleransın hangi sütun olduğunda anlaşmasa da başlık onaylanıyordu.
+    marks = page_reader.row_mismatches(
+        page_reader.html_rows(_TOL_ONE_ROW), page_reader.text_rows(second)
+    )
+
+    rows = page_elements(
+        _page([_block(0, "table", _TOL_ONE_ROW)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
+    )
+
+    assert any("Tol (+): 1/4" in row.text for row in rows) is shown
+
+
+def test_disputed_signs_also_block_a_grid_header() -> None:
+    table = (
+        "<table><tr><td>Size</td><td colspan='2'>Waist</td></tr>"
+        "<tr><td>POM</td><td>Tol (+)</td><td>Tol (-)</td></tr>"
+        "<tr><td>M</td><td>1/4</td><td>3/8</td></tr></table>"
+    )
+    second = "Size | Waist |\nPOM | Tol (-) | Tol (+)\nM | 1/4 | 3/8"
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), page_reader.text_rows(second))
+
+    rows = page_elements(
+        _page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
+    )
+
+    assert not any("Tol (+): 1/4" in row.text for row in rows)
+
+
+_POM = (
+    "<table><tr><td>POM</td><td>Tol (-)</td><td>MD</td></tr>"
+    "<tr><td>AB025 Shoulder</td><td>-3 1/8</td><td>14 3/4</td></tr></table>"
+)
+_POM_SECOND = "POM | Tol (-) | MD\nAB025 Shoulder | -³⁄₈ | 14 3/4"  # Qwen üst/alt simgeyle
+
+
+def _third(reply: str | None, calls: list[str]) -> Any:
+    def read() -> str:
+        calls.append("gemma")
+        if reply is None:
+            raise page_reader.CloudUnavailable("yok")
+        return reply
+
+    return read
+
+
+@pytest.mark.parametrize(
+    ("gemma", "expected"),
+    [
+        ("POM | Tol (-) | MD\nAB025 Shoulder | -3/8 | 14 3/4", "-3/8"),  # Qwen ile aynı
+        ("POM | Tol (-) | MD\nAB025 Shoulder | - 3/8 | 14 3/4", "-3/8"),  # yalnız boşluk
+        ("POM | Tol (-) | MD\nAB025 Shoulder | -³/₈ | 14 3/4", "-3/8"),  # yalnız yazım biçimi
+        ("POM | Tol (-) | MD\nAB025 Shoulder | -3 1/8 | 14 3/4", None),  # okuyucuyla aynı
+        ("POM | Tol (-) | MD\nAB025 Shoulder | 3/8 | 14 3/4", None),  # eksi işareti farklı
+        (None, None),  # üçüncü okuma alınamadı
+    ],
+    ids=["ayni", "bosluk", "bicim", "okuyucuyla-ayni", "isaret-farkli", "alinamadi"],
+)
+def test_a_disputed_fraction_takes_the_second_reading_only_when_the_third_agrees(
+    gemma: str | None, expected: str | None
+) -> None:
+    # Ürün sahibi kararı (2026-12-03): kesirde üçüncü okuma (Gemma), şekil bloklarındaki ilke.
+    other = page_reader.text_rows(_POM_SECOND)
+    marks = page_reader.row_mismatches(page_reader.html_rows(_POM), other)
+    calls: list[str] = []
+
+    fixed = page_reader._third_reading(_POM, other, marks, _third(gemma, calls))
+
+    assert calls == ["gemma"]
+    if expected is None:
+        assert fixed is None
+    else:
+        assert fixed is not None
+        shown = [page_reader.canonical(cell) for cell in page_reader.html_rows(fixed)[1]]
+        assert shown == ["AB025 Shoulder", expected, "14 3/4"]  # parçaya yazılan biçim
+        assert page_reader.row_mismatches(page_reader.html_rows(fixed), other) == {}
+
+
+def test_a_mixed_number_is_not_joined_when_comparing_the_third_reading() -> None:
+    # İnceleme: boşluk silinince "11/2" (Qwen) ile "1 1/2" (Gemma, Paddle) aynı sayılıyordu.
+    table = "<table><tr><td>POM</td><td>MD</td></tr><tr><td>Waist</td><td>1 1/2</td></tr></table>"
+    other = page_reader.text_rows("POM | MD\nWaist | 11/2")
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), other)
+    calls: list[str] = []
+
+    fixed = page_reader._third_reading(
+        table, other, marks, _third("POM | MD\nWaist | 1 1/2", calls)
+    )
+
+    assert (fixed, calls) == (None, ["gemma"])
+
+
+def test_rows_sharing_a_label_do_not_take_the_third_reading() -> None:
+    # İnceleme: aynı etiketli satırlar ilk adaya bağlanır; Qwen ile Gemma aynı sırada okursa
+    # değerler satır değiştirirdi.
+    table = (
+        "<table><tr><td>POM</td><td>MD</td></tr><tr><td>SL095</td><td>1/2</td></tr>"
+        "<tr><td>SL095</td><td>3/8</td></tr></table>"
+    )
+    both = "POM | MD\nSL095 | 3/8\nSL095 | 1/2"
+    other = page_reader.text_rows(both)
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), other)
+    calls: list[str] = []
+
+    fixed = page_reader._third_reading(table, other, marks, _third(both, calls))
+
+    assert (fixed, calls) == (None, [])
+
+
+def test_the_third_reading_reaches_the_page_and_keeps_the_disputed_cell_hidden(
+    tmp_path: Path,
+) -> None:
+    # Bütün akış: Tol (-) üç okumanın ikisiyle açılır, Tol (+) Gemma Qwen'le uyuşmadığı için gizli.
+    table = (
+        "<table><tr><td>POM</td><td>Tol (-)</td><td>Tol (+)</td><td>MD</td></tr>"
+        "<tr><td>AB025 Shoulder</td><td>-3 1/8</td><td>3 1/8</td><td>14 3/4</td></tr></table>"
+    )
+    qwen = "POM | Tol (-) | Tol (+) | MD\nAB025 Shoulder | -3/8 | 3/8 | 14 3/4"
+    gemma = "POM | Tol (-) | Tol (+) | MD\nAB025 Shoulder | -3/8 | 1/8 | 14 3/4"
+    cloud = page_reader.CloudReaders(lambda _: qwen, _unavailable, _unavailable, lambda _: gemma)
+
+    elements = _read(tmp_path, _paddle(table, "table"), lambda _: "", cloud)
+
+    [row] = [element for element in elements if "AB025" in element.text]
+    assert "Tol (-): -3/8" in row.text
+    assert "Tol (+): 3 1/8" in row.text
+    assert "-3 1/8" not in row.text
+    assert row.ocr_uncertain and "-3/8" not in row.ocr_uncertain
+
+
+def test_a_disputed_whole_number_does_not_call_the_third_reading() -> None:
+    table = "<table><tr><td>POM</td><td>MD</td></tr><tr><td>Waist</td><td>12</td></tr></table>"
+    other = page_reader.text_rows("POM | MD\nWaist | 13")
+    calls: list[str] = []
+
+    fixed = page_reader._third_reading(
+        table,
+        other,
+        page_reader.row_mismatches(page_reader.html_rows(table), other),
+        _third("POM | MD\nWaist | 13", calls),
+    )
+
+    assert (fixed, calls) == (None, [])
 
 
 def test_text_data_rows_are_not_swallowed_into_a_grid_header() -> None:

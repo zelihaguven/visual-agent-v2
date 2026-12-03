@@ -104,9 +104,12 @@ RULES_VERSIONS: dict[InputFormat, int] = {
     #    düzeyinde, satırları denetlenen tabloda blok sayımı satırlara taşınmaz.
     # 31 (PDF, Office; görsel 22): ızgara başlığının katları ikinci okumayla sütun hizasından
     #    eşlenir (satır sırası önemsiz; RL s.76, 2026-12-03).
-    InputFormat.PDF: 31,
-    InputFormat.OFFICE: 31,
-    InputFormat.IMAGE: 22,
+    # 32 (PDF, Office; görsel 23): işareti iki okumada çelişen başlık onaylanmaz; kesirli
+    #    hücrede okuyucu ile Qwen3-VL uyuşmazsa Gemma üçüncü kez okur, Gemma Qwen'le aynıysa
+    #    değer Qwen'in yazımıyla gösterilir (ürün sahibi kararı, 2026-12-03).
+    InputFormat.PDF: 32,
+    InputFormat.OFFICE: 32,
+    InputFormat.IMAGE: 23,
     # Excel 5: altında satır olmayan başlık satırı başlık sayılmaz; satırları etiketsiz yazılır.
     # Excel 6: tek sütunlu sayfa başlıksızdır; her hücre ayrı, etiketsiz satır (ürün sahibi kararı).
     # Excel 7: para birimi simgesi ("[$₺-41F]", tırnaksız "TL") gösterilen yazıda kalır (B2 l).
@@ -167,6 +170,7 @@ _CHANGED_PAGE_KINDS = {
     28: ("none", "weak", "scanned", "text"),
     29: ("none", "weak", "scanned", "text"),
     30: ("none", "weak", "scanned", "text"),
+    31: ("none", "weak", "scanned", "text"),
 }
 """Bu sürümden bir sonrakine geçiş yalnız bu tür sayfası olan belgelerin çıktısını değiştirdi:
 7→8 taranmış sayfalar sayfa okuyucusuna gitti ("scanned": OCR katmanlı tarama öyle kaydedilmiş
@@ -183,7 +187,8 @@ metinli sayfadaki gömülü görsel; LaTeX kesri); 26→27 yine okuyucudan geçe
 sayfalar (metinli sayfadaki gömülü görsel; kayıt onu metinli sayfadan ayırmaz); 28→29 bütün
 sayfa türleri (okuyucu tabloları ve ortak parçalama kuralları, B2 turu); 29→30 bütün sayfa
 türleri (tablo ve okuma düzeltmeleri, ortak parçalama; 2026-12-03); 30→31 okuyucudan geçen
-sayfalar (taranmış ve zayıf sayfa, metinli sayfadaki gömülü görsel; ızgara başlığının onayı).
+sayfalar (taranmış ve zayıf sayfa, metinli sayfadaki gömülü görsel; ızgara başlığının onayı);
+31→32 yine okuyucudan geçen sayfalar (başlıkta işaret çelişkisi, kesirde üçüncü okuma).
 
 Numaralar PDF ve Office sürümleridir. Görselin sürümleri başka numaradan gider; tablo ona
 uygulanmaz: sürümü eski görsel her zaman yeniden işlenir (bütünüyle okuyucudan geçer;
