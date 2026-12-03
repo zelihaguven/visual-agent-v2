@@ -1009,7 +1009,9 @@ def _grid_header(
         and _aligned([header, *body], [[], *spans[depth:]], 0)
         and (
             _confirmed(rows, 0, depth, row_marks)
-            or _headers_aligned(rows, spans, depth, getattr(row_marks, "second", ()))
+            or _headers_aligned(
+                rows, spans, depth, row_marks.second if isinstance(row_marks, RowMarks) else ()
+            )
         )
     )
     return depth if fits else None
@@ -1024,9 +1026,9 @@ def _headers_aligned(
     """(d) Izgara başlığının katları ikinci okumada sütun hizasıyla eşleşiyor mu: satır sırası
     önemsiz (RL s.76: "Lot Size" bir okumada üst, öbüründe alt katta). Öbür okumanın her dolu
     başlık hücresi, birincide o sütunu kaplayan bir başlık hücresiyle aynıdır; birincinin her
-    başlık hücresi öbüründe kendi sütun aralığında geçer. Karşılaştırma harf büyüklüğü,
-    noktalama ve boşluk dışında birebir (rakamlar aynen). Kesin değilse False: tablo başlıksız
-    kalır."""
+    başlık hücresi öbüründe kendi sütun aralığında geçer. Karşılaştırma yalnız harf büyüklüğü,
+    boşluk ve sondaki ":" dışında birebir (`_header_name`): "Tol (+)" ile "Tol (-)", "2.5" ile
+    "25" ayrıdır (inceleme). Kesin değilse False: tablo başlıksız kalır."""
     head = _second_header(second, len(rows[0]))
     if head is None:
         return False
@@ -1034,14 +1036,20 @@ def _headers_aligned(
         (start, end, name)
         for index in range(depth)
         for start, end, _ in spans[index]
-        if (name := _squash(rows[index][start]))
+        if (name := _header_name(rows[index][start]))
     ]
-    seen = {(column, _squash(cell)) for row in head for column, cell in enumerate(row)}
+    seen = {(column, _header_name(cell)) for row in head for column, cell in enumerate(row)}
     seen = {(column, name) for column, name in seen if name}
     covered = all(any(s <= column < e and n == name for s, e, n in names) for column, name in seen)
     return covered and all(
         any((column, name) in seen for column in range(start, end)) for start, end, name in names
     )
+
+
+def _header_name(cell: str) -> str:
+    """Başlık adının karşılaştırma biçimi: harf büyüklüğü, boşluk ve sondaki ":" yok sayılır
+    ("AQL1.0" ile "AQL 1.0" aynı); işaret, nokta ve kesir çizgisi korunur."""
+    return "".join(canonical(cell).casefold().split()).rstrip(":")
 
 
 def _second_header(second: Sequence[Sequence[str]], width: int) -> list[list[str]] | None:

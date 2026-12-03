@@ -2286,8 +2286,33 @@ _AQL_TIGHT = _AQL.replace("Workmanship AQL 2.5", "Workmanship AQL2.5 Tightened")
         (_AQL_MOVED.replace("Workmanship AQL 2.5", "Workmanship AQL 2.0"), False),  # rakam
         (_AQL_MOVED.replace("Measurement", "Measured"), False),  # başka ad
         (_AQL_MOVED.replace("All Brands | | | |", "All Brands | | | | | Extra"), False),
+        (
+            _AQL_MOVED.replace(
+                "Lot Size | Acc | Rej | Acc | Rej", "Lot Size | Rej | Acc | Rej | Acc"
+            ),
+            False,
+        ),
+        (  # üst kat adları yer değiştirmiş: her biri öbürünün aralığında
+            _AQL_MOVED.replace(
+                "| | Measurement AQL 2.5 | | Workmanship AQL 2.5 Tightened | |",
+                "| | Workmanship AQL 2.5 Tightened | | Measurement AQL 2.5 | |",
+            ),
+            False,
+        ),
+        (
+            _AQL_MOVED.replace("3,201-10,000 | 3 | 4 | 8 | 9", "Toplam | Var | Yok | Var | Yok"),
+            False,
+        ),
     ],
-    ids=["etiket-alt-katta", "rakam-farki", "baska-ad", "fazla-hucre"],
+    ids=[
+        "etiket-alt-katta",
+        "rakam-farki",
+        "baska-ad",
+        "fazla-hucre",
+        "alt-kat-yer-degistirmis",
+        "ust-kat-araligin-disinda",
+        "sayisal-satir-yok",
+    ],
 )
 def test_grid_header_levels_are_matched_by_column_not_by_row(second: str, confirmed: bool) -> None:
     marks = page_reader.row_mismatches(
@@ -2300,6 +2325,32 @@ def test_grid_header_levels_are_matched_by_column_not_by_row(second: str, confir
 
     assert 1 in marks  # başlık satırları işaretli kalır; işaretler değişmez
     assert any("> Acc: 8" in row.text for row in rows) is confirmed
+
+
+def test_swapped_tolerance_signs_are_not_confirmed() -> None:
+    # İnceleme (KRİTİK): noktalamasız karşılaştırmada "Tol (+)" ile "Tol (-)" aynıydı; okumalar
+    # hangi sütunun + tolerans olduğunda anlaşmadığı hâlde başlık onaylanıyordu (kural 1).
+    table = (
+        "<table><tr><td>Size</td><td colspan='4'>Spec</td></tr>"
+        "<tr><td>POM</td><td colspan='2'>Waist</td><td colspan='2'>Hip Front 1/2</td></tr>"
+        "<tr><td></td><td>Tol (+)</td><td>Tol (-)</td><td>Tol (+)</td><td>Tol (-)</td></tr>"
+        "<tr><td>M</td><td>1/4</td><td>3/8</td><td>1/2</td><td>5/8</td></tr></table>"
+    )
+    second = "\n".join(
+        [
+            "Size | Spec | | | |",
+            "| | Waist | | Hip Front 1/2 | |",
+            "POM | Tol (-) | Tol (+) | Tol (-) | Tol (+)",
+            "M | 1/4 | 3/8 | 1/2 | 5/8",
+        ]
+    )
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), page_reader.text_rows(second))
+
+    rows = page_elements(
+        _page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
+    )
+
+    assert not any("Tol (+): 1/4" in row.text for row in rows)
 
 
 def test_text_data_rows_are_not_swallowed_into_a_grid_header() -> None:
