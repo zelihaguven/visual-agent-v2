@@ -138,7 +138,12 @@ def test_diagnosis_is_stored_and_older_rows_read_back_empty(tmp_path: Path) -> N
     import sqlite3
 
     database = tmp_path / "va.db"
-    old_schema = question_log._SCHEMA.replace(",\n    diagnosis TEXT NOT NULL DEFAULT '{}'", "")
+    old_schema = (
+        question_log._SCHEMA.replace(",\n    diagnosis TEXT NOT NULL DEFAULT '{}'", "")
+        .replace("    translation_error TEXT,\n", "")
+        .replace("    untimed_seconds REAL,\n", "")
+    )
+    assert "translation_error" not in old_schema and "untimed_seconds" not in old_schema
     with sqlite3.connect(database) as connection:
         connection.executescript(old_schema)
         connection.execute(
@@ -160,6 +165,28 @@ def test_diagnosis_is_stored_and_older_rows_read_back_empty(tmp_path: Path) -> N
         ("yeni", {"bm25_query": "inseam", "doc_ids": []}),
         ("eski", {}),
     ]
+    assert (records[1].translation_error, records[1].untimed_seconds) == (None, None)
+
+
+def test_translation_error_and_untimed_wait_are_recorded_and_read_back(tmp_path: Path) -> None:
+    """Adım dışı bekleme: toplam süre ile adımların toplamı arasındaki fark (2026-12-03: üç
+    soruda 38–59 sn hiçbir adıma yazılmamıştı)."""
+    outcome = ANSWERED.model_copy(
+        update={"translation_failed": True, "translation_error": "zaman aşımı (1.5 sn)"}
+    )
+    record = record_for("Soru?", "text", "answered", outcome, 4.0, 1.0)  # adımlar 2,5 sn
+    log = open_log(tmp_path / "va.db")
+
+    async def run() -> list[QuestionRecord]:
+        await log.migrate()
+        await log.add(record)
+        return await log.last(1)
+
+    [stored] = asyncio.run(run())
+
+    assert stored.translation_error == "zaman aşımı (1.5 sn)"
+    assert stored.untimed_seconds == pytest.approx(1.5)
+    assert record_for("Soru?", "text", "error", None, 3.0, None).untimed_seconds is None
 
 
 def test_question_that_needed_no_completion_has_no_resolved_question() -> None:

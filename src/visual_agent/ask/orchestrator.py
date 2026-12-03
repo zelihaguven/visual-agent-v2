@@ -82,6 +82,7 @@ async def answer_question(request: AskRequest, deps: AskDeps) -> AskOutcome:
         scope_inherited=final.scope_inherited,
         scope_narrowed=final.scope_narrowed,
         translation_failed=final.translation_failed,
+        translation_error=final.translation_error,
         helper_providers=tuple(helper_providers),
         answer_language=final.language,
         bm25_query=final.bm25_query,

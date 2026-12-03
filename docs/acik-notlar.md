@@ -112,7 +112,7 @@ Kod dalda hazır; Mac'te yalnız birleştirme, tek yeniden işleme, B2 ölçüm�
 ### Gerçek belgelerde izlenecekler
 
 - **İşleme ve ölçüm koşularında WARNING satırları da izlenir** (2026-12-01'de yalnız ERROR izlendi, 429'lar 1,5 saat geç fark edildi): `grep -E "WARNING|ERROR|429" <günlük>`.
-- **Çeviri düşmesi:** soru günlüğünde `translation_failed` sayısı (`select sum(translation_failed), count(*) from question_log where created_at >= '<başlangıç>'`). S3'te 5 koşunun 4'ünde düştü (1,5 sn süre sınırı, "Uygulama").
+- **Çeviri düşmesi:** soru günlüğünde `translation_failed` sayısı (`select sum(translation_failed), count(*) from question_log where created_at >= '<başlangıç>'`). Nedeni 2026-12-03'ten beri `translation_error` sütununda (zaman aşımı ya da istisna sınıfı, kısa mesaj, sağlayıcı); hiçbir adıma yazılmayan bekleme `untimed_seconds`'ta (o güne kadar üç soruda 38–59 sn). S3'te 5 koşunun 4'ünde düştü (1,5 sn süre sınırı, "Uygulama").
 - **Gizlenen ölçü oranı:** cevaplanan sorularda "OCR değeri belirsiz" ile gizlenen cümle oranı (`problems like '%OCR değeri belirsiz%'`). Kesirler ikinci okumada onaylanmadığı için föy ölçü tablolarında yüksek (0030); gerçek taramalarda ölçülecek.
 
 ### Elle kapanış testi

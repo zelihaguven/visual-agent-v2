@@ -7,6 +7,8 @@ import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 
+import httpx
+
 from visual_agent.ask.agreement import agreed_answer, candidate_documents
 from visual_agent.ask.deps import AskDeps, AskRequest
 from visual_agent.ask.language import detect_language
@@ -57,8 +59,8 @@ _MAX_CLARIFY_DOCUMENTS = 4
 (kapsam netleştirilebilir kalır)."""
 
 
-Translation = tuple[str, bool, bool]
-"""BM25 sorgusu, çevirinin denenip denenmediği ve düşüp düşmediği."""
+Translation = tuple[str, bool, str | None]
+"""BM25 sorgusu, çevirinin denenip denenmediği ve düştüyse nedeni (`_translation_error`)."""
 
 
 @dataclass(frozen=True)
@@ -84,6 +86,7 @@ class AskState:
     translate_seconds: float | None = None
     """Aramanın çeviriyi beklediği süre (çeviri erken başladıysa çağrının tamamı değil)."""
     translation_failed: bool = False
+    translation_error: str | None = None
     bm25_query: str | None = None
     """BM25'e giden sorgu (çeviri yapıldıysa çevrilmiş hali); teşhis için kayda girer."""
     ranking_query: tuple[str, str] | None = None
@@ -234,15 +237,34 @@ async def _bm25_query(state: AskState, deps: AskDeps) -> Translation:
     question = state.question
     targets = deps.catalog.languages(_search_domain(state))
     if deps.translator is None or all(target == state.language for target in targets):
-        return question, False, False
+        return question, False, None
     try:
         translated = await asyncio.wait_for(
             deps.translator(question, state.language, targets), deps.translation_limit_seconds
         )
-    except Exception:
+    except Exception as error:
         logger.warning("Sorgu çevirisi kullanılamadı; özgün soruyla aranıyor", exc_info=True)
-        return question, True, True
-    return translated, True, False
+        return question, True, _translation_error(error, deps.translation_limit_seconds)
+    return translated, True, None
+
+
+_MAX_ERROR_CHARS = 200
+
+
+def _translation_error(error: Exception, limit: float) -> str:
+    """Soru günlüğü için düşme nedeni: zaman aşımı ya da istisna sınıfı ve kısa mesajı; HTTP
+    hatasında durum kodu ve OpenRouter'ın bildirdiği sağlayıcı."""
+    if isinstance(error, TimeoutError):
+        return f"zaman aşımı ({limit:g} sn)"
+    text = f"{type(error).__name__}: {error}"
+    if isinstance(error, httpx.HTTPStatusError):
+        try:
+            metadata = error.response.json().get("error", {}).get("metadata") or {}
+        except ValueError:
+            metadata = {}
+        if provider := metadata.get("provider_name"):
+            text += f" (sağlayıcı: {provider})"
+    return text[:_MAX_ERROR_CHARS]
 
 
 def start_translation(state: AskState, deps: AskDeps) -> "asyncio.Task[Translation]":
@@ -343,10 +365,14 @@ async def retrieve(state: AskState, deps: AskDeps) -> AskState:
     if not domain:
         return replace(state, result=NotFound())
     started = time.perf_counter()
-    bm25_query, tried, failed = await (state.translation or _bm25_query(state, deps))
+    bm25_query, tried, error = await (state.translation or _bm25_query(state, deps))
     waited = time.perf_counter() - started if tried else None
     state = replace(
-        state, translate_seconds=waited, translation_failed=failed, bm25_query=bm25_query
+        state,
+        translate_seconds=waited,
+        translation_failed=error is not None,
+        translation_error=error,
+        bm25_query=bm25_query,
     )
     query, ranked_bm25 = state.question, bm25_query
     if state.request.doc_ids and len(domain) == 1:
