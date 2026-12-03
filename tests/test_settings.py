@@ -66,11 +66,11 @@ def test_time_limits_keep_their_values_and_can_be_set(monkeypatch: pytest.Monkey
         defaults.answer_stall_seconds,
         defaults.soffice_timeout_seconds,
         defaults.top_k,
-    ) == (1.5, 4.0, 1.5, 10.0, 180.0, 8)
+    ) == (2.5, 4.0, 1.5, 10.0, 180.0, 8)
 
-    monkeypatch.setenv("VA_TRANSLATION_LIMIT_SECONDS", "2.5")
+    monkeypatch.setenv("VA_TRANSLATION_LIMIT_SECONDS", "3.0")
     monkeypatch.setenv("VA_TOP_K", "10")
-    assert (make_settings().translation_limit_seconds, make_settings().top_k) == (2.5, 10)
+    assert (make_settings().translation_limit_seconds, make_settings().top_k) == (3.0, 10)
 
 
 @pytest.mark.parametrize("name", ["top_k", "intent_limit_seconds", "soffice_timeout_seconds"])

@@ -5,9 +5,10 @@ from typing import Literal
 from pydantic import AliasChoices, AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Süre sınırları ve kaynak sayısı (2026-12-02'de koddan ayara taşındı; değerler aynı).
+# Süre sınırları ve kaynak sayısı (2026-12-02'de koddan ayara taşındı). Çeviri 1,5 → 2,5 sn
+# (ürün sahibi; kararlar, "BM25 sorgusu belge diline çevrilir"); öbürleri o günkü değerler.
 DEFAULT_TOP_K = 8
-DEFAULT_TRANSLATION_LIMIT_SECONDS = 1.5
+DEFAULT_TRANSLATION_LIMIT_SECONDS = 2.5
 DEFAULT_REWRITE_LIMIT_SECONDS = 4.0
 DEFAULT_INTENT_LIMIT_SECONDS = 1.5
 DEFAULT_ANSWER_STALL_SECONDS = 10.0
