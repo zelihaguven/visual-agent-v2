@@ -1315,18 +1315,12 @@ def _table_elements(
     rows = [[canonical(text) for text in row] for row in html_rows(content)]
     spans = html_spans(content)
     structural = len(rows) > 1 and _first_row_is_header(rows)
-    # (c) Sayı dizisi başlığı yalnız ikinci okumanın onayıyla (d) başlıktır.
-    counted = (
-        len(rows) > 1
-        and _first_row_is_header(rows, series=True)
-        and _confirmed(rows, 0, 1, row_marks)
-    )
     grid = _grid_header(rows, spans, row_marks)
     has_header = (
         grid is None
         and len(rows) > 1
         and header_fits(rows[0], rows[1:])
-        and (structural or counted)
+        and structural
         and _aligned(rows, spans, 0)
         and 0 not in _signed(row_marks)
         # Birleşik hücresi alttaki satıra inen ilk satır başlığın yalnız üst katıdır (b).
