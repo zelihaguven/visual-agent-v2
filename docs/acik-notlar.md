@@ -46,6 +46,7 @@ Tur günlükte 2026-12-03 akşamı (TSİ) koştu; dosya ve dal adlarında `20261
   | 13 | açılır | kısmen doğrulandı | — |
 
   İlk turda çeviri 13 sorunun 7'sinde 1,5 sn'de düştü; o dakikalarda yardımcı model hiç cevap vermedi, niyet adımı ve cevap sağlayıcıları da takıldı (kararlar, "BM25 sorgusu belge diline çevrilir"). 2. sorudaki yanlış bundan: "Size Range" satırı ilk 8'e girmedi, Kural E uygulanmadı.
+- **Cevap seti (2026-12-04, #201–#203 ile ilk canlı koşu, yeniden işleme yok, her soru bir kez; kararlar 0039):** taban 7 39/40 (geçmeyen `ik-izin-kidem`: iki cevap sağlayıcısı da ilk token'ı zamanında vermedi), taban 11 40/40; arayüz seti (`canli-arayuz-13.json`, 2 Aralık'ta yazılan 13 soru) 9 doğru değer gösterildi, 3 gizli, 1 bulunamadı (56mm ayarı); doğrulanmış yanlış 0; çeviri 13'te 2 kez 2,5 sn'de düştü. 2 Aralık'a göre 6 açıldı, 1 kapandı. Maliyet 0,018 $. Çıktılar `evals/output/cevap-20261204/` (repoda değil).
 - **Ek denetimler:**
   - (a) 6026412 "Supplier Request Round" satırında "Prototype 1" parçada var (2 Aralık'ta da vardı); B2 çıktısındaki boş liste "koruma ihlali yok" demek, içerik kaybı değil. Satırın bütün sözcükleri belirsiz işaretli, cevapta gizlenir.
   - (b) RL s.76–77 satırları artık bütün başlık katlarını taşıyor ("All Brands Except Luxury > Workmanship/Visual AQL 2.5 Tightened Level II > Acc: 8"); IQC tablosu kendi satırlarında. 2 Aralık'ta "bulunamadı" olan günlük 2251 ve 2267 sorularının değerleri (Acc 12, Sample Pull 315) artık başlık katlarıyla parçada; 2617–2619 Windows günlüğünde, Mac'te bakılamadı.
