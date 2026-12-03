@@ -2447,6 +2447,58 @@ def test_a_disputed_fraction_takes_the_second_reading_only_when_the_third_agrees
         assert page_reader.row_mismatches(page_reader.html_rows(fixed), other) == {}
 
 
+def test_a_mixed_number_is_not_joined_when_comparing_the_third_reading() -> None:
+    # İnceleme: boşluk silinince "11/2" (Qwen) ile "1 1/2" (Gemma, Paddle) aynı sayılıyordu.
+    table = "<table><tr><td>POM</td><td>MD</td></tr><tr><td>Waist</td><td>1 1/2</td></tr></table>"
+    other = page_reader.text_rows("POM | MD\nWaist | 11/2")
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), other)
+    calls: list[str] = []
+
+    fixed = page_reader._third_reading(
+        table, other, marks, _third("POM | MD\nWaist | 1 1/2", calls)
+    )
+
+    assert (fixed, calls) == (None, ["gemma"])
+
+
+def test_rows_sharing_a_label_do_not_take_the_third_reading() -> None:
+    # İnceleme: aynı etiketli satırlar ilk adaya bağlanır; Qwen ile Gemma aynı sırada okursa
+    # değerler satır değiştirirdi.
+    table = (
+        "<table><tr><td>POM</td><td>MD</td></tr><tr><td>SL095</td><td>1/2</td></tr>"
+        "<tr><td>SL095</td><td>3/8</td></tr></table>"
+    )
+    both = "POM | MD\nSL095 | 3/8\nSL095 | 1/2"
+    other = page_reader.text_rows(both)
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), other)
+    calls: list[str] = []
+
+    fixed = page_reader._third_reading(table, other, marks, _third(both, calls))
+
+    assert (fixed, calls) == (None, [])
+
+
+def test_the_third_reading_reaches_the_page_and_keeps_the_disputed_cell_hidden(
+    tmp_path: Path,
+) -> None:
+    # Bütün akış: Tol (-) üç okumanın ikisiyle açılır, Tol (+) Gemma Qwen'le uyuşmadığı için gizli.
+    table = (
+        "<table><tr><td>POM</td><td>Tol (-)</td><td>Tol (+)</td><td>MD</td></tr>"
+        "<tr><td>AB025 Shoulder</td><td>-3 1/8</td><td>3 1/8</td><td>14 3/4</td></tr></table>"
+    )
+    qwen = "POM | Tol (-) | Tol (+) | MD\nAB025 Shoulder | -3/8 | 3/8 | 14 3/4"
+    gemma = "POM | Tol (-) | Tol (+) | MD\nAB025 Shoulder | -3/8 | 1/8 | 14 3/4"
+    cloud = page_reader.CloudReaders(lambda _: qwen, _unavailable, _unavailable, lambda _: gemma)
+
+    elements = _read(tmp_path, _paddle(table, "table"), lambda _: "", cloud)
+
+    [row] = [element for element in elements if "AB025" in element.text]
+    assert "Tol (-): -3/8" in row.text
+    assert "Tol (+): 3 1/8" in row.text
+    assert "-3 1/8" not in row.text
+    assert row.ocr_uncertain and "-3/8" not in row.ocr_uncertain
+
+
 def test_a_disputed_whole_number_does_not_call_the_third_reading() -> None:
     table = "<table><tr><td>POM</td><td>MD</td></tr><tr><td>Waist</td><td>12</td></tr></table>"
     other = page_reader.text_rows("POM | MD\nWaist | 13")

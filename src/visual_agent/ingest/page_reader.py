@@ -796,7 +796,7 @@ def _cloud_marks(
     return marks, tables, fixed
 
 
-_FRACTION_RE = re.compile(r"\d+/\d+")
+_FRACTION_RE = re.compile(r"(?<![\w/])\d+/\d+(?![\w/])")  # tarih ve kod değil
 
 
 def _third_reading(
@@ -807,15 +807,18 @@ def _third_reading(
     Üçüncü okumanın aynı hücresi ikinci okumanınkiyle birebir aynıysa hücre ikinci okumanın
     yazımıyla değişir; değilse hiçbir şey değişmez, değer bugünkü gibi gizli kalır. Karşılaştırma
     yalnız yazım biçimini eşitler (`canonical`: üst/alt simge ve kesir çizgisi türü, "³⁄₈" ile
-    "³/₈" ve "3/8" aynı) ve boşluğu yok sayar; rakamlar ve eksi işareti birebir (ürün sahibi,
-    2026-12-03; açılan 104 hücre sayfa görüntüsüyle denetlendi, hepsi doğru). Şekil
+    "³/₈" ve "3/8" aynı; boşluk tekleşir ama silinmez: "1 1/2" ≠ "11/2"); rakamlar ve eksi
+    işareti birebir (ürün sahibi, 2026-12-03; açılan 104 hücre sayfa görüntüsüyle denetlendi,
+    hepsi doğru). Etiketi tabloda birden çok geçen satır bağlanan eşinden emin olunamadığı için
+    (`_bind` ilk adayı alır) üçüncü okumaya girmez. Şekil
     bloklarındaki Qwen + Gemma ilkesi. Döner: yeni tablo ya da None (değişiklik yok ya da
     üçüncü okuma alınamadı)."""
     primary = html_rows(table)
+    labels = Counter(_row_label(row) for row in primary)
     wanted = [
         (row, column)
         for row, match in row_marks.bound.items()
-        if row in row_marks
+        if row in row_marks and labels[_row_label(primary[row])] == 1
         for column, (cell, second) in enumerate(zip(primary[row], other[match], strict=True))
         if _FRACTION_RE.search(canonical(f"{cell} {second}")) and count_mismatches(cell, second)
     ]
@@ -834,8 +837,7 @@ def _third_reading(
         second = other[row_marks.bound[row]][column]
         third = third_rows[third_bound[row]][column]
         cell = next((k for k, (start, _, _) in enumerate(spans[row]) if start == column), None)
-        same = "".join(canonical(second).split()) == "".join(canonical(third).split())
-        if cell is not None and second.strip() and same:
+        if cell is not None and second.strip() and canonical(second) == canonical(third):
             result = _replace_cell(result, row, cell, second)
     return result if result != table else None
 
