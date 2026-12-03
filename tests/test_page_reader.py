@@ -2222,6 +2222,69 @@ def test_grid_header_levels_are_matched_by_column_not_by_row(second: str, confir
     assert any("> Acc: 8" in row.text for row in rows) is confirmed
 
 
+@pytest.mark.parametrize(
+    ("table", "second", "disputed"),
+    [
+        # Rakamsız başlık ikinci okumayla karşılaştırılmadan onaylanır; beden kodları uyuşmuyor.
+        (
+            "<table><tr><td rowspan=2>POM</td><td colspan=3>SIZE</td></tr>"
+            "<tr><td>XS</td><td>XL</td><td>XXL</td></tr>"
+            "<tr><td>Waist</td><td>30</td><td>32</td><td>34</td></tr>"
+            "<tr><td>Hip</td><td>40</td><td>42</td><td>44</td></tr></table>",
+            "POM | SIZE | SIZE | SIZE\nPOM | S | M | L\nWaist | 30 | 32 | 34\nHip | 40 | 42 | 44",
+            "XS",
+        ),
+        # Rakamlar arasındaki boşluk farkı hizada onay sayılmaz ("1 1/2" ile "11/2").
+        (
+            "<table><tr><td rowspan=2>Item</td><td rowspan=2>Qty</td>"
+            "<td colspan=2>Hose diameter 1 1/2 inch</td></tr>"
+            "<tr><td>Min bar</td><td>Max bar</td></tr>"
+            "<tr><td>Pressure</td><td>2</td><td>10</td><td>20</td></tr>"
+            "<tr><td>Flow</td><td>3</td><td>30</td><td>40</td></tr></table>",
+            "Item | Qty | Hose diameter 11/2 inch | Hose diameter 11/2 inch\n"
+            "Item | Qty | Min bar | Max bar\nPressure | 2 | 10 | 20\nFlow | 3 | 30 | 40",
+            "1 1/2",
+        ),
+        # Birimin harf büyüklüğü farkı hizada onay sayılmaz ("10mA" ile "10MA", mili / mega).
+        (
+            "<table><tr><td rowspan=2>Item</td><td rowspan=2>Qty</td>"
+            "<td colspan=2>Fuse rating 10mA type</td></tr>"
+            "<tr><td>Min bar</td><td>Max bar</td></tr>"
+            "<tr><td>Pressure</td><td>2</td><td>10</td><td>20</td></tr>"
+            "<tr><td>Flow</td><td>3</td><td>30</td><td>40</td></tr></table>",
+            "Item | Qty | Fuse rating 10MA type | Fuse rating 10MA type\n"
+            "Item | Qty | Min bar | Max bar\nPressure | 2 | 10 | 20\nFlow | 3 | 30 | 40",
+            "10mA",
+        ),
+        # Ayraç içindeki birimin harf büyüklüğü ("(MA)" ile "(mA)", mega / mili).
+        (
+            "<table><tr><td rowspan=2>Item</td><td rowspan=2>Qty</td>"
+            "<td colspan=2>Current rating (MA) type</td></tr>"
+            "<tr><td>Min bar</td><td>Max bar</td></tr>"
+            "<tr><td>Pressure</td><td>2</td><td>10</td><td>20</td></tr>"
+            "<tr><td>Flow</td><td>3</td><td>30</td><td>40</td></tr></table>",
+            "Item | Qty | Current rating (mA) type | Current rating (mA) type\n"
+            "Item | Qty | Min bar | Max bar\nPressure | 2 | 10 | 20\nFlow | 3 | 30 | 40",
+            "(MA)",
+        ),
+    ],
+)
+def test_marks_of_a_header_not_aligned_with_the_second_reading_reach_the_rows(
+    table: str, second: str, disputed: str
+) -> None:
+    """K3 incelemesi (2026-12-04, üç açık; K3 geri alındı): okumaların anlaşmadığı başlık
+    metnini taşıyan her satır işaretlidir; başlığın işaretini satırlardan kaldıran bir kural
+    bu durumların hepsinde işareti korumalı."""
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), page_reader.text_rows(second))
+
+    rows = page_elements(
+        _page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
+    )
+
+    shown = [row for row in rows if disputed in row.text]
+    assert shown and all(row.ocr_uncertain for row in shown)
+
+
 def test_swapped_tolerance_signs_are_not_confirmed() -> None:
     # İnceleme (KRİTİK): noktalamasız karşılaştırmada "Tol (+)" ile "Tol (-)" aynıydı; okumalar
     # hangi sütunun + tolerans olduğunda anlaşmadığı hâlde başlık onaylanıyordu (kural 1).

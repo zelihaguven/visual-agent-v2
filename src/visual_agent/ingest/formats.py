@@ -107,9 +107,8 @@ RULES_VERSIONS: dict[InputFormat, int] = {
     # 32 (PDF, Office; görsel 23): işareti iki okumada çelişen başlık onaylanmaz; kesirli
     #    hücrede okuyucu ile Qwen3-VL uyuşmazsa Gemma üçüncü kez okur, Gemma Qwen'le aynıysa
     #    değer Qwen'in yazımıyla gösterilir (ürün sahibi kararı, 2026-12-03).
-    # 33 (PDF, Office; görsel 24): onaylı tablo başlığının belirsiz işareti veri satırlarına
-    #    geçmez, üçüncü okumadan sonra blok yeniden sayılmaz; önceki sayfada öğrenilen başlık ve
-    #    ilk satırdaki sayı dizisi başlığı yolları kalktı (K3, K4; 2026-12-04).
+    # 33 (PDF, Office; görsel 24): tablo başlığında önceki sayfada öğrenilen başlık ve ilk
+    #    satırdaki sayı dizisi başlığı yolları kalktı (K4; 2026-12-04).
     InputFormat.PDF: 33,
     InputFormat.OFFICE: 33,
     InputFormat.IMAGE: 24,
@@ -193,7 +192,7 @@ sayfa türleri (okuyucu tabloları ve ortak parçalama kuralları, B2 turu); 29�
 türleri (tablo ve okuma düzeltmeleri, ortak parçalama; 2026-12-03); 30→31 okuyucudan geçen
 sayfalar (taranmış ve zayıf sayfa, metinli sayfadaki gömülü görsel; ızgara başlığının onayı);
 31→32 yine okuyucudan geçen sayfalar (başlıkta işaret çelişkisi, kesirde üçüncü okuma); 32→33
-yine okuyucudan geçen sayfalar (onaylı başlığın işareti, başlık yolları; K3, K4).
+yine okuyucudan geçen sayfalar (başlık yolları; K4).
 
 Numaralar PDF ve Office sürümleridir. Görselin sürümleri başka numaradan gider; tablo ona
 uygulanmaz: sürümü eski görsel her zaman yeniden işlenir (bütünüyle okuyucudan geçer;
