@@ -97,9 +97,14 @@ RULES_VERSIONS: dict[InputFormat, int] = {
     #    seyrek sayfa tam sayfa şekil olarak da okunur; parçalamada belirsiz işaret komşu öğeye
     #    ve başlıktan parçaya taşmaz, sayfa başındaki başlıksız satır önceki sayfanın bölümünü
     #    devralmaz, numaralı başlıklar düzey verir ("4.3" > "4.3.2").
-    InputFormat.PDF: 29,
-    InputFormat.OFFICE: 29,
-    InputFormat.IMAGE: 20,
+    # 30 (PDF, Office; görsel 21): tablo ve okuma düzeltmeleri (2026-12-03, önbellekten
+    #    ölçüldü). Çok katlı başlık ızgarayla, yan yana tablolar ayrı; tekrar eden genel alt
+    #    başlık önceki ayırt edici başlığın altına; LaTeX işaretleri düz yazı; karşılaştırmada
+    #    harf-virgül-rakam bölünür, rakamlı parçada harf büyüklüğü eşit; belirsiz işaret hücre
+    #    düzeyinde, satırları denetlenen tabloda blok sayımı satırlara taşınmaz.
+    InputFormat.PDF: 30,
+    InputFormat.OFFICE: 30,
+    InputFormat.IMAGE: 21,
     # Excel 5: altında satır olmayan başlık satırı başlık sayılmaz; satırları etiketsiz yazılır.
     # Excel 6: tek sütunlu sayfa başlıksızdır; her hücre ayrı, etiketsiz satır (ürün sahibi kararı).
     # Excel 7: para birimi simgesi ("[$₺-41F]", tırnaksız "TL") gösterilen yazıda kalır (B2 l).
@@ -108,7 +113,8 @@ RULES_VERSIONS: dict[InputFormat, int] = {
     # SQL 3: içerikten sonra gelen kodsuz ilk başlık kök değildir (bölüm yolu ortak kodda).
     # SQL 4: yorum başlıkları düzeysizdir, kardeştir; kod taşımayan ilk başlık kök değildir
     #    ("-- Rapor A" / "-- Rapor B": ikinci bölüm "Rapor B"; karar 0035).
-    InputFormat.SQL: 4,
+    # SQL 5: tekrar eden genel yorum başlığı önceki ayırt edici başlığın altına girer.
+    InputFormat.SQL: 5,
     InputFormat.TEXT: 2,
     InputFormat.MARKDOWN: 3,
 }
@@ -157,6 +163,7 @@ _CHANGED_PAGE_KINDS = {
     26: ("none", "weak", "scanned", "text"),
     27: ("none", "weak", "scanned", "text"),
     28: ("none", "weak", "scanned", "text"),
+    29: ("none", "weak", "scanned", "text"),
 }
 """Bu sürümden bir sonrakine geçiş yalnız bu tür sayfası olan belgelerin çıktısını değiştirdi:
 7→8 taranmış sayfalar sayfa okuyucusuna gitti ("scanned": OCR katmanlı tarama öyle kaydedilmiş
@@ -171,8 +178,13 @@ sayfalar (okuyucuya) ve metinli sayfalar (gömülü görseller okunmaz); 24→25
 metinli sayfadaki gömülü görsel; LaTeX kesri); 26→27 yine okuyucudan geçen bütün sayfalar
 (ikinci okuma ve şekil blokları, 0035); 27→28 okuyucudan geçen bütün sayfalar ve metinli
 sayfalar (metinli sayfadaki gömülü görsel; kayıt onu metinli sayfadan ayırmaz); 28→29 bütün
-sayfa türleri (okuyucu tabloları ve ortak parçalama kuralları, B2 turu)."""
-_PAGE_FORMATS = (InputFormat.PDF, InputFormat.OFFICE, InputFormat.IMAGE)
+sayfa türleri (okuyucu tabloları ve ortak parçalama kuralları, B2 turu); 29→30 bütün sayfa
+türleri (tablo ve okuma düzeltmeleri, ortak parçalama; 2026-12-03).
+
+Numaralar PDF ve Office sürümleridir. Görselin sürümleri başka numaradan gider; tablo ona
+uygulanmaz: sürümü eski görsel her zaman yeniden işlenir (bütünüyle okuyucudan geçer;
+2026-12-03'e kadar "dikim-foto.jpg" görsel 19'da kalmıştı)."""
+_PAGE_FORMATS = (InputFormat.PDF, InputFormat.OFFICE)
 
 
 def is_outdated(report: Mapping[str, object], filename: str) -> bool:

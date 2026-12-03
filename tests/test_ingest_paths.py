@@ -114,7 +114,7 @@ def test_sql_comment_headings_are_siblings(tmp_path: Path) -> None:
 def test_sql_rules_version_counts_the_sibling_headings() -> None:
     from visual_agent.ingest.formats import RULES_VERSIONS
 
-    assert RULES_VERSIONS[InputFormat.SQL] == 4
+    assert RULES_VERSIONS[InputFormat.SQL] == 5
 
 
 def test_text_file_is_split_into_paragraphs(tmp_path: Path) -> None:

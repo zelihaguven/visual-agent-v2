@@ -687,6 +687,45 @@ def test_only_dotted_numbers_give_a_heading_level(text: str, depth: int | None) 
     assert numbered_depth(text) == depth
 
 
+def test_repeated_generic_heading_nests_under_the_previous_distinct_heading() -> None:
+    # Arayüz testi 2026-12-03 (4, 5): her seviyenin altında aynı adlı "Key expectations:".
+    elements = [
+        _on_page(ElementKind.HEADING, "1.6 Vendor Program", 1, 10),
+        _on_page(ElementKind.HEADING, "Tier 1: Starting", 1, 20),
+        _on_page(ElementKind.HEADING, "Key expectations:", 1, 30),
+        _on_page(ElementKind.TABLE_ROW, "Score: 70%", 1, 40),
+        _on_page(ElementKind.HEADING, "Tier 2: Growing", 1, 50),
+        _on_page(ElementKind.HEADING, "Key expectations:", 1, 60),
+        _on_page(ElementKind.TABLE_ROW, "Score: 80%", 1, 70),
+        _on_page(ElementKind.HEADING, "1.7 Audits", 1, 80),
+        _on_page(ElementKind.TABLE_ROW, "Audit: Yearly", 1, 90),
+    ]
+
+    sections = _sections(elements)
+
+    assert sections["Score: 70%"] == "1.6 Vendor Program · Tier 1: Starting · Key expectations:"
+    assert sections["Score: 80%"] == "1.6 Vendor Program · Tier 2: Growing · Key expectations:"
+    assert sections["Audit: Yearly"] == "1.7 Audits"
+
+
+def test_generic_heading_in_an_unnumbered_document_is_replaced_by_the_next_distinct_one() -> None:
+    elements = [
+        _heading("Cutting"),
+        _heading("Notes"),
+        _row("Grain: straight"),
+        _heading("Sewing"),
+        _row("SPI: 12"),
+        _heading("Notes"),
+        _row("Thread: poly"),
+    ]
+
+    assert _sections(elements) == {
+        "Grain: straight": "Cutting · Notes",
+        "SPI: 12": "Sewing",
+        "Thread: poly": "Sewing · Notes",
+    }
+
+
 def test_numbered_headings_nest_and_plain_ones_stay_under_them() -> None:
     # B2 (i): QM "4.3 …" > "4.3.2 …"; numarasız başlık numaralı yolun altında kardeş.
     elements = [

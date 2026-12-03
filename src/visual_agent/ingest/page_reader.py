@@ -108,6 +108,25 @@ _ORDINAL_RE = re.compile(r"\s*\^\{(st|nd|rd|th|\*)\}", re.IGNORECASE)
 """Okuyucunun sıra eki ve yıldız üst simgesi düz yazıdır: "Apr 9 ^{th}" "Apr 9th" okunur.
 Öbür üst simgeler ("^{\\circ}", "^{{a}}" çoğu kez yanlış okunmuş inç işareti, "^{2}") kalır:
 çevirmek yanlış birim gösterebilir."""
+_LATEX_SYMBOLS = {
+    "rightarrow": "→",
+    "leftarrow": "←",
+    "leftrightarrow": "↔",
+    "Rightarrow": "⇒",
+    "Leftarrow": "⇐",
+    "times": "×",
+    "pm": "±",
+    "geq": "≥",
+    "leq": "≤",
+    "ge": "≥",
+    "le": "≤",
+}
+_LATEX_SYMBOL_RE = re.compile(
+    r"\\(" + "|".join(sorted(_LATEX_SYMBOLS, key=len)[::-1]) + r")(?![A-Za-z])"
+)
+"""Okuyucunun LaTeX işaretleri düz yazıdır: "10mm \\rightarrow 11mm" "10mm → 11mm" okunur
+(arayüz testi 2026-12-03, 8. soru: cevapta "\\rightarrow" göründü). Dondurulmuş ölçüm kodunda
+yok; set A kaydında bu işaretler geçmediği için iki kopya orada aynı sonucu verir."""
 _MINUS_RE = re.compile(r"[−–‑]")
 _SIGN_SPACE_RE = re.compile(r"(?<![\w)])- +(?=\d)")
 _SLASH_SPACE_RE = re.compile(r"(?<=\d) */ *(?=\d)")
@@ -125,6 +144,7 @@ def canonical(text: str) -> str:
     Kesir yazımları ölçülmüş kopyadan (evals/ocr_truth.py) geniştir: çift parantezli argüman ve
     kesri saran grup parantezi (2026-11-26); set A okumalarında ikisi de geçmez."""
     text = _ORDINAL_RE.sub(r"\1", text)
+    text = _LATEX_SYMBOL_RE.sub(lambda match: _LATEX_SYMBOLS[match.group(1)], text)
     text = _LATEX_GROUP_RE.sub(r"\1", text)
     text = _LATEX_FRACTION_RE.sub(
         lambda m: f"{m.group(1)} {m.group(3)}/{m.group(5)}".lstrip(), text
@@ -221,9 +241,15 @@ _CODE_RE = re.compile(r"^[A-ZÇĞİÖŞÜ]{2,}(?:-[A-Z0-9ÇĞİÖŞÜ]+)*$")
 """Rakamsız kod: en az iki büyük harf, tireyle parçalar ("AXL", "XS-AXL")."""
 
 
+_LETTER_COMMA_DIGIT_RE = re.compile(r"(?<=[^\W\d_]),(?=\d)")
+"""Harften sonra virgül, ardından rakam iki sözcüktür ("9th,2025"; arayüz testi 2026-12-03,
+11. soru: öbür okuma "9th, 2025"). Rakamlar arasındaki virgül sayının parçasıdır ("3,201")."""
+
+
 def _words(text: str) -> list[str]:
     """Metnin sözcükleri, karşılaştırılan yazımla ve kenar noktalaması atılmış."""
-    return [token for raw in canonical(text).split() if (token := raw.strip(_TOKEN_EDGES))]
+    spaced = _LETTER_COMMA_DIGIT_RE.sub(", ", canonical(text))
+    return [token for raw in spaced.split() if (token := raw.strip(_TOKEN_EDGES))]
 
 
 def value_tokens(text: str) -> list[str]:
@@ -238,9 +264,25 @@ def value_tokens(text: str) -> list[str]:
 
 def count_mismatches(primary: str, second: str) -> list[str]:
     """Birinci okumanın sayı ve kod parçalarından, iki okumada geçiş sayısı farklı olanlar.
-    Bilinen zayıflık: aynı bloktaki iki hata birbirini dengelerse sayılar tutar ve geçer."""
-    first, other = Counter(value_tokens(primary)), Counter(value_tokens(second))
-    return sorted(token for token, count in first.items() if other[token] != count)
+    Bilinen zayıflık: aynı bloktaki iki hata birbirini dengelerse sayılar tutar ve geçer.
+
+    Rakamlı parçada harf büyüklüğü karşılaştırmaya girmez ("KNT-226131/LIVe" ile "…/LIVE";
+    arayüz testi 2026-12-03, 1. soru): rakamlar aynen karşılaştırılır. Rakamsız kodlar (0035)
+    büyük-küçük harfe duyarlı kalır. İşaret parçanın kendi yazımıyla döner."""
+    first, other = (
+        Counter(map(_folded, value_tokens(primary))),
+        Counter(map(_folded, value_tokens(second))),
+    )
+    return sorted(
+        {token for token in value_tokens(primary) if other[_folded(token)] != first[_folded(token)]}
+    )
+
+
+def _folded(token: str) -> str:
+    """Harf büyüklüğü yalnız ayraçlı kodda eşitlenir ("KNT-226131/LIVe"); bitişik birimli sayı
+    ("10mA" / "10MA", mili / mega) harfe duyarlı kalır (inceleme, kural 1)."""
+    coded = any(ch.isdigit() for ch in token) and any(ch in "-/" for ch in token)
+    return token.casefold() if coded else token
 
 
 # --- Satır düzeyinde uyuşma (karar 0035): tablo okumalarında sayım satır satır ---
@@ -365,10 +407,39 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
             if words := [word for word in _words(text) if any(ch.isalnum() for ch in word)]:
                 marks[index] = sorted(set(words))
             continue
-        mismatched = count_mismatches(text, " ".join(" ".join(other[i]) for i in matched))
+        mismatched = (
+            _cell_mismatches(primary[index], other[matched[0]])
+            if len(matched) == 1 and len(other[matched[0]]) == len(primary[index])
+            else None
+        )
+        if mismatched is None:
+            mismatched = count_mismatches(text, " ".join(" ".join(other[i]) for i in matched))
         if mismatched:
             marks[index] = mismatched
     return marks
+
+
+def _cell_mismatches(row: Sequence[str], other: Sequence[str]) -> list[str]:
+    """Satır öbür okumada tek bir satıra ve aynı hücre sayısıyla bağlandıysa sayım hücre
+    hücredir: uyuşmayan hücrenin uyuşmayan parçaları işaretlenir. Parça satırın uyuşan bir
+    hücresinde de geçiyorsa ("13 3/4" yanlış, "14 3/4" doğru: ortak "3/4") işaret uyuşmayan
+    hücrenin bitişik değer yazımıdır ("13 3/4"): doğru hücre gizlenmez (arayüz testi 2026-12-03,
+    3. soru). Yazım bitişik değilse parçanın kendisi işaretlenir (fazla gizler, eksik değil).
+    Hizası doğrulanamayan satır (`row_mismatches`) bugünkü gibi parça parça sayılır."""
+    wrong = [count_mismatches(cell, second) for cell, second in zip(row, other, strict=True)]
+    agreed = {
+        t for cell, bad in zip(row, wrong, strict=True) if not bad for t in value_tokens(cell)
+    }
+    found: set[str] = set()
+    for cell, bad in zip(row, wrong, strict=True):
+        if not bad:
+            continue
+        values = value_tokens(cell)
+        spelled = " ".join(values)
+        joined = f" {' '.join(_words(cell))} "
+        whole = len(values) > 1 and f" {spelled} " in joined
+        found |= {spelled if whole and token in agreed else token for token in bad}
+    return sorted(found)
 
 
 SecondReader = Callable[[Image.Image], str]
@@ -786,8 +857,11 @@ def _figure_rows(
 
 
 def _uncertain(text: str, tokens: Sequence[str]) -> tuple[str, ...]:
-    present = set(_words(text))
-    return tuple(token for token in tokens if token in present)
+    """Metinde geçen işaretler; hücre işareti ("-3 1/8") metinde bütün olarak geçmelidir."""
+    present, joined = set(_words(text)), f" {' '.join(_words(text))} "
+    return tuple(
+        token for token in tokens if token in present or (" " in token and f" {token} " in joined)
+    )
 
 
 _DIGIT_RE = re.compile(r"\d")
@@ -893,6 +967,56 @@ def _later_header(
         ):
             return first, last
     return None
+
+
+_MIN_GRID_LEVELS = 2
+
+
+def _grid_header(
+    rows: Sequence[Sequence[str]],
+    spans: Sequence[Sequence[tuple[int, int, int]]],
+    row_marks: Mapping[int, Sequence[str]] | None,
+) -> int | None:
+    """Çok katlı başlık: ilk sayısal satırdan (ilk sütun dışında sayısal hücre) önceki satırlar
+    başlığın katlarıdır; her değer bütün katların adıyla yazılır ("All Brands > Workmanship AQL
+    2.5 > Acc: 8"; RL s.76, 77). Izgara tutarlı olmalı: bütün satırlar aynı genişlikte, başlık
+    gövdeye uyuyor, üst katlarda birleşik hücre var, yapıdan başlık kanıtı var, değer
+    sütunlarının adları ayrı, hiza doğrulanıyor, başlık hücresi gövdeye inmiyor ve rakamlı
+    başlık ikinci okumada işaretsiz (d). Tutmazsa None: tablo bugünkü
+    yoldan yazılır. Kapak formunun ilk satırları değer taşıdığı için iki kat çıkmaz."""
+    depth = next(
+        (index for index, row in enumerate(rows) if any(_numeric_cell(c) for c in row[1:])), None
+    )
+    if depth is None or depth < _MIN_GRID_LEVELS or len({len(row) for row in rows}) != 1:
+        return None
+    header, body = _combined_header(rows, spans, 0, depth), rows[depth:]
+    # Gerçek çok katlı başlıkta üst katlar birleşik hücre taşır; yoksa metinli veri satırları
+    # başlığa yutulurdu ("Color | OK" satırı kaybolur, "250 g" "OK" adını alır; inceleme).
+    merged = any(end - start > 1 for row in spans[: depth - 1] for start, end, _ in row)
+    fits = (
+        merged
+        and _first_row_is_header([header, *body], series=True)
+        and header_fits(header, body)
+        and not _repeated_names(header, body)
+        and not _spans_past(spans, 0, depth)
+        and _aligned([header, *body], [[], *spans[depth:]], 0)
+        and _confirmed(rows, 0, depth, row_marks)
+    )
+    return depth if fits else None
+
+
+def _side_by_side(header: Sequence[str]) -> list[tuple[int, int]]:
+    """Yan yana tablolar: ilk sütunun en alt başlık adı ("Lot Size") başka bir sütunda da en alt
+    ad olarak geçiyorsa okuyucu iki tabloyu tek tablo okumuştur (RL s.77: Luxury ve IQC
+    tablolarının ayrı "Lot Size" sütunları). Satır o sütunlarda bölünür; her parça kendi
+    etiketiyle yazılır, bir satır iki ayrı lot aralığının değerlerini taşımaz."""
+    label = header[0].split(" > ")[-1].strip() if header else ""
+    starts = [0] + [
+        column
+        for column in range(1, len(header))
+        if label and header[column].split(" > ")[-1].strip() == label
+    ]
+    return list(zip(starts, [*starts[1:], len(header)], strict=True))
 
 
 def _spans_past(spans: Sequence[Sequence[tuple[int, int, int]]], first: int, last: int) -> bool:
@@ -1042,8 +1166,10 @@ def _table_elements(
         and _first_row_is_header(rows, series=True)
         and _confirmed(rows, 0, 1, row_marks)
     )
+    grid = _grid_header(rows, spans, row_marks)
     has_header = (
-        len(rows) > 1
+        grid is None
+        and len(rows) > 1
         and header_fits(rows[0], rows[1:])
         and (structural or repeated or counted)
         and _aligned(rows, spans, 0)
@@ -1053,20 +1179,29 @@ def _table_elements(
     if has_header and structural and learned is not None:
         learned.add(_header_key(rows[0]))
     own = [[canonical(text) for text in row] for row in html_rows(content, merged_down=False)]
-    found = None if has_header else _later_header(rows, spans, row_marks)
+    if grid is not None:
+        found: tuple[int, int] | None = (0, grid)
+    else:
+        found = None if has_header else _later_header(rows, spans, row_marks)
     if found is not None:
         first, last = found
+        header = _combined_header(rows, spans, first, last)
+        parts = _side_by_side(header) if grid is not None else [(0, len(header))]
         grouped = [
             *_grouped(
                 [with_empty_cells_marked(row) for row in own[:first]],
                 False,
                 [[r] for r in range(first)],
             ),
-            *_grouped(
-                [_combined_header(rows, spans, first, last), *rows[last:]],
-                True,
-                [range(first, last), *([r] for r in range(last, len(rows)))],
-                {r - last + 1 for r in _label_rows(rows, spans) if r >= last},
+            *(
+                row
+                for start, end in parts
+                for row in _grouped(
+                    [header[start:end], *(r[start:end] for r in rows[last:])],
+                    True,
+                    [range(first, last), *([r] for r in range(last, len(rows)))],
+                    {r - last + 1 for r in _label_rows(rows, spans) if r >= last},
+                )
             ),
         ]
     elif has_header:
@@ -1080,7 +1215,18 @@ def _table_elements(
     by_row = row_marks or {}
     covered = {source for row in grouped for source in row.sources}
     header_marks = (t for r, marks in by_row.items() if r not in covered for t in marks)
-    shared = [*tokens, *(t for t in header_marks if value_tokens(t))]
+    # Satırları denetlenen tabloda bloğun sayımı satırlara taşınmaz (B2 (f)): her satır kendi
+    # eşiyle sayıldı; bloktaki "3/4" farkı bütün satırların "3/4"ünü gizliyordu (3. soru).
+    # Etiketi tabloda tekrar eden satır hangi varyanta ait olduğunu taşımaz (6013448 s.11: iki
+    # "SL095", biri "↳ Tall"); bu satırlar bloğun sayımını bugünkü gibi alır.
+    labels = Counter(_row_label(row) for row in rows)
+    ambiguous = {r for r, row in enumerate(rows) if labels[_row_label(row)] > 1 and _row_label(row)}
+    header_tokens = [t for t in header_marks if value_tokens(t)]
+
+    def shared(sources: Sequence[int]) -> list[str]:
+        block = row_marks is None or any(source in ambiguous for source in sources)
+        return [*(tokens if block else ()), *header_tokens]
+
     return [
         Element(
             ElementKind.TABLE_ROW,
@@ -1091,7 +1237,9 @@ def _table_elements(
             ocr_uncertain=_uncertain(
                 f"{row.text} {row.context}",
                 list(
-                    dict.fromkeys([*shared, *(t for r in row.sources for t in by_row.get(r, ()))])
+                    dict.fromkeys(
+                        [*shared(row.sources), *(t for r in row.sources for t in by_row.get(r, ()))]
+                    )
                 ),
             ),
             context=row.context,

@@ -147,6 +147,37 @@ def test_only_ordinal_and_star_superscripts_become_plain_text(text: str, expecte
 
 
 @pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("10mm \\rightarrow 11mm", "10mm → 11mm"),  # arayüz testi 2026-12-03, 8. soru
+        ("A \\leftarrow B", "A ← B"),
+        ("H 0.95 \\times W 1.01 in", "H 0.95 × W 1.01 in"),
+        ("\\geq 70%", "≥ 70%"),
+        ("\\rightarrowtail", "\\rightarrowtail"),  # bilinmeyen komut olduğu gibi kalır
+    ],
+)
+def test_latex_symbols_become_plain_text(text: str, expected: str) -> None:
+    assert page_reader.canonical(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("primary", "second", "expected"),
+    [
+        ("Go lives: Apr 9th, 2025", "Go lives: Apr 9th,2025", []),  # 11. soru
+        ("Lot 3,201-10,000", "Lot 3, 201-10,000", ["3,201-10,000"]),  # rakam arası virgül kalır
+        ("KNT-226131/LIVe Jersey", "KNT-226131/LIVE Jersey", []),  # 1. soru
+        ("KNT-226131/LIVe Jersey", "KNT-226181/LIVe Jersey", ["KNT-226131/LIVe"]),
+        ("Beden XS-AXL", "Beden xs-axl", ["XS-AXL"]),  # rakamsız kod harfe duyarlı (0035)
+    ],
+)
+def test_comparison_splits_letter_comma_digit_and_ignores_case_in_numbered_tokens(
+    primary: str, second: str, expected: list[str]
+) -> None:
+    # Dondurulmuş ölçüm kodundan bilerek ayrılır (2026-12-03); set A kaydında sonuç aynı kalır.
+    assert page_reader.count_mismatches(primary, second) == expected
+
+
+@pytest.mark.parametrize(
     ("primary", "second", "expected"),
     [
         ("İç paça 77.0", "İç paça 77,0", ["77.0"]),  # virgül ve nokta farklı okumadır (0008)
@@ -1701,7 +1732,7 @@ def test_a_row_missing_from_the_second_reading_is_hidden_alone(tmp_path: Path) -
     assert rows == {
         "POM: LG040 Waist": (),
         "POM: LG050 Hip": (),
-        "POM: LG060 Inseam": ("16", "17", "LG060", "Inseam"),
+        "POM: LG060 Inseam": ("16", "17", "Inseam", "LG060"),
     }
 
 
@@ -1780,9 +1811,9 @@ def test_row_marks_stay_on_their_row_and_header_marks_cover_the_table(tmp_path: 
     rows = _uncertain_by_row(_read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other)))
 
     assert rows == {
-        "POM: LG1 Waist": ("POM", "28", "30", "14"),
-        "POM: LG2 Hip": ("POM", "28", "30", "13"),
-        "POM: LG3 Inseam": ("POM", "28", "30"),
+        "POM: LG1 Waist": ("28", "30", "POM", "14"),
+        "POM: LG2 Hip": ("28", "30", "POM", "13"),
+        "POM: LG3 Inseam": ("28", "30", "POM"),
     }
 
 
@@ -1960,6 +1991,40 @@ def test_one_misread_tolerance_does_not_hide_the_other_measures(tmp_path: Path) 
     assert rows["POM: LG050 Hip"] == ()
 
 
+def test_misread_cell_does_not_hide_the_same_fraction_in_another_cell(tmp_path: Path) -> None:
+    """Hücre düzeyinde işaret (arayüz testi 2026-12-03, 3. soru): satırda "13 3/4" yanlış
+    okunduysa yalnız o hücre gizlenir; aynı satırdaki "14 3/4" gösterilir. Bloğun sayımı
+    (satırları denetlenen tabloda) satırlara taşınmaz."""
+    paddle = [
+        ["POM", "Tol (-)", "XS", "MD"],
+        ["AB025 Shoulder", "-3 1/8", "13 3/4", "14 3/4"],
+        ["AB030 Front", "-1/4", "12", "13"],
+    ]
+    other = "\n".join(
+        [
+            "POM | Tol (-) | XS | MD",
+            "AB025 Shoulder | -3/8 | 13 3/4 | 14 3/4",
+            "AB030 Front | -1/4 | 12 | 13",
+        ]
+    )
+
+    rows = _uncertain_by_row(_read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other)))
+
+    # "-3 1/8" parçaları başka hücrede geçmez, tek tek; "13 3/4" uyuşuyor; "14 3/4" gizlenmez.
+    assert rows == {"POM: AB025 Shoulder": ("-3", "1/8"), "POM: AB030 Front": ()}
+
+
+def test_row_bound_to_a_row_of_another_width_is_still_counted_by_tokens(tmp_path: Path) -> None:
+    """Hücre sayısı tutmayan eş (öbür okuma bir hücreyi düşürdü) hizası doğrulanamaz: satır
+    bugünkü gibi parça parça sayılır."""
+    paddle = [["POM", "XS", "MD"], ["AB025 Shoulder", "13 3/4", "14 3/4"]]
+    other = "POM | XS | MD\nAB025 Shoulder | 13 3/4"
+
+    rows = _uncertain_by_row(_read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other)))
+
+    assert rows == {"POM: AB025 Shoulder": ("14", "3/4")}
+
+
 @pytest.mark.parametrize(
     ("cell", "numeric"),
     [
@@ -2101,24 +2166,160 @@ def test_a_page_whose_blocks_cover_almost_nothing_is_also_read_as_a_whole_figure
     assert calls  # tam sayfa şekil okuması da istendi
 
 
-def test_a_header_taller_than_three_rows_or_with_repeated_names_is_not_used() -> None:
-    # İnceleme (KRİTİK): üç katlı başlık kesilince tolerans ölçü sütununun adını alıyordu.
+def test_a_taller_header_is_written_with_all_its_levels() -> None:
+    # İnceleme (KRİTİK, B2): üç katlı başlık kesilince tolerans ölçü sütununun adını alıyordu.
+    # Izgarayla (2026-12-03) bütün katlar yazılır: tolerans kendi adını taşır.
     three = (
         '<table><tr><td></td><td colspan="2">Band</td></tr>'
         '<tr><td rowspan="3">POM</td><td colspan="2">Size M</td></tr>'
         '<tr><td colspan="2">Reg</td></tr><tr><td>Target</td><td>Tol</td></tr>'
         "<tr><td>Waist</td><td>30</td><td>0.5</td></tr></table>"
     )
+
+    rows = page_elements(_page([_block(0, "table", three)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}})
+
+    assert [row.text for row in rows] == [
+        "POM: Waist | Band > Size M > Reg > Target: 30 | Band > Size M > Reg > Tol: 0.5"
+    ]
+
+
+def test_a_header_with_repeated_names_is_not_used() -> None:
     repeated = (
         '<table><tr><td rowspan="2">POM</td><td colspan="2">LG A</td></tr>'
         "<tr><td></td><td></td></tr><tr><td>Waist</td><td>30</td><td>0.5</td></tr></table>"
     )
 
-    for table in (three, repeated):
-        rows = page_elements(
-            _page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}}
-        )
-        assert not any("0.5" in row.text and ": 0.5" in row.text for row in rows), rows
+    rows = page_elements(
+        _page([_block(0, "table", repeated)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}}
+    )
+
+    assert not any(": 0.5" in row.text for row in rows), rows
+
+
+_AQL = (
+    "<table><tr><td>Applies to:</td><td colspan='4'>All Brands</td></tr>"
+    "<tr><td>Lot Size</td><td colspan='2'>Measurement AQL 2.5</td>"
+    "<td colspan='2'>Workmanship AQL 2.5</td></tr>"
+    "<tr><td></td><td>Acc</td><td>Rej</td><td>Acc</td><td>Rej</td></tr>"
+    "<tr><td>3,201-10,000</td><td>3</td><td>4</td><td>8</td><td>9</td></tr></table>"
+)
+
+
+def test_values_under_a_three_level_header_carry_every_level() -> None:
+    # RL s.76, 77 (B2): değer satırda "All Brands: 80 | 3 | 4" diye adsız kalıyordu.
+    rows = page_elements(_page([_block(0, "table", _AQL)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}})
+
+    assert [row.text for row in rows] == [
+        "Applies to: > Lot Size: 3,201-10,000 | All Brands > Measurement AQL 2.5 > Acc: 3 | "
+        "All Brands > Measurement AQL 2.5 > Rej: 4 | All Brands > Workmanship AQL 2.5 > Acc: 8 | "
+        "All Brands > Workmanship AQL 2.5 > Rej: 9"
+    ]
+
+
+@pytest.mark.parametrize(
+    "tables",
+    [None, {(0, 0): {1: ["2.5"]}}],
+    ids=["satir-denetimi-yok", "baslik-isaretli"],
+)
+def test_a_numbered_grid_header_needs_the_second_reading(
+    tables: dict[tuple[int, int], dict[int, list[str]]] | None,
+) -> None:
+    """Rakamlı başlık katı ("AQL 2.5") ikinci okumada işaretsiz onaylanmalı (d)."""
+    rows = page_elements(_page([_block(0, "table", _AQL)]), 1, (5.0, 9.0), {}, tables=tables)
+
+    assert not any("> Acc: 8" in row.text for row in rows)
+
+
+def test_side_by_side_tables_are_split_at_their_own_label_column() -> None:
+    # RL s.77: Luxury ve IQC tablolarının ayrı "Lot Size" sütunları tek tabloda okundu; bir satır
+    # iki ayrı lot aralığının değerlerini taşıyordu (B2-RL77-01 "çelişen").
+    table = (
+        "<table><tr><td>Applies</td><td colspan='2'>Luxury</td><td colspan='3'>IQC</td></tr>"
+        "<tr><td>Lot Size</td><td>Acc</td><td>Rej</td><td>Lot Size</td><td>Acc</td><td>Rej</td>"
+        "</tr><tr><td>91-150</td><td>0</td><td>1</td><td>281-500</td><td>2</td><td>3</td></tr>"
+        "</table>"
+    )
+
+    rows = page_elements(_page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}})
+
+    assert [row.text for row in rows] == [
+        "Applies > Lot Size: 91-150 | Luxury > Acc: 0 | Luxury > Rej: 1",
+        "IQC > Lot Size: 281-500 | IQC > Acc: 2 | IQC > Rej: 3",
+    ]
+
+
+def test_rows_with_a_repeated_label_keep_the_block_count(tmp_path: Path) -> None:
+    """Etiketi tekrar eden satır (6013448 s.11: iki "SL095", biri "↳ Tall") hangi varyanta ait
+    olduğunu taşımaz: bloğun sayımı bu satırlara bugünkü gibi uygulanır (gerileme B2-F13448-23)."""
+    paddle = [
+        ["POM", "MD"],
+        ["SL095 Forearm", "10 3/4"],
+        ["SL095 Forearm", "11 1/4"],
+        ["SL100 Cuff", "4 3/4"],
+    ]
+    other = "POM | MD\nSL095 Forearm | 10 3/4\nSL095 Forearm | 11 1/4\nSL100 Cuff | 4 3/4\n3/4"
+
+    elements = _read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other))
+
+    assert [(e.text, e.ocr_uncertain) for e in elements] == [
+        ("POM: SL095 Forearm | MD: 10 3/4", ("3/4",)),
+        ("POM: SL095 Forearm | MD: 11 1/4", ()),
+        ("POM: SL100 Cuff | MD: 4 3/4", ()),
+    ]
+
+
+def test_text_data_rows_are_not_swallowed_into_a_grid_header() -> None:
+    # İnceleme: birleşik hücresiz tabloda metinli satırlar başlık katı sayılıyordu ("Color | OK"
+    # satırı kayboluyor, "250 g" "OK" adını alıyordu).
+    table = (
+        "<table><tr><td>Item</td><td>Result</td><td>Note</td></tr>"
+        "<tr><td>Color</td><td>OK</td><td>Matches</td></tr>"
+        "<tr><td>Weight</td><td>250 g</td><td>Within</td></tr></table>"
+    )
+
+    rows = page_elements(_page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}})
+
+    assert [row.text for row in rows] == [
+        "Item: Color | Result: OK | Note: Matches",
+        "Item: Weight | Result: 250 g | Note: Within",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("primary", "other", "expected"),
+    [
+        (["Lot", "Acc: 8"], ["Lot", "Acc: 6"], ("8",)),  # noktalamalı hücre (inceleme)
+        (["Waist", '30"'], ["Waist", '32"'], ("30",)),
+        (["Waist", "30 in"], ["Waist", "32 in"], ("30",)),  # birim cevapta çevrilse de yakalanır
+        (["Date", "Apr 9th,2025"], ["Date", "Apr 9th,2026"], ("2025",)),
+        (["AB025", "13 3/4", "14 3/4"], ["AB025", "13 1/4", "14 3/4"], ("13 3/4",)),
+    ],
+)
+def test_cell_marks_survive_indexing(
+    primary: list[str], other: list[str], expected: tuple[str, ...]
+) -> None:
+    marks = page_reader.row_mismatches([primary], [other])
+
+    assert page_reader._uncertain(" | ".join(primary), marks[0]) == expected
+
+
+def test_a_unit_prefix_still_differs_by_case() -> None:
+    # İnceleme: "10MA" ile "10mA" (mega / mili) uyuşmuş sayılıyordu; harf büyüklüğü yalnız
+    # ayraçlı kodda eşitlenir.
+    assert page_reader.count_mismatches("Akım 10MA", "Akım 10mA") == ["10MA"]
+
+
+def test_a_cover_form_does_not_get_a_grid_header() -> None:
+    # Koruma: kapak formunda değerler ilk satırlardadır; iki kat çıkmaz.
+    form = (
+        "<table><tr><td>Style #</td><td>6013448</td><td>Season</td><td>FW27</td></tr>"
+        "<tr><td>Status</td><td>Approved</td><td>Fit</td><td>Regular</td></tr>"
+        "<tr><td>Size Range</td><td>XS-4XL</td><td>Base</td><td>LG</td></tr></table>"
+    )
+
+    rows = page_elements(_page([_block(0, "table", form)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}})
+
+    assert not any(" > " in row.text for row in rows)
 
 
 def test_a_label_row_without_value_rows_below_is_not_a_context() -> None:
