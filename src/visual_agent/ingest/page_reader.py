@@ -307,8 +307,7 @@ class RowMarks(dict[int, list[str]]):
 def _row_key(cells: Sequence[str]) -> str:
     """Satır etiketi: satırın ilk dolu hücresi, harf ve rakam dışı karakterler atılmış, küçük
     harfle ("LG040 Waist:" ile "lg040 waist" aynı)."""
-    first = next((cell for cell in cells if cell.strip()), "")
-    return "".join(ch for ch in canonical(first).casefold() if ch.isalnum())
+    return _squash(next((cell for cell in cells if cell.strip()), ""))
 
 
 def text_rows(text: str) -> list[list[str]]:
@@ -1071,17 +1070,26 @@ def _later_header(
             or _spans_past(spans, first, last)
         ):
             continue
-        header = _combined_header(rows, spans, first, last)
-        body = rows[last:]
-        if (
-            header_fits(header, body)
-            and not _repeated_names(header, body)
-            and _first_row_is_header([header, *body], series=True)
-            and _aligned([header, *body], [[], *spans[last:]], 0)
-            and _confirmed(rows, first, last, row_marks)
-        ):
+        if _header_holds(rows, spans, first, last) and _confirmed(rows, first, last, row_marks):
             return first, last
     return None
+
+
+def _header_holds(
+    rows: Sequence[Sequence[str]],
+    spans: Sequence[Sequence[tuple[int, int, int]]],
+    first: int,
+    last: int,
+) -> bool:
+    """Birleşik başlık (`first`–`last` satırları) gövdeye uyuyor mu: hücre sayısı tutuyor, değer
+    sütunlarının adları ayrı, yapıdan başlık kanıtı var, hiza doğrulanıyor (b ve ızgara)."""
+    header, body = _combined_header(rows, spans, first, last), rows[last:]
+    return (
+        header_fits(header, body)
+        and not _repeated_names(header, body)
+        and _first_row_is_header([header, *body], series=True)
+        and _aligned([header, *body], [[], *spans[last:]], 0)
+    )
 
 
 _MIN_GRID_LEVELS = 2
@@ -1104,17 +1112,13 @@ def _grid_header(
     )
     if depth is None or depth < _MIN_GRID_LEVELS or len({len(row) for row in rows}) != 1:
         return None
-    header, body = _combined_header(rows, spans, 0, depth), rows[depth:]
     # Gerçek çok katlı başlıkta üst katlar birleşik hücre taşır; yoksa metinli veri satırları
     # başlığa yutulurdu ("Color | OK" satırı kaybolur, "250 g" "OK" adını alır; inceleme).
     merged = any(end - start > 1 for row in spans[: depth - 1] for start, end, _ in row)
     fits = (
         merged
-        and _first_row_is_header([header, *body], series=True)
-        and header_fits(header, body)
-        and not _repeated_names(header, body)
+        and _header_holds(rows, spans, 0, depth)
         and not _spans_past(spans, 0, depth)
-        and _aligned([header, *body], [[], *spans[depth:]], 0)
         and (
             _confirmed(rows, 0, depth, row_marks)
             or _headers_aligned(
