@@ -362,7 +362,9 @@ def _unquoted_variants(
             _norm(piece)
             for q in item.quotes
             if q.source_no == number
-            for piece in _quote_parts(q.text, sources[number])
+            # Yalnız modelin yazdığı parçalar: varyant adı atılan başlık katındaysa tam hücre onu
+            # "alıntılanmış" gösterirdi (inceleme, kural 1).
+            for piece in quote_pieces(q.text)
         )
         name = _norm(match["name"])
         if (

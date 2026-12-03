@@ -1452,3 +1452,17 @@ def test_skipped_cells_are_shown_apart_when_only_the_unit_is_wrong() -> None:
     check = verify_item(model_item, sources, "tr", build_qualifiers(sources, "SL095 SM"))
 
     assert check.quote == "Dim: SL095 … SM: 11"
+
+
+def test_variant_in_a_dropped_level_is_not_counted_as_quoted() -> None:
+    """İnceleme (kural 1, Kural D): varyant adı atılan başlık katındaysa kullanıcının gördüğü
+    alıntıda yoktur; satır tek varyanta ait olduğu için cümle gizlenir."""
+    row = "Model: 6029278 | 100: White // Racer Red > Fabric: KNT-226131 | Size: M"
+    sources = {1: PromptSource(number=1, text=row, is_table_row=True, language="en")}
+    model_item = item(
+        "6029278 siyah renkte gövde kumaşı KNT-226131.", quote="Model: 6029278 | Fabric: KNT-226131"
+    )
+
+    check = verify_item(model_item, sources, "tr", build_qualifiers(sources, "6029278 gövde"))
+
+    assert not check.ok
