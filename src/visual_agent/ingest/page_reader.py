@@ -131,6 +131,7 @@ yok; set A kaydında bu işaretler geçmediği için iki kopya orada aynı sonuc
 _MINUS_RE = re.compile(r"[−–‑]")
 _SIGN_SPACE_RE = re.compile(r"(?<![\w)])- +(?=\d)")
 _SLASH_SPACE_RE = re.compile(r"(?<=\d) */ *(?=\d)")
+_LOOSE_SPACE_RE = re.compile(r"(?<!\d)\s+|\s+(?!\d)")
 _QUOTES = str.maketrans({"″": '"', "“": '"', "”": '"', "’": "'", "‘": "'", "$": None})
 
 
@@ -1149,8 +1150,9 @@ def _headers_aligned(
 
 def _header_name(cell: str) -> str:
     """Başlık adının karşılaştırma biçimi: harf büyüklüğü, boşluk ve sondaki ":" yok sayılır
-    ("AQL1.0" ile "AQL 1.0" aynı); işaret, nokta ve kesir çizgisi korunur."""
-    return "".join(canonical(cell).casefold().split()).rstrip(":")
+    ("AQL1.0" ile "AQL 1.0" aynı); işaret, nokta, kesir çizgisi ve iki rakam arasındaki boşluk
+    korunur ("1 1/2" ile "11/2" ayrı)."""
+    return _LOOSE_SPACE_RE.sub("", canonical(cell).casefold()).rstrip(":")
 
 
 def _second_header(second: Sequence[Sequence[str]], width: int) -> list[list[str]] | None:
@@ -1302,7 +1304,8 @@ def _table_elements(
     """row_marks: satır düzeyindeki işaretler (kaynak satır no); satırın değerleri yalnız kendi
     satırında belirsizdir. Satıra dönüşmeyen kaynak satırın (onaysız başlık, etiket, not) sayı ve
     kod işaretleri bütün tabloya uygulanır: o metin her satırın başlığında ya da bağlamında geçer.
-    İkinci okumayla onaylı başlığın (ızgara, sonraki satır) işareti uygulanmaz (K3).
+    Yalnız sütun hizasıyla onaylı ızgara başlığının işareti uygulanmaz (K3): rakamsız başlığı
+    `_confirmed` ikinci okumayla karşılaştırmaz, sonraki satır başlığı hizayla denetlenmez.
     Eşi olmayan böyle bir satırın sayısız sözcükleri tabloya yayılmaz: sütun adı her satırda
     geçtiği için doğru eşleşen satırları da gizlerdi.
 
@@ -1362,7 +1365,9 @@ def _table_elements(
         )
     by_row = row_marks or {}
     covered = {source for row in grouped for source in row.sources}
-    covered |= set(range(*found)) if found is not None else set()
+    second = row_marks.second if isinstance(row_marks, RowMarks) else ()
+    if grid is not None and _headers_aligned(rows, spans, grid, second):
+        covered |= set(range(grid))
     header_marks = (t for r, marks in by_row.items() if r not in covered for t in marks)
     # Satırları denetlenen tabloda bloğun sayımı satırlara taşınmaz (B2 (f)): her satır kendi
     # eşiyle sayıldı; bloktaki "3/4" farkı bütün satırların "3/4"ünü gizliyordu (3. soru).
