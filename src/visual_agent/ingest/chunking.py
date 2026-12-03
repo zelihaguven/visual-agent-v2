@@ -1,7 +1,9 @@
 """Öğeleri arama parçalarına dönüştürür."""
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Sequence
+from collections.abc import Set as AbstractSet
 
 from visual_agent.domain.document import Box, Chunk, ChunkKind, DocumentMeta, SourceLocation
 from visual_agent.ingest.elements import SECTION_SEPARATOR, Element, ElementKind
@@ -96,9 +98,12 @@ def numbered_depth(text: str) -> int | None:
 HeadingPath = tuple[tuple[int, str], ...]
 _ROOT_LEVEL = 0
 _UNKNOWN_LEVEL = 99
+_GENERIC_LEVEL = 100
 
 
-def _next_path(path: HeadingPath, heading: Element) -> HeadingPath:
+def _next_path(
+    path: HeadingPath, heading: Element, generic: AbstractSet[str] = frozenset()
+) -> HeadingPath:
     """Düzeyi bilinen başlık kendi düzeyindeki ve altındaki başlıkların yerini alır.
 
     Düzeyi bilinmeyen başlıklar kardeştir, her biri öncekinin yerini alır: alt bölüm yalnız
@@ -107,6 +112,11 @@ def _next_path(path: HeadingPath, heading: Element) -> HeadingPath:
     kod taşıyan ilk başlıktır (karar 0025): belge başlığıdır, kök kalır, sonraki düzeysiz
     başlıklar onun altına girer (kod bölüm yolunda olmalı: kod dizini ve cevap denetimi onu
     bağlamdan okur); aynısı yeniden gelirse bölüm yalnız odur.
+
+    generic: belgede birden çok kez geçen düzeysiz başlıklar ("Key expectations:" her seviyenin
+    altında). Böyle başlık öncekinin yerini almaz, önceki ayırt edici başlığın altına girer
+    ("Level 4: Trusted Factory · Key expectations:"); sonraki ayırt edici başlık ikisinin de
+    yerini alır. Kök başlığın tekrarı bu kurala girmez.
     """
     if heading.level is not None:
         kept = tuple(item for item in path if item[0] < heading.level)
@@ -114,6 +124,10 @@ def _next_path(path: HeadingPath, heading: Element) -> HeadingPath:
     if (depth := numbered_depth(heading.text)) is not None:
         kept = tuple(item for item in path if item[0] < depth)
         return (*kept, (depth, heading.text))
+    base = tuple(item for item in path if item[0] != _GENERIC_LEVEL)
+    if heading.text in generic and base and heading.text not in (base[0][1], base[-1][1]):
+        return (*base, (_GENERIC_LEVEL, heading.text))
+    path = base
     if any(_ROOT_LEVEL < item[0] < _UNKNOWN_LEVEL for item in path):
         # Numaralı bölümün içindeki numarasız başlık, numaralı yolun altında kardeştir.
         kept = tuple(item for item in path if item[0] < _UNKNOWN_LEVEL)
@@ -135,6 +149,9 @@ def _sectioned_chunks(elements: Iterable[Element]) -> list[tuple[Element, str, t
     path: HeadingPath = ()
     heading_uncertain: dict[str, tuple[str, ...]] = {}
     page_headings: dict[int | None, list[_PlacedHeading]] = {}
+    elements = list(elements)
+    seen = Counter(e.text for e in elements if e.kind is ElementKind.HEADING and e.level is None)
+    generic = {text for text, count in seen.items() if count > 1}
 
     def uncertain_of(of: HeadingPath) -> tuple[str, ...]:
         return tuple(
@@ -150,7 +167,7 @@ def _sectioned_chunks(elements: Iterable[Element]) -> list[tuple[Element, str, t
     for element in elements:
         if element.kind is ElementKind.HEADING:
             flush()
-            before, path = path, _next_path(path, element)
+            before, path = path, _next_path(path, element, generic)
             heading_uncertain[element.text] = element.ocr_uncertain
             placed = page_headings.setdefault(element.location.page, [])
             placed.append((_page_box(element), before, path))
