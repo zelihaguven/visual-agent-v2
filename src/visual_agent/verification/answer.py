@@ -257,6 +257,32 @@ def _asked_cell_labels(item: ModelItem, sources: Sources, user: str) -> set[str]
     return numbers_in(cells.pop()) & numbers_in(user) if len(cells) == 1 else set()
 
 
+_LABELED_NUMBER_RE = re.compile(r"([^\W\d_]+)\s+(\d+(?:[.,]\d+)?)(?!\w)")
+
+
+def _labeled_numbers(text: str) -> set[tuple[str, str]]:
+    """Bir sözcük ve hemen ardındaki sayı: "Level 4" → ("level", "4")."""
+    return {
+        (turkish_lower(word, merge_dotless_i=True), canonical_number(number))
+        for word, number in _LABELED_NUMBER_RE.findall(text)
+    }
+
+
+def _asked_labeled_numbers(item: ModelItem, sources: Sources, user: str) -> set[str]:
+    """Kullanıcının bir sözcükle birlikte söylediği sayı ("Level 4"), cümlede ve alıntılanan
+    parçanın bölüm yolunda aynı sözcükle geçiyorsa cümlede alıntısız geçebilir: değer değil,
+    parçanın ait olduğu şeyin adıdır (günlük 2614). Kanıt yalnız bölüm yoludur. Parça metni
+    sayılmaz: aynı parçadaki başka satırın değeri ("Hat A: hız 120. Hat B: hız 90") kullanıcının
+    önerdiği yanlış değeri ("Hat B hız 120 mi?") doğrulardı. Belge adı da sayılmaz."""
+    wanted = _labeled_numbers(user) & _labeled_numbers(item.text)
+    found: set[tuple[str, str]] = set()
+    for quote in item.quotes:
+        source = sources.get(quote.source_no)
+        if source is not None and wanted:
+            found |= _labeled_numbers(source.context.removeprefix(source.title))
+    return {number for _, number in wanted & found}
+
+
 def _first_name_part(title: str) -> str:
     """Adın ilk tire ya da alt çizgisinden önceki parçası; ayraç yoksa boş."""
     joiner = _NAME_JOINERS.search(title)
@@ -271,6 +297,7 @@ def _token_problems(
     joined = " ".join(text for text, _ in evidence)
     backed = numbers_in(joined) | word_numbers(joined)
     backed |= _asked_model_numbers(item, sources, user) | _asked_cell_labels(item, sources, user)
+    backed |= _asked_labeled_numbers(item, sources, user)
     # Cümle başındaki "30. Gün" de değerdir; kaynağın liste numarası yalnız aynı numarayı aynı
     # sözcükle karşılar ("2. Bekleyin" adımı "2. Gün"ü karşılamaz).
     source_marks = list_marks(joined)

@@ -956,6 +956,13 @@ Her birinin bulgusu commit mesajında. Sınır durumlarını sınayan set: `#f60
     tetikleyebilir; soru yine konunun belgelerinde, yazıldığı gibi aranır.
   - **Bilinen sınır:** benzemeyen sözcükle değiştirme yakalanmaz (3S testi, günlük 2275:
     "Görünür 3S alanında…" → "Standart 3S alanında…"; cevap yine doğruydu).
+  - **2026-12-03'te genişletildi (ürün sahibi kararı, dal `dogrulama-takip-20261203`):**
+    `_swaps_user_word` yerine `_drops_user_word`. Yeni kanıt (Windows günlüğü 2615, 2623):
+    "hangi aralıkta" → "en az" ve "kaç olmalı" → "56mm 3S için … nedir" benzer yazımlı
+    değildi. Sözcük atma artık kısa sözcüklerle de sayılır. İlk sürümü bozan kalıplar şu
+    yollarla korunuyor: dolgu, zamir, nezaket ve niyet fiili listesi; ek değişimi; ve
+    tamamlamanın iki sorudan da gelmeyen bir sözcük getirmesi (çeviri, yazım düzeltmesi).
+    Ayrıca kendi soru sözcüğü, belge adı ve alanı olan ve zamir taşımayan mesaj tamamlanmaz.
   - **Aynı dalda:** `marked_tokens` iki işaretli parça arasındaki uzun ya da boşluklu tireyi `_words` gibi
     okur; "6–9" iki sayı sayılıp tamamlama "kullanıcının söylemediği değer" diye
     reddediliyordu (günlük 2263, 2264).

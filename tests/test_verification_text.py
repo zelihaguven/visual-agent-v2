@@ -100,6 +100,7 @@ def test_word_numbers_read_capitalised_turkish_and_english(text: str, expected: 
         ("Turn on the switch.", "en", set()),
         ("Bekleme on dakikadır.", "", set()),
         ("press on bir", "", set()),
+        ("Renk bloklaması (Color blocking on 3 stripes) sorun yaratır.", "tr", set()),
     ],
 )
 def test_turkish_ten_counts_only_in_turkish_text(

@@ -15,7 +15,7 @@ Sonraya bırakılan konular; en üstte "Nerede kaldık" (son durum), en sonda ve
 - **`main` `cfb832a`'dan yeni** (#185 takip sorusu, #186 yeniden işleme kuralları, #187 küçük işler, #188 B2 turu; kararlar [0037](kararlar.md#karar-0037)). Durum özeti: [ozet.md](ozet.md).
 - **Kural sürümü PDF ve Office 29, görsel 20, Excel 7, SQL 4, Markdown 3.** Mac'te 399 belge, 8.250 parça, "Eski kural" 0, `failed`/`waiting_reader` 0, devresi açılan belge 0. Belge grubu sütunu (`doc_group`) açılışta bir kez konu adından doldu.
 - **Yedekler** (repo kökünde, git dışı): `data-yedek-20261127`, `data-yedek-20261129`, `data-yedek-20261202` (bugünkü ilk yeniden işlemeden önce), `data-yedek-20261202-b2` (B2 yeniden işlemesinden ve grup göçünden önce). Gizli ölçüm dosyalarının kopyası `~/va-gizli/`.
-- **Windows veri paketi** `~/va-veri-20261202.zip` (aşağıda, "Windows'a veri gönderme"). Windows'a henüz taşınmadı.
+- **Windows veri paketi** `~/va-veri-20261202.zip` (aşağıda, "Windows'a veri gönderme"). Windows'a 2026-12-03'te kuruldu: 399 belge, 8.250 parça, "Eski kural" 0, `failed`/`waiting_reader` 0; paket komutu "Veri geçerli; kural sürümleri aynı" ve beklenen commit uyarısını verdi.
 - **Gizli ölçüm dosyaları** (`data/gercek-belgeler/`, repo dışı): `b2-dogru-cevaplar.md` `a967210e…` (SL095'in iki maddesi "ayırt edilemez"; eski `dbb72b0f…` geçersiz), `arayuz-sorulari-20261202.md` (Windows'taki `arayuz-sorulari-20261201.md` Mac'e gelmedi; ürün sahibinin isteğiyle sorular doğrulanmış tablolardan yeniden yazıldı), `soru-seti.md` `4eb72c1c…`.
 - Birleşmemiş dallar yalnız kayıt için `origin`'de: `varyant-listeleme` (0020), `ocr-belirsiz-komsu-hucre` (0021), `ceviri-terim-secimi`, `istem-turu` ve `istem-turu-20261202` (2026-12-02 yeniden ölçüm; D6 yüzünden ölçüt tutmadı, kararlar 0037), `beden-araligi-d6` (0032).
 
@@ -34,6 +34,42 @@ Sırayla; her adımın çıktısı kontrol edilir.
    Hangi yol olursa olsun `Test-Path data\models\fastembed\models--Qdrant--bm25` `True` vermeli.
 5. Uygulama açılır: 399 belge, 8.250 parça, "Eski kural" 0; Belgeler panelinde gruplar ("Yazılım Dokümanları" 362 …).
 6. Elle kapanış testi 11. soru (aşağıda) ve birkaç sorunun kaynağıyla döndüğü; PowerShell komutunun çıktısı buraya yazılır (ilk kullanım).
+
+### Arayüz testi 2026-12-03 (Windows, günlük 2599–2628)
+
+Ürün sahibi 13 soru sordu (sorular ve beklenenler `data/gercek-belgeler/arayuz-sorulari-20261202.md`); çoğu aynı sohbette sorulduğu için tamamlama devreye girdi. Doğrulanmış yanlış değer 0; yanlış tek cevap (2. soru, şablon aralığı "XS-5XL") Kural E ile gizlendi. Teşhis yalnız günlükle (`diagnosis`), yeni soru sorulmadan.
+
+| Soru | Sonuç | Sınıf | Kök neden ve kod yeri |
+|---|---|---|---|
+| 1. 6029278 beyaz gövde kumaşı (KNT-226131, s.9) | gizli | okuma + doğrulama | İki okuma "…/LIVe" ve "…/LIVE"; karşılaştırma harf büyüklüğüne duyarlı (`page_reader.py` `canonical`, `count_mismatches`). Ayrıca Kural D: alıntıda varyant hücresi yok (S2) |
+| 2. 6013448 beden aralığı (+ takip) | netleştirme, sonra gizli | arama + model | Şablon satırı (s.24) 1. sırada, ürün satırı (s.1) 3.; model şablonu seçti, Kural E gizledi (0032) |
+| 3. 6026418 AB025 MD (14 3/4) | gizli | okuma | Kesir ikinci okumada onaylanmıyor (0030). İşaretler (-3, 1/2, 1/4, 1/8, 3/4) satır düzeyinde: "3/4" başka bir hücreden ("13 3/4", "17 3/4") gelse de "14 3/4"ü gizler; hangi hücreden geldiği kayıtta yok |
+| 4. RL Level 4 VQA (≥97%, s.28) | gizli | doğrulama | Cümlede kullanıcının "Level 4"ü, alıntıda değil: "alıntısında olmayan sayı ['4']" (`answer.py` `_token_problems`). Mac'te (2264) model "Level 4" yazmadı, doğrulandı. Parçanın bölüm yolu Level'i taşımıyor (5. soru) |
+| 5. RL Level 2 RFT (85%-90%, s.27) | iki kez seviye sordu | parçalama + sohbet | s.26–28'deki "Key expectations:" parçalarının bölüm yolu Level'i taşımıyor (başlıklar kardeş); s.27 parçası 5. sırada gitti, model dört değeri ayıramadı. Tamamlama "hangi aralıkta"yı "en az"a çevirdi (`context.py`) |
+| 6. RL AQL 2.5 Acc (8, s.76) | bulunamadı | parçalama | Üç katlı başlık: satır yalnız ilk katı taşıyor, "Sample Pull / Acc / Rej" ayrı parçada |
+| 7. RL Luxury Sample Pull (315, s.77) | bulunamadı | parçalama | 6 ile aynı |
+| 8. Bold 56mm iğne mesafesi (10mm → 11mm, s.12) | kısmen doğrulandı | okuma (görünüm) | Parçada `\rightarrow` (okuyucu LaTeX'i); model kopyaladı |
+| 9. Bold SPI (12, s.10) | bulunamadı | sohbet | Tamamlama önceki sorudan "56mm 3S için" ekledi (tamamlama modelinin kararı, `helpers.py` istemi; koddaki koruma yalnız benzer yazımlı sözcük değişimini yakalıyordu). Mac'te (2272) tamamlamasız doğru |
+| 10. Bold Suggestion #4, "kaç cm" (82mm, s.13) | bulunamadı | model + okuma | Kaynak mm; model cm'i bulamadı (Mac'te "kaç mm" ile 82mm dedi, 2273). O da gizliydi: alıntılanan şekil bloğunda 5/18/9 belirsiz |
+| 11. Bold go-live (Apr 9th, 2025, s.4) | gizli | okuma | İki okuma "9th, 2025" ve "9th,2025"; `_words` (`page_reader.py`) yalnız boşlukta böldüğü için "2025" uyuşmadı |
+| 12. Bold Color Block riski (color migration, s.21) | gizli | okuma + doğrulama | OCR belirsiz "3" (s.21 bloğunda sayım farkı, işaret satırlara yayılıyor; B2 (f)). Ayrıca Türkçe cümledeki "(… blocking on 3 stripes)" Türkçe "on" (10) sayıldı (`text.py` `turkish_tens`) |
+| 13. Bold cross-grain (s.22) | kısmen doğrulandı | — | Doğru |
+
+**Bu turda düzeltilenler** (`dogrulama-takip-20261203`, yeniden işleme yok):
+- **C:** kendi soru sözcüğü olan, belgeyi kendisi adlandıran (başlık, kod, model numarası ya da başlıkta geçen 2–4 sözcüklük öbek, boşluksuz en az 5 harf), sorduğu alanı söyleyen (en az iki sözcük) ve zamir ya da "aynı" taşımayan mesaj tamamlanmaz. Tamamlama kullanıcının bir sözcüğünü atar ya da önceki sorudan gelenle değiştirirse soru yazıldığı gibi aranır. Bu, eski `_swaps_user_word`'ün yerini aldı (kararlar, "Tamamlama kullanıcının sözcüğünü…"). Sayılmayanlar: ek değişimi, yazım düzeltmesi, çeviri, dolgu, zamir, nezaket, niyet fiili, soru sözcüğü. Günlükteki 20 tamamlamanın 6'sında davranış değişiyor: 2615 ve 2623 hedef; 2609, 2610 ve 2622'de sonuç aynı; 2628'de tamamlamanın yaptığı yazım düzeltmesi kaybolur. Sınır: sözcüğü yeni bir sözcükle değiştiren tamamlama yakalanmaz.
+- **D:** ardından rakam gelen "on" Türkçe "on" sayılmaz.
+- **A:** kullanıcının bir sözcükle söylediği sayı ("Level 4"), cümlede ve alıntılanan parçanın **bölüm yolunda** aynı sözcükle geçiyorsa cümlede alıntısız geçebilir. Parça metni kanıt sayılmaz. İlk sürüm parça metnini de sayıyordu; incelemede aynı parçadaki başka satırın değeri kullanıcının önerdiği yanlış değeri doğruladı ("Hat A: hız 120. Hat B: hız 90" parçası, "Hat B hız 120 mi?" sorusu; kural 1). 4. sorunun parçası (s.28) "Level 4"ü yalnız metninde taşıdığı için bugünkü veriyle 4. soru gizli kalır (kayıtlı ham çıktıyla yerelde doğrulandı). Başlık bağı düzeltmesinden (aşağıda) sonra bölüm yolu "Level 4: Trusted Factory · Key expectations:" olunca açılması beklenir.
+- Uygulamada yeni sohbette (2629–2631): 9. soru "12" (s.10, kısmen doğrulandı); 12. soru yalnız OCR "3" ile gizli; 5. soru yine seviye soruyor (bölüm yolu, Mac turu).
+
+### Sıradaki Mac turu
+
+Hepsi tek kural sürümü artışında; B2 setiyle ölçülür. Kabul: doğrulanmış yanlış 0, koruma maddelerine bağlanan başlık 0, gerileme 0, 313 değerde yanlış artmamış. Okuyucu ve bulut önbellekten gelir.
+
+- **Tekrar eden genel alt başlık bağlanır:** "Key expectations:" gibi aynı adla tekrar eden alt başlık, önceki ayırt edici başlığın altına bağlanır ("Level 2: Increasing Autonomy · Key expectations:"). RL s.26–28; 4 ve 5. sorular.
+- **B, okuma karşılaştırması:** harf ile rakam arasındaki virgülde bölme ("9th,2025" → "9th", "2025"; "3,201" korunur) ve rakamlı parçada harf büyüklüğünün eşitlenmesi ("LIVe" / "LIVE"). 1 ve 11. sorular.
+- **LaTeX işaretleri düz yazı:** `\rightarrow` → "→"; aynı türden `\leftarrow`, `\times` vb. 8. soru.
+- **Üç ve daha fazla katlı tablo başlığı:** satıra bütün katlar yazılır (Workmanship/Visual · Acc). Kat hizası doğrulanamazsa satır başlıksız kalır. RL s.76, 77; 6 ve 7. sorular.
+- **Belirsiz işaret hücre düzeyinde:** bir hücredeki belirsiz değer, aynı satırın başka hücresindeki aynı yazımlı değeri gizlemez (3. soru: "-3 1/8" ile "14 3/4"). B2 (f) ile birlikte.
 
 ### Gerçek belgelerde izlenecekler
 
