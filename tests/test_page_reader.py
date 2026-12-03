@@ -2353,6 +2353,51 @@ def test_swapped_tolerance_signs_are_not_confirmed() -> None:
     assert not any("Tol (+): 1/4" in row.text for row in rows)
 
 
+_TOL_ONE_ROW = (
+    "<table><tr><td>POM</td><td>Tol (+)</td><td>Tol (-)</td><td>MD</td></tr>"
+    "<tr><td>Waist</td><td>1/4</td><td>3/8</td><td>30</td></tr>"
+    "<tr><td>Hip</td><td>1/2</td><td>5/8</td><td>40</td></tr></table>"
+)
+
+
+@pytest.mark.parametrize(
+    ("second", "shown"),
+    [
+        ("POM | Tol (-) | Tol (+) | MD\nWaist | 1/4 | 3/8 | 30\nHip | 1/2 | 5/8 | 40", False),
+        ("POM | Tol (+) | Tol (-) | MD\nWaist | 1/4 | 3/8 | 30\nHip | 1/2 | 5/8 | 40", True),
+    ],
+    ids=["isaretler-ters", "isaretler-ayni"],
+)
+def test_a_header_whose_signs_the_readings_dispute_is_not_used(second: str, shown: bool) -> None:
+    # Kural 1 açığı (notlar, 2026-12-03): eski başlık onayı rakamsız hücrede işareti görmüyordu;
+    # okumalar "+" toleransın hangi sütun olduğunda anlaşmasa da başlık onaylanıyordu.
+    marks = page_reader.row_mismatches(
+        page_reader.html_rows(_TOL_ONE_ROW), page_reader.text_rows(second)
+    )
+
+    rows = page_elements(
+        _page([_block(0, "table", _TOL_ONE_ROW)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
+    )
+
+    assert any("Tol (+): 1/4" in row.text for row in rows) is shown
+
+
+def test_disputed_signs_also_block_a_grid_header() -> None:
+    table = (
+        "<table><tr><td>Size</td><td colspan='2'>Waist</td></tr>"
+        "<tr><td>POM</td><td>Tol (+)</td><td>Tol (-)</td></tr>"
+        "<tr><td>M</td><td>1/4</td><td>3/8</td></tr></table>"
+    )
+    second = "Size | Waist |\nPOM | Tol (-) | Tol (+)\nM | 1/4 | 3/8"
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), page_reader.text_rows(second))
+
+    rows = page_elements(
+        _page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
+    )
+
+    assert not any("Tol (+): 1/4" in row.text for row in rows)
+
+
 def test_text_data_rows_are_not_swallowed_into_a_grid_header() -> None:
     # İnceleme: birleşik hücresiz tabloda metinli satırlar başlık katı sayılıyordu ("Color | OK"
     # satırı kayboluyor, "250 g" "OK" adını alıyordu).

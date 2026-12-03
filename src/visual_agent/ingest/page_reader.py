@@ -292,9 +292,12 @@ class RowMarks(dict[int, list[str]]):
     """Tablonun satır numarasına göre uyuşmayan parçalar ({kaynak satır no: [parça]}).
 
     second: ikinci okumanın satırları; yalnız ızgara başlığının sütun hizasıyla onayı okur
-    (`_headers_aligned`). İşaretler bundan etkilenmez."""
+    (`_headers_aligned`). signed: aynı harfli rakamsız hücresinin işareti öbür okumada farklı
+    olan satırlar ("Tol (+)" / "Tol (-)"); böyle satır başlık olarak onaylanmaz (`_confirmed`).
+    İşaretler bunlardan etkilenmez."""
 
     second: tuple[tuple[str, ...], ...] = ()
+    signed: frozenset[int] = frozenset()
 
 
 def _row_key(cells: Sequence[str]) -> str:
@@ -406,6 +409,7 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
 
     marks = RowMarks()
     marks.second = tuple(tuple(row) for row in other)
+    signed: set[int] = set()
     texts = [" ".join(row) for row in primary]
     for index in sorted(range(len(primary)), key=lambda i: not value_tokens(texts[i])):
         text = texts[index]
@@ -414,16 +418,35 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
             if words := [word for word in _words(text) if any(ch.isalnum() for ch in word)]:
                 marks[index] = sorted(set(words))
             continue
-        mismatched = (
-            _cell_mismatches(primary[index], other[matched[0]])
-            if len(matched) == 1 and len(other[matched[0]]) == len(primary[index])
-            else None
-        )
+        aligned = len(matched) == 1 and len(other[matched[0]]) == len(primary[index])
+        mismatched = _cell_mismatches(primary[index], other[matched[0]]) if aligned else None
+        if aligned and _sign_differs(primary[index], other[matched[0]]):
+            signed.add(index)
         if mismatched is None:
             mismatched = count_mismatches(text, " ".join(" ".join(other[i]) for i in matched))
         if mismatched:
             marks[index] = mismatched
+    marks.signed = frozenset(signed)
     return marks
+
+
+_SIGNS = frozenset("+-±<>≤≥")
+
+
+def _signed(row_marks: Mapping[int, Sequence[str]] | None) -> frozenset[int]:
+    return row_marks.signed if isinstance(row_marks, RowMarks) else frozenset()
+
+
+def _sign_differs(row: Sequence[str], other: Sequence[str]) -> bool:
+    """Rakamsız hücre öbür okumada aynı harflerle ama başka işaretle ("Tol (+)" / "Tol (-)"):
+    iki okuma sütunun adında anlaşmıyor. Satır eşlemesi (`_squash`) işareti görmez."""
+    return any(
+        _squash(cell) == _squash(second)
+        and {ch for ch in canonical(cell) if ch in _SIGNS}
+        != {ch for ch in canonical(second) if ch in _SIGNS}
+        for cell, second in zip(row, other, strict=True)
+        if cell.strip() and not _DIGIT_RE.search(cell)
+    )
 
 
 def _cell_mismatches(row: Sequence[str], other: Sequence[str]) -> list[str]:
@@ -1128,6 +1151,10 @@ def _confirmed(
     last: int,
     row_marks: Mapping[int, Sequence[str]] | None,
 ) -> bool:
+    """Başlık satırları ikinci okumayla onaylı mı: işareti çelişen satır hiçbir zaman (inceleme,
+    2026-12-03: ters "Tol (+)" / "Tol (-)"); rakamsız başlık onaylı; rakamlı başlık işaretsizse."""
+    if any(index in _signed(row_marks) for index in range(first, last)):
+        return False
     if not any(_DIGIT_RE.search(cell) for row in rows[first:last] for cell in row):
         return True
     return row_marks is not None and not any(index in row_marks for index in range(first, last))
@@ -1230,6 +1257,7 @@ def _table_elements(
         and header_fits(rows[0], rows[1:])
         and (structural or repeated or counted)
         and _aligned(rows, spans, 0)
+        and 0 not in _signed(row_marks)
         # Birleşik hücresi alttaki satıra inen ilk satır başlığın yalnız üst katıdır (b).
         and all(down == 1 for _, _, down in spans[0])
     )
