@@ -26,6 +26,7 @@ from visual_agent.verification.quote import (
     pieces_match,
     quote_matches,
     quote_pieces,
+    skipped_cells,
     starts_cell,
 )
 from visual_agent.verification.text import (
@@ -78,10 +79,12 @@ _ARTICLE_NUMBERS = {"1"}
 
 def _quote_problems(item: ModelItem, sources: Sources) -> list[str]:
     """Alıntı bütün hâliyle birebir eşleşir. Eşleşmezse "…" ile ayrılan parçaları (sondaki "…"
-    kesik işaretidir) sırayla ve ayrı ayrı birebir eşleşebilir. Cümle birden çok parçaya
-    dayanıyorsa (iki alıntı ya da "…") parçaların hepsi aynı kaynaktan olmalı ve kaynak tablo
-    satırıysa her biri bir hücrenin başından başlamalı: başka satırdan ya da etiketinden
-    koparılmış değerle cümle kurulamaz (kararlar, "Ayrık alıntı")."""
+    kesik işaretidir) sırayla ve ayrı ayrı birebir eşleşebilir; tablo satırında " | " ile
+    hücre atlanmışsa her parça aynı satırın tek bir hücresi olmalıdır (`skipped_cells`).
+    Cümle birden çok parçaya dayanıyorsa (iki alıntı ya da "…") parçaların hepsi aynı
+    kaynaktan olmalı ve kaynak tablo satırıysa her biri bir hücrenin başından başlamalı:
+    başka satırdan ya da etiketinden koparılmış değerle cümle kurulamaz (kararlar, "Ayrık
+    alıntı")."""
     problems: list[str] = []
     parts: list[tuple[PromptSource, str]] = []
     for quote in item.quotes:
@@ -90,10 +93,14 @@ def _quote_problems(item: ModelItem, sources: Sources) -> list[str]:
             parts.append((source, quote.text))
             continue
         pieces = quote_pieces(quote.text)
-        if source is None or not pieces_match(pieces, source.text, source.language):
+        if source is not None and pieces_match(pieces, source.text, source.language):
+            parts += [(source, piece) for piece in pieces]
+            continue
+        cells = skipped_cells(quote.text, source.text) if source and source.is_table_row else None
+        if source is None or cells is None:
             problems.append(f"alıntı [{quote.source_no}] kaynakta birebir değil")
             continue
-        parts += [(source, piece) for piece in pieces]
+        parts += [(source, cell) for cell in cells]
     if len(parts) > 1:
         if len({source.number for source, _ in parts}) > 1:
             problems.append("alıntılar farklı kaynaklardan birleştirilmiş")

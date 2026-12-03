@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 from visual_agent.domain.answer import ModelItem, PromptSource
-from visual_agent.verification.quote import labeled_cells, quote_pieces
+from visual_agent.verification.quote import labeled_cells, quote_pieces, skipped_cells
 from visual_agent.verification.text import (
     canonical_number,
     identifiers_in,
@@ -362,7 +362,7 @@ def _unquoted_variants(
             _norm(piece)
             for q in item.quotes
             if q.source_no == number
-            for piece in quote_pieces(q.text)
+            for piece in _quote_parts(q.text, sources[number])
         )
         name = _norm(match["name"])
         if (
@@ -451,6 +451,16 @@ def _prefixed_label_values(
     return sorted(set(found))
 
 
+def _quote_parts(quote: str, source: PromptSource) -> list[str]:
+    """Alıntının denetlenecek parçaları: "…" parçaları ya da " | " ile hücre atlanmışsa
+    atlanmayan hücrelerin kaynaktaki tam metni (kurallar satırı ve başlık yolunu görür)."""
+    if source.is_table_row and _norm(quote) not in _norm(source.text):
+        cells = skipped_cells(quote, source.text)
+        if cells is not None:
+            return cells
+    return quote_pieces(quote) or [quote]
+
+
 def qualifier_problems(
     item: ModelItem, sources: Mapping[int, PromptSource], qualifiers: Qualifiers
 ) -> list[str]:
@@ -463,7 +473,12 @@ def qualifier_problems(
         problems.append(f"cümlede alıntısının kaynağında olmayan ad: {foreign}")
     # Ayrık alıntı ("…") parçalarına açılır: Kural B parçaları satırda arar, Kural C hücreleri
     # parçalardan yeniden kurar (parçalar tablo satırında hücre başından başlar).
-    pieces = [quote_pieces(quote.text) or [quote.text] for quote in item.quotes]
+    pieces = [
+        _quote_parts(quote.text, sources[quote.source_no])
+        if quote.source_no in sources
+        else quote_pieces(quote.text) or [quote.text]
+        for quote in item.quotes
+    ]
     quotes = [_norm(piece) for parts in pieces for piece in parts]
     missing = _missing_variants(sentence, quotes, cited, qualifiers)
     if missing:

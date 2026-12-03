@@ -26,6 +26,7 @@ _CUT_MARGIN = 15
 _CUT_MAX_TAIL = 20
 _CELL_SEPARATOR = " | "
 _LABEL_SEPARATOR = ": "
+_PATH_SEPARATOR = " > "
 _MAX_LABEL_LENGTH = 80
 _ELLIPSIS_RE = re.compile(r"\s*(?:…|\.{3})\s*")
 
@@ -199,3 +200,58 @@ def starts_cell(piece: str, source: str) -> bool:
                 return True
             found = text.find(wanted, found + 1)
     return False
+
+
+def _cell_readings(cells: Sequence[str], form: Form) -> list[set[str]]:
+    """Satırın her hücresinin alıntıda kabul edilen yazımları: hücrenin tamamı ya da başlık
+    yolunun (" > ") baştaki katları atılmış hâli. Kat atılmış hâlde yaprak etiket ve değerin
+    tamamı kalır ve kalan etiket satırda tek bir hücreye aittir: "Lot Size: 10,001-35,000"
+    olur; satırda iki "Sample Pull" varsa "Sample Pull: 315" olmaz (atılan kat değeri ayırır)."""
+    shortened: list[list[tuple[str, str]]] = []
+    for cell in cells:
+        segments = cell.split(_PATH_SEPARATOR)
+        rests = (_PATH_SEPARATOR.join(segments[k:]) for k in range(1, len(segments)))
+        shortened.append(
+            [
+                (form(rest), form(label))
+                for rest in rests
+                for label, separator, value in [rest.rpartition(_LABEL_SEPARATOR)]
+                if separator and label.strip() and value.strip()
+            ]
+        )
+    owners: dict[str, set[int]] = {}
+    for index, readings in enumerate(shortened):
+        for _, label in readings:
+            owners.setdefault(label, set()).add(index)
+    return [
+        {form(cell)} | {text for text, label in readings if owners[label] == {index}}
+        for index, (cell, readings) in enumerate(zip(cells, shortened, strict=True))
+    ]
+
+
+def skipped_cells(quote: str, source: str) -> list[str] | None:
+    """Tablo satırından hücre atlayarak " | " ile birleştirilmiş alıntı (ürün sahibi kararı,
+    2026-12-04; günlük 2603): her parça kaynağın AYNI satırındaki tek bir hücrenin kabul edilen
+    yazımıyla (`_cell_readings`) birebir eşleşir ve parçalar hücre sırasıyla gelir. Aradaki
+    hücrelerin atlanması "…" gibi sayılır. Döner: parçaların karşılığı olan hücrelerin kaynaktaki
+    tam metni; bir parça hücrenin yarısıysa, başka satırdansa ya da birden çok hücreye uyuyorsa
+    None (alıntı bugünkü gibi reddedilir)."""
+    parts = [part.strip() for part in quote.split(_CELL_SEPARATOR)]
+    if len(parts) < 2 or not all(parts):
+        return None
+    for line in source.splitlines():
+        cells = [cell.strip() for cell in line.split(_CELL_SEPARATOR)]
+        for form in _FORMS:
+            readings = _cell_readings(cells, form)
+            chosen: list[str] = []
+            last = -1
+            for part in parts:
+                wanted = form(part)
+                owners = [i for i, accepted in enumerate(readings) if wanted in accepted]
+                if len(owners) != 1 or owners[0] <= last:
+                    break
+                last = owners[0]
+                chosen.append(cells[last])
+            else:
+                return chosen
+    return None

@@ -1317,3 +1317,87 @@ def test_prefixed_label_in_another_document_is_not_compared() -> None:
     model_item = item("Beden aralığı XS-5XL'dir.", quote=_CHART_QUOTE)
 
     assert verify_item(model_item, sources, "tr", build_qualifiers(sources, asked="")).ok
+
+
+# Hücre atlanmış alıntı (" | "): her parça aynı satırın tek bir hücresi (ürün sahibi, 2026-12-04)
+_LUX = "Luxury Brands (e.g., Collection, Purple Label, and RRL)"
+_ROW_77 = " | ".join(
+    [
+        "Applies to: > Lot Size: 10,001-35,000",
+        f"{_LUX} > Measurement AQL 0.65 Tightened Level I > Sample Pull: 125",
+        f"{_LUX} > Measurement AQL 0.65 Tightened Level I > Acc: 1",
+        f"{_LUX} > Measurement AQL 0.65 Tightened Level I > Rej: 2",
+        f"{_LUX} > Workmanship/Visual AQL 0.65 Tightened Level II > Sample Pull: 315",
+        f"{_LUX} > Workmanship/Visual AQL 0.65 Tightened Level II > Acc: 3",
+        f"{_LUX} > Workmanship/Visual AQL 0.65 Tightened Level II > Rej: 4",
+    ]
+)
+_ROW_77_OTHER = _ROW_77.replace("10,001-35,000", "35,001-150,000").replace("315", "500")
+_SAMPLE_315 = f"{_LUX} > Workmanship/Visual AQL 0.65 Tightened Level II > Sample Pull: 315"
+_Q7 = (
+    "RL Luxury markalarında 10,001-35,000 adetlik partide Workmanship/Visual AQL 0.65 için kaç "
+    "adet numune çekilir (Sample Pull)?"
+)
+
+
+def _row_check(quote: str, *rows: str) -> ItemCheck:
+    sources = {
+        n: PromptSource(number=n, text=row, is_table_row=True, language="en", title="RL")
+        for n, row in enumerate(rows or (_ROW_77,), start=1)
+    }
+    sentence = (
+        "RL Luxury markalarında 10,001-35,000 adetlik partide Workmanship/Visual AQL 0.65 "
+        "Tightened Level II için 315 adet numune çekilir."
+    )
+    return verify_item(item(sentence, quote=quote), sources, "tr", build_qualifiers(sources, _Q7))
+
+
+def test_quote_skipping_cells_of_the_same_row_is_accepted() -> None:
+    """Günlük 2603: model "Lot Size" hücresiyle "Sample Pull: 315" hücresini aradaki dört
+    hücreyi atlayarak " | " ile birleştirdi; iki parça da satırın tam hücresidir."""
+    check = _row_check(f"Lot Size: 10,001-35,000 | {_SAMPLE_315}")
+
+    assert check.ok, check.problems
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        f"Lot Size: 10,001-35 | {_SAMPLE_315}",
+        f"10,001-35,000 | {_SAMPLE_315}",
+        "Lot Size: 10,001-35,000 | Sample Pull: 315",
+        f"{_SAMPLE_315} | Lot Size: 10,001-35,000",
+        f"Lot Size: 10,001-35,000 | {_SAMPLE_315.replace('315', '31')}",
+    ],
+    ids=[
+        "hucrenin-yarisi",
+        "basliksiz-deger",
+        "belirsiz-yaprak-etiket",
+        "ters-sira",
+        "deger-yarisi",
+    ],
+)
+def test_quote_skipping_cells_must_take_whole_cells(quote: str) -> None:
+    check = _row_check(quote)
+
+    assert not check.ok
+    assert any("birebir değil" in problem for problem in check.problems)
+
+
+def test_skipped_cells_must_come_from_the_same_row() -> None:
+    """Parçalar aynı kaynağın farklı satırlarındaysa (iki satırlı parça) birleştirilemez."""
+    two_rows = f"{_ROW_77_OTHER}\n{_ROW_77}"
+    quote = f"Lot Size: 35,001-150,000 | {_SAMPLE_315}"
+
+    check = _row_check(quote, two_rows)
+
+    assert not check.ok
+
+
+def test_skipped_cells_still_face_the_cell_rules() -> None:
+    """Kural C atlanmış alıntının hücrelerini görür: "SM" hücresinin değeri "XS" diye söylenemez."""
+    row = "Dim: SL095 | Tol (-): 0 | XS: 10 | SM: 11 | MD: 12"
+    sources = {1: PromptSource(number=1, text=row, is_table_row=True, language="en")}
+    model_item = item("SL095 XS bedende 11.", quote="Dim: SL095 | SM: 11")
+
+    assert not verify_item(model_item, sources, "tr", build_qualifiers(sources, "SL095 XS")).ok
