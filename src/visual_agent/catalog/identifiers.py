@@ -8,7 +8,8 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from visual_agent.catalog.memory import DocumentCatalog
-from visual_agent.domain.document import Chunk, DocumentMeta
+from visual_agent.domain.document import Chunk, ChunkKind, DocumentMeta
+from visual_agent.verification.qualifier import table_labels
 from visual_agent.verification.text import compact_identifier, identifiers_in
 
 _SPOKEN_CODE_RE = re.compile(r"(?<!\w)[^\W\d_]{1,6}[-_\s]?\d+(?!\w)")
@@ -57,6 +58,10 @@ class IdentifierIndex:
     """(parça, kod): kod parçanın kendi metninde geçiyor; başlıkta ya da bölüm adında değil."""
     _pages: dict[str, tuple[str, ...]] = field(default_factory=dict)
     """Belge başına sayfa metinleri (küçük harfli sözcükler, başta ve sonda boşluk)."""
+    _documents: dict[str, tuple[Chunk, ...]] = field(default_factory=dict)
+    """Belge başına parçalar."""
+    _labels: dict[str, dict[str, frozenset[str]]] = field(default_factory=dict, compare=False)
+    """Belge başına tablo satırı etiketleri; ilk istenişte hesaplanır (görüntü değişmez)."""
 
     def _postings_of(self, identifier: str) -> tuple[Posting, ...]:
         keys = self._aliases.get(compact_identifier(identifier), ())
@@ -83,6 +88,29 @@ class IdentifierIndex:
 
     def chunk(self, chunk_id: str) -> Chunk | None:
         return self._chunks.get(chunk_id)
+
+    def chunks_of(self, doc_id: str) -> tuple[Chunk, ...]:
+        return self._documents.get(doc_id, ())
+
+    def _table_labels(self, doc_id: str) -> dict[str, frozenset[str]]:
+        if doc_id not in self._labels:
+            self._labels[doc_id] = table_labels(
+                chunk.text for chunk in self.chunks_of(doc_id) if chunk.kind is ChunkKind.TABLE_ROW
+            )
+        return self._labels[doc_id]
+
+    def document_labels(self, chunks: Iterable[Chunk]) -> dict[str, dict[str, frozenset[str]]]:
+        """Kural E: parçaların belgelerindeki bütün tablo satırı etiketleri, belge adına göre
+        (kaynak yalnız adını taşır). Aynı adlı belgelerin etiketleri birleşir (gizleme yönü)."""
+        merged: dict[str, dict[str, set[str]]] = {}
+        for doc_id, title in {chunk.doc_id: chunk.title for chunk in chunks}.items():
+            labels = merged.setdefault(title, {})
+            for label, values in self._table_labels(doc_id).items():
+                labels.setdefault(label, set()).update(values)
+        return {
+            title: {label: frozenset(values) for label, values in labels.items()}
+            for title, labels in merged.items()
+        }
 
     def documents_with(self, identifier: str) -> tuple[str, ...]:
         return tuple(dict.fromkeys(doc_id for doc_id, _ in self._postings_of(identifier)))
@@ -141,10 +169,12 @@ class IdentifierIndex:
 def build_identifier_index(chunks: Iterable[Chunk]) -> IdentifierIndex:
     postings: defaultdict[str, list[Posting]] = defaultdict(list)
     by_id: dict[str, Chunk] = {}
+    documents: defaultdict[str, list[Chunk]] = defaultdict(list)
     in_text: set[tuple[str, str]] = set()
     pages: defaultdict[str, defaultdict[int, list[str]]] = defaultdict(lambda: defaultdict(list))
     for chunk in chunks:
         by_id[chunk.chunk_id] = chunk
+        documents[chunk.doc_id].append(chunk)
         if chunk.location.page is not None:
             pages[chunk.doc_id][chunk.location.page].append(" ".join(_words(chunk.text)))
         written = {compact_identifier(code) for code in identifiers_in(chunk.text)}
@@ -165,6 +195,7 @@ def build_identifier_index(chunks: Iterable[Chunk]) -> IdentifierIndex:
             doc_id: tuple(f" {' '.join(texts)} " for texts in by_page.values())
             for doc_id, by_page in pages.items()
         },
+        {doc_id: tuple(rows) for doc_id, rows in documents.items()},
     )
 
 

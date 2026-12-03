@@ -1448,6 +1448,43 @@ def test_search_is_limited_to_the_document_named_by_its_number() -> None:
     assert retriever.calls[0]["doc_ids"] == ("p1",)
 
 
+def test_template_range_is_hidden_when_the_plain_row_was_not_retrieved() -> None:
+    """#2598 (2026-12-04): "Size Range" satırı kaynaklara girmedi; Kural E öneksiz satırı
+    belgenin başka parçasında bulur, şablon aralığı gösterilmez."""
+    chunks = [
+        chunk("p1:1", "p1", "Sub Category | Sportstyle | Size Range | XS-4XL", title=TECH_PACK),
+        chunk("p1:2", "p1", "Chart | Chart Size Range | Apparel (XS-5XL)", title=TECH_PACK),
+    ]
+    retriever = FakeRetriever(hits=[chunks[1]])
+    client = FakeClient(answer_payload("Beden aralığı XS-5XL'dir.", quote="Apparel (XS-5XL)"))
+    deps = replace(
+        make_deps(client, retriever),
+        catalog=_pack_catalog(),
+        identifiers=build_identifier_index(chunks),
+    )
+
+    outcome = ask(deps, "6013448'in beden aralığı nedir?")
+
+    assert isinstance(outcome.result, Answered)
+    assert not any(item.verified for item in outcome.result.items)
+
+
+def test_document_labels_of_same_named_documents_are_merged() -> None:
+    """İnceleme: kaynak belgeyi adıyla tanır; aynı adlı iki belgenin etiketleri birleşir, biri
+    öbürünün üstüne yazılmaz (gizleme yönü)."""
+    index = build_identifier_index(
+        [
+            chunk("x:1", "x", "Size Range | XS-4XL", title="Föy"),
+            chunk("y:1", "y", "Size Range | S-XL", title="Föy"),
+            chunk("y:2", "y", "Not | Size Range | M", ChunkKind.TEXT, title="Föy"),
+        ]
+    )
+
+    labels = index.document_labels(index.chunks_of("x") + index.chunks_of("y"))
+
+    assert labels == {"Föy": {"size range": frozenset({"xs-4xl", "s-xl"})}}
+
+
 def test_all_documents_choice_is_not_narrowed_by_the_code() -> None:
     texts = {"d1": "GML-6473 bel 38,0", "d2": "Kalibrasyon kılavuzu", "d3": "Genel bilgi"}
 

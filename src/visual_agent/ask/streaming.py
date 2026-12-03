@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from visual_agent.domain.answer import ItemCheck, ModelItem, PromptSource
 from visual_agent.domain.messages import Message, hidden_notice, localized
 from visual_agent.verification.answer import code_source_number, verify_item
-from visual_agent.verification.qualifier import build_qualifiers
+from visual_agent.verification.qualifier import DocumentLabels, build_qualifiers
 from visual_agent.verification.text import (
     UNIT_PATTERN,
     identifier_spans,
@@ -178,9 +178,10 @@ class StreamAssembler:
         emit: EventSink,
         asked: str = "",
         previous: str = "",
+        document_labels: DocumentLabels | None = None,
     ) -> None:
         self._sources = sources
-        self._qualifiers = build_qualifiers(sources, asked, previous)
+        self._qualifiers = build_qualifiers(sources, asked, previous, document_labels)
         self._language = language
         self._emit = emit
         self.first_verified_seconds: float | None = None

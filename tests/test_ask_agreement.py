@@ -2,9 +2,10 @@
 
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from tests.test_ask_pipeline import FakeRetriever, ask, chunk, make_deps
+from visual_agent.catalog.identifiers import build_identifier_index
 from visual_agent.domain.document import Chunk, ChunkKind, DocumentMeta
 from visual_agent.domain.result import Answered, Clarify
 from visual_agent.generation.openrouter import ServiceUnavailable, StreamCallbacks, StreamResult
@@ -191,3 +192,22 @@ def test_four_candidates_are_still_listed() -> None:
 
     assert isinstance(result, Clarify)
     assert [option.doc_id for option in result.options] == ["a", "b", "c", "d"]
+
+
+def test_agreed_template_range_is_not_shown_as_the_size_range() -> None:
+    """İnceleme: iki föyde birebir aynı şablon satırı uzlaşma yoluyla "beden aralığı" diye
+    doğrulanamaz; öneksiz "Size Range" satırı kaynaklarda olmasa da belgede vardır (#2598)."""
+    chart = "Chart | Chart Size Range | Apparel (XS-5XL)"
+    retrieved = [chunk("d:2", "d", chart), chunk("e:2", "e", chart)]
+    everything = [*retrieved, chunk("d:1", "d", "Sub Category | Sportstyle | Size Range | XS-4XL")]
+    answer = _answer("Chart Size Range | Apparel (XS-5XL)", "Beden aralığı XS-5XL'dir.")
+    deps = replace(
+        make_deps(SequenceClient([CLARIFY, answer]), FakeRetriever(hits=retrieved)),  # type: ignore[arg-type]
+        identifiers=build_identifier_index(everything),
+    )
+    for doc_id in "de":
+        deps.catalog.add(DocumentMeta(doc_id=doc_id, title=f"Belge {doc_id}"))
+
+    outcome = ask(deps, "Beden aralığı nedir?")
+
+    assert isinstance(outcome.result, Clarify)

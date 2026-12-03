@@ -14,7 +14,7 @@ from visual_agent.domain.answer import (
     VerificationStatus,
 )
 from visual_agent.verification.answer import ABSENCE_CLAIM, verify_answer, verify_item
-from visual_agent.verification.qualifier import build_qualifiers
+from visual_agent.verification.qualifier import build_qualifiers, table_labels
 
 ROW = "İç paça | M: 76,5 | Tolerans: 0,5"
 SOURCES = {
@@ -1196,6 +1196,73 @@ def test_prefixed_label_without_its_plain_twin_is_not_checked() -> None:
     model_item = item("Beden aralığı XS-5XL.", quote="Chart Size Range | Apparel (XS-5XL)")
 
     assert verify_item(model_item, sources, "tr", build_qualifiers(sources, asked="")).ok
+
+
+def test_plain_twin_elsewhere_in_the_document_hides_the_prefixed_value() -> None:
+    """#2598 (2026-12-04): çeviri düştü, "Size Range" satırı ilk 8'e girmedi; şablon aralığı
+    "beden aralığı" diye gösterildi. Öneksiz satır belgenin başka bir parçasında yeter."""
+    sources = _sized("6013448-FW27", _CHART_ROW)
+    labels = {"6013448-FW27": table_labels([_SIZE_ROW])}
+    raw = item("6013448 için beden aralığı XS-5XL'dir.", quote="Apparel (XS-5XL)")
+    qualifiers = build_qualifiers(sources, "6013448'in beden aralığı nedir?", "", labels)
+
+    check = verify_item(raw, sources, "tr", qualifiers)
+
+    assert not check.ok
+    assert any("önekli etiketin değeri" in problem for problem in check.problems)
+
+
+@pytest.mark.parametrize(
+    ("text", "quote", "row"),
+    [
+        ("Apparel için Chart Size Range XS-5XL.", _CHART_QUOTE, _CHART_ROW),
+        ("6013448'in beden aralığı XS-4XL, SMT-4XLT.", "Size Range | XS-4XL, SMT-4XLT", _SIZE_ROW),
+    ],
+    ids=["onekle-soyleyen", "oneksiz-satirin-degeri"],
+)
+def test_document_labels_keep_correct_sentences(text: str, quote: str, row: str) -> None:
+    sources = _sized("6013448-FW27", row)
+    labels = {"6013448-FW27": table_labels([_SIZE_ROW, _CHART_ROW])}
+    qualifiers = build_qualifiers(sources, "6013448'in beden aralığı nedir?", "", labels)
+
+    check = verify_item(item(text, quote=quote), sources, "tr", qualifiers)
+
+    assert check.ok, check.problems
+
+
+def test_same_plain_value_elsewhere_does_not_lift_the_hiding() -> None:
+    """İnceleme (kural 1): belgenin başka satırında öneksiz etiket önekli değerle aynı değeri
+    taşısa da kaynaklardaki farklı değer gizlemeyi sürdürür."""
+    sources = _sized(
+        "Föy",
+        "Model | PX-100 | Test Max Pressure | 15 bar",
+        "Model | PX-100 | Max Pressure | 10 bar",
+    )
+    labels = {"Föy": table_labels(["Model | PX-200 | Max Pressure | 15 bar"])}
+    model_item = item("PX-100'ün max pressure değeri 15 bar.", quote="Test Max Pressure | 15 bar")
+
+    for given in (None, labels):
+        qualifiers = build_qualifiers(sources, "PX-100 max pressure", "", given)
+        assert not verify_item(model_item, sources, "tr", qualifiers).ok
+
+
+def test_document_labels_of_another_document_are_not_compared() -> None:
+    sources = _sized("6013448-FW27", _CHART_ROW)
+    labels = {"Başka föy": table_labels([_SIZE_ROW])}
+    model_item = item("Beden aralığı XS-5XL.", quote=_CHART_QUOTE)
+
+    assert verify_item(model_item, sources, "tr", build_qualifiers(sources, "", "", labels)).ok
+
+
+def test_verify_answer_passes_document_labels() -> None:
+    sources = _sized("6013448-FW27", _CHART_ROW)
+    model_answer = answer(item("Beden aralığı XS-5XL'dir.", quote=_CHART_QUOTE))
+    labels = {"6013448-FW27": table_labels([_SIZE_ROW])}
+
+    assert verify_answer(model_answer, sources, "tr").status is not VerificationStatus.FAILED
+    assert verify_answer(model_answer, sources, "tr", document_labels=labels).status is (
+        VerificationStatus.FAILED
+    )
 
 
 @pytest.mark.parametrize(
