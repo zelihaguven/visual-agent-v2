@@ -1,4 +1,4 @@
-# Durum özeti (2026-12-04)
+# Durum özeti (2026-12-04, gece güncellemesi)
 
 Ürün sahibi için iki sayfalık özet. Ayrıntı ve gerekçeler [kararlar.md](kararlar.md)'de, açık işler
 [acik-notlar.md](acik-notlar.md)'de. Belge içeriğinden yalnız değerler yazıldı.
@@ -7,23 +7,29 @@
 
 - Fabrikanın iç belgelerine (kılavuz, ölçü föyü, kalite el kitabı, Excel, Word, SQL, Markdown) Türkçe ya da
   İngilizce soru sorulur; belge belirtmek gerekmez. Cevap kaynak sayfası ve bölümüyle gelir; belirsizse (iki
-  benzer model, iki revizyon) sistem hangisini kastettiğinizi sorar. 399 belge, 8.251 parça.
+  benzer model, iki revizyon) sistem hangisini kastettiğinizi sorar. 399 belge, 8.261 parça.
 - **Yanlış değer gösterilmez:** cevaptaki her sayı, kod ve teknik ad kaynağın kendi alıntısında birebir aranır;
   tutmayan cümle gizlenir. Taranmış ya da görsel içerikten okunan değer iki bağımsız okumada uyuşmazsa gizlenir;
   uyuşursa "Taramadan okundu" rozetiyle gösterilir ([0011](kararlar.md#karar-0011),
   [0035](kararlar.md#karar-0035)). Ölçü föylerinde kesir iki okumada uyuşmazsa üçüncü bir okuma yapılır; ikinci okumayla birebir aynıysa
   gösterilir, değilse gizli kalır.
 - Taranmış sayfalar Mac'te okunur, işlenmiş veri Windows'a paketle taşınır ([0015](kararlar.md#karar-0015));
-  son paket `va-veri-20261204.zip`. Bulut yalnız veri saklamayan (ZDR) sağlayıcılarla; soru anında buluta
+  son paket `va-veri-20261204b.zip`. Bulut yalnız veri saklamayan (ZDR) sağlayıcılarla; soru anında buluta
   yalnız soru ve ilgili parçalar gider.
 - Sesli soru ve cevap, takip soruları, belge grupları, aynı adlı belgelerin ayrılması.
 
 ## 2 Aralık'tan beri ne değişti
 
+- **K3 ve K4 turu (4 Aralık gecesi, #207, [0040](kararlar.md#karar-0040)):** kural eklemeyen, eksilten tur. Tablo
+  başlığını bulan iki eski yol kalktı (önceki sayfadan öğrenilen başlık, sayı dizisi başlığı); iki yol kaldı,
+  kaldırılınca başlıklar kayboluyor ve B2 geriliyordu. K3 (onaylı başlığın belirsiz işaretini satırlardan
+  kaldırmak) üç denemede tutmadı ve geri alındı: inceleme üç denemede yanlış değeri doğrulanmış gösterebilecek
+  dört açık buldu ("1 1/2" / "11/2", "10mA" / "10MA", "(MA)" / "(mA)", karşılaştırılmayan rakamsız başlık).
+  Okuma kodu 36 satır kısaldı; ölçümler tabanla aynı. Kural sürümü PDF ve Office 33, görsel 24.
 - **Okuma (#193–#196):** tablo ızgarası ve çok katlı başlıklar sütun hizasıyla kuruluyor; föy tablolarında
   belirsiz işaret satır yerine hücre düzeyinde; başlıkta işaret çelişkisi varsa tablo başlıksız kalıyor; kesirli
   hücrede okuyucu ile ikinci okuma uyuşmazsa üçüncü okuma (Gemma) yapılıyor, ikinci okumayla birebir aynıysa
-  değer gösteriliyor. Kural sürümü PDF ve Office 32, görsel 23. Ayrıca #197–#200: sadeleştirme, çeviri düşmesinin
+  değer gösteriliyor. Ayrıca #197–#200: sadeleştirme, çeviri düşmesinin
   nedeni soru günlüğüne yazılıyor, notlar.
 - **Üçüncü okumanın denetimi:** değiştirdiği 738 hücrenin hepsi sayfa görüntüsüyle tek tek karşılaştırıldı;
   738'i doğru, yanlış 0 ([0038](kararlar.md#karar-0038)).
@@ -52,6 +58,9 @@
     12, Apr 9th 2025, color migration ve cross-grain; 3 doğrulandı, 5 kısmen doğrulandı, birinde ikinci cümle
     gizli); 3'ü gizli, 1'i "bulunamadı". 2 Aralık'a göre 6 açıldı, 1 kapandı (56mm ayarı: önce dört ayar
     listeleniyordu, bugün bulunamadı). Maliyet 0,004 $.
+- **4 Aralık gecesi, yeniden işlemeden sonra:** B2 ve 313 değer aynı; taban 7 40/40, taban 11 40/40; 13 arayüz
+  sorusu aynı değerler (9 doğru gösterildi, 3 gizli, 1 bulunamadı); doğrulanmış yanlış **0**; bulut isteği 0
+  (yeniden işleme), cevaplar 0,004 $.
 - **Bilinen kural 1 riski:** 56mm ayarı sorusunda model 3 Aralık turunda iki koşuda da yanlış değeri ("14 ve 7")
   söyledi; cümle yalnız o değerler OCR'da belirsiz işaretli olduğu için gizlendi, doğrulama yanlışlığı kendisi
   yakalamadı. Okuma kesin olsaydı gösterilirdi (açık notlar, "Sıradaki tur").
@@ -63,13 +72,17 @@
 - Ölçüm üç sette: okuma (B2 + 313; her kural değişikliğinde, ücretsiz), cevap (taban 7 ve 11 + 13 arayüz sorusu;
   oturumda bir kez), kapanış (elle 11 soru; sürüm sonunda). Öbür setler arşivde.
 - Depo herkese açık kalır; gerçek belgeler, okuma önbelleği ve gizli setler repoya girmez.
-- Şimdi değil: K2 (bağ denetimlerinin birleşmesi), K3 (belirsiz işaretin hücre düzeyine inmesi), K4 (başlık
-  yollarının ızgarada toplanması).
+- K4 kapandı (iki başlık yolu kalktı, iki yol gerekçesiyle kaldı); K3 kapandı (üç denemede tutmadı, geri
+  alındı; yeniden denemek için öneri [0040](kararlar.md#karar-0040)'ta). K2 (bağ denetimlerinin birleşmesi)
+  2026-12-05 Windows işi (ürün sahibi kararı); yeniden işleme yok, günlükteki ham çıktılarla ölçülür.
+- 56mm riski K2 ile kapanmaz: modelin hatası bağ değil anlam hatası (dil farkı); alıntı birebir, sayılar alıntıda.
 
 ## Karar bekleyen
 
 - Katlı başlıkta Kural B'nin parçalı adı tanıması ve bir başlık satırındaki belirsiz işaretin bütün tabloya
-  yayılması (kalite el kitabı s.76, 6. soru): ikisi de doğrulamayı gevşetir (açık notlar, "Sıradaki tur").
+  yayılması (kalite el kitabı s.76, 6. soru): ikisi de doğrulamayı gevşetir. İkincisi K3 olarak denendi, tutmadı;
+  yeniden denenecekse başlık adında harf büyüklüğü farkının işaret silme gerekçesi sayılıp sayılmayacağı ürün
+  kararıdır ([0040](kararlar.md#karar-0040)).
 
 ## V2 listesi (ertelendi)
 
