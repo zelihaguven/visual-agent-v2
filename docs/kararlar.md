@@ -92,8 +92,9 @@ için yeni bir kanıt gerekir: yeni ölçüm, yeni belge türü ya da değişen 
 
 ### BM25 sorgusu belge diline çevrilir
 - **Ne zaman:** Eski pilotta eklendi (2026-11-03) ve hatta bağlandı (2026-11-06). Bu repoda
-  `generation/translate.py`; süre sınırı 1,5 sn (`ask/deps.py`,
-  `DEFAULT_TRANSLATION_LIMIT_SECONDS`; 18 Kasım'a kadar 1,2 sn).
+  `generation/translate.py`; süre sınırı 2,5 sn (`settings.py`,
+  `DEFAULT_TRANSLATION_LIMIT_SECONDS`, `VA_TRANSLATION_LIMIT_SECONDS`; 18 Kasım'a kadar 1,2 sn,
+  4 Aralık'a kadar 1,5 sn).
 - **Neden:**
   - Eski pilot (`adim2/hat_rapor_2026-11-06.md`, Ek): yanlış ret 25'ten 11'e düştü.
     - Ölçüm onaylı 199 sorunun cevaplı 160'ında yapıldı (kural çıkışları hariç), 245
@@ -112,9 +113,17 @@ için yeni bir kanıt gerekir: yeni ölçüm, yeni belge türü ya da değişen 
 - **Yeniden düşünülür:** Belgeler ve sorular aynı dilde olursa gereksiz kalır. FastReact
   ölçümünde 18 sorunun birinde sınır aşıldı.
 
-- **Sınır ve sağlayıcı değişikliği (2026-11-18, `b3d4552`):** yukarıdaki 1,5 sn ve sağlayıcı
+- **Sınır ve sağlayıcı değişikliği (2026-11-18, `b3d4552`):** 1,5 sn sınırı ve sağlayıcı
   sırası bu commit'ten (açık notlar). 21–22 Kasım'da 47 sorunun 1'inde çeviri
   düştü.
+- **Sınır 2,5 sn (2026-12-04, ürün sahibi kararı).** Mac'teki arayüz turunda 13 sorunun 7'sinde
+  çeviri 1,5 sn'de düştü (`translation_error` hepsinde "zaman aşımı (1.5 sn)"). Düşen
+  çevirilerden biri yanlış değere yol açtı: #2598'de BM25 Türkçe "beden aralığı" ile aradı,
+  "Size Range" satırı (s.1) ilk 8'e girmedi, Kural E uygulanmadı ve şablon aralığı "XS-5XL"
+  kısmen doğrulanmış gösterildi (aynı sorgu İngilizce "size range" ile s.1'i 3. sıraya
+  getiriyor; Kural E ayrıca #201 ile düzeltildi). Sınır yalnız çeviri beklemesini uzatır;
+  niyet adımı ve öbür süreler değişmez. Ölçülmedi: 2,5 sn'nin düşme payına ve ilk cümle
+  süresine etkisi; günlükte `translation_failed` ve `translation_error` izlenir.
 - **Niyet sınıflandırmasıyla birlikte başlar (2026-11-22, dal `niyet-ceviri-paralel`; ürün sahibi
   onayı).** Niyet sınıflandırıcısı ve çeviri yardımcı modele ayrı çağrılardır ve art arda
   bekleniyordu; 19 Kasım sonrası 3 sn'yi aşan 19 cevapta ortalama niyet 0,81 sn, çeviri 0,96 sn
