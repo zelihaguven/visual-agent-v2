@@ -31,6 +31,7 @@ API limiti sınırlı. Gereksiz çağrı ve gereksiz indeksleme yapma.
 - Bir ölçüm turu beklenenden pahalıya gidecekse dur ve sor.
 - Her soruyu ölçümde bir kez çalıştır. Sonuç beklendiği gibi değilse istemi tekrar tekrar değiştirip yeniden ölçme; nedenini yaz ve geç.
 - İndeks kopyaları, vektör önbellekleri ve büyük ölçüm çıktıları repoya girmez (`.gitignore`).
+- Oturum başına en çok bir yeniden işleme; kural değişiklikleri önce önbellekten ölçülür.
 
 ## Kod hijyeni
 
@@ -41,6 +42,15 @@ Repo sade kalmalı. Daha önce "overengineered" bulundu; bunu tekrarlama.
 - Tek seferlik betikler repoya girmez; scratchpad'de kalır.
 - Kullanılmayan kodu bulursan sil. "İleride lazım olur" diye kod bırakma.
 - Bir sorunu çözmek için katman ekleme; önce mevcut akışın içinde çözülüp çözülemeyeceğine bak.
+- Yeni doğrulama kuralı ancak eski bir kuralın yerine ya da birleştirilmesiyle girer (bir giren bir çıkar).
+
+## Ölçüm
+
+Ölçüm üç sete iner (kararlar 0039); öbür setler arşivdedir (dosyaları ve dondurulmuş testleri kalır, koşulmaz).
+
+- **Okuma seti:** B2 (`evals/b2_puan.py`) ve 313 değer (`evals/okuma_puan.py`). Her kural değişikliğinde, önbellekten, ücretsiz.
+- **Cevap seti:** taban 7 ve 11 (`evals.run_questions`, üretilmiş setler) ve 13 arayüz sorusu (`data/gercek-belgeler/`, uygulamada, her biri yeni sohbette). Oturum başına bir kez, yeniden işlemeden sonra.
+- **Kapanış seti:** elle 11 soru (açık notlar, "Elle kapanış testi"). Sürüm sonunda.
 
 ## Karar yetkisi
 

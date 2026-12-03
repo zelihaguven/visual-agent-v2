@@ -2580,3 +2580,14 @@ Kod dalda hazır; Mac'te yalnız birleştirme, tek yeniden işleme, B2 ölçüm�
    - Açılabilir: 3 (14 3/4, s.11; Tol (-) artık "-3/8", görüntüyle doğru; satırın öbür kesirli hücreleri hâlâ gizliyse cümle gizli kalabilir), 1 (OCR "LIVe/LIVE" farkı kalktı; Kural D varyant hücresi alıntıda değilse yine gizli).
    - Açılması beklenmeyenler: 2 (şablon satırı, 0032), 10 ("kaç cm"; kaynak mm, model bulunamadı der).
    - Herhangi bir soruda doğrulanmış yanlış değer görülürse dur, birleştirilmiş dal geri alınır.
+
+<a id="karar-0039"></a>
+
+### 0039: Çalışma kuralları ve üç ölçüm seti (ürün sahibi, 2026-12-04)
+- **Doğrulama kuralı ekleme:** yeni doğrulama kuralı ancak eski bir kuralın yerine ya da birleştirilmesiyle girer (bir giren bir çıkar; CLAUDE.md, "Kod hijyeni").
+- **Yeniden işleme:** oturum başına en çok bir; kural değişiklikleri önce önbellekten ölçülür (CLAUDE.md, "Harcama ve indeksleme").
+- **Üç set (CLAUDE.md, "Ölçüm"):** okuma = B2 + 313 değer (her kural değişikliğinde, önbellekten, ücretsiz); cevap = taban 7 ve 11 + 13 arayüz sorusu (oturum başına bir kez, yeniden işlemeden sonra); kapanış = elle 11 soru (sürüm sonunda).
+- **Arşivlenen setler** (dosyaları ve dondurulmuş testleri kalır, koşulmaz): sınır seti (`evals/sinir_yuklu_belgeler.json`; betiği `evals/sinir_seti.py` cevap setini koşmak için kalır), belge düğmesi seti, hakem seti, okuma seti A/B (`evals/ocr_score.py`, `evals/ocr_truth.py`), FastReact soruları.
+- **313 değer puanlayıcısı, R2 değişti:** `evals/okuma_puan.py` iki veri durumunu karşılaştırma aracıdır (`--taban` ile madde madde açılan ve gizlenen); 29 Kasım elle puanlamasının toplamlarını vermesi aranmaz (karşılaştırma tutmadı: [okuma-planlari.md](okuma-planlari.md), "Puanlayıcı"). Sınır: etiket bağını ölçmez (o B2'de); bir değer sayfada başka satırda işaretsiz geçiyorsa "gösterilen" sayılır. Doğrulaması tutarlılık: aynı veriyle iki koşunun farkı 0 madde.
+- **Depo herkese açık kalır** (ürün sahibi kararı, 2026-12-04): gerçek belgeler, okuma önbelleği, gizli ölçüm setleri ve veri paketleri repoya girmez; notlar ve kararlar ölçüm için gereken değerleri içerebilir.
+- **Şimdi değil:** K2 (bağ denetimlerinin birleşmesi), K3 (belirsiz işaretin hücre düzeyine inmesi), K4 (başlık yollarının ızgarada toplanması).
