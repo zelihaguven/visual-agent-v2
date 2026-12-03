@@ -371,6 +371,14 @@ def test_latex_fraction_rule_outdates_every_page_the_reader_reads(
     assert is_outdated(report, "belge.pdf") is outdated
 
 
+def test_an_older_image_is_outdated_whatever_its_page_kinds() -> None:
+    """Görselin sürümleri PDF'in sayfa türü tablosuyla numaralanmaz (2026-12-03: "dikim-foto.jpg"
+    görsel 19'da kalmıştı; 19→20 tabloda yalnız PDF'in metinli sayfalarını sayıyordu)."""
+    report = {"input_format": "image", "rules_version": 19, "page_kinds": {"none": 1}}
+
+    assert is_outdated(report, "foto.jpg") is True
+
+
 def test_latex_fraction_rule_outdates_image_files() -> None:
     """Görsel 16→17: görsel dosyası bütünüyle okuyucudan geçer."""
     report = {"input_format": "image", "rules_version": 16, "page_kinds": {"none": 1}}
