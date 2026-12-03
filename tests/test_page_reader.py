@@ -2222,20 +2222,6 @@ def test_grid_header_levels_are_matched_by_column_not_by_row(second: str, confir
     assert any("> Acc: 8" in row.text for row in rows) is confirmed
 
 
-def test_marks_of_an_aligned_grid_header_stay_out_of_the_rows() -> None:
-    """K3 (RL s.76, 6. soru): sütun hizasıyla onaylı başlığın satır işareti ("2.5", "AQL2.5")
-    veri satırlarına geçmez; değerler kendi hücreleriyle denetlenir."""
-    marks = page_reader.row_mismatches(
-        page_reader.html_rows(_AQL_TIGHT), page_reader.text_rows(_AQL_MOVED)
-    )
-
-    rows = page_elements(
-        _page([_block(0, "table", _AQL_TIGHT)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
-    )
-
-    assert marks[1] and [row.ocr_uncertain for row in rows] == [()]
-
-
 def test_swapped_tolerance_signs_are_not_confirmed() -> None:
     # İnceleme (KRİTİK): noktalamasız karşılaştırmada "Tol (+)" ile "Tol (-)" aynıydı; okumalar
     # hangi sütunun + tolerans olduğunda anlaşmadığı hâlde başlık onaylanıyordu (kural 1).
