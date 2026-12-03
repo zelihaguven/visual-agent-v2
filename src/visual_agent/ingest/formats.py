@@ -102,9 +102,11 @@ RULES_VERSIONS: dict[InputFormat, int] = {
     #    başlık önceki ayırt edici başlığın altına; LaTeX işaretleri düz yazı; karşılaştırmada
     #    harf-virgül-rakam bölünür, rakamlı parçada harf büyüklüğü eşit; belirsiz işaret hücre
     #    düzeyinde, satırları denetlenen tabloda blok sayımı satırlara taşınmaz.
-    InputFormat.PDF: 30,
-    InputFormat.OFFICE: 30,
-    InputFormat.IMAGE: 21,
+    # 31 (PDF, Office; görsel 22): ızgara başlığının katları ikinci okumayla sütun hizasından
+    #    eşlenir (satır sırası önemsiz; RL s.76, 2026-12-03).
+    InputFormat.PDF: 31,
+    InputFormat.OFFICE: 31,
+    InputFormat.IMAGE: 22,
     # Excel 5: altında satır olmayan başlık satırı başlık sayılmaz; satırları etiketsiz yazılır.
     # Excel 6: tek sütunlu sayfa başlıksızdır; her hücre ayrı, etiketsiz satır (ürün sahibi kararı).
     # Excel 7: para birimi simgesi ("[$₺-41F]", tırnaksız "TL") gösterilen yazıda kalır (B2 l).
@@ -164,6 +166,7 @@ _CHANGED_PAGE_KINDS = {
     27: ("none", "weak", "scanned", "text"),
     28: ("none", "weak", "scanned", "text"),
     29: ("none", "weak", "scanned", "text"),
+    30: ("none", "weak", "scanned", "text"),
 }
 """Bu sürümden bir sonrakine geçiş yalnız bu tür sayfası olan belgelerin çıktısını değiştirdi:
 7→8 taranmış sayfalar sayfa okuyucusuna gitti ("scanned": OCR katmanlı tarama öyle kaydedilmiş
@@ -179,7 +182,8 @@ metinli sayfadaki gömülü görsel; LaTeX kesri); 26→27 yine okuyucudan geçe
 (ikinci okuma ve şekil blokları, 0035); 27→28 okuyucudan geçen bütün sayfalar ve metinli
 sayfalar (metinli sayfadaki gömülü görsel; kayıt onu metinli sayfadan ayırmaz); 28→29 bütün
 sayfa türleri (okuyucu tabloları ve ortak parçalama kuralları, B2 turu); 29→30 bütün sayfa
-türleri (tablo ve okuma düzeltmeleri, ortak parçalama; 2026-12-03).
+türleri (tablo ve okuma düzeltmeleri, ortak parçalama; 2026-12-03); 30→31 okuyucudan geçen
+sayfalar (taranmış ve zayıf sayfa, metinli sayfadaki gömülü görsel; ızgara başlığının onayı).
 
 Numaralar PDF ve Office sürümleridir. Görselin sürümleri başka numaradan gider; tablo ona
 uygulanmaz: sürümü eski görsel her zaman yeniden işlenir (bütünüyle okuyucudan geçer;
