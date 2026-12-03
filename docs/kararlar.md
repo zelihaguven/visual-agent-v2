@@ -94,7 +94,7 @@ için yeni bir kanıt gerekir: yeni ölçüm, yeni belge türü ya da değişen 
 - **Ne zaman:** Eski pilotta eklendi (2026-11-03) ve hatta bağlandı (2026-11-06). Bu repoda
   `generation/translate.py`; süre sınırı 2,5 sn (`settings.py`,
   `DEFAULT_TRANSLATION_LIMIT_SECONDS`, `VA_TRANSLATION_LIMIT_SECONDS`; 18 Kasım'a kadar 1,2 sn,
-  4 Aralık'a kadar 1,5 sn).
+  3 Aralık'a kadar 1,5 sn).
 - **Neden:**
   - Eski pilot (`adim2/hat_rapor_2026-11-06.md`, Ek): yanlış ret 25'ten 11'e düştü.
     - Ölçüm onaylı 199 sorunun cevaplı 160'ında yapıldı (kural çıkışları hariç), 245
@@ -116,14 +116,20 @@ için yeni bir kanıt gerekir: yeni ölçüm, yeni belge türü ya da değişen 
 - **Sınır ve sağlayıcı değişikliği (2026-11-18, `b3d4552`):** 1,5 sn sınırı ve sağlayıcı
   sırası bu commit'ten (açık notlar). 21–22 Kasım'da 47 sorunun 1'inde çeviri
   düştü.
-- **Sınır 2,5 sn (2026-12-04, ürün sahibi kararı).** Mac'teki arayüz turunda 13 sorunun 7'sinde
-  çeviri 1,5 sn'de düştü (`translation_error` hepsinde "zaman aşımı (1.5 sn)"). Düşen
+- **Sınır 2,5 sn (ürün sahibi kararı; Mac turu `20261204`, günlükte 2026-12-03 18:46–18:49 UTC).**
+  Arayüz turunda 13 sorunun 7'sinde çeviri 1,5 sn'de düştü (`translation_error` hepsinde "zaman aşımı (1.5 sn)"). Düşen
   çevirilerden biri yanlış değere yol açtı: #2598'de BM25 Türkçe "beden aralığı" ile aradı,
   "Size Range" satırı (s.1) ilk 8'e girmedi, Kural E uygulanmadı ve şablon aralığı "XS-5XL"
   kısmen doğrulanmış gösterildi (aynı sorgu İngilizce "size range" ile s.1'i 3. sıraya
-  getiriyor; Kural E ayrıca #201 ile düzeltildi). Sınır yalnız çeviri beklemesini uzatır;
-  niyet adımı ve öbür süreler değişmez. Ölçülmedi: 2,5 sn'nin düşme payına ve ilk cümle
-  süresine etkisi; günlükte `translation_failed` ve `translation_error` izlenir.
+  getiriyor; Kural E ayrıca #201 ile düzeltildi). Sınır yalnız çeviri beklemesini uzatır
+  (yardımcı model yavaşsa ilk cevap en çok ≈1 sn gecikir); niyet adımı ve öbür süreler
+  değişmez. **2,5 sn'nin o turu kurtaracağı gösterilmedi:** düşen 7 soruda yardımcı model
+  (`helper_providers` boş) ne niyete ne çeviriye cevap verdi, 6'sında niyet adımı da kendi
+  1,5 sn sınırında düştü ve aynı dakikalarda cevap sağlayıcıları da takıldı ("ilk token
+  süresinde gelmedi", `ReadTimeout`); çevirinin tuttuğu 6 soruda arama en çok 0,33 sn bekledi.
+  Tablo dar sınırdan çok o dakikalardaki sağlayıcı kesintisine benziyor. Ölçülmedi: düşme payına
+  ve ilk cümle süresine etkisi; çağrının kendi süresi hâlâ kaydedilmiyor (yukarıda). Günlükte
+  `translation_failed` ve `translation_error` izlenir.
 - **Niyet sınıflandırmasıyla birlikte başlar (2026-11-22, dal `niyet-ceviri-paralel`; ürün sahibi
   onayı).** Niyet sınıflandırıcısı ve çeviri yardımcı modele ayrı çağrılardır ve art arda
   bekleniyordu; 19 Kasım sonrası 3 sn'yi aşan 19 cevapta ortalama niyet 0,81 sn, çeviri 0,96 sn
