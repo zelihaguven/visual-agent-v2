@@ -2272,7 +2272,7 @@ def test_grid_header_levels_are_matched_by_column_not_by_row(second: str, confir
 def test_marks_of_a_header_not_aligned_with_the_second_reading_reach_the_rows(
     table: str, second: str, disputed: str
 ) -> None:
-    """K3 incelemesi (2026-12-04, üç açık; K3 geri alındı): okumaların anlaşmadığı başlık
+    """K3 incelemesi (2026-12-04, dört açık; K3 geri alındı): okumaların anlaşmadığı başlık
     metnini taşıyan her satır işaretlidir; başlığın işaretini satırlardan kaldıran bir kural
     bu durumların hepsinde işareti korumalı."""
     marks = page_reader.row_mismatches(page_reader.html_rows(table), page_reader.text_rows(second))
