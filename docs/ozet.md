@@ -23,8 +23,8 @@
 - **K3 ve K4 turu (4 Aralık gecesi, #207, [0040](kararlar.md#karar-0040)):** kural eklemeyen, eksilten tur. Tablo
   başlığını bulan iki eski yol kalktı (önceki sayfadan öğrenilen başlık, sayı dizisi başlığı); iki yol kaldı,
   kaldırılınca başlıklar kayboluyor ve B2 geriliyordu. K3 (onaylı başlığın belirsiz işaretini satırlardan
-  kaldırmak) üç denemede tutmadı ve geri alındı: inceleme her denemede yanlış değeri doğrulanmış gösterebilecek
-  yeni bir açık buldu ("1 1/2" / "11/2", "10mA" / "10MA", "(MA)" / "(mA)", karşılaştırılmayan rakamsız başlık).
+  kaldırmak) üç denemede tutmadı ve geri alındı: inceleme üç denemede yanlış değeri doğrulanmış gösterebilecek
+  dört açık buldu ("1 1/2" / "11/2", "10mA" / "10MA", "(MA)" / "(mA)", karşılaştırılmayan rakamsız başlık).
   Okuma kodu 36 satır kısaldı; ölçümler tabanla aynı. Kural sürümü PDF ve Office 33, görsel 24.
 - **Okuma (#193–#196):** tablo ızgarası ve çok katlı başlıklar sütun hizasıyla kuruluyor; föy tablolarında
   belirsiz işaret satır yerine hücre düzeyinde; başlıkta işaret çelişkisi varsa tablo başlıksız kalıyor; kesirli
@@ -74,7 +74,7 @@
 - Depo herkese açık kalır; gerçek belgeler, okuma önbelleği ve gizli setler repoya girmez.
 - K4 kapandı (iki başlık yolu kalktı, iki yol gerekçesiyle kaldı); K3 kapandı (üç denemede tutmadı, geri
   alındı; yeniden denemek için öneri [0040](kararlar.md#karar-0040)'ta). K2 (bağ denetimlerinin birleşmesi)
-  sıradaki Windows işi; yeniden işleme yok, günlükteki ham çıktılarla ölçülür.
+  2026-12-05 Windows işi (ürün sahibi kararı); yeniden işleme yok, günlükteki ham çıktılarla ölçülür.
 - 56mm riski K2 ile kapanmaz: modelin hatası bağ değil anlam hatası (dil farkı); alıntı birebir, sayılar alıntıda.
 
 ## Karar bekleyen
