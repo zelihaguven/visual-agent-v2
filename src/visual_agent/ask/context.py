@@ -5,10 +5,9 @@ import logging
 import os
 import re
 from dataclasses import replace
-from difflib import SequenceMatcher
 
 from visual_agent.ask.deps import AskDeps
-from visual_agent.ask.intent import common_small_talk
+from visual_agent.ask.intent import common_small_talk, topic_documents
 from visual_agent.ask.language import detect_language
 from visual_agent.ask.steps import AskState
 from visual_agent.catalog.memory import DocumentCatalog
@@ -32,34 +31,157 @@ def _unresolved(state: AskState) -> AskState:
     return replace(state, context_resolved=False, result=Clarify(question=question))
 
 
-_CONTENT_WORD_RE = re.compile(r"\w{4,}")
+_WORD_RE = re.compile(r"(\w+)(?:['’]\w+)?")  # kesmeden sonraki ek sözcük sayılmaz: "RL'de"
 _PLAIN_LETTERS = str.maketrans("çğöşüâîû", "cgosuaiu")
-_LOOKALIKE_RATIO = 0.75
 _SHARED_STEM = 4  # Türkçe ek sözcüğün sonuna gelir: "modelinde" ile "modelin" aynı köktür
+# Soru sözcükleri: tamamlama sorunun biçimini kurar ("Peki dış paça?" → "… kaç?").
+_QUESTION_WORDS = frozenset(
+    [
+        "ne",
+        "neden",
+        "nedir",
+        "neler",
+        "nelerdir",
+        "kac",
+        "kactir",
+        "hangi",
+        "hangisi",
+        "hangileri",
+        "nasil",
+        "nerede",
+        "nereden",
+        "nereye",
+        "nicin",
+        "niye",
+        "kim",
+        "kimdir",
+        "mi",
+        "mu",
+        "what",
+        "which",
+        "how",
+        "when",
+        "where",
+        "who",
+        "why",
+    ]
+)
+# Bağlantı, dolgu, zamir, niyet fiili ("soruyorum") ve netleştirme cevabı: atılması sorunun
+# anlamını değiştirmez.
+_FILLER_WORDS = frozenset(
+    [
+        "peki",
+        "ya",
+        "ve",
+        "de",
+        "da",
+        "ki",
+        "ile",
+        "icin",
+        "ama",
+        "acaba",
+        "hani",
+        "simdi",
+        "bu",
+        "bunun",
+        "bunu",
+        "buna",
+        "bunda",
+        "bundan",
+        "su",
+        "sunun",
+        "sunu",
+        "o",
+        "onun",
+        "onu",
+        "ona",
+        "onda",
+        "ondan",
+        "tesekkurler",
+        "tesekkur",
+        "ederim",
+        "sag",
+        "ol",
+        "sagol",
+        "birincisi",
+        "ikincisi",
+        "ucuncusu",
+        "dorduncusu",
+        "sonuncusu",
+        "ilki",
+        "soruyorum",
+        "sordum",
+        "istiyorum",
+        "diyorum",
+        "dedim",
+        "dedin",
+        "dediniz",
+        "kastediyorum",
+        "kastettim",
+        "and",
+        "about",
+        "the",
+        "a",
+        "an",
+        "of",
+        "for",
+        "in",
+        "on",
+        "then",
+        "ok",
+        "thanks",
+    ]
+)
+# Mesaj bunlardan biriyle başlıyorsa kullanıcı kendisi önceki soruya bağlıyor.
+_FOLLOW_UP_OPENERS = (("peki",), ("ya",), ("and",), ("what", "about"), ("how", "about"))
+_MIN_FIELD_WORDS = 2
+_MIN_NAME_CHARS = 5  # "Bold 3" (bold3) belge adıdır; tek harfli "S S" (ss) değildir
 
 
-def _content_words(text: str) -> set[str]:
+def _words(text: str) -> list[str]:
     folded = turkish_lower(text, merge_dotless_i=True).translate(_PLAIN_LETTERS)
-    return set(_CONTENT_WORD_RE.findall(folded))
+    return _WORD_RE.findall(folded)
 
 
-def _lookalike(word: str, other: str) -> bool:
-    """Yazımı benzeyen ama kökü başka sözcük ("yapılır" ile "yazılır")."""
-    stem = len(os.path.commonprefix((word, other)))
-    return stem < _SHARED_STEM and SequenceMatcher(None, word, other).ratio() >= _LOOKALIKE_RATIO
+def _same_stem(word: str, others: set[str]) -> bool:
+    return any(len(os.path.commonprefix((word, other))) >= _SHARED_STEM for other in others)
 
 
-def _swaps_user_word(message: str, rewritten: str, previous: str) -> bool:
-    """Tamamlama kullanıcının bir sözcüğünü önceki sorudaki benzer yazımlı başka bir sözcükle
-    değiştirdiyse yeni soru önceki sorunun sorusuna dönüşmüştür: "Paketlemede kalibrasyon
-    geçmezse ne yapılır?" → "…QCI'ya ne yazılır?". Zamirin yerine konunun adı ("bunun" → "A-100
-    modelinin"), ek değişimi ve yeni sözcüğün yazım düzeltmesi sayılmaz. Bilinen sınır: önceki
-    soruda geçen sözcüğü ilk harflerinde yanlış yazmak ("yazlım" → "yazılım") tetikleyebilir;
-    o zaman soru yazıldığı gibi, konunun belgelerinde aranır."""
-    said = _content_words(message)
-    kept = _content_words(rewritten)
-    brought = (kept & _content_words(previous)) - said
-    return any(_lookalike(word, other) for word in said - kept for other in brought)
+def _drops_user_word(message: str, rewritten: str, previous: str) -> bool:
+    """Tamamlama kullanıcının bir sözcüğünü attıysa ya da önceki sorudan gelen bir sözcükle
+    değiştirdiyse yeni soru önceki sorunun sorusuna dönüşmüştür: "…hangi aralıkta olmalı?" →
+    "…en az ne olmalı?" (günlük 2615), "…ne yapılır?" → "…QCI'ya ne yazılır?" (2260). Kısa
+    sözcükler de sayılır. Sayılmaz: ek değişimi, yazım düzeltmesi (yeni sözcük önceki soruda
+    yok), dolgu ve zamir, soru sözcüğü, ve tamamlamanın iki sorudan da gelmeyen bir sözcük
+    getirmesi (çeviri: "height" → "yüksekliği"). Bilinen sınırlar: önceki soruda geçen sözcüğü
+    ilk harflerinde yanlış yazmak ("yazlım" → "yazılım") tetikleyebilir; sözcüğü yeni bir
+    sözcükle değiştiren tamamlama yakalanmaz."""
+    said, kept, before = set(_words(message)), set(_words(rewritten)), set(_words(previous))
+    dropped = {
+        word for word in said - kept - _FILLER_WORDS - _QUESTION_WORDS if not _same_stem(word, kept)
+    }
+    novel = {word for word in kept - said - before if not _same_stem(word, said | before)}
+    return bool(dropped) and not novel
+
+
+def _complete_on_its_own(message: str, deps: AskDeps) -> bool:
+    """Kendi soru sözcüğü olan, belgeyi ya da ürünü kendisi adlandıran ve sorduğu alanı
+    söyleyen mesaj takip değildir ("Bold 3 Stripes'ta SPI kaç olmalı?", günlük 2623). Belge
+    adı: başlık, başlıktaki kod ya da model numarası, ya da başlıkta geçen 2-4 sözcüklük öbek.
+    Alan: belge adı, soru sözcüğü ve dolgu dışında en az iki sözcük ("yüklem"in yaklaşığı).
+    "Peki", "Ya" gibi bağlaçla başlayan mesajı kullanıcı kendisi önceki soruya bağlar."""
+    words = _words(message)
+    opens = any(tuple(words[: len(opener)]) == opener for opener in _FOLLOW_UP_OPENERS)
+    if opens or not _QUESTION_WORDS & set(words):
+        return False
+    allowed = deps.catalog.doc_ids()
+    topical = set(topic_documents(message, allowed, deps.catalog, _MIN_NAME_CHARS))
+    named = set(deps.catalog.mentioned_in(message, allowed)) | (
+        topical if topical != set(allowed) else set()
+    )
+    title_words = {word for doc in named for word in _words(deps.catalog.title(doc))}
+    fields = set(words) - title_words - _QUESTION_WORDS - _FILLER_WORDS
+    return bool(named) and len(fields) >= _MIN_FIELD_WORDS
 
 
 def _codes_in(text: str, deps: AskDeps) -> set[str]:
@@ -74,6 +196,8 @@ async def resolve_context(state: AskState, deps: AskDeps) -> AskState:
     context = request.context
     if context is None or deps.rewriter is None or common_small_talk(request.question):
         return state
+    if _complete_on_its_own(request.question, deps):
+        return state
     try:
         rewrite = await asyncio.wait_for(
             deps.rewriter(context.question, request.question), deps.rewrite_limit_seconds
@@ -85,9 +209,9 @@ async def resolve_context(state: AskState, deps: AskDeps) -> AskState:
         return state
     has_new_identifier = bool(_codes_in(request.question, deps) - _codes_in(context.question, deps))
     inherited = () if has_new_identifier else context.doc_ids
-    if _swaps_user_word(request.question, rewrite.question, context.question):
+    if _drops_user_word(request.question, rewrite.question, context.question):
         # Kullanıcının sorusu kendi başına tamdır; konunun belgelerinde olduğu gibi aranır.
-        logger.info("Tamamlama kullanıcının sözcüğünü önceki sorununkiyle değiştirdi")
+        logger.info("Tamamlama kullanıcının bir sözcüğünü attı ya da değiştirdi")
         return replace(state, inherited_doc_ids=inherited)
     if not is_grounded(rewrite.question, (request.question, context.question)):
         logger.warning("Tamamlanan soruda kullanıcının söylemediği değer var")

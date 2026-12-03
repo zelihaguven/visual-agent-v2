@@ -20,6 +20,7 @@ from tests.test_ask_pipeline import (
 from visual_agent.ask.deps import AskDeps, AskRequest
 from visual_agent.ask.orchestrator import answer_question
 from visual_agent.domain.answer import VerificationStatus
+from visual_agent.domain.document import DocumentMeta
 from visual_agent.domain.messages import Message, localized
 from visual_agent.domain.result import Answered, AskOutcome, Clarify, ConversationContext, NotFound
 from visual_agent.generation import helpers
@@ -217,6 +218,73 @@ def test_swapped_rewrite_with_a_new_code_does_not_keep_the_old_documents() -> No
 @pytest.mark.parametrize(
     ("previous", "message", "rewritten"),
     [
+        (  # günlük 2615: "hangi aralıkta" önceki sorunun "en az"ı oldu
+            "RL'de Level 4 bir fabrikada VQA performansı en az ne olmalı",
+            "RL'de Level 2 fabrikada Right First Time (RFT) performansı hangi aralıkta olmalı",
+            "RL'de Level 2 bir fabrikada Right First Time (RFT) performansı en az ne olmalı",
+        ),
+        (  # günlük 2623: önceki sorunun "56mm 3S"i eklendi, "olmalı" düştü
+            "Bold 3 Stripes'ta 56mm 3S için 2 iğne arası mesafe ayarı nedir",
+            "Bold 3 Stripes'ta inç başına dikiş sayısı (SPI) kaç olmalı",
+            "Bold 3 Stripes'ta 56mm 3S için inç başına dikiş sayısı (SPI) nedir?",
+        ),
+    ],
+    ids=["en-az", "56mm"],
+)
+def test_rewrite_that_drops_the_users_word_searches_the_message(
+    previous: str, message: str, rewritten: str
+) -> None:
+    context = ConversationContext(question=previous, doc_ids=("a",), titles=("QM",))
+    retriever = FakeRetriever()
+
+    ask_with(deps_with(follows(rewritten), FakeClient(VERIFIED), retriever), message, context)
+
+    assert retriever.calls[0]["query"] == message
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "PNT-4417 föyünde bel genişliği kaç olmalı?",
+        "Ölçü föyü tablosunda bel genişliği kaç?",
+        "What is the waist width of PNT-4417?",
+    ],
+    ids=["kod", "baslik-obegi", "ingilizce"],
+)
+def test_question_that_names_its_document_is_not_completed(message: str) -> None:
+    rewriter = follows("Mavi pantolon M beden bel genişliği kaç?")
+    retriever = FakeRetriever()
+
+    ask_with(deps_with(rewriter, FakeClient(VERIFIED), retriever), message)
+
+    assert rewriter.calls == []
+    assert retriever.calls[0]["query"] == message
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Peki PNT-4417 bel genişliği kaç?",
+        "What about PNT-4417 waist width?",
+        "PNT-4417 bel kaç?",
+        "PNT-4417 bel genişliği",
+        "S. S dedin mi? S beden, S",  # günlük 2006: "S S" başlıktaki "SS28"e uyuyordu
+    ],
+    ids=["peki", "what-about", "alan-tek-sozcuk", "soru-sozcugu-yok", "tek-harf-obek"],
+)
+def test_message_that_leans_on_the_previous_question_is_still_completed(message: str) -> None:
+    rewriter = follows("PNT-4417 M beden bel genişliği kaç?")
+    deps = deps_with(rewriter, FakeClient(VERIFIED))
+    deps.catalog.add(DocumentMeta(doc_id="s", title="6026399-SS28-6026399-US föy"))
+
+    ask_with(deps, message)
+
+    assert rewriter.calls == [(PREVIOUS.question, message)]
+
+
+@pytest.mark.parametrize(
+    ("previous", "message", "rewritten"),
+    [
         (
             "Level 0 süresi?",
             "Level 0 en fazla ne kadar kalabailr",
@@ -244,8 +312,13 @@ def test_swapped_rewrite_with_a_new_code_does_not_keep_the_old_documents() -> No
             "Gri pantolonun genişliği nedir?",
         ),
         ("Mavi pantolon bel kaç?", "Teşekkürler, peki dış paça?", "Mavi pantolon dış paça kaç?"),
+        (  # günlük 2607
+            "Mavi pantolonun beden aralığı nedir?",
+            "beden aralığını soruyorum",
+            "Mavi pantolonun beden aralığı nedir?",
+        ),
     ],
-    ids=["yazim", "about", "zamir", "ek", "dil", "netlestirme", "dolgu"],
+    ids=["yazim", "about", "zamir", "ek", "dil", "netlestirme", "dolgu", "niyet-fiili"],
 )
 def test_ordinary_follow_ups_still_follow(previous: str, message: str, rewritten: str) -> None:
     context = ConversationContext(question=previous, doc_ids=("a",), titles=("PNT-4417",))

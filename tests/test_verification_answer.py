@@ -767,6 +767,59 @@ def test_model_number_of_another_document_is_hidden() -> None:
     assert "6013448" in problems[0]
 
 
+_TIER_QUOTE = "Audit score: ≥92% (Team A)"
+
+
+def _tier_check(
+    text: str, source: str, section: str = "", title: str = "Program QM", asked: str = ""
+) -> tuple[VerificationStatus, tuple[str, ...]]:
+    sources = {
+        1: PromptSource(number=1, text=source, title=title, context=f"{title} {section}".strip())
+    }
+    question = asked or "Tier 3 bir fabrikada denetim puanı en az ne olmalı"
+    result = verify_answer(answer(item(text, quote=_TIER_QUOTE)), sources, "tr", question)
+    return result.status, result.problems
+
+
+_TIER_SENTENCE = "Tier 3 bir fabrikada denetim puanı (Team A) ≥92% olmalıdır."
+
+
+def test_asked_label_number_passes_when_the_quoted_chunk_names_it() -> None:
+    # Günlük 2614: "Level 4" sorunun ve parçanın metninde, alıntıda değil.
+    source = f"Key expectations: {_TIER_QUOTE}. Tier 3 status depends on compliance."
+
+    assert _tier_check(_TIER_SENTENCE, source) == (VerificationStatus.VERIFIED, ())
+
+
+def test_asked_label_number_passes_when_the_section_path_names_it() -> None:
+    section = "1.2 Program · Tier 3: Trusted · Key expectations:"
+
+    status, _ = _tier_check(_TIER_SENTENCE, f"Key expectations: {_TIER_QUOTE}.", section)
+
+    assert status is VerificationStatus.VERIFIED
+
+
+@pytest.mark.parametrize(
+    ("source", "title", "asked", "text"),
+    [
+        # Parça seviyesini taşımıyor (bugünkü "Key expectations:" bölümü): gizli kalır.
+        (f"Key expectations: {_TIER_QUOTE}.", "Program QM", "", _TIER_SENTENCE),
+        (f"{_TIER_QUOTE}.", "Tier 3 QM", "", _TIER_SENTENCE),  # belge adı kanıt değil
+        (f"{_TIER_QUOTE}. Tier 3 status.", "Program QM", "Denetim puanı kaç", _TIER_SENTENCE),
+        (f"{_TIER_QUOTE}. Tier 3 status.", "Program QM", "", "3 kez ölçülür; puan ≥92%."),
+        (f"{_TIER_QUOTE}. Tier 2 status.", "Program QM", "", _TIER_SENTENCE),
+    ],
+    ids=["parcada-yok", "yalniz-belge-adi", "kullanici-soylemedi", "baska-sozcuk", "baska-sayi"],
+)
+def test_asked_label_number_is_hidden_without_the_same_pair_in_the_chunk(
+    source: str, title: str, asked: str, text: str
+) -> None:
+    status, problems = _tier_check(text, source, title=title, asked=asked)
+
+    assert status is VerificationStatus.FAILED
+    assert problems == ("cümlede kendi alıntısında olmayan sayı: ['3']",)
+
+
 @pytest.mark.parametrize(
     ("title", "value"),
     [

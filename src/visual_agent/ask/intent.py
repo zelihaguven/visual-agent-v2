@@ -69,10 +69,11 @@ def _topic_phrases(question: str) -> set[str]:
 
 
 def topic_documents(
-    question: str, allowed: Sequence[str], catalog: DocumentCatalog
+    question: str, allowed: Sequence[str], catalog: DocumentCatalog, min_chars: int = 0
 ) -> tuple[str, ...]:
-    """Başlığında sorudaki bir öbek geçen belgeler; hiçbirinde geçmiyorsa hepsi."""
-    phrases = _topic_phrases(question)
+    """Başlığında sorudaki bir öbek geçen belgeler; hiçbirinde geçmiyorsa hepsi. min_chars:
+    boşluksuz yazımı bundan kısa öbek sayılmaz ("S S" → "ss", başlıktaki "SS28"e uyar)."""
+    phrases = {phrase for phrase in _topic_phrases(question) if len(phrase) >= min_chars}
     matched = tuple(
         doc_id
         for doc_id in allowed
