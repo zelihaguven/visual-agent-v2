@@ -18,13 +18,15 @@ gösterileni, "gizli" gizlenen doğru ve yanlışı birlikte sayar.
 
 Değer, birden çok parçadan oluşuyorsa (" / ", "; ", ", " ya da " + " ile ayrılmış, ör. "XS-XXL(4) /
 XS-XXL", "72mm, all adults") ve bütün hâliyle bulunamazsa, parçalarının hepsi sayfada aranır.
-Sondaki açıklama notu ("… (Green)") bütün hâliyle bulunamazsa düşürülerek denenir. Yazım farkı
-sayılmaz (`_plain`): iki nokta ve tırnak boşluk sayılır ("Score 5" = "Score: 5"), ok yazımları
-("->", "\\rightarrow", "→") ve binlik ayracı ("5,000.00" = "5000.00") eşitlenir; noktalamayla biten
-değerin ardına yapışmış harf (madde işareti, "10%o") sınır sayılır. Yazım eşitleme, belge eşleme ve
-belirsiz işaret denetimi `b2_puan`'dan gelir. Belge, tablonun üstündeki başlıktan eşlenir: başlıkta
-model numarası varsa adı o numarayla başlayan belge ("Föy 6013448"), yoksa adı başlıkla başlayan
-belge ("Quality Manual" → "Quality Manual - v8.3.pdf").
+Sondaki açıklama notu ("… (Green)") bütün hâliyle bulunamazsa düşürülerek denenir. Şu yazım farkları
+sayılmaz (`_plain`; başka yazım farkları, ör. LaTeX üst simge "9 ^{th}", sayılır): iki nokta ve
+tırnak boşluk sayılır ("Score 5" = "Score: 5"), ok yazımları ("->", "\\rightarrow", "→") ve binlik
+ayracı ("5,000.00" = "5000.00") eşitlenir; noktalamayla biten değerin ardına yapışmış harf (madde
+işareti, "10%o") sınır sayılır; sayı daha uzun bir sayının içinde ("24", "124" ya da "24.5" içinde)
+aranmaz. Belirsiz işaret de aynı eşitlemeyle denetlenir. Yazım eşitleme, belge eşleme ve belirsiz
+işaret denetimi `b2_puan`'dan gelir. Belge, tablonun üstündeki başlıktan eşlenir: başlıkta model
+numarası varsa adı o numarayla başlayan belge ("Föy 6013448"), yoksa adı başlıkla başlayan belge
+("Quality Manual" → "Quality Manual - v8.3.pdf").
 
 Kullanım:
     uv run --no-sync python -m evals.okuma_puan --cikti okuma-taban.json
@@ -41,7 +43,16 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from evals.b2_puan import _CELL_SPLIT, PageChunk, _document_ids, hidden, norm, page_chunks
+# b2_puan değiştirilemez ve kopyalanmaz: özel adları da buradan alınır (ürün sahibi, 2026-12-04).
+from evals.b2_puan import (
+    _CELL_SPLIT,
+    _TRAILING_NOTE,
+    PageChunk,
+    _document_ids,
+    hidden,
+    norm,
+    page_chunks,
+)
 
 SETS = (
     ("set 1", Path("evals/okuma_planlari_dogru_cevaplar.md")),
@@ -52,7 +63,6 @@ CLASSES = ("gösterilen", "gizli", "okunamayan")
 _KEY = re.compile(r"^[A-Z0-9]+-\d+-\d+$")
 _MODEL_NUMBER = re.compile(r"\b(\d{5,})\b")
 _PARTS = re.compile(r"\s+/\s+|;\s+|,\s+|\s+\+\s+")
-_TRAILING_NOTE = re.compile(r"\s*\([^()]*\)\s*$")
 
 
 @dataclass(frozen=True)
@@ -117,7 +127,7 @@ def _pattern(text: str) -> re.Pattern[str] | None:
     if not wanted:
         return None
     start = r"(?<![\w.])" if wanted[0].isalnum() else ""
-    end = r"(?!\w)" if wanted[-1].isalnum() else ""
+    end = r"(?!\w|[.,]\d)" if wanted[-1].isalnum() else ""
     return re.compile(rf"{start}{re.escape(wanted)}{end}")
 
 
@@ -138,13 +148,18 @@ def _readings(value: str) -> list[list[str]]:
     return readings
 
 
+def _hidden(part: str, uncertain: Sequence[str]) -> bool:
+    """Belirsiz işaret, aramayla aynı eşitlemeyle de denetlenir ("5,000.00" = "5000.00")."""
+    return hidden(part, uncertain) or hidden(_plain(part), [_plain(token) for token in uncertain])
+
+
 def classify(value: Value, chunks: Sequence[PageChunk]) -> Scored:
     for reading in _readings(value.value):
         holders = [_holders(part, chunks) for part in reading]
         if not all(holders):
             continue
         shown = all(
-            any(not hidden(part, chunk.uncertain) for chunk in found)
+            any(not _hidden(part, chunk.uncertain) for chunk in found)
             for part, found in zip(reading, holders, strict=True)
         )
         ids = sorted({chunk.chunk_id for found in holders for chunk in found})
@@ -157,6 +172,8 @@ def score(values: Sequence[Value], connection: sqlite3.Connection) -> list[Score
     results = []
     for value in values:
         ids = document_ids(connection, value.document)
+        if not ids:
+            print(f"belge bulunamadı: {value.document} ({value.key})", file=sys.stderr)
         chunks = page_chunks(connection, ids, value.page) if ids else []
         results.append(classify(value, chunks))
     return results
@@ -204,14 +221,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         connection.close()
     table = summary(results)
     report: dict[str, object] = {"ozet": table, "maddeler": [asdict(r) for r in results]}
+    changed = changes(results, _load(args.taban)) if args.taban else []
     if args.taban:
-        report["degisen"] = changes(results, _load(args.taban))
+        report["degisen"] = changed
     if args.cikti:
         args.cikti.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     for set_name, documents in table.items():
         for document, counts in documents.items():
             print(f"{set_name} {document:20} " + ", ".join(f"{c} {counts[c]}" for c in CLASSES))
-    for change in report.get("degisen", []):  # type: ignore[attr-defined]
+    for change in changed:
         print(f"  değişen: {change['kimlik']} {change['önce']} → {change['sonra']}")
     return 0
 

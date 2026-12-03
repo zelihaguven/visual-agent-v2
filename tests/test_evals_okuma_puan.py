@@ -122,12 +122,11 @@ def test_spelling_differences_are_not_counted(value: str, text: str) -> None:
     assert classify(item, [PageChunk("c", text, ())]).category == "gösterilen"
 
 
-def test_number_is_not_found_inside_a_longer_number() -> None:
+@pytest.mark.parametrize("text", ["Width: 124 | Length: 2.24", "Width: 24.5", "Width: 24,5"])
+def test_number_is_not_found_inside_a_longer_number(text: str) -> None:
     item = Value("X-1-1", "set 1", "Quality Manual", 1, "etiket", "24")
 
-    assert (
-        classify(item, [PageChunk("c", "Width: 124 | Length: 2.24", ())]).category == "okunamayan"
-    )
+    assert classify(item, [PageChunk("c", text, ())]).category == "okunamayan"
 
 
 def test_documents_are_matched_by_number_or_title_prefix(tmp_path: Path) -> None:
@@ -192,3 +191,31 @@ def test_same_data_twice_gives_no_changes(tmp_path: Path, monkeypatch: pytest.Mo
     okuma_puan.main(["--db", str(db), "--cikti", str(second), "--taban", str(first)])
 
     assert json.loads(second.read_text(encoding="utf-8"))["degisen"] == []
+
+
+@pytest.mark.parametrize(
+    ("value", "text", "uncertain", "category"),
+    [
+        ("<=2.5% (Green)", "Defect Rate | <=2.5% | 2.51-3.99%", (), "gösterilen"),
+        ("72mm, all adults", "Bold Pro 72mm for all adults", ("72mm",), "gizli"),
+        (">>$5000.00", "Red: >>$5,000.00", (">>$5,000.00",), "gizli"),
+        ("8mm -> 9mm", "8mm → 9mm", ("8mm→9mm",), "gizli"),
+    ],
+    ids=["sondaki-not", "bilesik-parca-gizli", "binlik-isaret", "ok-isaret"],
+)
+def test_note_parts_and_marks(
+    value: str, text: str, uncertain: tuple[str, ...], category: str
+) -> None:
+    item = Value("X-1-1", "set 1", "Quality Manual", 1, "etiket", value)
+
+    assert classify(item, [PageChunk("c", text, uncertain)]).category == category
+
+
+def test_missing_document_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "s.md").write_text(SET_1.replace("Quality Manual (", "Kayıp Kılavuz ("), "utf-8")
+    monkeypatch.setattr(okuma_puan, "SETS", (("set 1", tmp_path / "s.md"),))
+
+    assert okuma_puan.main(["--db", str(_db(tmp_path, []))]) == 0
+    assert "belge bulunamadı: Kayıp Kılavuz" in capsys.readouterr().err

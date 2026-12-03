@@ -322,14 +322,15 @@ etiket bağını ölçmez (o B2'de); bir değer sayfada başka satırda işarets
 | Set 2 (163) | 117 / 108 | 23 / 13 | 23 / 42 |
 
 Madde kararları repoda olmadığı için karşılaştırma toplamlarla yapıldı; üç denemede de her sınıf payı ±3 puanın
-dışında kaldı. 75 uyuşmazlığın nedenleri: değerin çoğu sayfada ama yazımı farklı 40 (LaTeX üst simge "9 ^{th}",
+dışında kaldı. Aracın okunamayan dediği ve bir parçada gizli, başka parçada işaretsiz bulduğu 75 maddenin dökümü
+(repo dışında, `data/gercek-belgeler/okuma-puan-s2-uyusmayan-20261204.txt`) nedenlere göre: değerin çoğu sayfada ama yazımı farklı 40 (LaTeX üst simge "9 ^{th}",
 eksik para simgesi, iki hücreye bölünmüş bileşik değer, başka biçimde ok), değer bir parçada gizli başka satırda
 işaretsiz 12 (etiket bağı; araç gösterilen sayar), değerin yalnız bir kısmı sayfada 12, değer sayfada yok 11. Elle
 puanlama değeri anlamıyla ve etiketiyle eşliyordu; araç yazımla ve etiketsiz eşliyor, bu yüzden toplamları aynı
 şeyi ölçmüyor. Araç yine de kullanılıyor: aynı veriyle her koşuda aynı sonucu veriyor (iki koşunun farkı 0 madde),
 kural değişikliklerinin hangi değeri açıp gizlediğini madde madde gösteriyor ve elle puanlama gerektirmiyor.
 
-**Bugünkü taban (`data/visual_agent.db`, kural PDF 32; çıktı repo dışında, `~/va-olcum/okuma-taban-20261204.json`):**
+**Bugünkü taban (`data/visual_agent.db`, kural sürümü PDF ve Office 32, görsel 23; çıktı repo dışında, `~/va-olcum/okuma-taban-20261204.json`):**
 set 1 gösterilen 124, gizli 10, okunamayan 16; set 2 gösterilen 125, gizli 5, okunamayan 33. 29 Kasım verisine
 göre 31 madde açıldı (16 gizliden, 15 okunamayandan), 1 madde kayboldu (B2-11-6: Bold s.11 şekil etiketleri bugün
 "applicated stripe" yerine "applied stripe", "stitching" yerine "stitch" okunuyor).

@@ -49,7 +49,7 @@ Repo sade kalmalı. Daha önce "overengineered" bulundu; bunu tekrarlama.
 Ölçüm üç sete iner (kararlar 0039); öbür setler arşivdedir (dosyaları ve dondurulmuş testleri kalır, koşulmaz).
 
 - **Okuma seti:** B2 (`evals/b2_puan.py`) ve 313 değer (`evals/okuma_puan.py`). Her kural değişikliğinde, önbellekten, ücretsiz.
-- **Cevap seti:** taban 7 ve 11 ve 13 arayüz sorusu (`data/gercek-belgeler/`). Oturum başına bir kez, yeniden işlemeden sonra.
+- **Cevap seti:** taban 7 ve 11 (`evals.run_questions`, üretilmiş setler) ve 13 arayüz sorusu (`data/gercek-belgeler/`, uygulamada, her biri yeni sohbette). Oturum başına bir kez, yeniden işlemeden sonra.
 - **Kapanış seti:** elle 11 soru (açık notlar, "Elle kapanış testi"). Sürüm sonunda.
 
 ## Karar yetkisi
