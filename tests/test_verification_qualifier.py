@@ -11,7 +11,7 @@ from visual_agent.ask.streaming import StreamAssembler
 from visual_agent.domain.answer import AnswerKind, ItemCheck, ModelAnswer, ModelItem, PromptSource
 from visual_agent.domain.result import ConversationContext
 from visual_agent.verification.answer import verify_answer, verify_item
-from visual_agent.verification.qualifier import Qualifiers, build_qualifiers
+from visual_agent.verification.qualifier import DocumentLabels, Qualifiers, build_qualifiers
 
 SIZE_RANGE = "Sub Category | Sportstyle | Size Range | XS-4XL, SMT-4XLT"
 CHART_SIZE_RANGE = (
@@ -201,9 +201,14 @@ def test_section_path_does_not_vouch_for_a_name() -> None:
 def test_qualifiers_built_once_per_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[str] = []
 
-    def counted(sources: dict[int, PromptSource], asked: str, previous: str = "") -> Qualifiers:
+    def counted(
+        sources: dict[int, PromptSource],
+        asked: str,
+        previous: str = "",
+        document_labels: DocumentLabels | None = None,
+    ) -> Qualifiers:
         calls.append(asked)
-        return build_qualifiers(sources, asked, previous)
+        return build_qualifiers(sources, asked, previous, document_labels)
 
     monkeypatch.setattr("visual_agent.verification.answer.build_qualifiers", counted)
     answer = ModelAnswer(

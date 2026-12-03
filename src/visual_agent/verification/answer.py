@@ -14,7 +14,12 @@ from visual_agent.domain.answer import (
     VerificationStatus,
 )
 from visual_agent.domain.messages import Message, localized
-from visual_agent.verification.qualifier import Qualifiers, build_qualifiers, qualifier_problems
+from visual_agent.verification.qualifier import (
+    DocumentLabels,
+    Qualifiers,
+    build_qualifiers,
+    qualifier_problems,
+)
 from visual_agent.verification.quote import (
     contains_whole,
     labeled_cells,
@@ -416,14 +421,20 @@ def _final_status(checks: tuple[ItemCheck, ...]) -> VerificationStatus:
 
 
 def verify_answer(
-    answer: ModelAnswer, sources: Sources, language: str, asked: str = "", previous: str = ""
+    answer: ModelAnswer,
+    sources: Sources,
+    language: str,
+    asked: str = "",
+    previous: str = "",
+    document_labels: DocumentLabels | None = None,
 ) -> AnswerVerification:
-    """asked: kullanıcının bu turdaki sorusu; previous: önceki turun doğrulanmış sözcükleri."""
+    """asked: kullanıcının bu turdaki sorusu; previous: önceki turun doğrulanmış sözcükleri;
+    document_labels: kaynakların belgelerindeki bütün tablo satırı etiketleri (Kural E)."""
     if answer.kind is AnswerKind.NOT_FOUND:
         return AnswerVerification(status=VerificationStatus.NOT_FOUND)
     if answer.kind is AnswerKind.CLARIFY:
         return _verify_clarification(answer, sources)
-    qualifiers = build_qualifiers(sources, asked, previous)
+    qualifiers = build_qualifiers(sources, asked, previous, document_labels)
     checks = tuple(verify_item(item, sources, language, qualifiers) for item in answer.items)
     problems = [problem for check in checks for problem in check.problems]
     if not checks:

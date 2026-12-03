@@ -48,6 +48,7 @@ from visual_agent.verification.answer import (
     safe_clarify_question,
     verify_answer,
 )
+from visual_agent.verification.qualifier import DocumentLabels, table_labels
 from visual_agent.verification.text import identifiers_in, marked_tokens, normalize
 
 logger = logging.getLogger(__name__)
@@ -402,12 +403,32 @@ def user_text(state: AskState) -> tuple[str, str]:
     return state.request.question, " ".join(previous)
 
 
+def document_labels(hits: Sequence[Hit], deps: AskDeps) -> DocumentLabels:
+    """Kaynakların belgelerindeki bütün tablo satırı etiketleri: Kural E öneksiz etiketi
+    ("Size Range") modele gitmeyen satırda da bulur."""
+    titles = {hit.chunk.doc_id: hit.chunk.title for hit in hits}
+    return {
+        title: table_labels(
+            chunk.text
+            for chunk in deps.identifiers.chunks_of(doc_id)
+            if chunk.kind is ChunkKind.TABLE_ROW
+        )
+        for doc_id, title in titles.items()
+    }
+
+
 def _stream_callbacks(
-    state: AskState, sources: Sources
+    state: AskState, sources: Sources, deps: AskDeps
 ) -> tuple[StreamAssembler | None, StreamCallbacks | None]:
     if state.request.on_event is None:
         return None, None
-    assembler = StreamAssembler(sources, state.language, state.request.on_event, *user_text(state))
+    assembler = StreamAssembler(
+        sources,
+        state.language,
+        state.request.on_event,
+        *user_text(state),
+        document_labels=document_labels(state.hits, deps),
+    )
     return assembler, StreamCallbacks(
         on_delta=assembler.feed, may_retry=assembler.may_retry, on_reset=assembler.reset
     )
@@ -447,7 +468,7 @@ async def generate(state: AskState, deps: AskDeps) -> AskState:
         },
     ]
     sources = to_prompt_sources(state.hits, deps.catalog.language)
-    assembler, callbacks = _stream_callbacks(state, sources)
+    assembler, callbacks = _stream_callbacks(state, sources, deps)
     try:
         stream = await deps.answer_client.stream(messages, callbacks)
     except ServiceUnavailable as error:
@@ -561,7 +582,13 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
     assert state.answer is not None
     answer = state.answer
     sources = to_prompt_sources(state.hits, deps.catalog.language)
-    verification = verify_answer(answer, sources, state.language, *user_text(state))
+    verification = verify_answer(
+        answer,
+        sources,
+        state.language,
+        *user_text(state),
+        document_labels=document_labels(state.hits, deps),
+    )
     if verification.status is VerificationStatus.NOT_FOUND:
         return replace(state, result=NotFound())
     if verification.status is VerificationStatus.CLARIFY:

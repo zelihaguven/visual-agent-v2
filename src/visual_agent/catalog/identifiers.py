@@ -84,6 +84,9 @@ class IdentifierIndex:
     def chunk(self, chunk_id: str) -> Chunk | None:
         return self._chunks.get(chunk_id)
 
+    def chunks_of(self, doc_id: str) -> tuple[Chunk, ...]:
+        return tuple(chunk for chunk in self._chunks.values() if chunk.doc_id == doc_id)
+
     def documents_with(self, identifier: str) -> tuple[str, ...]:
         return tuple(dict.fromkeys(doc_id for doc_id, _ in self._postings_of(identifier)))
 

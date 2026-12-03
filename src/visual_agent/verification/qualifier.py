@@ -24,18 +24,20 @@ Racer Red: White 100") satır o varyanta özgüdür. Cümle bu satıra dayanıyo
 alıntılanmalı; satırın KENDİ varyant adı ("White // Racer Red") cümlede ya da kullanıcının
 sorusunda geçiyorsa gerekmez. Birden çok varyant hücreli satır bu kuralın dışında.
 
-Kural E (önekli etiket): aynı belgenin kaynaklarında hem "L" hem "P L" etiketli hücre varsa
-("Size Range" ve "Chart Size Range") ve değerleri farklıysa, cümle "P L" hücresinin değerini
-söylüyorsa cümlede ya da kullanıcının bu turdaki sorusunda P ("Chart") ya da tam etiket geçmeli;
-yoksa önekli etiketin değeri öneksiz etiket diye sunulmuştur ve cümle gizlenir. Yalnız tablo
+Kural E (önekli etiket): aynı belgede hem "L" hem "P L" etiketli hücre varsa ("Size Range" ve
+"Chart Size Range") ve değerleri farklıysa, cümle "P L" hücresinin değerini söylüyorsa cümlede ya
+da kullanıcının bu turdaki sorusunda P ("Chart") ya da tam etiket geçmeli; yoksa önekli etiketin
+değeri öneksiz etiket diye sunulmuştur ve cümle gizlenir. "L" satırının modele giden kaynaklarda
+olması gerekmez: belgenin bütün tablo satırları sayılır (`document_labels`; 2026-12-04, #2598:
+çeviri düşünce "Size Range" satırı ilk 8'e girmedi, şablon aralığı gösterildi). Yalnız tablo
 hücresi etiketleri ("Etiket: değer" ya da form satırında etiket | değer); hücre değeri sayılmaz.
 
 Kurallar cümleyi yeniden yazmaz: geçemeyen cümle gizlenir.
 """
 
 import re
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
 from functools import lru_cache
 
 from visual_agent.domain.answer import ModelItem, PromptSource
@@ -162,6 +164,10 @@ def _is_table_line(line: str, source: PromptSource) -> bool:
     return source.is_table_row or _CELL_SEPARATOR in line
 
 
+DocumentLabels = Mapping[str, Mapping[str, frozenset[str]]]
+"""{belge adı: {etiket: değerler}}: belgenin bütün tablo satırlarının etiket–değer çiftleri."""
+
+
 @dataclass(frozen=True)
 class Qualifiers:
     """Cevap başına bir kez hesaplanır: kaynakların adları (en uzun önce, derlenmiş), başlık
@@ -172,10 +178,25 @@ class Qualifiers:
     numbered_headers: frozenset[str]
     asked: str
     previous: str = ""
+    document_labels: DocumentLabels = field(default_factory=dict)
+    """Kaynakların belgelerindeki bütün tablo satırı etiketleri (Kural E)."""
+
+
+def table_labels(rows: Iterable[str]) -> dict[str, frozenset[str]]:
+    """Tablo satırlarının etiket–değer çiftleri ({etiket: değerler}; Kural E)."""
+    labels: dict[str, set[str]] = {}
+    for row in rows:
+        for line in row.splitlines():
+            for label, value in _label_pairs(line):
+                labels.setdefault(label, set()).add(_norm(value))
+    return {label: frozenset(values) for label, values in labels.items()}
 
 
 def build_qualifiers(
-    sources: Mapping[int, PromptSource], asked: str, previous: str = ""
+    sources: Mapping[int, PromptSource],
+    asked: str,
+    previous: str = "",
+    document_labels: DocumentLabels | None = None,
 ) -> Qualifiers:
     names: set[str] = set()
     headers: set[str] = set()
@@ -202,6 +223,7 @@ def build_qualifiers(
         numbered_headers=frozenset(headers),
         asked=_norm(asked),
         previous=_norm(previous),
+        document_labels=document_labels or {},
     )
 
 
@@ -391,8 +413,8 @@ def _prefixed_label_values(
     item: ModelItem, sources: Mapping[int, PromptSource], qualifiers: Qualifiers
 ) -> list[str]:
     """Kural E: cümlenin söylediği değer önekli bir etiketin ("Chart Size Range") hücresinden
-    geliyor, aynı belgede öneksiz etiket ("Size Range") başka değerle duruyor ve cümle de soru
-    da öneki anmıyor."""
+    geliyor, aynı belgede (kaynaklarda ya da belgenin başka bir tablo satırında) öneksiz etiket
+    ("Size Range") başka değerle duruyor ve cümle de soru da öneki anmıyor."""
     sentence, asked = _norm(item.text), qualifiers.asked
     found: list[str] = []
     for quote in item.quotes:
@@ -400,11 +422,12 @@ def _prefixed_label_values(
         if source is None or not source.is_table_row:
             continue
         same_document = [s for s in sources.values() if s.title == source.title and s.is_table_row]
-        plain: dict[str, set[str]] = {}
-        for other in same_document:
-            for line in other.text.splitlines():
-                for label, value in _label_pairs(line):
-                    plain.setdefault(label, set()).add(_norm(value))
+        plain: dict[str, set[str]] = {
+            label: set(values)
+            for label, values in qualifiers.document_labels.get(source.title, {}).items()
+        }
+        for label, values in table_labels(other.text for other in same_document).items():
+            plain.setdefault(label, set()).update(values)
         quoted = _norm(quote.text)
         for line in source.text.splitlines():
             for label, value in _label_pairs(line):
