@@ -2470,3 +2470,6 @@ sorular, istem karşılaştırması).
 başlık kuralları açamaz. Şekil okumasının boş ya da bozuk cevabı önbelleğe yazılmadığı için her
 işlemede yeniden soruluyor (bugün işleme başına 3–4 çağrı) ve sonucu koşudan koşuya değişebiliyor
 (Bold s.25 bir koşuda okundu, öbüründe okunmadı; okunan yanlış değerler belirsiz işaretli).
+
+**İstem turu kapandı (ürün sahibi, 2026-12-03).** Eski istem kalıyor: C1 ve B8'i zaten karşılıyor,
+yeni istem D6'da doğrulanmış yanlış değer üretti.
