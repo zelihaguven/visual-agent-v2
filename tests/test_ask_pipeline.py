@@ -4,8 +4,10 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
+import httpx
 import pytest
 
+from visual_agent.ask import steps
 from visual_agent.ask.language import detect_language
 from visual_agent.ask.orchestrator import AskDeps, AskRequest, answer_question
 from visual_agent.catalog.identifiers import build_identifier_index
@@ -829,6 +831,7 @@ def test_failed_translation_falls_back_to_the_original_question() -> None:
 
     assert retriever.calls[0]["bm25"] == "iç paça nedir"
     assert outcome.translation_failed
+    assert outcome.translation_error == "RuntimeError: servis"
 
 
 def test_slow_translation_does_not_delay_the_search() -> None:
@@ -842,9 +845,30 @@ def test_slow_translation_does_not_delay_the_search() -> None:
     )
     deps = replace(deps, translation_limit_seconds=0.01)
 
-    ask(deps, "iç paça nedir")
+    outcome = ask(deps, "iç paça nedir")
 
     assert retriever.calls[0]["bm25"] == "iç paça nedir"
+    assert outcome.translation_error == "zaman aşımı (0.01 sn)"
+
+
+def test_translation_error_names_the_http_status_and_the_provider() -> None:
+    """Soru günlüğü düşen çevirinin nedenini taşır (2026-12-03: 11 düşmenin nedeni bilinmiyordu)."""
+    request = httpx.Request("POST", "https://openrouter.test/chat/completions")
+    body = {"error": {"message": "Provider returned error", "metadata": {"provider_name": "Acme"}}}
+    error = httpx.HTTPStatusError(
+        "Server error '502 Bad Gateway'",
+        request=request,
+        response=httpx.Response(502, json=body, request=request),
+    )
+    plain = httpx.HTTPStatusError(
+        "Server error '503'", request=request, response=httpx.Response(503, request=request)
+    )
+
+    assert steps._translation_error(error, 1.5) == (
+        "HTTPStatusError: Server error '502 Bad Gateway' (sağlayıcı: Acme)"
+    )
+    assert steps._translation_error(plain, 1.5) == "HTTPStatusError: Server error '503'"
+    assert steps._translation_error(TimeoutError(), 1.5) == "zaman aşımı (1.5 sn)"
 
 
 def _with_events(deps: AskDeps, question: str) -> tuple[object, list[dict[str, object]]]:

@@ -66,6 +66,8 @@ CREATE TABLE IF NOT EXISTS question_log (
     provider_attempts INTEGER NOT NULL DEFAULT 0,
     provider_wait_seconds REAL,
     translation_failed INTEGER NOT NULL DEFAULT 0,
+    translation_error TEXT,
+    untimed_seconds REAL,
     helper_providers TEXT NOT NULL DEFAULT '[]',
     provider_errors TEXT NOT NULL DEFAULT '[]',
     problem_details TEXT NOT NULL DEFAULT '[]',
@@ -88,13 +90,16 @@ def problem_kinds(problems: Sequence[str]) -> tuple[str, ...]:
 _COLUMNS = (
     "created_at, question, resolved_question, input_mode, result_kind, verification_status,"
     " problems, cited_doc_ids, provider, cost_usd, first_verified_seconds, total_seconds, timings,"
-    " provider_attempts, provider_wait_seconds, translation_failed,"
+    " provider_attempts, provider_wait_seconds, translation_failed, translation_error,"
+    " untimed_seconds,"
     " helper_providers, provider_errors, problem_details, diagnosis"
 )
 _ADDED_COLUMNS = {
     "provider_attempts": "INTEGER NOT NULL DEFAULT 0",
     "provider_wait_seconds": "REAL",
     "translation_failed": "INTEGER NOT NULL DEFAULT 0",
+    "translation_error": "TEXT",
+    "untimed_seconds": "REAL",
     "helper_providers": "TEXT NOT NULL DEFAULT '[]'",
     "provider_errors": "TEXT NOT NULL DEFAULT '[]'",
     "problem_details": "TEXT NOT NULL DEFAULT '[]'",
@@ -121,6 +126,11 @@ class QuestionRecord(BaseModel):
     provider_attempts: int = 0
     provider_wait_seconds: float | None = None
     translation_failed: bool = False
+    translation_error: str | None = None
+    """Çevirinin düşme nedeni; bu sütundan önceki kayıtlarda boş."""
+    untimed_seconds: float | None = None
+    """Toplam süre ile adımların toplamı arasındaki fark (adım dışı bekleme); bu sütundan önceki
+    kayıtlarda boş."""
     helper_providers: tuple[str, ...] = ()
     provider_errors: tuple[tuple[str, str], ...] = ()
     problem_details: tuple[str, ...] = ()
@@ -241,6 +251,8 @@ def record_for(
         provider_attempts=outcome.provider_attempts,
         provider_wait_seconds=outcome.provider_seconds if outcome.provider_attempts else None,
         translation_failed=outcome.translation_failed,
+        translation_error=outcome.translation_error,
+        untimed_seconds=total_seconds - sum(outcome.timings.values()),
         helper_providers=outcome.helper_providers,
         provider_errors=outcome.provider_errors,
         problem_details=tuple(dict.fromkeys(problems)),
@@ -266,6 +278,8 @@ def _row_values(record: QuestionRecord) -> tuple[object, ...]:
         record.provider_attempts,
         record.provider_wait_seconds,
         int(record.translation_failed),
+        record.translation_error,
+        record.untimed_seconds,
         json.dumps(list(record.helper_providers)),
         json.dumps([list(attempt) for attempt in record.provider_errors], ensure_ascii=False),
         json.dumps(list(record.problem_details), ensure_ascii=False),
@@ -291,6 +305,8 @@ def _from_row(row: sqlite3.Row) -> QuestionRecord:
         provider_attempts=row["provider_attempts"],
         provider_wait_seconds=row["provider_wait_seconds"],
         translation_failed=bool(row["translation_failed"]),
+        translation_error=row["translation_error"],
+        untimed_seconds=row["untimed_seconds"],
         helper_providers=tuple(json.loads(row["helper_providers"])),
         provider_errors=tuple(
             (provider, error) for provider, error in json.loads(row["provider_errors"])

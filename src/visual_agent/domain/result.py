@@ -115,6 +115,8 @@ class AskOutcome(FrozenModel):
     """Arama sorudaki kodun belgelerine daraltıldı; bulunamadıysa tüm belgelerde aranabilir."""
     translation_failed: bool = False
     """Sorgu çevirisi gerekti ama süresinde gelmedi; arama özgün soruyla yapıldı."""
+    translation_error: str | None = None
+    """Çevirinin düşme nedeni: zaman aşımı ya da istisna sınıfı, kısa mesaj, sağlayıcı."""
     helper_providers: tuple[str, ...] = ()
     """Yardımcı model çağrılarına cevap veren sağlayıcılar, çağrı sırasıyla."""
     # Teşhis alanları (soru kaydı): cevap dili, BM25 sorgusu, modele giden soru, ham çıktı.
