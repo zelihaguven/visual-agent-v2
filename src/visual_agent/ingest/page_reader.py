@@ -287,8 +287,14 @@ def _folded(token: str) -> str:
 
 # --- Satır düzeyinde uyuşma (karar 0035): tablo okumalarında sayım satır satır ---
 
-RowMarks = dict[int, list[str]]
-"""Tablonun satır numarasına göre uyuşmayan parçalar ({kaynak satır no: [parça]})."""
+
+class RowMarks(dict[int, list[str]]):
+    """Tablonun satır numarasına göre uyuşmayan parçalar ({kaynak satır no: [parça]}).
+
+    second: ikinci okumanın satırları; yalnız ızgara başlığının sütun hizasıyla onayı okur
+    (`_headers_aligned`). İşaretler bundan etkilenmez."""
+
+    second: tuple[tuple[str, ...], ...] = ()
 
 
 def _row_key(cells: Sequence[str]) -> str:
@@ -398,7 +404,8 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
     keyed = [(_row_key(row), _squash(" ".join(row))) for row in other]
     used: set[int] = set()
 
-    marks: RowMarks = {}
+    marks = RowMarks()
+    marks.second = tuple(tuple(row) for row in other)
     texts = [" ".join(row) for row in primary]
     for index in sorted(range(len(primary)), key=lambda i: not value_tokens(texts[i])):
         text = texts[index]
@@ -710,7 +717,7 @@ class CloudReaders:
     figure_check: SecondReader
 
 
-TableMarks = dict[tuple[int, int], RowMarks]
+TableMarks = dict[tuple[int, int], Mapping[int, list[str]]]
 """Tablo parçalarının satır düzeyindeki işaretleri ({(blok no, parça no): satır işaretleri});
 okuyucunun kendi tablosu bloğun 0. parçasıdır."""
 
@@ -1000,9 +1007,51 @@ def _grid_header(
         and not _repeated_names(header, body)
         and not _spans_past(spans, 0, depth)
         and _aligned([header, *body], [[], *spans[depth:]], 0)
-        and _confirmed(rows, 0, depth, row_marks)
+        and (
+            _confirmed(rows, 0, depth, row_marks)
+            or _headers_aligned(rows, spans, depth, getattr(row_marks, "second", ()))
+        )
     )
     return depth if fits else None
+
+
+def _headers_aligned(
+    rows: Sequence[Sequence[str]],
+    spans: Sequence[Sequence[tuple[int, int, int]]],
+    depth: int,
+    second: Sequence[Sequence[str]],
+) -> bool:
+    """(d) Izgara başlığının katları ikinci okumada sütun hizasıyla eşleşiyor mu: satır sırası
+    önemsiz (RL s.76: "Lot Size" bir okumada üst, öbüründe alt katta). Öbür okumanın her dolu
+    başlık hücresi, birincide o sütunu kaplayan bir başlık hücresiyle aynıdır; birincinin her
+    başlık hücresi öbüründe kendi sütun aralığında geçer. Karşılaştırma harf büyüklüğü,
+    noktalama ve boşluk dışında birebir (rakamlar aynen). Kesin değilse False: tablo başlıksız
+    kalır."""
+    head = _second_header(second, len(rows[0]))
+    if head is None:
+        return False
+    names = [
+        (start, end, name)
+        for index in range(depth)
+        for start, end, _ in spans[index]
+        if (name := _squash(rows[index][start]))
+    ]
+    seen = {(column, _squash(cell)) for row in head for column, cell in enumerate(row)}
+    seen = {(column, name) for column, name in seen if name}
+    covered = all(any(s <= column < e and n == name for s, e, n in names) for column, name in seen)
+    return covered and all(
+        any((column, name) in seen for column in range(start, end)) for start, end, name in names
+    )
+
+
+def _second_header(second: Sequence[Sequence[str]], width: int) -> list[list[str]] | None:
+    """İkinci okumanın başlık satırları: ilk sayısal satırından öncekiler, birinci okumanın
+    genişliğinde (sondaki fazla boş hücreler atılır). Başlık yoksa ya da genişlik tutmazsa None."""
+    depth = next((i for i, row in enumerate(second) if any(_numeric_cell(c) for c in row[1:])), 0)
+    head = second[:depth]
+    if not head or any(len(row) < width or any(c.strip() for c in row[width:]) for row in head):
+        return None
+    return [list(row[:width]) for row in head]
 
 
 def _side_by_side(header: Sequence[str]) -> list[tuple[int, int]]:

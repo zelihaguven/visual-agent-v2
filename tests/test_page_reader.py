@@ -2222,7 +2222,7 @@ def test_values_under_a_three_level_header_carry_every_level() -> None:
     ids=["satir-denetimi-yok", "baslik-isaretli"],
 )
 def test_a_numbered_grid_header_needs_the_second_reading(
-    tables: dict[tuple[int, int], dict[int, list[str]]] | None,
+    tables: page_reader.TableMarks | None,
 ) -> None:
     """Rakamlı başlık katı ("AQL 2.5") ikinci okumada işaretsiz onaylanmalı (d)."""
     rows = page_elements(_page([_block(0, "table", _AQL)]), 1, (5.0, 9.0), {}, tables=tables)
@@ -2266,6 +2266,40 @@ def test_rows_with_a_repeated_label_keep_the_block_count(tmp_path: Path) -> None
         ("POM: SL095 Forearm | MD: 11 1/4", ()),
         ("POM: SL100 Cuff | MD: 4 3/4", ()),
     ]
+
+
+_AQL_MOVED = "\n".join(  # ikinci okuma "Lot Size"ı alt kata yazdı (RL s.76)
+    [
+        "Applies to: | All Brands | | | |",
+        "| | Measurement AQL 2.5 | | Workmanship AQL 2.5 Tightened | |",
+        "Lot Size | Acc | Rej | Acc | Rej",
+        "3,201-10,000 | 3 | 4 | 8 | 9",
+    ]
+)
+_AQL_TIGHT = _AQL.replace("Workmanship AQL 2.5", "Workmanship AQL2.5 Tightened")
+
+
+@pytest.mark.parametrize(
+    ("second", "confirmed"),
+    [
+        (_AQL_MOVED, True),
+        (_AQL_MOVED.replace("Workmanship AQL 2.5", "Workmanship AQL 2.0"), False),  # rakam
+        (_AQL_MOVED.replace("Measurement", "Measured"), False),  # başka ad
+        (_AQL_MOVED.replace("All Brands | | | |", "All Brands | | | | | Extra"), False),
+    ],
+    ids=["etiket-alt-katta", "rakam-farki", "baska-ad", "fazla-hucre"],
+)
+def test_grid_header_levels_are_matched_by_column_not_by_row(second: str, confirmed: bool) -> None:
+    marks = page_reader.row_mismatches(
+        page_reader.html_rows(_AQL_TIGHT), page_reader.text_rows(second)
+    )
+
+    rows = page_elements(
+        _page([_block(0, "table", _AQL_TIGHT)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
+    )
+
+    assert 1 in marks  # başlık satırları işaretli kalır; işaretler değişmez
+    assert any("> Acc: 8" in row.text for row in rows) is confirmed
 
 
 def test_text_data_rows_are_not_swallowed_into_a_grid_header() -> None:
