@@ -66,9 +66,36 @@ _QUESTION_WORDS = frozenset(
         "why",
     ]
 )
-# Bağlantı, dolgu, zamir, niyet fiili ("soruyorum") ve netleştirme cevabı: atılması sorunun
-# anlamını değiştirmez.
-_FILLER_WORDS = frozenset(
+# Önceki soruya gönderen sözcükler: zamir ve "aynı". Bunu taşıyan mesaj kendi başına tam
+# değildir ("PNT-4417'de aynı değer kaç?"). Yalın "şu" yok: yazımı "su" ile aynı.
+_REFERENCE_WORDS = frozenset(
+    [
+        "bu",
+        "bunun",
+        "bunu",
+        "buna",
+        "bunda",
+        "bundan",
+        "sunun",
+        "sunu",
+        "o",
+        "onun",
+        "onu",
+        "ona",
+        "onda",
+        "ondan",
+        "ayni",
+        "aynisi",
+        "it",
+        "its",
+        "this",
+        "that",
+        "same",
+    ]
+)
+# Bağlantı, dolgu, nezaket, niyet fiili ("soruyorum"), yardımcı fiil ve netleştirme cevabı:
+# atılması sorunun anlamını değiştirmez.
+_FILLER_WORDS = _REFERENCE_WORDS | frozenset(
     [
         "peki",
         "ya",
@@ -82,21 +109,16 @@ _FILLER_WORDS = frozenset(
         "acaba",
         "hani",
         "simdi",
-        "bu",
-        "bunun",
-        "bunu",
-        "buna",
-        "bunda",
-        "bundan",
-        "su",
-        "sunun",
-        "sunu",
-        "o",
-        "onun",
-        "onu",
-        "ona",
-        "onda",
-        "ondan",
+        "lutfen",
+        "bana",
+        "soyler",
+        "soyle",
+        "soyleyin",
+        "soyleyebilir",
+        "misin",
+        "misiniz",
+        "musun",
+        "musunuz",
         "tesekkurler",
         "tesekkur",
         "ederim",
@@ -120,6 +142,8 @@ _FILLER_WORDS = frozenset(
         "kastettim",
         "and",
         "about",
+        "also",
+        "please",
         "the",
         "a",
         "an",
@@ -130,6 +154,14 @@ _FILLER_WORDS = frozenset(
         "then",
         "ok",
         "thanks",
+        "is",
+        "are",
+        "was",
+        "were",
+        "do",
+        "does",
+        "did",
+        "be",
     ]
 )
 # Mesaj bunlardan biriyle başlıyorsa kullanıcı kendisi önceki soruya bağlıyor.
@@ -169,10 +201,11 @@ def _complete_on_its_own(message: str, deps: AskDeps) -> bool:
     söyleyen mesaj takip değildir ("Bold 3 Stripes'ta SPI kaç olmalı?", günlük 2623). Belge
     adı: başlık, başlıktaki kod ya da model numarası, ya da başlıkta geçen 2-4 sözcüklük öbek.
     Alan: belge adı, soru sözcüğü ve dolgu dışında en az iki sözcük ("yüklem"in yaklaşığı).
-    "Peki", "Ya" gibi bağlaçla başlayan mesajı kullanıcı kendisi önceki soruya bağlar."""
+    "Peki", "Ya" gibi bağlaçla başlayan ya da zamir, "aynı" taşıyan mesajı kullanıcı kendisi
+    önceki soruya bağlar."""
     words = _words(message)
     opens = any(tuple(words[: len(opener)]) == opener for opener in _FOLLOW_UP_OPENERS)
-    if opens or not _QUESTION_WORDS & set(words):
+    if opens or _REFERENCE_WORDS & set(words) or not _QUESTION_WORDS & set(words):
         return False
     allowed = deps.catalog.doc_ids()
     topical = set(topic_documents(message, allowed, deps.catalog, _MIN_NAME_CHARS))

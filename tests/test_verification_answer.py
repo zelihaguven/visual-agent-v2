@@ -784,40 +784,58 @@ def _tier_check(
 _TIER_SENTENCE = "Tier 3 bir fabrikada denetim puanı (Team A) ≥92% olmalıdır."
 
 
-def test_asked_label_number_passes_when_the_quoted_chunk_names_it() -> None:
-    # Günlük 2614: "Level 4" sorunun ve parçanın metninde, alıntıda değil.
-    source = f"Key expectations: {_TIER_QUOTE}. Tier 3 status depends on compliance."
-
-    assert _tier_check(_TIER_SENTENCE, source) == (VerificationStatus.VERIFIED, ())
+_TIER_SECTION = "1.2 Program · Tier 3: Trusted · Key expectations:"
 
 
 def test_asked_label_number_passes_when_the_section_path_names_it() -> None:
-    section = "1.2 Program · Tier 3: Trusted · Key expectations:"
+    # Günlük 2614: "Level 4" soruda ve cümlede, alıntıda değil; bölüm yolu adlandırıyor.
+    status, problems = _tier_check(_TIER_SENTENCE, f"{_TIER_QUOTE}.", _TIER_SECTION)
 
-    status, _ = _tier_check(_TIER_SENTENCE, f"Key expectations: {_TIER_QUOTE}.", section)
-
-    assert status is VerificationStatus.VERIFIED
+    assert (status, problems) == (VerificationStatus.VERIFIED, ())
 
 
 @pytest.mark.parametrize(
-    ("source", "title", "asked", "text"),
+    ("source", "section", "title", "asked", "text"),
     [
-        # Parça seviyesini taşımıyor (bugünkü "Key expectations:" bölümü): gizli kalır.
-        (f"Key expectations: {_TIER_QUOTE}.", "Program QM", "", _TIER_SENTENCE),
-        (f"{_TIER_QUOTE}.", "Tier 3 QM", "", _TIER_SENTENCE),  # belge adı kanıt değil
-        (f"{_TIER_QUOTE}. Tier 3 status.", "Program QM", "Denetim puanı kaç", _TIER_SENTENCE),
-        (f"{_TIER_QUOTE}. Tier 3 status.", "Program QM", "", "3 kez ölçülür; puan ≥92%."),
-        (f"{_TIER_QUOTE}. Tier 2 status.", "Program QM", "", _TIER_SENTENCE),
+        # Bugünkü 2614: "Level 4" yalnız parça metninde, bölüm yolu "Key expectations:".
+        (f"{_TIER_QUOTE}. Tier 3 status.", "Key expectations:", "Program QM", "", _TIER_SENTENCE),
+        (f"{_TIER_QUOTE}.", "Key expectations:", "Tier 3 QM", "", _TIER_SENTENCE),
+        (f"{_TIER_QUOTE}.", _TIER_SECTION, "Program QM", "Denetim puanı kaç", _TIER_SENTENCE),
+        (f"{_TIER_QUOTE}.", _TIER_SECTION, "Program QM", "", "3 kez ölçülür; puan ≥92%."),
+        (f"{_TIER_QUOTE}.", "Tier 2: Growing", "Program QM", "", _TIER_SENTENCE),
     ],
-    ids=["parcada-yok", "yalniz-belge-adi", "kullanici-soylemedi", "baska-sozcuk", "baska-sayi"],
+    ids=[
+        "yalniz-parca-metni",
+        "yalniz-belge-adi",
+        "kullanici-soylemedi",
+        "baska-sozcuk",
+        "baska-sayi",
+    ],
 )
-def test_asked_label_number_is_hidden_without_the_same_pair_in_the_chunk(
-    source: str, title: str, asked: str, text: str
+def test_asked_label_number_is_hidden_without_the_same_pair_in_the_section(
+    source: str, section: str, title: str, asked: str, text: str
 ) -> None:
-    status, problems = _tier_check(text, source, title=title, asked=asked)
+    status, problems = _tier_check(text, source, section, title=title, asked=asked)
 
     assert status is VerificationStatus.FAILED
     assert problems == ("cümlede kendi alıntısında olmayan sayı: ['3']",)
+
+
+def test_value_the_user_proposed_is_not_backed_by_another_row_of_the_chunk() -> None:
+    # İnceleme: parça metni kanıt sayılsaydı "hız 120" (Hat A) Hat B'nin değeri diye geçerdi.
+    sources = {
+        1: PromptSource(
+            number=1, text="Hat A: hız 120. Hat B: hız 90.", title="Hat", context="Hat Hızlar"
+        )
+    }
+    result = verify_answer(
+        answer(item("Hat B hız 120 olmalıdır.", quote="Hat B: hız 90")),
+        sources,
+        "tr",
+        "Hat B hız 120 mi?",
+    )
+
+    assert result.status is VerificationStatus.FAILED
 
 
 @pytest.mark.parametrize(

@@ -270,17 +270,16 @@ def _labeled_numbers(text: str) -> set[tuple[str, str]]:
 
 def _asked_labeled_numbers(item: ModelItem, sources: Sources, user: str) -> set[str]:
     """Kullanıcının bir sözcükle birlikte söylediği sayı ("Level 4"), cümlede ve alıntılanan
-    parçanın metninde ya da bölüm yolunda aynı sözcükle geçiyorsa cümlede alıntısız geçebilir:
-    değer değil, sorulan şeyin adıdır (günlük 2614). Kanıt yalnız alıntılanan parçanın kendi
-    metni ve bölüm yoludur; belge adı, soru ya da başka parça sayılmaz. Sınır: parça başka bir
-    şeyin adını metninde anıyorsa ("… Level 2'ye geçiş") o adla sorulan soruda da muaf olur."""
+    parçanın bölüm yolunda aynı sözcükle geçiyorsa cümlede alıntısız geçebilir: değer değil,
+    parçanın ait olduğu şeyin adıdır (günlük 2614). Kanıt yalnız bölüm yoludur. Parça metni
+    sayılmaz: aynı parçadaki başka satırın değeri ("Hat A: hız 120. Hat B: hız 90") kullanıcının
+    önerdiği yanlış değeri ("Hat B hız 120 mi?") doğrulardı. Belge adı da sayılmaz."""
     wanted = _labeled_numbers(user) & _labeled_numbers(item.text)
     found: set[tuple[str, str]] = set()
     for quote in item.quotes:
         source = sources.get(quote.source_no)
         if source is not None and wanted:
-            section = source.context.removeprefix(source.title)
-            found |= _labeled_numbers(f"{source.text}\n{section}")
+            found |= _labeled_numbers(source.context.removeprefix(source.title))
     return {number for _, number in wanted & found}
 
 

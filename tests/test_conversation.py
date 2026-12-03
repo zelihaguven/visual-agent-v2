@@ -269,8 +269,20 @@ def test_question_that_names_its_document_is_not_completed(message: str) -> None
         "PNT-4417 bel kaç?",
         "PNT-4417 bel genişliği",
         "S. S dedin mi? S beden, S",  # günlük 2006: "S S" başlıktaki "SS28"e uyuyordu
+        "What is it for PNT-4417?",
+        "PNT-4417'de aynı değer kaç olmalı?",
+        "Bunun PNT-4417 föyündeki karşılığı nedir?",
     ],
-    ids=["peki", "what-about", "alan-tek-sozcuk", "soru-sozcugu-yok", "tek-harf-obek"],
+    ids=[
+        "peki",
+        "what-about",
+        "alan-tek-sozcuk",
+        "soru-sozcugu-yok",
+        "tek-harf-obek",
+        "it",
+        "ayni",
+        "bunun",
+    ],
 )
 def test_message_that_leans_on_the_previous_question_is_still_completed(message: str) -> None:
     rewriter = follows("PNT-4417 M beden bel genişliği kaç?")
@@ -317,8 +329,35 @@ def test_message_that_leans_on_the_previous_question_is_still_completed(message:
             "beden aralığını soruyorum",
             "Mavi pantolonun beden aralığı nedir?",
         ),
+        (
+            "Mavi pantolon M beden bel genişliği kaç?",
+            "Peki XL için söyler misin?",
+            "Mavi pantolon XL beden bel genişliği kaç?",
+        ),
+        (
+            "Mavi pantolon M beden bel genişliği kaç?",
+            "Peki XL lütfen",
+            "Mavi pantolon XL beden bel genişliği kaç?",
+        ),
+        (
+            "Mavi pantolon M beden bel genişliği kaç?",
+            "XL de aynı mı?",
+            "Mavi pantolon XL beden bel genişliği kaç?",
+        ),
     ],
-    ids=["yazim", "about", "zamir", "ek", "dil", "netlestirme", "dolgu", "niyet-fiili"],
+    ids=[
+        "yazim",
+        "about",
+        "zamir",
+        "ek",
+        "dil",
+        "netlestirme",
+        "dolgu",
+        "niyet-fiili",
+        "nezaket",
+        "lutfen",
+        "ayni",
+    ],
 )
 def test_ordinary_follow_ups_still_follow(previous: str, message: str, rewritten: str) -> None:
     context = ConversationContext(question=previous, doc_ids=("a",), titles=("PNT-4417",))
