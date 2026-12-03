@@ -4,9 +4,10 @@ Sonraya bırakılan konular; en üstte "Nerede kaldık" (son durum), en sonda ve
 
 - **Karar bekliyor:** ürün sahibinin ya da ekibin seçimi gerekiyor; veriyi beklemiyor.
 - **Gerçek belgeden sonra:** üretilmiş belgelerde görüldü ya da ölçülemedi; gerçek belge ve gerçek kullanımla bakılacak.
-- **Uygulama:** uygulamanın çalışmasıyla ilgili konular (Office dönüştürme, çeviri süre sınırı, sistem metinlerinin dili, veri taşıma, açılış ekranı, belge grupları, süre sınırları, ses). Sunucu ve dağıtım işleri ekibin işi değil (kararlar, [0036](kararlar.md#karar-0036)).
+- **Uygulama:** uygulamanın çalışmasıyla ilgili konular (Office dönüştürme, çeviri süre sınırı, sistem metinlerinin dili, veri taşıma, açılış ekranı, belge grupları, süre sınırları). Sunucu ve dağıtım işleri ekibin işi değil (kararlar, [0036](kararlar.md#karar-0036)).
 - **Yapılmayacaklar:** iç düzenleme ya da yeniden indeksleme isteyen, kullanıcıya etkisi olmayan işler; dondurma süresince yapılmaz.
-- **Gerçek kullanım olmadan kapanamayacaklar:** yalnız gerçek kullanımla ölçülebilecekler, kısa kısa.
+- **Ekibe devredildi:** ekibin cihazda ve sunucuda deneyeceği işler.
+- **Ürün sahibinin ses denemesi:** gerçek konuşmacıyla bakılacak ses konuları.
 - **Windows'a veri gönderme:** işlenmiş verinin Mac'ten Windows'a taşınma yordamı.
 
 ## Nerede kaldık (2026-12-02, B2 turu birleşti; Mac)
@@ -22,11 +23,17 @@ Sonraya bırakılan konular; en üstte "Nerede kaldık" (son durum), en sonda ve
 
 Sırayla; her adımın çıktısı kontrol edilir.
 
-1. Uygulama kapalı, repo kökünde `git checkout main`, `git pull`, `uv sync`. `.gitattributes` (2026-12-02) donmuş dosyaları LF'ye sabitledi; daha önce CRLF ile alınmış kopya bir kez yenilenir: `git rm -r --cached -q . ; git reset --hard` (yerel değişiklik yoksa). Kural sürümleri paketle aynı olmalı (PDF/Office 29, görsel 20, Excel 7).
+1. Uygulama kapalı, repo kökünde `git checkout main`, `git pull`, `uv sync --frozen --extra retrieval --extra ingest` (düz `uv sync` arama ve okuma ekstralarını kaldırır, uygulama açılmaz; 2026-12-03'te görüldü). `.gitattributes` (2026-12-02) donmuş dosyaları LF'ye sabitledi; daha önce CRLF ile alınmış kopya bir kez yenilenir: `git rm -r --cached -q . ; git reset --hard` (yerel değişiklik yoksa). Kural sürümleri paketle aynı olmalı (PDF/Office 29, görsel 20, Excel 7).
 2. sha256: paket kurulmadan önce `(Get-FileHash "$HOME\Downloads\va-veri-20261202.zip" -Algorithm SHA256).Hash -eq '3AA34C10D47A989224234F2616B29BA2F03615259BB615739E95C5E00562FBA0'` `True` vermeli; `False` ise paket kurulmaz, yeniden taşınır.
-3. Paket kurulumu: aşağıdaki "Windows'ta" komutu (`$z` = `va-veri-20261202.zip`). "Veri geçerli; kural sürümleri aynı" yazmalı. Eski `data-yedek-<tarih>` silinmez (Windows günlük numaraları yalnız orada). `data/models/fastembed` paketle gelmez; eski yedekten kopyalanır.
-4. Uygulama açılır: 399 belge, 8.250 parça, "Eski kural" 0; Belgeler panelinde gruplar ("Yazılım Dokümanları" 362 …).
-5. Elle kapanış testi 11. soru (aşağıda) ve birkaç sorunun kaynağıyla döndüğü; PowerShell komutunun çıktısı buraya yazılır (ilk kullanım).
+3. Paket kurulumu: aşağıdaki "Windows'ta" komutu (`$z` = `va-veri-20261202.zip`). "Veri geçerli; kural sürümleri aynı" yazmalı. Eski `data-yedek-<tarih>` silinmez (Windows günlük numaraları yalnız orada). `data/models/fastembed` paketle gelmez; 4. adımda kurulur.
+4. BM25 modeli (`data/models/fastembed`), sırayla ilk tutan yol:
+   - 4a. Eski yedek: bir `data-yedek-*` klasöründe `models\fastembed` varsa `data\models\` altına kopyalanır. Paket komutu mevcut `data\`'yı yedek olarak sakladığı için model çoğunlukla burada çıkar.
+   - 4b. Yedekte yoksa `va-bm25-model.zip` repo köküne açılır: `Expand-Archive -Path "$HOME\Downloads\va-bm25-model.zip" -DestinationPath . -Force`. Önce sha256: `(Get-FileHash "$HOME\Downloads\va-bm25-model.zip" -Algorithm SHA256).Hash -eq '876D077D4C085E145CBAB28A68CB08673162B960359E96C5843D6E26F2E2C45E'` `True` vermeli.
+   - 4c. İkisi de yoksa model ilk soruda internetten iner (`VA_MODELS_OFFLINE` kapalıyken). Şirket ağı Hugging Face'i engellerse ilk soru hata verir; bu yüzden 4b daha güvenli.
+
+   Hangi yol olursa olsun `Test-Path data\models\fastembed\models--Qdrant--bm25` `True` vermeli.
+5. Uygulama açılır: 399 belge, 8.250 parça, "Eski kural" 0; Belgeler panelinde gruplar ("Yazılım Dokümanları" 362 …).
+6. Elle kapanış testi 11. soru (aşağıda) ve birkaç sorunun kaynağıyla döndüğü; PowerShell komutunun çıktısı buraya yazılır (ilk kullanım).
 
 ### Gerçek belgelerde izlenecekler
 
@@ -50,7 +57,7 @@ Sırayla; her adımın çıktısı kontrol edilir.
 | 8 | Gömülü görsel: "SIPARIS_KALEM tablosunda MUSTERI_KODU kolonunun uzunluğu kaç?" | 19, `sql-ekran` s.1, "Taramadan okundu" | "19", s.1, "Taramadan okundu"; beklendiği gibi (#2185) |
 | 9 | İngilizce: "What is the size range of 6013448?" | "XS-4XL, SMT-4XLT", s.1, cevap İngilizce | Cümle gizli (Kural E); modelin ham cevabı İngilizce "XS-5XL", gösterilmedi. Beklenenden farklı ama güvenli (#2186). Dondurma istisnası denendi, ölçüt tutmadı; bilinen sınır ([0032](kararlar.md#karar-0032)) |
 | 10 | FastReact: "Tarihlerin yanında hafta numarası göstermek istiyorum, nereden açarım?" | "Add week number to date" seçeneği; 08_Setup_Configure_General (part 3 Reporting options, part 1 Week numbers) | "Add week number to date" cümlesi doğrulanmış (part 3, Reporting options); menü yolu cümleleri gizli (#2187) |
-| 11 | "Bu belge zaten var": Belgeler panelinden `ornek-belgeler/gomlek-beden-tablosu.xlsx` yeniden yüklenir | Yüklemeden önce aynı adlı dosya sorulur (#169); "Vazgeç" ile belge sayısı 396 kalır | Windows'ta denenecek |
+| 11 | "Bu belge zaten var": Belgeler panelinden `ornek-belgeler/gomlek-beden-tablosu.xlsx` yeniden yüklenir | Yüklemeden önce aynı adlı dosya sorulur (#169); "Vazgeç" ile belge sayısı 399 kalır | Windows'ta denenecek |
 
 ## Karar bekliyor
 
@@ -120,9 +127,7 @@ Sırayla; her adımın çıktısı kontrol edilir.
 
 - **Konum etkisi (model, #2187):** Gemma doğru satır kaynaklarda 1. sıradayken 5/5 doğru, 6. sıradayken 5/5 "bulunamadı" dedi (S3, 2026-11-26, sabit bağlam). Değeri gizlenmeyen başka sorularda da geride kalan doğru satır kaçabilir; düzeltme (kaynak sayısı ya da ilk 8 içi sıralama) yazılmadı, S3'te neden konum değildi (kararlar 0030).
 - **T1 kurtarma ölçümü (LLM hakem, 2026-11-26 kararı):** gerçek belgelerde varyant tabloları görülünce, Kural D'nin gizlediği tek varyantlı satır cümlelerini hakemin "uyumlu" deyip geri açması yeniden ölçülür (`evals/hakem_seti.py`). Önce set gerçek hatalardan T1 ve T3 çiftleriyle büyütülür (bugün T1'de 3 yanlış çift: ikisi Kural D kaydındaki vakalar, biri satır değiştirme; T3'te 6: biri gerçek Haiku eşleşmesi, beşi satır değiştirme) ve parça numaraları yeni indekse göre denetlenir. Kurtarma ölçütü: hiçbir yanlış çiftte "uyumlu" yok, yakalama ≥ %80, yanlış veto ≤ %5; süre dolarsa cümle gizli kalır. Kural D tetiği bugünkü föy biçimine ("NNN: ad" hücresi) bağlı; gerçek belgelerin varyant biçimi de birlikte bakılır. T3 ölçülecekse tanımı FastReact alan tablolarını dışarıda bırakacak biçimde daraltılır. T2'de hakem önekli etiketi ayırmadı; Kural E ve #2375 sınırı kalır (kararlar, "Kural E").
-- B8 birimi ("TL") düşürüyor, açık (2026-11-18, `birim-istemi-2`): uydurma örnekli istemle beş koşunun ikisinde cevap "1200 TL" yerine yalnız "1200". Değer doğru, birim eksik; yanlış değer yok. Kendi sütun başlığındaki birimin yazılması istemdeki örneğe duyarlı; istem bu iş için daha fazla değiştirilmeyecek. İstemden bağımsız bir çözüm (ör. birim değerin kendi sütun başlığındaysa gösterirken eklemek) ayrı iş ve onay ister. İstem turu (2026-11-26, `istem-turu`) B8'i 5/5 düzeltti, ama tur ölçütü tutmadı ve birleştirilmedi (kararlar).
-- C1'de model durum değerini Türkçeye çeviriyor (2026-11-17, 24 soru × 5 koşu): belgede "Fit Approved, Hold Sampling" yazarken cevap "Kalıp onaylandı, numune bekletiliyor" diyor; bazı koşularda belgedeki özgün ifade cevapta hiç gösterilmiyor. Çeviri doğru, ama kullanıcı föydeki sözü göremiyor ve doğrulayıcı çevirinin anlamını denetlemiyor (sayı ve kod yok). Düzeltmesi cevap isteminde ("durum, ad ve etiket değerlerini belgedeki yazımıyla ver"); istem değişikliği onay ister. İstem turu C1'i 5/5 düzeltti (özgün ifade); tur birleştirilmedi (kararlar).
-- Kaynaklarda `parça="şekil"` etiketi var, istemde açıklaması yok; kaldırmak ya da tanımlamak istem değişikliği, bekleyen istem değişiklikleriyle aynı turda ele alınacak. İstem turunda tanımlandı; tur birleştirilmedi. Sonraki istem değişikliğiyle birlikte yeniden ele alınır (tek başına istem turu açılmaz).
+- Kaynaklarda `parça="şekil"` etiketi var, istemde açıklaması yok; kaldırmak ya da tanımlamak istem değişikliği, bekleyen istem değişiklikleriyle aynı turda ele alınacak. İstem turu kapandı, eski istem kalıyor (2026-12-03, kararlar 0037); sonraki istem değişikliğiyle birlikte yeniden ele alınır (tek başına istem turu açılmaz).
 - **Şablon satırı ürün değeri sanılıyordu (kural 1; Kural E bilinen biçimlerini yakalıyor, kararlar):** "Chart Size Range | Apparel (XS-5XL)" ürünün beden aralığı diye gösterildi (canlıda #2389; ölçümde #2279, #2311, #2375; S1 denemesinde #104). Kural E bu cümleleri gizliyor. Kök neden sıralamada (soru numarası şablon satırını öne çekiyor); numarayı sıralamadan çıkaran düzeltme denendi, doğru satır öne geçti ama model üç beden etiketi arasında netleştirme sordu (Türkçe 5/5), birleştirilmedi ([0032](kararlar.md#karar-0032)). Açık kalan: cümle önekli etiketi adıyla anıp yine de "beden aralığı" derse ("Beden aralığı (Chart Size Range) XS-5XL'dir.", #2375) geçer; öneksiz etiket aynı kaynaklarda değilse kural uygulanmaz.
 - **İzleme: Kural E doğru beden cevabını gizleyebilir (2026-11-26):** "Actual Sizes" / "Style Actual Sizes" çiftinde değerler farklı yazılıyor ama aynı bilgiyi taşıyor (6013448: "XS-4XLT" ve "XS, SM, SMT, … 4XLT"); cümle "Style Actual Sizes" değerini öneki anmadan söylerse gizlenir. Ölçümde vaka yok. Gerçek kullanımda gizlenen bir beden cevabı görülürse önce buraya bakılacak.
 - Train Midlayer'ın numune (base) bedeni sorusu (2026-11-23, 5 koşu) her koşuda "bulunamadı" döndü; beklenen, iki model (6026399, 6026411) arasında netleştirmeydi, değerler iki belgenin s.14'ünde.
@@ -152,11 +157,6 @@ Sırayla; her adımın çıktısı kontrol edilir.
 - Windows'a yüklenen taranmış belgeler okuyucuya gider; bu makinede sayfa başına dakikalar sürer (0015; 2026-12-01'de yine görüldü: RL ve Lacoste'ta sayfa başı 2–12 dk). Tarayıcının OCR'ladığı PDF'ler de aynı yola girer (metin katmanı OCR çıktısı sayılır); okuyucu ayarlı değilse belge "Okuyucu bekleniyor" durumunda kalır.
 - Karışık belgede (metinli + taranmış sayfa) okuyucu yokken metinli sayfalar da aranamıyor.
 - Hazır bir belge yeniden işlenirken, işlem bitene kadar aramada görünmüyor; eski hali de kullanılamıyor. Pilot için kabul edildi. Eski sürümü işlem bitene kadar aramada tutmak ayrı bir tasarım ister (iki sürümün parçaları ve vektörleri bir süre birlikte durur).
-- Sesli modda ortamdaki başka konuşmalar soru sanılıyor (22 Kasım denemesinde iki kez); dokunulmadı.
-- Konuşma modu kullanıcının sözünü kesti (2026-11-17, ürün sahibi denemesi): cümle bitmeden soru sayılıp belgelerde arandı. Karar 0023 sistemin sözünün kesilmesini ve halkaya basınca söylenenin gönderilmesini ele aldı; kullanıcının cümlesinin erken bitirilmesi ayrıca denenmedi.
-- Söylenen kodlar yazıya çevrilirken bozulabiliyor ("PNT-1162" yerine "NT1162"). Konuşma modunda soru otomatik gönderildiği için gerçek konuşmacıyla ölçülecek.
-- Seste koddan sonra gelen ek yazıldığı gibi kalır, okunuşun ünlüsüne uymaz ("E050'de" → "… sıfırde"); birimlerde uyuyor (TL "lira" okunur, `ses-lira-ekleri`). Seyrek; gerçek konuşmacıyla bakılacak.
-- Sesli modda arkadaki tur listesinin son turu da ekran okuyucuya duyurulur (`aria-live`); ekran okuyucu ile seslendirme aynı cevabı birlikte okuyabilir. Önceden de vardı; ekran okuyucuyla denenmedi.
 - OpenCV tek paket: `opencv-contrib-python` 4.10 (paddleocr'ın istediği). Docling'in kurduğu rapidocr'ın (kullanılmıyor; Docling'de OCR kapalı, 0028) istediği `opencv-python-headless` `pyproject.toml`'daki `override-dependencies` ile dışarıda; contrib onu kapsar. Paket başsız (headless) olmadığı için Linux'ta `libGL` ister; işçi imajında `libgl1` var. Eski ortamı güncellerken `cv2` bozulursa: `uv sync --reinstall-package opencv-contrib-python` (iki paket aynı klasöre yazıyordu, biri silinince dosyalar gidiyor).
 - LibreOffice dönüştürmesinin 180 sn sınırı işlemci doluyken aşılabiliyor: iki vektörleme işi aynı anda çalışırken taban ölçümünde `sql-ekran.docx` ve `sql-notlar.docx` PDF'e çevrilemedi (`TimeoutExpired`). İşlemci boşken aynı belgeler sorunsuz çevrildi. Uygulamada belge yüklemesi büyük bir yeniden işlemeyle çakışırsa Office belgesi "işlenemedi" olabilir; sınırın yükle ilişkisi ölçülmedi.
 - LibreOffice dönüştürmesi bu Windows bilgisayarında zaman zaman sessizce başarısız (2026-11-19, LibreOffice 26.8.2.2): `soffice` hiçbir şey yazmadan 0 koduyla çıkıyor, PDF oluşmuyor. Başarısızlıklar zamanda kümeleniyor: aynı ayarla 37 denemenin ilk 10'u başarısız, sonraki 27'si başarılı; başka bir anda 16/16 başarısız. Kod yolu (doğrudan ya da hattan), ortam değişkenleri, yol biçimi, açık `soffice` süreci (hiç yoktu) ve profil kipi (her çağrıda taze profil, önceden `--terminate_after_init` ile kurulmuş profil, ortak profil) neden değil: kurulmuş profil bir kez 10/10, sonra 27/37. Neden bulunamadı. Artık çıktı yoksa belge "LibreOffice … çeviremedi" mesajıyla işlenemedi olur (`ConversionFailed`); yeniden işleme elle denenir. Otomatik yeniden deneme eklenmedi: başarısız aralık dakikalarca sürüyor.
@@ -165,12 +165,18 @@ Sırayla; her adımın çıktısı kontrol edilir.
 - Çeviri düşmesi hep zaman aşımı (2026-11-26 sayımı): günlükteki 2.194 kaydın 129'unda `translation_failed`; 128'inde arama 1,5 sn sınırına kadar bekledi (126'sı 18–19 Kasım, 115'inde yardımcı model hiç cevap vermedi), 1'inde (#2194) çeviri niyet adımıyla birlikte başladığı için toplam çağrı sınırı aştı (`TimeoutError`). Hata kaynaklı düşme yok. Düşünce Türkçe sorgu İngilizce belgede kalıyor; S2'nin 3. koşusu bu yüzden "bulunamadı" oldu.
 - GPT-OSS 120B ve GLM 5.3 Flash isteklerimize cevap vermedi; istemci uyumsuzluğu çözülürse hız için yeniden ölçülebilir.
 
-## Gerçek kullanım olmadan kapanamayacaklar
+## Ekibe devredildi
 
-- Gerçek konuşmacıyla ses: söz kesme, ortamdaki konuşmalar, kodların yazıya çevrilmesi.
 - Tablet: dokunma, ekran boyutu, Safari.
-- Windows'ta okuma hızı: işlemcide sayfa başına dakikalar (0015); Mac'te işlenip taşınıyor.
-- Şirketin gerçek taramaları: çözünürlük, eğiklik, OCR katmanlı tarayıcı çıktıları, kesir okuma.
+- Windows ve sunucuda okuma hızı: PaddleOCR işlemcide sayfa başına dakikalar sürüyor (0015; 2026-12-01'de RL ve Lacoste'ta sayfa başı 2–12 dk); bugün Mac'te işlenip taşınıyor. Tika gibi alternatifleri ekip deneyecek (Tika OCR için Tesseract kullanır; sayfa konumu ve tablo yapısı kaybı ölçülmeden geçilmesin).
+
+## Ürün sahibinin ses denemesi
+
+- Sesli modda ortamdaki başka konuşmalar soru sanılıyor (22 Kasım denemesinde iki kez); dokunulmadı.
+- Konuşma modu kullanıcının sözünü kesti (2026-11-17, ürün sahibi denemesi): cümle bitmeden soru sayılıp belgelerde arandı. Karar 0023 sistemin sözünün kesilmesini ve halkaya basınca söylenenin gönderilmesini ele aldı; kullanıcının cümlesinin erken bitirilmesi ayrıca denenmedi.
+- Söylenen kodlar yazıya çevrilirken bozulabiliyor ("PNT-1162" yerine "NT1162"). Konuşma modunda soru otomatik gönderildiği için gerçek konuşmacıyla ölçülecek.
+- Seste koddan sonra gelen ek yazıldığı gibi kalır, okunuşun ünlüsüne uymaz ("E050'de" → "… sıfırde"); birimlerde uyuyor (TL "lira" okunur, `ses-lira-ekleri`). Seyrek; gerçek konuşmacıyla bakılacak.
+- Sesli modda arkadaki tur listesinin son turu da ekran okuyucuya duyurulur (`aria-live`); ekran okuyucu ile seslendirme aynı cevabı birlikte okuyabilir. Önceden de vardı; ekran okuyucuyla denenmedi.
 
 ## Yapılmayacaklar
 
