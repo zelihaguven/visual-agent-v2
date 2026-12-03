@@ -1401,3 +1401,54 @@ def test_skipped_cells_still_face_the_cell_rules() -> None:
     model_item = item("SL095 XS bedende 11.", quote="Dim: SL095 | SM: 11")
 
     assert not verify_item(model_item, sources, "tr", build_qualifiers(sources, "SL095 XS")).ok
+
+
+@pytest.mark.parametrize(
+    ("row", "quote", "sentence"),
+    [
+        (
+            f"Applies to: > Lot Size: 10,001-35,000 | Sample Pull: 200 | {_LUX} > Sample Pull: 315",
+            "Lot Size: 10,001-35,000 | Sample Pull: 315",
+            "10,001-35,000 adetlik partide 315 adet numune çekilir.",
+        ),
+        (
+            "Beden: M | Göğüs: 46 | Plus 2X > Göğüs: 52",
+            "Beden: M | Göğüs: 52",
+            "M bedende göğüs ölçüsü 52.",
+        ),
+    ],
+    ids=["duz-sample-pull", "duz-gogus"],
+)
+def test_dropped_level_must_not_hide_a_plain_cell_with_the_same_label(
+    row: str, quote: str, sentence: str
+) -> None:
+    """İnceleme (kural 1): yolu olmayan aynı etiketli hücre de sayılır; atılan kat değeri ayırır."""
+    sources = {1: PromptSource(number=1, text=row, is_table_row=True, language="tr")}
+
+    check = verify_item(item(sentence, quote=quote), sources, "tr", build_qualifiers(sources, ""))
+
+    assert not check.ok
+
+
+def test_cell_rule_also_sees_the_written_pieces() -> None:
+    """İnceleme: tam hücrenin uzun başlık yolu ("Std > Sample Pull") Kural C'yi kör etmesin;
+    modelin yazdığı parça "Sample Pull" adını taşır, değeri 2 değildir."""
+    row = "Std > Sample Pull: 125 | Std > Acc: 1 | Std > Rej: 2"
+    sources = {1: PromptSource(number=1, text=row, is_table_row=True, language="tr")}
+    model_item = item("Sample Pull 2 adettir.", quote="Sample Pull: 125 | Rej: 2")
+
+    check = verify_item(model_item, sources, "tr", build_qualifiers(sources, ""))
+
+    assert not check.ok
+    assert any("adı geçen hücrenin değeri değil" in problem for problem in check.problems)
+
+
+def test_skipped_cells_are_shown_apart_when_only_the_unit_is_wrong() -> None:
+    """Birim yüzünden cümle yerine alıntı gösterilirse atlanan hücreler " … " ile ayrılır."""
+    row = "Dim: SL095 | Tol (-): 0 | XS: 10 | SM: 11 | MD: 12"
+    sources = {1: PromptSource(number=1, text=row, is_table_row=True, language="tr")}
+    model_item = item("SL095 SM bedende 11 cm.", quote="Dim: SL095 | SM: 11")
+
+    check = verify_item(model_item, sources, "tr", build_qualifiers(sources, "SL095 SM"))
+
+    assert check.quote == "Dim: SL095 … SM: 11"

@@ -208,7 +208,15 @@ def _cell_readings(cells: Sequence[str], form: Form) -> list[set[str]]:
     tamamı kalır ve kalan etiket satırda tek bir hücreye aittir: "Lot Size: 10,001-35,000"
     olur; satırda iki "Sample Pull" varsa "Sample Pull: 315" olmaz (atılan kat değeri ayırır)."""
     shortened: list[list[tuple[str, str]]] = []
-    for cell in cells:
+    owners: dict[str, set[int]] = {}
+    for index, cell in enumerate(cells):
+        # Hücrenin tamamının etiketi de sayılır: satırda düz "Sample Pull: 200" varsa
+        # "X > Sample Pull: 315"in "Sample Pull" okuması tek hücreye ait değildir (inceleme).
+        whole_label, separator, _ = cell.rpartition(_LABEL_SEPARATOR)
+        if separator and whole_label.strip():
+            for k, _segment in enumerate(whole_label.split(_PATH_SEPARATOR)):
+                label = _PATH_SEPARATOR.join(whole_label.split(_PATH_SEPARATOR)[k:])
+                owners.setdefault(form(label), set()).add(index)
         segments = cell.split(_PATH_SEPARATOR)
         rests = (_PATH_SEPARATOR.join(segments[k:]) for k in range(1, len(segments)))
         shortened.append(
@@ -219,10 +227,6 @@ def _cell_readings(cells: Sequence[str], form: Form) -> list[set[str]]:
                 if separator and label.strip() and value.strip()
             ]
         )
-    owners: dict[str, set[int]] = {}
-    for index, readings in enumerate(shortened):
-        for _, label in readings:
-            owners.setdefault(label, set()).add(index)
     return [
         {form(cell)} | {text for text, label in readings if owners[label] == {index}}
         for index, (cell, readings) in enumerate(zip(cells, shortened, strict=True))

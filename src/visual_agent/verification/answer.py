@@ -379,17 +379,35 @@ def verify_item(
         problems=tuple(problems),
         source_numbers=numbers
         + ((item.code_source_no,) if item.code_source_no is not None else ()),
-        quote=_unit_only_quote(item, problems, others),
+        quote=_unit_only_quote(item, problems, others, sources),
     )
 
 
-def _unit_only_quote(item: ModelItem, problems: list[str], others: int) -> str | None:
+def _unit_only_quote(
+    item: ModelItem, problems: list[str], others: int, sources: Sources
+) -> str | None:
     """Tek sorun kaynakta yazmayan birimse cümle yerine gösterilecek doğrulanmış alıntı.
+    Hücre atlanmış alıntının parçaları " … " ile gösterilir: kullanıcı yan yana sanmasın.
 
     Başka sorunu olan ya da alıntısı olmayan cümle için None: cümle eskisi gibi gizlenir.
     """
     unit_only = others == 0 and len(problems) == 1 and bool(item.quotes)
-    return " … ".join(quote.text for quote in item.quotes) if unit_only else None
+    return (
+        " … ".join(_shown(quote.text, sources.get(quote.source_no)) for quote in item.quotes)
+        if unit_only
+        else None
+    )
+
+
+def _shown(quote: str, source: PromptSource | None) -> str:
+    if (
+        source is None
+        or not source.is_table_row
+        or quote_matches(quote, source.text, source.language)
+    ):
+        return quote
+    cells = skipped_cells(quote, source.text)
+    return " … ".join(part.strip() for part in quote.split(" | ")) if cells else quote
 
 
 def _values_in(text: str, language: str) -> set[str]:
