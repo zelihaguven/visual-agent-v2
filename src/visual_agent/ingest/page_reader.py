@@ -31,6 +31,7 @@ from collections.abc import Awaitable, Callable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from functools import partial
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, cast
@@ -298,6 +299,9 @@ class RowMarks(dict[int, list[str]]):
 
     second: tuple[tuple[str, ...], ...] = ()
     signed: frozenset[int] = frozenset()
+    bound: Mapping[int, int] = {}
+    """Öbür okumada aynı genişlikte tek satıra bağlanan satırlar ({satır no: öbür satır no});
+    kesirde üçüncü okuma (`_third_reading`) hücreleri bunlarla karşılaştırır."""
 
 
 def _row_key(cells: Sequence[str]) -> str:
@@ -410,6 +414,7 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
     marks = RowMarks()
     marks.second = tuple(tuple(row) for row in other)
     signed: set[int] = set()
+    bound: dict[int, int] = {}
     texts = [" ".join(row) for row in primary]
     for index in sorted(range(len(primary)), key=lambda i: not value_tokens(texts[i])):
         text = texts[index]
@@ -420,6 +425,8 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
             continue
         aligned = len(matched) == 1 and len(other[matched[0]]) == len(primary[index])
         mismatched = _cell_mismatches(primary[index], other[matched[0]]) if aligned else None
+        if aligned:
+            bound[index] = matched[0]
         if aligned and _sign_differs(primary[index], other[matched[0]]):
             signed.add(index)
         if mismatched is None:
@@ -427,6 +434,7 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
         if mismatched:
             marks[index] = mismatched
     marks.signed = frozenset(signed)
+    marks.bound = bound
     return marks
 
 
@@ -738,6 +746,9 @@ class CloudReaders:
     check: SecondReader
     figure_read: SecondReader
     figure_check: SecondReader
+    third: SecondReader | None = None
+    """Kesirde üçüncü okuma (ürün sahibi, 2026-12-03): tablo bloğunu `check` istemiyle Gemma
+    okur (`_third_reading`)."""
 
 
 TableMarks = dict[tuple[int, int], Mapping[int, list[str]]]
@@ -747,12 +758,14 @@ okuyucunun kendi tablosu bloğun 0. parçasıdır."""
 
 def _cloud_marks(
     data: Mapping[str, Any], image: Image.Image, second: SecondReader, cloud: CloudReaders
-) -> tuple[dict[int, list[str]], TableMarks]:
+) -> tuple[dict[int, list[str]], TableMarks, dict[int, str]]:
     """İkinci okuma bulutta: her blok bugünkü gibi sayılır; tablo bloğu ayrıca satır satır
     (`row_mismatches`). Bulut okuması alınamayan blok `second` (Tesseract) ile yalnız blok
-    düzeyinde sayılır: Tesseract'ın seyrek okuması satır vermez."""
+    düzeyinde sayılır: Tesseract'ın seyrek okuması satır vermez. Üçüncü dönen: kesirde üçüncü
+    okumayla düzeltilen tablo blokları ({blok no: yeni içerik})."""
     marks: dict[int, list[str]] = {}
     tables: TableMarks = {}
+    fixed: dict[int, str] = {}
     for block in data["parsing_res_list"]:
         content = _block_text(block)
         if not value_tokens(content):
@@ -766,10 +779,80 @@ def _cloud_marks(
         if mismatched := count_mismatches(content, text):
             marks[block_id] = mismatched
         if rows and block.get("block_label") == "table":
-            primary = html_rows(str(block.get("block_content") or ""))
+            table = str(block.get("block_content") or "")
+            other = text_rows(text)
             # Boş sözlük de yazılır: satırlar denetlendi, hepsi tuttu (başlık onayı buna bakar).
-            tables[(block_id, 0)] = row_mismatches(primary, text_rows(text))
-    return marks, tables
+            checked = row_mismatches(html_rows(table), other)
+            tables[(block_id, 0)] = checked
+            third = cloud.third
+            if third is not None and (
+                better := _third_reading(table, other, checked, partial(third, crop))
+            ):
+                fixed[block_id] = better
+                tables[(block_id, 0)] = row_mismatches(html_rows(better), other)
+                marks.pop(block_id, None)
+                if again := count_mismatches(_block_text({**block, "block_content": better}), text):
+                    marks[block_id] = again
+    return marks, tables, fixed
+
+
+_FRACTION_RE = re.compile(r"\d+/\d+")
+
+
+def _third_reading(
+    table: str, other: Sequence[Sequence[str]], row_marks: RowMarks, read: Callable[[], str]
+) -> str | None:
+    """Kesirde üçüncü okuma (ürün sahibi kararı, 2026-12-03): hizası doğrulanan satırın kesirli
+    hücresinde okuyucu ile ikinci okuma uyuşmazsa tablo bir kez üçüncü okumaya (Gemma) gider.
+    Üçüncü okumanın aynı hücresi ikinci okumanınkiyle birebir aynıysa hücre ikinci okumanın
+    yazımıyla değişir; değilse hiçbir şey değişmez, değer bugünkü gibi gizli kalır. Karşılaştırma
+    yalnız yazım biçimini eşitler (`canonical`: üst/alt simge ve kesir çizgisi türü, "³⁄₈" ile
+    "³/₈" ve "3/8" aynı) ve boşluğu yok sayar; rakamlar ve eksi işareti birebir (ürün sahibi,
+    2026-12-03; açılan 104 hücre sayfa görüntüsüyle denetlendi, hepsi doğru). Şekil
+    bloklarındaki Qwen + Gemma ilkesi. Döner: yeni tablo ya da None (değişiklik yok ya da
+    üçüncü okuma alınamadı)."""
+    primary = html_rows(table)
+    wanted = [
+        (row, column)
+        for row, match in row_marks.bound.items()
+        if row in row_marks
+        for column, (cell, second) in enumerate(zip(primary[row], other[match], strict=True))
+        if _FRACTION_RE.search(canonical(f"{cell} {second}")) and count_mismatches(cell, second)
+    ]
+    if not wanted:
+        return None
+    try:
+        third_rows = text_rows(read())
+    except CloudUnavailable as error:
+        logger.warning("Kesirde üçüncü okuma alınamadı; değerler gizli kalır: %s", error)
+        return None
+    third_bound = row_mismatches(primary, third_rows).bound
+    spans, result = html_spans(table), table
+    for row, column in wanted:
+        if row not in third_bound:
+            continue
+        second = other[row_marks.bound[row]][column]
+        third = third_rows[third_bound[row]][column]
+        cell = next((k for k, (start, _, _) in enumerate(spans[row]) if start == column), None)
+        same = "".join(canonical(second).split()) == "".join(canonical(third).split())
+        if cell is not None and second.strip() and same:
+            result = _replace_cell(result, row, cell, second)
+    return result if result != table else None
+
+
+_ROW_RE = re.compile(r"<tr\b.*?</tr>", re.S | re.I)
+_CELL_RE = re.compile(r"(<t[dh]\b[^>]*>)(.*?)(</t[dh]>)", re.S | re.I)
+
+
+def _replace_cell(table: str, row: int, cell: int, value: str) -> str:
+    """HTML tablonun `row`. satırındaki `cell`. gerçek hücresinin metni (yer tutucular yok)."""
+    rows = list(_ROW_RE.finditer(table))
+    cells = list(_CELL_RE.finditer(rows[row].group(0))) if row < len(rows) else []
+    if cell >= len(cells):
+        return table
+    start = rows[row].start() + cells[cell].start(2)
+    end = rows[row].start() + cells[cell].end(2)
+    return table[:start] + html.escape(value) + table[end:]
 
 
 _FIGURE_LABELS = frozenset({"image", "chart", "figure", "seal", "header_image", "footer_image"})
@@ -1631,7 +1714,15 @@ def _read_image(
     data = read_page(source)
     if cloud is None:
         return data, second_reading_marks(data, image, second), {}, {}
-    marks, tables = _cloud_marks(data, image, second, cloud)
+    marks, tables, fixed = _cloud_marks(data, image, second, cloud)
+    if fixed:
+        blocks = [
+            {**block, "block_content": fixed[int(block.get("block_id", -1))]}
+            if int(block.get("block_id", -1)) in fixed
+            else block
+            for block in data["parsing_res_list"]
+        ]
+        data = {**data, "parsing_res_list": blocks}
     if whole_page and _sparse(data, image):
         width, height = data.get("width") or image.width, data.get("height") or image.height
         blocks = list(data["parsing_res_list"])

@@ -615,7 +615,7 @@ def test_application_counts_and_paces_only_the_reader_model(
     qwen = {key: value for key, value in paced.items() if key.startswith(QWEN)}
     gemma = {key: value for key, value in paced.items() if key.startswith(GEMMA)}
     assert len(qwen) == 2 and all(qwen.values())  # denetim ve şekil okuma
-    assert len(gemma) == 1 and not any(gemma.values())
+    assert len(gemma) == 2 and not any(gemma.values())  # şekil denetimi, kesirde üçüncü okuma
 
 
 def test_counting_needs_the_same_languages_as_the_second_reading() -> None:
@@ -2396,6 +2396,70 @@ def test_disputed_signs_also_block_a_grid_header() -> None:
     )
 
     assert not any("Tol (+): 1/4" in row.text for row in rows)
+
+
+_POM = (
+    "<table><tr><td>POM</td><td>Tol (-)</td><td>MD</td></tr>"
+    "<tr><td>AB025 Shoulder</td><td>-3 1/8</td><td>14 3/4</td></tr></table>"
+)
+_POM_SECOND = "POM | Tol (-) | MD\nAB025 Shoulder | -³⁄₈ | 14 3/4"  # Qwen üst/alt simgeyle
+
+
+def _third(reply: str | None, calls: list[str]) -> Any:
+    def read() -> str:
+        calls.append("gemma")
+        if reply is None:
+            raise page_reader.CloudUnavailable("yok")
+        return reply
+
+    return read
+
+
+@pytest.mark.parametrize(
+    ("gemma", "expected"),
+    [
+        ("POM | Tol (-) | MD\nAB025 Shoulder | -3/8 | 14 3/4", "-3/8"),  # Qwen ile aynı
+        ("POM | Tol (-) | MD\nAB025 Shoulder | - 3/8 | 14 3/4", "-3/8"),  # yalnız boşluk
+        ("POM | Tol (-) | MD\nAB025 Shoulder | -³/₈ | 14 3/4", "-3/8"),  # yalnız yazım biçimi
+        ("POM | Tol (-) | MD\nAB025 Shoulder | -3 1/8 | 14 3/4", None),  # okuyucuyla aynı
+        ("POM | Tol (-) | MD\nAB025 Shoulder | 3/8 | 14 3/4", None),  # eksi işareti farklı
+        (None, None),  # üçüncü okuma alınamadı
+    ],
+    ids=["ayni", "bosluk", "bicim", "okuyucuyla-ayni", "isaret-farkli", "alinamadi"],
+)
+def test_a_disputed_fraction_takes_the_second_reading_only_when_the_third_agrees(
+    gemma: str | None, expected: str | None
+) -> None:
+    # Ürün sahibi kararı (2026-12-03): kesirde üçüncü okuma (Gemma), şekil bloklarındaki ilke.
+    other = page_reader.text_rows(_POM_SECOND)
+    marks = page_reader.row_mismatches(page_reader.html_rows(_POM), other)
+    calls: list[str] = []
+
+    fixed = page_reader._third_reading(_POM, other, marks, _third(gemma, calls))
+
+    assert calls == ["gemma"]
+    if expected is None:
+        assert fixed is None
+    else:
+        assert fixed is not None
+        shown = [page_reader.canonical(cell) for cell in page_reader.html_rows(fixed)[1]]
+        assert shown == ["AB025 Shoulder", expected, "14 3/4"]  # parçaya yazılan biçim
+        assert page_reader.row_mismatches(page_reader.html_rows(fixed), other) == {}
+
+
+def test_a_disputed_whole_number_does_not_call_the_third_reading() -> None:
+    table = "<table><tr><td>POM</td><td>MD</td></tr><tr><td>Waist</td><td>12</td></tr></table>"
+    other = page_reader.text_rows("POM | MD\nWaist | 13")
+    calls: list[str] = []
+
+    fixed = page_reader._third_reading(
+        table,
+        other,
+        page_reader.row_mismatches(page_reader.html_rows(table), other),
+        _third("POM | MD\nWaist | 13", calls),
+    )
+
+    assert (fixed, calls) == (None, [])
 
 
 def test_text_data_rows_are_not_swallowed_into_a_grid_header() -> None:

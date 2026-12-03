@@ -217,6 +217,7 @@ def _cloud_readers(cloud: CloudConfig | None) -> CloudReaders | None:
         figure_check=cloud_reader(
             cloud, cloud.figure_check_model, FIGURE_PROMPT, FIGURE_MAX_TOKENS
         ),
+        third=cloud_reader(cloud, cloud.figure_check_model, CHECK_PROMPT, CHECK_MAX_TOKENS),
     )
 
 
