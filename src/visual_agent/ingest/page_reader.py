@@ -1033,14 +1033,6 @@ def _aligned(
     return not any(start == 0 and down > 1 for row in spans[header + 1 :] for start, _, down in row)
 
 
-HeaderKey = tuple[str, ...]
-
-
-def _header_key(row: Sequence[str]) -> HeaderKey:
-    """Başlık satırının karşılaştırma biçimi: hücre hücre, boşluksuz ("// " ile "/ /" aynı)."""
-    return tuple("".join(cell.split()) for cell in row)
-
-
 _HEADER_ROWS = 3
 """(b) İlk satır başlık değilse başlık ilk üç satırda aranır."""
 
@@ -1305,8 +1297,6 @@ def _table_elements(
     content: str,
     location: SourceLocation,
     tokens: Sequence[str],
-    known_headers: frozenset[HeaderKey] = frozenset(),
-    learned: set[HeaderKey] | None = None,
     row_marks: Mapping[int, Sequence[str]] | None = None,
 ) -> list[Element]:
     """row_marks: satır düzeyindeki işaretler (kaynak satır no); satırın değerleri yalnız kendi
@@ -1321,16 +1311,10 @@ def _table_elements(
     yerini korur. Başlık satırının hücre sayısı bir veri satırınınkinden farklıysa tablo da
     başlıksız yazılır: okuyucu bir hücreyi düşürdüyse başlıklar bir sütun kayar ve değer yanlış
     sütunun adını alır (fotoğrafta "S: Bel | M: 38,0"; doğrusu S 38,0). İkinci okuma bunu
-    yakalamaz, sayılar doğrudur.
-
-    Belgenin önceki sayfalarında yapıdan başlık sayılmış satırın birebir aynısı (known_headers)
-    karşı kanıta rağmen başlıktır: belgeler sütun başlığını her sayfada tekrarlar, değerleri
-    rakamsız olan sayfada ("As Artwork") rakamlı başlık hücresi ("100: White") karşı kanıt
-    sayılıyordu. Yalnız yapıdan kabul edilen başlıklar öğrenilir (learned); kabul zincirlenmez."""
+    yakalamaz, sayılar doğrudur."""
     rows = [[canonical(text) for text in row] for row in html_rows(content)]
     spans = html_spans(content)
     structural = len(rows) > 1 and _first_row_is_header(rows)
-    repeated = len(rows) > 1 and _header_key(rows[0]) in known_headers
     # (c) Sayı dizisi başlığı yalnız ikinci okumanın onayıyla (d) başlıktır.
     counted = (
         len(rows) > 1
@@ -1342,14 +1326,12 @@ def _table_elements(
         grid is None
         and len(rows) > 1
         and header_fits(rows[0], rows[1:])
-        and (structural or repeated or counted)
+        and (structural or counted)
         and _aligned(rows, spans, 0)
         and 0 not in _signed(row_marks)
         # Birleşik hücresi alttaki satıra inen ilk satır başlığın yalnız üst katıdır (b).
         and all(down == 1 for _, _, down in spans[0])
     )
-    if has_header and structural and learned is not None:
-        learned.add(_header_key(rows[0]))
     own = [[canonical(text) for text in row] for row in html_rows(content, merged_down=False)]
     if grid is not None:
         found: tuple[int, int] | None = (0, grid)
@@ -1426,8 +1408,6 @@ def page_elements(
     page: int,
     page_size: tuple[float, float],
     marks: Mapping[int, Sequence[str]],
-    known_headers: frozenset[HeaderKey] = frozenset(),
-    learned: set[HeaderKey] | None = None,
     region: Box | None = None,
     figures: Mapping[int, Sequence[FigurePart]] | None = None,
     tables: TableMarks | None = None,
@@ -1491,7 +1471,7 @@ def page_elements(
                 continue
             if label == "table":
                 rows = (tables or {}).get((block_id, index))
-                elements += _table_elements(part, location, tokens, known_headers, learned, rows)
+                elements += _table_elements(part, location, tokens, rows)
                 continue
             text = canonical(part)
             heading = region is None and label in _HEADING_LABELS
@@ -1833,7 +1813,6 @@ def read_scanned_pages(
     document = pypdfium2.PdfDocument(path)
     try:
         elements: list[Element] = []
-        known_headers: frozenset[HeaderKey] = frozenset()
         report_progress("pages", 0, len(pages))
         for done, number in enumerate(pages, start=1):
             page = document[number - 1]
@@ -1846,18 +1825,9 @@ def read_scanned_pages(
             read = _read_image(image, source, read_page, second, cloud, whole_page=True)
             if read is not None:  # boş sayfada okunacak bir şey yok, okuyucu da gerekmez
                 data, marks, shapes, tables = read
-                learned: set[HeaderKey] = set()
                 elements += page_elements(
-                    data,
-                    number,
-                    page.get_size(),
-                    marks,
-                    known_headers,
-                    learned,
-                    figures=shapes,
-                    tables=tables,
+                    data, number, page.get_size(), marks, figures=shapes, tables=tables
                 )
-                known_headers |= learned  # yalnız sonraki sayfalar için
             report_progress("pages", done, len(pages))
         return elements
     finally:
