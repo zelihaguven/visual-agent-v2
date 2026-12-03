@@ -2498,13 +2498,12 @@ işlemede yeniden soruluyor (bugün işleme başına 3–4 çağrı) ve sonucu k
 **İstem turu kapandı (ürün sahibi, 2026-12-03).** Eski istem kalıyor: C1 ve B8'i zaten karşılıyor,
 yeni istem D6'da doğrulanmış yanlış değer üretti.
 
-
 <a id="karar-0038"></a>
 
 ### 0038: 3–4 Aralık turu: Windows arayüz testi, okuma dalları, Mac yeniden işleme, Kural E ve alıntı
 Tarih: 2026-12-03 (Windows arayüz testi ve okuma dalları), 2026-12-03 akşamı / 2026-12-04 (Mac turu `20261204`).
 
-**Mac turu (özet; ayrıntı açık notlar "Nerede kaldık").** #193–#196 (okuma-tablo, kesir-başlık, başlık-işaret-kesir; kural sürümü PDF/Office 32, görsel 23, SQL 5) önbellekten yeniden işlendi: 34 belge, 37 Gemma çağrısı (Gemma önbellek zip'i gelmedi), Paddle ve Qwen okuması 0 (Bold şekil okuması 2, bilinen sınır). B2 hedef doğru 34 → 54; gösterilen "yanlış" 2 ve gerileme 1 yalnız SL095 "ayırt edilemez" çiftinin sayımı (ürün sahibi "devam"). Üçüncü okumanın değiştirdiği 738 hücrenin hepsi sayfa görüntüsüyle denetlendi, 738 doğru. Arayüzün ilk turunda 2. soru şablon aralığını "XS-5XL" kısmen doğrulanmış gösterdi (çeviri 1,5 sn'de düştü, "Size Range" ilk 8'e girmedi, Kural E öneksiz satırı yalnız kaynaklarda arıyordu): dallar geri alınmadı (ürün sahibi), teşhis bulut çağrısız yapıldı, #201 (Kural E belge geneli; inceleme bir kural 1 gerilemesi ve uzlaşma yolu açığı buldu, düzeltildi), #202 (çeviri 2,5 sn), #203 (" | " ile hücre atlayan alıntı, dar koşul) birleşti. Günlükteki 387 cümlede iki yönlü çevrimdışı ölçüm: #201 yalnız #2598'i gizledi; #203 yalnız 2603 ve 2614'ü (7. soru, 315, doğru) açtı.
+**Mac turu (özet; ayrıntı açık notlar "Nerede kaldık").** #193–#196 (okuma-tablo, kesir-başlık, başlık-işaret-kesir; kural sürümü PDF/Office 32, görsel 23, SQL 5) önbellekten yeniden işlendi: 34 belge, 37 Gemma çağrısı (Gemma önbellek zip'i gelmedi), Paddle okuması 0, Qwen okuması 0 (Bold şekil okumasının önbelleğe yazılmayan 2 çağrısı dışında, büyük olasılıkla Qwen; bilinen sınır). B2 hedef doğru 34 → 54; gösterilen "yanlış" 2 ve gerileme 1 yalnız SL095 "ayırt edilemez" çiftinin sayımı (ürün sahibi "devam"). Üçüncü okumanın değiştirdiği 738 hücrenin hepsi sayfa görüntüsüyle denetlendi, 738 doğru. Arayüzün ilk turunda 2. soru şablon aralığını "XS-5XL" kısmen doğrulanmış gösterdi (çeviri 1,5 sn'de düştü, "Size Range" ilk 8'e girmedi, Kural E öneksiz satırı yalnız kaynaklarda arıyordu): dallar geri alınmadı (ürün sahibi), teşhis bulut çağrısız yapıldı, #201 (Kural E belge geneli; inceleme bir kural 1 gerilemesi ve uzlaşma yolu açığı buldu, düzeltildi), #202 (çeviri 2,5 sn), #203 (" | " ile hücre atlayan alıntı, dar koşul) birleşti. Günlükteki 387 cümlede iki yönlü çevrimdışı ölçüm: #201 yalnız 2598'i gizledi; #203 yalnız 2603 ve 2614'ü (7. soru, 315, doğru) açtı.
 
 **Önceki kayıtlar (açık notlardan taşındı, 2026-12-04).**
 

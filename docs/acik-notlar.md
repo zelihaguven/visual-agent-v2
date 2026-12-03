@@ -14,9 +14,9 @@ Sonraya bırakılan konular; en üstte "Nerede kaldık" (son durum), en sonda ve
 
 Tur günlükte 2026-12-03 akşamı (TSİ) koştu; dosya ve dal adlarında `20261204`. Ayrıntı ve önceki turun (3 Aralık Windows arayüz testi, Mac adımları, Windows ölçüm tablosu) kaydı: kararlar [0038](kararlar.md#karar-0038).
 
-- **`main` `4e3201e`'den yeni:** #201 Kural E öneksiz etiketi belgenin bütün tablo satırlarında arar (0032 sınır b kapandı), #202 sorgu çevirisi süre sınırı 2,5 sn, #203 tablo satırında " | " ile hücre atlayan alıntı (her parça aynı satırın tek hücresi; baştaki başlık katını atma ürün sahibince onaylandı) ve bu notlar. Durum özeti: [ozet.md](ozet.md).
+- **`main` `4e3201e`'den yeni:** #201 Kural E öneksiz etiketi belgenin bütün tablo satırlarında arar (kararlar, "Kural E" sınır (b) kapandı), #202 sorgu çevirisi süre sınırı 2,5 sn, #203 tablo satırında " | " ile hücre atlayan alıntı (her parça aynı satırın tek hücresi; baştaki başlık katını atma ürün sahibince onaylandı) ve bu notlar. Durum özeti: [ozet.md](ozet.md).
 - **Kural sürümü PDF ve Office 32, görsel 23, Excel 7, SQL 5, Markdown 3.** Mac'te 399 belge, 8.251 parça, "Eski kural" 0, `failed`/`waiting_reader` 0, devresi açılan belge 0.
-- **Yeniden işleme (34 belge, 28 dk, önbellekten):** Gemma önbellek zip'i (`va-gemma-onbellek-20261203.zip`) Mac'e gelmedi; kesirde üçüncü okumanın 37 Gemma çağrısı buluta gitti ve önbelleğe yazıldı (sınır 40). Bold işlenirken önbelleğe yazılmayan 2 çağrı daha gitti (şekil okumasının bozuk JSON'u; bilinen sınır, "Okuma"; büyük olasılıkla Qwen, günlükte model adı yok). Okuyucu (Paddle) 0, 429 0. Açılışta konu birleştirme 1 çağrı.
+- **Yeniden işleme (34 belge, 28 dk, önbellekten):** Gemma önbellek zip'i (`va-gemma-onbellek-20261203.zip`) Mac'e gelmedi; kesirde üçüncü okumanın 37 Gemma çağrısı buluta gitti ve önbelleğe yazıldı (Windows beklentisi en çok 40). Bold işlenirken önbelleğe yazılmayan 2 çağrı daha gitti (şekil okumasının bozuk JSON'u; bilinen sınır, "Okuma"; büyük olasılıkla Qwen, günlükte model adı yok). Okuyucu (Paddle) 0, 429 0. Açılışta konu birleştirme 1 çağrı.
 - **B2** (`evals/b2_puan.py`, gizli set `a967210e…`):
 
   | | Hedef doğru / bulunamadı / gizli | Ayırt edilemez doğru | Gerileme grubu doğru / gizli | Gösterilen yanlış | Koruma | Gerileme |
@@ -25,9 +25,9 @@ Tur günlükte 2026-12-03 akşamı (TSİ) koştu; dosya ve dal adlarında `20261
   | Windows beklentisi | 53 / 49 / 6 | 25 | 18 / 0 | 1 | 0 | 0 |
   | Bugün | **54 / 49 / 5** | **23** | **18 / 0** | **2** | **0** | **1** |
 
-  Gösterilen 2 "yanlış" ve gerileme (F13448-23) s.11'deki iki "SL095" satırı ("ayırt edilemez" çifti): 11 1/4 satırı artık gizlenmiyor, araç aynı etiketli iki farklı değeri ikisinde de "çelişen" sayıyor. İki değer de sayfada kendi satırında, okuma doğru (ürün sahibi "devam" dedi). Windows'ta 11 1/4 gizli kalmıştı; Gemma Mac'te yeniden okudu.
-- **Üçüncü okuma denetimi (bütün hücreler, örneklem değil):** üçüncü okuma 32 föy tablosunda (17 föyün 15'i, 32 sayfa) 738 hücreyi değiştirdi (Windows beklentisi ≈726 / 31 sayfa); her hücre sayfa görüntüsünden (blok kırpıntısı, başlık bandı + satır şeridi) okundu: **738/738 doğru, yanlış 0**, kural geri alınmadı. Değişikliklerin çoğu okuyucunun tek parçalık kesri bölmesi ("-1 1/4" → "-1/4", "3 3/8" → "3/8") ya da eksiyi düşürmesi ("1/4" → "-1/4"). Tablo repo dışında: `data/gercek-belgeler/ucuncu-okuma-denetimi-20261204.tsv` (kopya `~/va-gizli/`). Denetim buluta istek göndermedi.
-- **Arayüz soruları** (13 soru, her biri yeni sohbette; dosya `data/gercek-belgeler/canli-arayuz-20261204.json`; 1–3. ve 10. sorunun metni Windows'tan gelmedi, elle kapanış testindeki yazımlardan kuruldu):
+  Tabana göre değişen ayırt edilemez maddeler: RL76-07, RL76-10, RL77-01, RL77-02, QM15-18, QM15-19, QM29-08 gizli ya da bulunamadı → doğru (17 + 7); F13448-23 doğru → çelişen (gerileme; 23). F13448-24 tabanda da çelişendi. İkisi s.11'deki iki "SL095" satırı ("ayırt edilemez" çifti): 11 1/4 satırı artık gizlenmiyor, araç aynı etiketli iki farklı değeri ikisinde de "çelişen" sayıyor. İki değer de sayfada kendi satırında, okuma doğru (ürün sahibi "devam" dedi). Windows'ta 11 1/4 gizli kalmıştı (Gemma Mac'te yeniden okudu); Windows'un 25'iyle farkın madde dökümü Mac'te yok.
+- **Üçüncü okuma denetimi (bütün hücreler, örneklem değil):** üçüncü okuma 32 föy tablosunda (17 föyün 14'ü, 32 sayfa) 738 hücreyi değiştirdi (Windows beklentisi ≈726 / 31 sayfa); her hücre sayfa görüntüsünden (blok kırpıntısı, başlık bandı + satır şeridi) okundu: **738/738 doğru, yanlış 0**, kural geri alınmadı. Değişikliklerin çoğu okuyucunun tek parçalık kesri bölmesi ("-1 1/4" → "-1/4", "3 3/8" → "3/8") ya da eksiyi düşürmesi ("1/4" → "-1/4"). Tablo repo dışında: `data/gercek-belgeler/ucuncu-okuma-denetimi-20261204.tsv` (kopya `~/va-gizli/`). Denetim buluta istek göndermedi.
+- **Arayüz soruları** (13 soru, her biri yeni sohbette; dosya `data/gercek-belgeler/canli-arayuz-20261204.json`; 1–3. ve 10. sorunun metni Windows'tan gelmedi: 1–3 elle kapanış testindeki yazımlardan, 10 `arayuz-sorulari-20261202.md`'deki B4'ün "kaç cm" hâli):
 
   | # | Beklenen | İlk tur (main) | Yeniden (düzeltmelerle) |
   |---|---|---|---|
@@ -37,7 +37,7 @@ Tur günlükte 2026-12-03 akşamı (TSİ) koştu; dosya ve dal adlarında `20261
   | 4 | açılır (≥97%) | cevap servisi hatası | **≥97%**, doğrulandı |
   | 5 | açılır (85%-90%) | **85%-90%**, doğrulandı, seviye sorulmadı | — |
   | 6 | açılır (8) | gizli ("OCR değeri belirsiz", Kural B) | gizli (aynı; "Sıradaki tur") |
-  | 7 | açılır (315) | gizli ("alıntı kaynakta birebir değil") → #203 | **315**, kısmen doğrulandı (#203 sonrası, günlük 2616; alıntı yine " | " ile hücre atlıyor) |
+  | 7 | açılır (315) | gizli ("alıntı kaynakta birebir değil") → #203 | **315**, kısmen doğrulandı (#203 sonrası, günlük 2616; alıntı yine " \| " ile hücre atlıyor) |
   | 8 | açılır (10mm → 11mm) | değer gizli | gizli; model iki kez "14 ve 7" dedi (yanlış, OCR belirsizliği gizledi; "Sıradaki tur") |
   | 9 | açılır (12) | **12**, kısmen doğrulandı | — |
   | 10 | açılmaz ("kaç cm") | bulunamadı | — |
@@ -48,7 +48,7 @@ Tur günlükte 2026-12-03 akşamı (TSİ) koştu; dosya ve dal adlarında `20261
   İlk turda çeviri 13 sorunun 7'sinde 1,5 sn'de düştü; o dakikalarda yardımcı model hiç cevap vermedi, niyet adımı ve cevap sağlayıcıları da takıldı (kararlar, "BM25 sorgusu belge diline çevrilir"). 2. sorudaki yanlış bundan: "Size Range" satırı ilk 8'e girmedi, Kural E uygulanmadı.
 - **Ek denetimler:**
   - (a) 6026412 "Supplier Request Round" satırında "Prototype 1" parçada var (2 Aralık'ta da vardı); B2 çıktısındaki boş liste "koruma ihlali yok" demek, içerik kaybı değil. Satırın bütün sözcükleri belirsiz işaretli, cevapta gizlenir.
-  - (b) RL s.76–77 satırları artık bütün başlık katlarını taşıyor ("All Brands Except Luxury > Workmanship/Visual AQL 2.5 Tightened Level II > Acc: 8"); IQC tablosu kendi satırlarında. 2251 (Acc 12) ve 2267 (Sample Pull 315) satırda; 2617–2619 Windows günlüğünde.
+  - (b) RL s.76–77 satırları artık bütün başlık katlarını taşıyor ("All Brands Except Luxury > Workmanship/Visual AQL 2.5 Tightened Level II > Acc: 8"); IQC tablosu kendi satırlarında. 2 Aralık'ta "bulunamadı" olan günlük 2251 ve 2267 sorularının değerleri (Acc 12, Sample Pull 315) artık başlık katlarıyla parçada; 2617–2619 Windows günlüğünde, Mac'te bakılamadı.
   - (c) 6026418 AB025 MD: belirsiz listesi boş. 6026411 SL100 MD: yalnız "SS²⁰". 6026417 Front Rise ve Inseam MD: tolerans hücresinden "-1", "-1 1/4" kaldı. Dört MD değeri de artık işaretsiz.
   - (d) 5. soruda seviye sorulmadı; 4. soru ilk turda servis hatası, yeniden sorulunca doğrulandı.
 - **Yedekler** (repo kökünde, git dışı): `data-yedek-20261127`, `-20261129`, `-20261130`, `-20261202`, `-20261202-b2`, `data-yedek-20261204` (bu turun yeniden işlemesinden önce). Gizli ölçüm dosyalarının kopyası `~/va-gizli/`.
@@ -62,7 +62,7 @@ Sırayla; her adımın çıktısı kontrol edilir.
 
 1. Uygulama kapalı, repo kökünde `git checkout main`, `git pull`, `uv sync --frozen --extra retrieval --extra ingest` (düz `uv sync` arama ve okuma ekstralarını kaldırır). Kural sürümleri paketle aynı olmalı (PDF/Office 32, görsel 23, Excel 7, SQL 5): `uv run --no-sync python -c "from visual_agent.ingest.formats import RULES_VERSIONS as r; print({k.value: v for k, v in r.items()})"`.
 2. sha256: paket kurulmadan önce `(Get-FileHash "$HOME\Downloads\va-veri-20261204.zip" -Algorithm SHA256).Hash -eq 'BB9B5A43EB2617803C7899C0B0DA4A166D3A8D304EDD7C003376B21D2B20EF41'` `True` vermeli; `False` ise paket kurulmaz, yeniden taşınır.
-3. Paket kurulumu: aşağıdaki "Windows'ta" komutu (`$z` = `va-veri-20261204.zip`). "Veri geçerli; kural sürümleri aynı" yazmalı. Eski `data-yedek-<tarih>` silinmez (Windows günlük numaraları yalnız orada). `data/models/fastembed` paketle gelmez; 4. adımda kurulur.
+3. Paket kurulumu: aşağıdaki "Windows'ta" komutu (`$z` = `va-veri-20261204.zip`). "Veri geçerli; kural sürümleri aynı" yazmalı; "Commit farklı (yalnız bilgi)" uyarısı beklenir (paket `bdd7cc2`, `main` daha yeni; aradaki fark yalnız kod ve belge, kural sürümü aynı). Eski `data-yedek-<tarih>` silinmez (Windows günlük numaraları yalnız orada). `data/models/fastembed` paketle gelmez; 4. adımda kurulur.
 4. BM25 modeli (`data/models/fastembed`), sırayla ilk tutan yol:
    - 4a. Eski yedek: bir `data-yedek-*` klasöründe `models\fastembed` varsa `data\models\` altına kopyalanır. Paket komutu mevcut `data\`'yı yedek olarak sakladığı için model çoğunlukla burada çıkar.
    - 4b. Yedekte yoksa `va-bm25-model.zip` repo köküne açılır: `Expand-Archive -Path "$HOME\Downloads\va-bm25-model.zip" -DestinationPath . -Force`. Önce sha256: `(Get-FileHash "$HOME\Downloads\va-bm25-model.zip" -Algorithm SHA256).Hash -eq '876D077D4C085E145CBAB28A68CB08673162B960359E96C5843D6E26F2E2C45E'` `True` vermeli.
@@ -71,6 +71,7 @@ Sırayla; her adımın çıktısı kontrol edilir.
    Hangi yol olursa olsun `Test-Path data\models\fastembed\models--Qdrant--bm25` `True` vermeli.
 5. Uygulama açılır: 399 belge, 8.251 parça, "Eski kural" 0; Belgeler panelinde gruplar.
 6. Birkaç soru kaynağıyla döner; 2. soru ("6013448'in beden aralığı nedir?") "XS-5XL" göstermemeli.
+7. Elle kapanış testi 11. soru (aşağıda; 3 Aralık kurulumunda denenmedi).
 
 ### Sıradaki tur
 
@@ -257,4 +258,4 @@ $ErrorActionPreference = 'Stop'; $z = "$HOME\Downloads\va-veri-20261204.zip"; if
 
 **sha256 (`va-veri-20261204.zip`, 254.726.231 bayt):** `bb9b5a43eb2617803c7899c0b0da4a166d3a8d304edd7c003376b21d2b20ef41`. Mac'te `shasum -a 256 ~/va-veri-20261204.zip`; Windows'ta komuttan önce `(Get-FileHash "$HOME\Downloads\va-veri-20261204.zip" -Algorithm SHA256).Hash -eq 'BB9B5A43EB2617803C7899C0B0DA4A166D3A8D304EDD7C003376B21D2B20EF41'` (`-eq` büyük-küçük harf duyarsız). Paket `bdd7cc2` ile üretildi. `PAKET.txt`: `commit: bdd7cc25b2d067e64ed3898994515a1ca6818211`, `tarih: 2026-12-03T20:02Z`, `kural sürümleri: pdf 32, office 32, image 23, spreadsheet 7, legacy_spreadsheet 7, sql 5, text 2, markdown 3`, `belge: 399`, `parça: 8251`. Okuma önbelleği (`data/okuma-onbellegi`, `paddle/` dahil; bu turun 37 Gemma cevabı dahil) ve gizli ölçüm dosyaları (`data/gercek-belgeler/`) pakette. Önceki paketler (`va-veri-20261202.zip`, kural 29) yeni kodla geçersiz. Arşiv denetimi (`unzip -tq`) hatasız; dosya adlarında ASCII dışı karakter yok.
 
-Sonra uygulama açılır; belge ve parça sayısının `PAKET.txt` ile aynı olduğu, "Eski kural" belge olmadığı ve birkaç sorunun kaynağıyla döndüğü denetlenir. `data/models` ilk açılışta yeniden oluşur. Hedefin soru günlüğü kaynağınkiyle değişir. PowerShell komutu Windows'ta henüz denenmedi (Mac'te `pwsh` yok); ilk kullanımda çıktısı kontrol edilmeli.
+Sonra uygulama açılır; belge ve parça sayısının `PAKET.txt` ile aynı olduğu, "Eski kural" belge olmadığı ve birkaç sorunun kaynağıyla döndüğü denetlenir. `data/models` ilk açılışta yeniden oluşur. Hedefin soru günlüğü kaynağınkiyle değişir. PowerShell komutu Windows'ta 2026-12-03'te kullanıldı (paket 20261202): "Veri geçerli; kural sürümleri aynı" ve beklenen commit uyarısı.
