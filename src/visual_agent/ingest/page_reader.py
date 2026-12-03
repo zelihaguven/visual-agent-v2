@@ -108,6 +108,25 @@ _ORDINAL_RE = re.compile(r"\s*\^\{(st|nd|rd|th|\*)\}", re.IGNORECASE)
 """Okuyucunun sıra eki ve yıldız üst simgesi düz yazıdır: "Apr 9 ^{th}" "Apr 9th" okunur.
 Öbür üst simgeler ("^{\\circ}", "^{{a}}" çoğu kez yanlış okunmuş inç işareti, "^{2}") kalır:
 çevirmek yanlış birim gösterebilir."""
+_LATEX_SYMBOLS = {
+    "rightarrow": "→",
+    "leftarrow": "←",
+    "leftrightarrow": "↔",
+    "Rightarrow": "⇒",
+    "Leftarrow": "⇐",
+    "times": "×",
+    "pm": "±",
+    "geq": "≥",
+    "leq": "≤",
+    "ge": "≥",
+    "le": "≤",
+}
+_LATEX_SYMBOL_RE = re.compile(
+    r"\\(" + "|".join(sorted(_LATEX_SYMBOLS, key=len)[::-1]) + r")(?![A-Za-z])"
+)
+"""Okuyucunun LaTeX işaretleri düz yazıdır: "10mm \\rightarrow 11mm" "10mm → 11mm" okunur
+(arayüz testi 2026-12-03, 8. soru: cevapta "\\rightarrow" göründü). Dondurulmuş ölçüm kodunda
+yok; set A kaydında bu işaretler geçmediği için iki kopya orada aynı sonucu verir."""
 _MINUS_RE = re.compile(r"[−–‑]")
 _SIGN_SPACE_RE = re.compile(r"(?<![\w)])- +(?=\d)")
 _SLASH_SPACE_RE = re.compile(r"(?<=\d) */ *(?=\d)")
@@ -125,6 +144,7 @@ def canonical(text: str) -> str:
     Kesir yazımları ölçülmüş kopyadan (evals/ocr_truth.py) geniştir: çift parantezli argüman ve
     kesri saran grup parantezi (2026-11-26); set A okumalarında ikisi de geçmez."""
     text = _ORDINAL_RE.sub(r"\1", text)
+    text = _LATEX_SYMBOL_RE.sub(lambda match: _LATEX_SYMBOLS[match.group(1)], text)
     text = _LATEX_GROUP_RE.sub(r"\1", text)
     text = _LATEX_FRACTION_RE.sub(
         lambda m: f"{m.group(1)} {m.group(3)}/{m.group(5)}".lstrip(), text

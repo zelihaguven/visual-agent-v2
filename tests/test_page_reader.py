@@ -147,6 +147,20 @@ def test_only_ordinal_and_star_superscripts_become_plain_text(text: str, expecte
 
 
 @pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("10mm \\rightarrow 11mm", "10mm → 11mm"),  # arayüz testi 2026-12-03, 8. soru
+        ("A \\leftarrow B", "A ← B"),
+        ("H 0.95 \\times W 1.01 in", "H 0.95 × W 1.01 in"),
+        ("\\geq 70%", "≥ 70%"),
+        ("\\rightarrowtail", "\\rightarrowtail"),  # bilinmeyen komut olduğu gibi kalır
+    ],
+)
+def test_latex_symbols_become_plain_text(text: str, expected: str) -> None:
+    assert page_reader.canonical(text) == expected
+
+
+@pytest.mark.parametrize(
     ("primary", "second", "expected"),
     [
         ("İç paça 77.0", "İç paça 77,0", ["77.0"]),  # virgül ve nokta farklı okumadır (0008)
