@@ -2229,6 +2229,44 @@ def test_a_numbered_grid_header_needs_the_second_reading(
     assert not any("> Acc: 8" in row.text for row in rows)
 
 
+def test_side_by_side_tables_are_split_at_their_own_label_column() -> None:
+    # RL s.77: Luxury ve IQC tablolarının ayrı "Lot Size" sütunları tek tabloda okundu; bir satır
+    # iki ayrı lot aralığının değerlerini taşıyordu (B2-RL77-01 "çelişen").
+    table = (
+        "<table><tr><td>Applies</td><td colspan='2'>Luxury</td><td colspan='3'>IQC</td></tr>"
+        "<tr><td>Lot Size</td><td>Acc</td><td>Rej</td><td>Lot Size</td><td>Acc</td><td>Rej</td>"
+        "</tr><tr><td>91-150</td><td>0</td><td>1</td><td>281-500</td><td>2</td><td>3</td></tr>"
+        "</table>"
+    )
+
+    rows = page_elements(_page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}})
+
+    assert [row.text for row in rows] == [
+        "Applies > Lot Size: 91-150 | Luxury > Acc: 0 | Luxury > Rej: 1",
+        "IQC > Lot Size: 281-500 | IQC > Acc: 2 | IQC > Rej: 3",
+    ]
+
+
+def test_rows_with_a_repeated_label_keep_the_block_count(tmp_path: Path) -> None:
+    """Etiketi tekrar eden satır (6013448 s.11: iki "SL095", biri "↳ Tall") hangi varyanta ait
+    olduğunu taşımaz: bloğun sayımı bu satırlara bugünkü gibi uygulanır (gerileme B2-F13448-23)."""
+    paddle = [
+        ["POM", "MD"],
+        ["SL095 Forearm", "10 3/4"],
+        ["SL095 Forearm", "11 1/4"],
+        ["SL100 Cuff", "4 3/4"],
+    ]
+    other = "POM | MD\nSL095 Forearm | 10 3/4\nSL095 Forearm | 11 1/4\nSL100 Cuff | 4 3/4\n3/4"
+
+    elements = _read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other))
+
+    assert [(e.text, e.ocr_uncertain) for e in elements] == [
+        ("POM: SL095 Forearm | MD: 10 3/4", ("3/4",)),
+        ("POM: SL095 Forearm | MD: 11 1/4", ()),
+        ("POM: SL100 Cuff | MD: 4 3/4", ()),
+    ]
+
+
 def test_a_cover_form_does_not_get_a_grid_header() -> None:
     # Koruma: kapak formunda değerler ilk satırlardadır; iki kat çıkmaz.
     form = (

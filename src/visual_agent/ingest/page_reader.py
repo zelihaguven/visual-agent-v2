@@ -985,6 +985,20 @@ def _grid_header(
     return depth if fits else None
 
 
+def _side_by_side(header: Sequence[str]) -> list[tuple[int, int]]:
+    """Yan yana tablolar: ilk sütunun en alt başlık adı ("Lot Size") başka bir sütunda da en alt
+    ad olarak geçiyorsa okuyucu iki tabloyu tek tablo okumuştur (RL s.77: Luxury ve IQC
+    tablolarının ayrı "Lot Size" sütunları). Satır o sütunlarda bölünür; her parça kendi
+    etiketiyle yazılır, bir satır iki ayrı lot aralığının değerlerini taşımaz."""
+    label = header[0].split(" > ")[-1].strip() if header else ""
+    starts = [0] + [
+        column
+        for column in range(1, len(header))
+        if label and header[column].split(" > ")[-1].strip() == label
+    ]
+    return list(zip(starts, [*starts[1:], len(header)], strict=True))
+
+
 def _spans_past(spans: Sequence[Sequence[tuple[int, int, int]]], first: int, last: int) -> bool:
     """Başlık satırlarındaki bir hücre başlığın altına iniyorsa başlık daha çok katlıdır; kesilen
     başlıkta alt katın adları eksik kalır (tolerans ölçü sütununun adını alır)."""
@@ -1151,17 +1165,23 @@ def _table_elements(
         found = None if has_header else _later_header(rows, spans, row_marks)
     if found is not None:
         first, last = found
+        header = _combined_header(rows, spans, first, last)
+        parts = _side_by_side(header) if grid is not None else [(0, len(header))]
         grouped = [
             *_grouped(
                 [with_empty_cells_marked(row) for row in own[:first]],
                 False,
                 [[r] for r in range(first)],
             ),
-            *_grouped(
-                [_combined_header(rows, spans, first, last), *rows[last:]],
-                True,
-                [range(first, last), *([r] for r in range(last, len(rows)))],
-                {r - last + 1 for r in _label_rows(rows, spans) if r >= last},
+            *(
+                row
+                for start, end in parts
+                for row in _grouped(
+                    [header[start:end], *(r[start:end] for r in rows[last:])],
+                    True,
+                    [range(first, last), *([r] for r in range(last, len(rows)))],
+                    {r - last + 1 for r in _label_rows(rows, spans) if r >= last},
+                )
             ),
         ]
     elif has_header:
@@ -1177,8 +1197,16 @@ def _table_elements(
     header_marks = (t for r, marks in by_row.items() if r not in covered for t in marks)
     # Satırları denetlenen tabloda bloğun sayımı satırlara taşınmaz (B2 (f)): her satır kendi
     # eşiyle sayıldı; bloktaki "3/4" farkı bütün satırların "3/4"ünü gizliyordu (3. soru).
-    block = tokens if row_marks is None else ()
-    shared = [*block, *(t for t in header_marks if value_tokens(t))]
+    # Etiketi tabloda tekrar eden satır hangi varyanta ait olduğunu taşımaz (6013448 s.11: iki
+    # "SL095", biri "↳ Tall"); bu satırlar bloğun sayımını bugünkü gibi alır.
+    labels = Counter(_row_label(row) for row in rows)
+    ambiguous = {r for r, row in enumerate(rows) if labels[_row_label(row)] > 1 and _row_label(row)}
+    header_tokens = [t for t in header_marks if value_tokens(t)]
+
+    def shared(sources: Sequence[int]) -> list[str]:
+        block = row_marks is None or any(source in ambiguous for source in sources)
+        return [*(tokens if block else ()), *header_tokens]
+
     return [
         Element(
             ElementKind.TABLE_ROW,
@@ -1189,7 +1217,9 @@ def _table_elements(
             ocr_uncertain=_uncertain(
                 f"{row.text} {row.context}",
                 list(
-                    dict.fromkeys([*shared, *(t for r in row.sources for t in by_row.get(r, ()))])
+                    dict.fromkeys(
+                        [*shared(row.sources), *(t for r in row.sources for t in by_row.get(r, ()))]
+                    )
                 ),
             ),
             context=row.context,
