@@ -25,12 +25,13 @@ alıntılanmalı; satırın KENDİ varyant adı ("White // Racer Red") cümlede 
 sorusunda geçiyorsa gerekmez. Birden çok varyant hücreli satır bu kuralın dışında.
 
 Kural E (önekli etiket): aynı belgede hem "L" hem "P L" etiketli hücre varsa ("Size Range" ve
-"Chart Size Range") ve değerleri farklıysa, cümle "P L" hücresinin değerini söylüyorsa cümlede ya
-da kullanıcının bu turdaki sorusunda P ("Chart") ya da tam etiket geçmeli; yoksa önekli etiketin
-değeri öneksiz etiket diye sunulmuştur ve cümle gizlenir. "L" satırının modele giden kaynaklarda
-olması gerekmez: belgenin bütün tablo satırları sayılır (`document_labels`; 2026-12-04, #2598:
-çeviri düşünce "Size Range" satırı ilk 8'e girmedi, şablon aralığı gösterildi). Yalnız tablo
-hücresi etiketleri ("Etiket: değer" ya da form satırında etiket | değer); hücre değeri sayılmaz.
+"Chart Size Range") ve "L"nin "P L"den farklı bir değeri varsa (aynısı da olsa), cümle "P L"
+hücresinin değerini söylüyorsa cümlede ya da kullanıcının bu turdaki sorusunda P ("Chart") ya da
+tam etiket geçmeli; yoksa önekli etiketin değeri öneksiz etiket diye sunulmuştur ve cümle
+gizlenir. "L" satırının modele giden kaynaklarda olması gerekmez: belgenin bütün tablo satırları
+sayılır (`document_labels`; 2026-12-04, #2598: çeviri düşünce "Size Range" satırı ilk 8'e
+girmedi, şablon aralığı gösterildi). Yalnız tablo hücresi etiketleri ("Etiket: değer" ya da form
+satırında etiket | değer); hücre değeri sayılmaz.
 
 Kurallar cümleyi yeniden yazmaz: geçemeyen cümle gizlenir.
 """
@@ -413,8 +414,8 @@ def _prefixed_label_values(
     item: ModelItem, sources: Mapping[int, PromptSource], qualifiers: Qualifiers
 ) -> list[str]:
     """Kural E: cümlenin söylediği değer önekli bir etiketin ("Chart Size Range") hücresinden
-    geliyor, aynı belgede (kaynaklarda ya da belgenin başka bir tablo satırında) öneksiz etiket
-    ("Size Range") başka değerle duruyor ve cümle de soru da öneki anmıyor."""
+    geliyor, aynı belgede (kaynaklarda ya da belgenin başka bir tablo satırında) öneksiz etiketin
+    ("Size Range") farklı bir değeri var (aynı değer de olsa) ve cümle de soru da öneki anmıyor."""
     sentence, asked = _norm(item.text), qualifiers.asked
     found: list[str] = []
     for quote in item.quotes:
