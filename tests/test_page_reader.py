@@ -163,6 +163,23 @@ def test_latex_symbols_become_plain_text(text: str, expected: str) -> None:
 @pytest.mark.parametrize(
     ("primary", "second", "expected"),
     [
+        ("Go lives: Apr 9th, 2025", "Go lives: Apr 9th,2025", []),  # 11. soru
+        ("Lot 3,201-10,000", "Lot 3, 201-10,000", ["3,201-10,000"]),  # rakam arası virgül kalır
+        ("KNT-226131/LIVe Jersey", "KNT-226131/LIVE Jersey", []),  # 1. soru
+        ("KNT-226131/LIVe Jersey", "KNT-226181/LIVe Jersey", ["KNT-226131/LIVe"]),
+        ("Beden XS-AXL", "Beden xs-axl", ["XS-AXL"]),  # rakamsız kod harfe duyarlı (0035)
+    ],
+)
+def test_comparison_splits_letter_comma_digit_and_ignores_case_in_numbered_tokens(
+    primary: str, second: str, expected: list[str]
+) -> None:
+    # Dondurulmuş ölçüm kodundan bilerek ayrılır (2026-12-03); set A kaydında sonuç aynı kalır.
+    assert page_reader.count_mismatches(primary, second) == expected
+
+
+@pytest.mark.parametrize(
+    ("primary", "second", "expected"),
+    [
         ("İç paça 77.0", "İç paça 77,0", ["77.0"]),  # virgül ve nokta farklı okumadır (0008)
         ("Ölçü 812", "Ölçü B12", ["812"]),  # harf-rakam eşdeğerliği yok
         ("Beden XS-AXL", "Beden XS-4XL", ["XS-AXL"]),  # rakamsız kod da karşılaştırılır

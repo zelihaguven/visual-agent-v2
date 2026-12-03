@@ -241,9 +241,15 @@ _CODE_RE = re.compile(r"^[A-ZÇĞİÖŞÜ]{2,}(?:-[A-Z0-9ÇĞİÖŞÜ]+)*$")
 """Rakamsız kod: en az iki büyük harf, tireyle parçalar ("AXL", "XS-AXL")."""
 
 
+_LETTER_COMMA_DIGIT_RE = re.compile(r"(?<=[^\W\d_]),(?=\d)")
+"""Harften sonra virgül, ardından rakam iki sözcüktür ("9th,2025"; arayüz testi 2026-12-03,
+11. soru: öbür okuma "9th, 2025"). Rakamlar arasındaki virgül sayının parçasıdır ("3,201")."""
+
+
 def _words(text: str) -> list[str]:
     """Metnin sözcükleri, karşılaştırılan yazımla ve kenar noktalaması atılmış."""
-    return [token for raw in canonical(text).split() if (token := raw.strip(_TOKEN_EDGES))]
+    spaced = _LETTER_COMMA_DIGIT_RE.sub(", ", canonical(text))
+    return [token for raw in spaced.split() if (token := raw.strip(_TOKEN_EDGES))]
 
 
 def value_tokens(text: str) -> list[str]:
@@ -258,9 +264,22 @@ def value_tokens(text: str) -> list[str]:
 
 def count_mismatches(primary: str, second: str) -> list[str]:
     """Birinci okumanın sayı ve kod parçalarından, iki okumada geçiş sayısı farklı olanlar.
-    Bilinen zayıflık: aynı bloktaki iki hata birbirini dengelerse sayılar tutar ve geçer."""
-    first, other = Counter(value_tokens(primary)), Counter(value_tokens(second))
-    return sorted(token for token, count in first.items() if other[token] != count)
+    Bilinen zayıflık: aynı bloktaki iki hata birbirini dengelerse sayılar tutar ve geçer.
+
+    Rakamlı parçada harf büyüklüğü karşılaştırmaya girmez ("KNT-226131/LIVe" ile "…/LIVE";
+    arayüz testi 2026-12-03, 1. soru): rakamlar aynen karşılaştırılır. Rakamsız kodlar (0035)
+    büyük-küçük harfe duyarlı kalır. İşaret parçanın kendi yazımıyla döner."""
+    first, other = (
+        Counter(map(_folded, value_tokens(primary))),
+        Counter(map(_folded, value_tokens(second))),
+    )
+    return sorted(
+        {token for token in value_tokens(primary) if other[_folded(token)] != first[_folded(token)]}
+    )
+
+
+def _folded(token: str) -> str:
+    return token.casefold() if any(ch.isdigit() for ch in token) else token
 
 
 # --- Satır düzeyinde uyuşma (karar 0035): tablo okumalarında sayım satır satır ---
