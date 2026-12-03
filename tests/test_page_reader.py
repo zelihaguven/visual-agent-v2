@@ -2245,7 +2245,7 @@ def test_marks_of_an_aligned_grid_header_stay_out_of_the_rows() -> None:
             "<tr><td>XS</td><td>XL</td><td>XXL</td></tr>"
             "<tr><td>Waist</td><td>30</td><td>32</td><td>34</td></tr>"
             "<tr><td>Hip</td><td>40</td><td>42</td><td>44</td></tr></table>",
-            "POM | SIZE | | \n | S | M | L\nWaist | 30 | 32 | 34\nHip | 40 | 42 | 44",
+            "POM | SIZE | SIZE | SIZE\nPOM | S | M | L\nWaist | 30 | 32 | 34\nHip | 40 | 42 | 44",
             "XS",
         ),
         # Rakamlar arasındaki boşluk farkı hizada onay sayılmaz ("1 1/2" ile "11/2").
@@ -2258,6 +2258,17 @@ def test_marks_of_an_aligned_grid_header_stay_out_of_the_rows() -> None:
             "Item | Qty | Hose diameter 11/2 inch | Hose diameter 11/2 inch\n"
             "Item | Qty | Min bar | Max bar\nPressure | 2 | 10 | 20\nFlow | 3 | 30 | 40",
             "1 1/2",
+        ),
+        # Birimin harf büyüklüğü farkı hizada onay sayılmaz ("10mA" ile "10MA", mili / mega).
+        (
+            "<table><tr><td rowspan=2>Item</td><td rowspan=2>Qty</td>"
+            "<td colspan=2>Fuse rating 10mA type</td></tr>"
+            "<tr><td>Min bar</td><td>Max bar</td></tr>"
+            "<tr><td>Pressure</td><td>2</td><td>10</td><td>20</td></tr>"
+            "<tr><td>Flow</td><td>3</td><td>30</td><td>40</td></tr></table>",
+            "Item | Qty | Fuse rating 10MA type | Fuse rating 10MA type\n"
+            "Item | Qty | Min bar | Max bar\nPressure | 2 | 10 | 20\nFlow | 3 | 30 | 40",
+            "10mA",
         ),
     ],
 )

@@ -132,6 +132,7 @@ _MINUS_RE = re.compile(r"[−–‑]")
 _SIGN_SPACE_RE = re.compile(r"(?<![\w)])- +(?=\d)")
 _SLASH_SPACE_RE = re.compile(r"(?<=\d) */ *(?=\d)")
 _LOOSE_SPACE_RE = re.compile(r"(?<!\d)\s+|\s+(?!\d)")
+_LETTERS_RE = re.compile(r"[^\W\d_]+")
 _QUOTES = str.maketrans({"″": '"', "“": '"', "”": '"', "’": "'", "‘": "'", "$": None})
 
 
@@ -1149,10 +1150,18 @@ def _headers_aligned(
 
 
 def _header_name(cell: str) -> str:
-    """Başlık adının karşılaştırma biçimi: harf büyüklüğü, boşluk ve sondaki ":" yok sayılır
-    ("AQL1.0" ile "AQL 1.0" aynı); işaret, nokta, kesir çizgisi ve iki rakam arasındaki boşluk
-    korunur ("1 1/2" ile "11/2" ayrı)."""
-    return _LOOSE_SPACE_RE.sub("", canonical(cell).casefold()).rstrip(":")
+    """Başlık adının karşılaştırma biçimi: boşluk, sondaki ":" ve rakama bitişik olmayan harflerin
+    büyüklüğü yok sayılır ("AQL1.0" ile "AQL 1.0" aynı); işaret, nokta, kesir çizgisi, iki rakam
+    arasındaki boşluk ("1 1/2" ile "11/2") ve birimin harf büyüklüğü ("10mA" ile "10MA", `_folded`)
+    korunur."""
+    text = _LOOSE_SPACE_RE.sub("", canonical(cell))
+
+    def fold(letters: re.Match[str]) -> str:
+        start, end = letters.span()
+        unit = text[start - 1 : start].isdigit() or text[end : end + 1].isdigit()
+        return letters[0] if unit else letters[0].casefold()
+
+    return _LETTERS_RE.sub(fold, text).rstrip(":")
 
 
 def _second_header(second: Sequence[Sequence[str]], width: int) -> list[list[str]] | None:
