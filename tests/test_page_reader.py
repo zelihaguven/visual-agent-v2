@@ -1732,7 +1732,7 @@ def test_a_row_missing_from_the_second_reading_is_hidden_alone(tmp_path: Path) -
     assert rows == {
         "POM: LG040 Waist": (),
         "POM: LG050 Hip": (),
-        "POM: LG060 Inseam": ("16", "17", "LG060", "Inseam"),
+        "POM: LG060 Inseam": ("16", "17", "Inseam", "LG060"),
     }
 
 
@@ -1811,9 +1811,9 @@ def test_row_marks_stay_on_their_row_and_header_marks_cover_the_table(tmp_path: 
     rows = _uncertain_by_row(_read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other)))
 
     assert rows == {
-        "POM: LG1 Waist": ("POM", "28", "30", "14"),
-        "POM: LG2 Hip": ("POM", "28", "30", "13"),
-        "POM: LG3 Inseam": ("POM", "28", "30"),
+        "POM: LG1 Waist": ("28", "30", "POM", "14"),
+        "POM: LG2 Hip": ("28", "30", "POM", "13"),
+        "POM: LG3 Inseam": ("28", "30", "POM"),
     }
 
 
@@ -1987,8 +1987,41 @@ def test_one_misread_tolerance_does_not_hide_the_other_measures(tmp_path: Path) 
 
     rows = _uncertain_by_row(_read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other)))
 
-    assert rows["POM: LG040 Waist"] == ("-3", "1/8")
+    assert rows["POM: LG040 Waist"] == ("-3 1/8",)  # hücrenin bütün yazımı
     assert rows["POM: LG050 Hip"] == ()
+
+
+def test_misread_cell_does_not_hide_the_same_fraction_in_another_cell(tmp_path: Path) -> None:
+    """Hücre düzeyinde işaret (arayüz testi 2026-12-03, 3. soru): satırda "13 3/4" yanlış
+    okunduysa yalnız o hücre gizlenir; aynı satırdaki "14 3/4" gösterilir. Bloğun sayımı
+    (satırları denetlenen tabloda) satırlara taşınmaz."""
+    paddle = [
+        ["POM", "Tol (-)", "XS", "MD"],
+        ["AB025 Shoulder", "-3 1/8", "13 3/4", "14 3/4"],
+        ["AB030 Front", "-1/4", "12", "13"],
+    ]
+    other = "\n".join(
+        [
+            "POM | Tol (-) | XS | MD",
+            "AB025 Shoulder | -3/8 | 13 3/4 | 14 3/4",
+            "AB030 Front | -1/4 | 12 | 13",
+        ]
+    )
+
+    rows = _uncertain_by_row(_read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other)))
+
+    assert rows == {"POM: AB025 Shoulder": ("-3 1/8",), "POM: AB030 Front": ()}
+
+
+def test_row_bound_to_a_row_of_another_width_is_still_counted_by_tokens(tmp_path: Path) -> None:
+    """Hücre sayısı tutmayan eş (öbür okuma bir hücreyi düşürdü) hizası doğrulanamaz: satır
+    bugünkü gibi parça parça sayılır."""
+    paddle = [["POM", "XS", "MD"], ["AB025 Shoulder", "13 3/4", "14 3/4"]]
+    other = "POM | XS | MD\nAB025 Shoulder | 13 3/4"
+
+    rows = _uncertain_by_row(_read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other)))
+
+    assert rows == {"POM: AB025 Shoulder": ("14", "3/4")}
 
 
 @pytest.mark.parametrize(

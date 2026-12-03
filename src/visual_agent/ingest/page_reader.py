@@ -404,10 +404,28 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
             if words := [word for word in _words(text) if any(ch.isalnum() for ch in word)]:
                 marks[index] = sorted(set(words))
             continue
-        mismatched = count_mismatches(text, " ".join(" ".join(other[i]) for i in matched))
+        mismatched = (
+            _cell_mismatches(primary[index], other[matched[0]])
+            if len(matched) == 1 and len(other[matched[0]]) == len(primary[index])
+            else None
+        )
+        if mismatched is None:
+            mismatched = count_mismatches(text, " ".join(" ".join(other[i]) for i in matched))
         if mismatched:
             marks[index] = mismatched
     return marks
+
+
+def _cell_mismatches(row: Sequence[str], other: Sequence[str]) -> list[str]:
+    """Satır öbür okumada tek bir satıra ve aynı hücre sayısıyla bağlandıysa sayım hücre
+    hücredir: işaret, uyuşmayan hücrenin bütün yazımıdır ("-3 1/8"). Aynı satırın başka
+    hücresindeki aynı parça ("14 3/4" içindeki "3/4") gizlenmez (arayüz testi 2026-12-03, 3.
+    soru). Hizası doğrulanamayan satır (`row_mismatches`) bugünkü gibi parça parça sayılır."""
+    found = []
+    for cell, second in zip(row, other, strict=True):
+        if count_mismatches(cell, second):
+            found.append(" ".join(canonical(cell).split()))
+    return sorted(set(found))
 
 
 SecondReader = Callable[[Image.Image], str]
@@ -825,8 +843,11 @@ def _figure_rows(
 
 
 def _uncertain(text: str, tokens: Sequence[str]) -> tuple[str, ...]:
-    present = set(_words(text))
-    return tuple(token for token in tokens if token in present)
+    """Metinde geçen işaretler; hücre işareti ("-3 1/8") metinde bütün olarak geçmelidir."""
+    present, joined = set(_words(text)), f" {' '.join(_words(text))} "
+    return tuple(
+        token for token in tokens if token in present or (" " in token and f" {token} " in joined)
+    )
 
 
 _DIGIT_RE = re.compile(r"\d")
@@ -1119,7 +1140,10 @@ def _table_elements(
     by_row = row_marks or {}
     covered = {source for row in grouped for source in row.sources}
     header_marks = (t for r, marks in by_row.items() if r not in covered for t in marks)
-    shared = [*tokens, *(t for t in header_marks if value_tokens(t))]
+    # Satırları denetlenen tabloda bloğun sayımı satırlara taşınmaz (B2 (f)): her satır kendi
+    # eşiyle sayıldı; bloktaki "3/4" farkı bütün satırların "3/4"ünü gizliyordu (3. soru).
+    block = tokens if row_marks is None else ()
+    shared = [*block, *(t for t in header_marks if value_tokens(t))]
     return [
         Element(
             ElementKind.TABLE_ROW,
