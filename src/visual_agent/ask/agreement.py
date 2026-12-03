@@ -22,6 +22,7 @@ from visual_agent.generation.sources import (
     to_prompt_sources,
 )
 from visual_agent.verification.answer import verify_answer
+from visual_agent.verification.qualifier import DocumentLabels
 from visual_agent.verification.quote import quote_matches
 from visual_agent.verification.text import contains_token, normalize
 
@@ -84,8 +85,10 @@ def shared_answer(
     language_of: LanguageOf,
     asked: str = "",
     previous: str = "",
+    document_labels: DocumentLabels | None = None,
 ) -> Answered | None:
     """İlk belgeden gelen cevap bütün aday belgelerde birebir geçiyorsa cevap; yoksa None.
+    document_labels: ilk belgenin bütün tablo satırı etiketleri (Kural E).
 
     Eşleşen parçalardan biri taramadan okunduysa cevap, tek belgeden gelseydi olacağı gibi,
     kısmen doğrulanmış kalır (rozet "Taramadan okundu")."""
@@ -93,7 +96,7 @@ def shared_answer(
     if isinstance(parsed, ParseFailure) or parsed.kind is not AnswerKind.ANSWER:
         return None
     verification = verify_answer(
-        parsed, to_prompt_sources(first, language_of), language, asked, previous
+        parsed, to_prompt_sources(first, language_of), language, asked, previous, document_labels
     )
     if verification.status is not VerificationStatus.VERIFIED:
         return None
@@ -155,5 +158,6 @@ async def agreed_answer(
         deps.catalog.language,
         asked,
         previous,
+        deps.identifiers.document_labels(hit.chunk for hit in first),
     )
     return shared, stream.cost_usd

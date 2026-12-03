@@ -1230,6 +1230,22 @@ def test_document_labels_keep_correct_sentences(text: str, quote: str, row: str)
     assert check.ok, check.problems
 
 
+def test_same_plain_value_elsewhere_does_not_lift_the_hiding() -> None:
+    """İnceleme (kural 1): belgenin başka satırında öneksiz etiket önekli değerle aynı değeri
+    taşısa da kaynaklardaki farklı değer gizlemeyi sürdürür."""
+    sources = _sized(
+        "Föy",
+        "Model | PX-100 | Test Max Pressure | 15 bar",
+        "Model | PX-100 | Max Pressure | 10 bar",
+    )
+    labels = {"Föy": table_labels(["Model | PX-200 | Max Pressure | 15 bar"])}
+    model_item = item("PX-100'ün max pressure değeri 15 bar.", quote="Test Max Pressure | 15 bar")
+
+    for given in (None, labels):
+        qualifiers = build_qualifiers(sources, "PX-100 max pressure", "", given)
+        assert not verify_item(model_item, sources, "tr", qualifiers).ok
+
+
 def test_document_labels_of_another_document_are_not_compared() -> None:
     sources = _sized("6013448-FW27", _CHART_ROW)
     labels = {"Başka föy": table_labels([_SIZE_ROW])}

@@ -48,7 +48,7 @@ from visual_agent.verification.answer import (
     safe_clarify_question,
     verify_answer,
 )
-from visual_agent.verification.qualifier import DocumentLabels, table_labels
+from visual_agent.verification.qualifier import DocumentLabels
 from visual_agent.verification.text import identifiers_in, marked_tokens, normalize
 
 logger = logging.getLogger(__name__)
@@ -406,15 +406,7 @@ def user_text(state: AskState) -> tuple[str, str]:
 def document_labels(hits: Sequence[Hit], deps: AskDeps) -> DocumentLabels:
     """Kaynakların belgelerindeki bütün tablo satırı etiketleri: Kural E öneksiz etiketi
     ("Size Range") modele gitmeyen satırda da bulur."""
-    titles = {hit.chunk.doc_id: hit.chunk.title for hit in hits}
-    return {
-        title: table_labels(
-            chunk.text
-            for chunk in deps.identifiers.chunks_of(doc_id)
-            if chunk.kind is ChunkKind.TABLE_ROW
-        )
-        for doc_id, title in titles.items()
-    }
+    return deps.identifiers.document_labels(hit.chunk for hit in hits)
 
 
 def _stream_callbacks(

@@ -434,7 +434,9 @@ def _prefixed_label_values(
                 words = label.split()
                 shorter = [" ".join(words[k:]) for k in range(1, len(words))]
                 own = _norm(value)
-                base = next((s for s in shorter if own not in plain.get(s, {own})), None)
+                # Öneksiz etiketin önekli değerden farklı bir değeri varsa (aynısı da olsa)
+                # gizlenir: başka satırdaki aynı değer gizlemeyi kaldıramaz (inceleme, kural 1).
+                base = next((s for s in shorter if plain.get(s, set()) - {own}), None)
                 # Alıntı etiket hücresini ya da yalnız değer hücresini taşıyabilir.
                 in_quote = label in quoted or own in quoted
                 if base is None or not in_quote or not _value_said(value, sentence):

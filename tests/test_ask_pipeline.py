@@ -1469,6 +1469,22 @@ def test_template_range_is_hidden_when_the_plain_row_was_not_retrieved() -> None
     assert not any(item.verified for item in outcome.result.items)
 
 
+def test_document_labels_of_same_named_documents_are_merged() -> None:
+    """İnceleme: kaynak belgeyi adıyla tanır; aynı adlı iki belgenin etiketleri birleşir, biri
+    öbürünün üstüne yazılmaz (gizleme yönü)."""
+    index = build_identifier_index(
+        [
+            chunk("x:1", "x", "Size Range | XS-4XL", title="Föy"),
+            chunk("y:1", "y", "Size Range | S-XL", title="Föy"),
+            chunk("y:2", "y", "Not | Size Range | M", ChunkKind.TEXT, title="Föy"),
+        ]
+    )
+
+    labels = index.document_labels(index.chunks_of("x") + index.chunks_of("y"))
+
+    assert labels == {"Föy": {"size range": frozenset({"xs-4xl", "s-xl"})}}
+
+
 def test_all_documents_choice_is_not_narrowed_by_the_code() -> None:
     texts = {"d1": "GML-6473 bel 38,0", "d2": "Kalibrasyon kılavuzu", "d3": "Genel bilgi"}
 

@@ -3,6 +3,8 @@
 Kaynak metinleri yüklü belgelerin bugünkü parçalarından birebir (6013448, 6029322, CKT-7308).
 """
 
+import json
+
 import pytest
 
 from visual_agent.ask.deps import AskRequest
@@ -11,7 +13,12 @@ from visual_agent.ask.streaming import StreamAssembler
 from visual_agent.domain.answer import AnswerKind, ItemCheck, ModelAnswer, ModelItem, PromptSource
 from visual_agent.domain.result import ConversationContext
 from visual_agent.verification.answer import verify_answer, verify_item
-from visual_agent.verification.qualifier import DocumentLabels, Qualifiers, build_qualifiers
+from visual_agent.verification.qualifier import (
+    DocumentLabels,
+    Qualifiers,
+    build_qualifiers,
+    table_labels,
+)
 
 SIZE_RANGE = "Sub Category | Sportstyle | Size Range | XS-4XL, SMT-4XLT"
 CHART_SIZE_RANGE = (
@@ -226,6 +233,22 @@ def test_stream_assembler_uses_the_users_question() -> None:
     content = f'{{"tur": "cevap", "cevap": [{item}]}}'
     assembler.feed(content, 0.1)
     assert [check.ok for _, check in assembler.verified] == [True]
+
+
+def test_stream_assembler_uses_document_labels() -> None:
+    """Arayüzün akış yolu da Kural E için belgenin bütün tablo satırlarını görür (#2598)."""
+    sources = {1: PromptSource(number=1, text=CHART_SIZE_RANGE, is_table_row=True, title="Föy")}
+    labels = {"Föy": table_labels([SIZE_RANGE])}
+    quote = {"kaynak_no": 1, "metin": "Apparel (XS-5XL)"}
+    content = json.dumps(
+        {"tur": "cevap", "cevap": [{"metin": "Beden aralığı XS-5XL.", "alintilar": [quote]}]}
+    )
+    checks = []
+    for given in (None, labels):
+        assembler = StreamAssembler(sources, "tr", lambda event: None, "beden aralığı", "", given)
+        assembler.feed(content, 0.1)
+        checks.append([check.ok for _, check in assembler.verified])
+    assert checks == [[True], []]  # gizlenen öğe açılmaz
 
 
 def test_user_text_takes_only_grounded_words_from_the_previous_turn() -> None:
