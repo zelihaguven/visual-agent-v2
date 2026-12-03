@@ -789,9 +789,6 @@ def _cloud_marks(
             ):
                 fixed[block_id] = better
                 tables[(block_id, 0)] = row_mismatches(html_rows(better), other)
-                marks.pop(block_id, None)
-                if again := count_mismatches(_block_text({**block, "block_content": better}), text):
-                    marks[block_id] = again
     return marks, tables, fixed
 
 
@@ -1313,8 +1310,9 @@ def _table_elements(
     row_marks: Mapping[int, Sequence[str]] | None = None,
 ) -> list[Element]:
     """row_marks: satır düzeyindeki işaretler (kaynak satır no); satırın değerleri yalnız kendi
-    satırında belirsizdir. Satıra dönüşmeyen kaynak satırın (başlık, etiket, not) sayı ve kod
-    işaretleri bütün tabloya uygulanır: o metin her satırın başlığında ya da bağlamında geçer.
+    satırında belirsizdir. Satıra dönüşmeyen kaynak satırın (onaysız başlık, etiket, not) sayı ve
+    kod işaretleri bütün tabloya uygulanır: o metin her satırın başlığında ya da bağlamında geçer.
+    İkinci okumayla onaylı başlığın (ızgara, sonraki satır) işareti uygulanmaz (K3).
     Eşi olmayan böyle bir satırın sayısız sözcükleri tabloya yayılmaz: sütun adı her satırda
     geçtiği için doğru eşleşen satırları da gizlerdi.
 
@@ -1388,6 +1386,7 @@ def _table_elements(
         )
     by_row = row_marks or {}
     covered = {source for row in grouped for source in row.sources}
+    covered |= set(range(*found)) if found is not None else set()
     header_marks = (t for r, marks in by_row.items() if r not in covered for t in marks)
     # Satırları denetlenen tabloda bloğun sayımı satırlara taşınmaz (B2 (f)): her satır kendi
     # eşiyle sayıldı; bloktaki "3/4" farkı bütün satırların "3/4"ünü gizliyordu (3. soru).
