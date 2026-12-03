@@ -6,30 +6,29 @@ Her değer, belgenin o sayfasındaki parçalarda aranır ve üç sınıftan biri
 - **gizli**: değer var ama bulunduğu her parçada belirsiz işaretli (cevapta gösterilmez);
 - **okunamayan**: değer o sayfanın parçalarında yok.
 
-**Sınır:** değerin doğru etikete bağlı olup olmadığını (29 Kasım puanlamasının "yanlış gösterilen"
-sınıfı) bu araç ayıramaz: tabloların Etiket sütunu serbest metindir ("PTH yılda en az"), parçadaki
-sütun ya da satır adıyla eşlenemez. Etiket bağı B2 setinin işidir (`evals/b2_puan.py`). Bu yüzden
-"gösterilen" doğru ve yanlış gösterileni, "gizli" gizlenen doğru ve yanlışı birlikte sayar.
+Araç iki veri durumunu karşılaştırmak içindir (`--taban`: madde madde açılan ve gizlenen); 29
+Kasım elle puanlamasının toplamlarını vermez (ürün sahibi kararı, 2026-12-04; kararlar ve
+docs/okuma-planlari.md).
+
+**Sınırlar:** etiket bağını ölçmez (29 Kasım puanlamasının "yanlış gösterilen" sınıfı): tabloların
+Etiket sütunu serbest metindir ("PTH yılda en az"), parçadaki sütun ya da satır adıyla eşlenemez;
+etiket bağı B2 setinin işidir (`evals/b2_puan.py`). Bir değer sayfada başka bir satırda işaretsiz
+geçiyorsa "gösterilen" sayılır, kendi satırında gizli olsa bile. "Gösterilen" doğru ve yanlış
+gösterileni, "gizli" gizlenen doğru ve yanlışı birlikte sayar.
 
 Değer, birden çok parçadan oluşuyorsa (" / ", "; ", ", " ya da " + " ile ayrılmış, ör. "XS-XXL(4) /
 XS-XXL", "72mm, all adults") ve bütün hâliyle bulunamazsa, parçalarının hepsi sayfada aranır.
 Sondaki açıklama notu ("… (Green)") bütün hâliyle bulunamazsa düşürülerek denenir. Yazım farkı
 sayılmaz (`_plain`): iki nokta ve tırnak boşluk sayılır ("Score 5" = "Score: 5"), ok yazımları
-("->", "\rightarrow", "→") ve binlik ayracı ("5,000.00" = "5000.00") eşitlenir; noktalamayla biten
+("->", "\\rightarrow", "→") ve binlik ayracı ("5,000.00" = "5000.00") eşitlenir; noktalamayla biten
 değerin ardına yapışmış harf (madde işareti, "10%o") sınır sayılır. Yazım eşitleme, belge eşleme ve
 belirsiz işaret denetimi `b2_puan`'dan gelir. Belge, tablonun üstündeki başlıktan eşlenir: başlıkta
 model numarası varsa adı o numarayla başlayan belge ("Föy 6013448"), yoksa adı başlıkla başlayan
 belge ("Quality Manual" → "Quality Manual - v8.3.pdf").
 
-`--karsilastir docs/okuma-planlari.md`: 29 Kasım elle puanlamasıyla ("Mac sonuçları" tablosu,
-"Set N, Mac, E" satırları) set toplamlarıyla karşılaştırır; madde düzeyinde elle karar repoda
-yoktur. Doğru ve yanlış gösterilen → gösterilen, gizlenen doğru ve yanlış → gizli. Her sınıfın
-setteki payı elle puanlamanınkinden en çok 3 yüzde puan farklı olabilir; değilse çıkış kodu 1.
-
 Kullanım:
     uv run --no-sync python -m evals.okuma_puan --cikti okuma-taban.json
     uv run --no-sync python -m evals.okuma_puan --cikti okuma-yeni.json --taban okuma-taban.json
-    uv run --no-sync python -m evals.okuma_puan --db <eski.db> --karsilastir docs/okuma-planlari.md
 """
 
 import argparse
@@ -50,12 +49,10 @@ SETS = (
 )
 DB_PATH = Path("data/visual_agent.db")
 CLASSES = ("gösterilen", "gizli", "okunamayan")
-TOLERANCE_POINTS = 3.0
 _KEY = re.compile(r"^[A-Z0-9]+-\d+-\d+$")
 _MODEL_NUMBER = re.compile(r"\b(\d{5,})\b")
 _PARTS = re.compile(r"\s+/\s+|;\s+|,\s+|\s+\+\s+")
 _TRAILING_NOTE = re.compile(r"\s*\([^()]*\)\s*$")
-_MANUAL_ROW = re.compile(r"^\|\s*Set (\d+), Mac, E\s*\|")
 
 
 @dataclass(frozen=True)
@@ -189,42 +186,6 @@ def changes(results: Sequence[Scored], base: Sequence[Scored]) -> list[dict[str,
     ]
 
 
-def manual_totals(text: str) -> dict[str, dict[str, int]]:
-    """29 Kasım elle puanlaması: "Set N, Mac, E" satırları → üç sınıf."""
-    totals = {}
-    for line in text.splitlines():
-        match = _MANUAL_ROW.match(line)
-        if not match:
-            continue
-        cells = [cell.strip(" *") for cell in line.strip().strip("|").split("|")][1:6]
-        right, wrong, hidden_right, hidden_wrong, unread = (int(cell) for cell in cells)
-        totals[f"set {match.group(1)}"] = {
-            "gösterilen": right + wrong,
-            "gizli": hidden_right + hidden_wrong,
-            "okunamayan": unread,
-        }
-    return totals
-
-
-def compare(
-    computed: dict[str, dict[str, dict[str, int]]], manual: dict[str, dict[str, int]]
-) -> tuple[bool, list[str]]:
-    """Her sınıfın setteki payı (yüzde) elle puanlamanınkinden en çok TOLERANCE_POINTS farklı."""
-    lines, ok = [], bool(manual)
-    for set_name, expected in manual.items():
-        actual = computed.get(set_name, {}).get("toplam", dict.fromkeys(CLASSES, 0))
-        size = sum(expected.values())
-        for name in CLASSES:
-            gap = 100 * (actual[name] - expected[name]) / size
-            fits = abs(gap) <= TOLERANCE_POINTS
-            ok = ok and fits
-            lines.append(
-                f"{set_name} {name}: elle {expected[name]}, araç {actual[name]}, "
-                f"fark {gap:+.1f} puan {'tutuyor' if fits else 'TUTMUYOR'}"
-            )
-    return ok, lines
-
-
 def _load(path: Path) -> list[Scored]:
     return [Scored(**entry) for entry in json.loads(path.read_text(encoding="utf-8"))["maddeler"]]
 
@@ -234,7 +195,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--db", type=Path, default=DB_PATH)
     parser.add_argument("--cikti", type=Path)
     parser.add_argument("--taban", type=Path)
-    parser.add_argument("--karsilastir", type=Path)
     args = parser.parse_args(argv)
     values = [v for name, path in SETS for v in parse_values(path.read_text("utf-8"), name)]
     connection = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
@@ -253,12 +213,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"{set_name} {document:20} " + ", ".join(f"{c} {counts[c]}" for c in CLASSES))
     for change in report.get("degisen", []):  # type: ignore[attr-defined]
         print(f"  değişen: {change['kimlik']} {change['önce']} → {change['sonra']}")
-    if not args.karsilastir:
-        return 0
-    ok, lines = compare(table, manual_totals(args.karsilastir.read_text(encoding="utf-8")))
-    print("\n".join(lines))
-    print("uyum: tutuyor" if ok else "uyum: TUTMUYOR")
-    return 0 if ok else 1
+    return 0
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ import pytest
 
 from evals import okuma_puan
 from evals.b2_puan import PageChunk
-from evals.okuma_puan import Scored, Value, changes, classify, compare, manual_totals, parse_values
+from evals.okuma_puan import Scored, Value, changes, classify, parse_values
 
 SET_1 = """# Doğru cevap tablosu
 
@@ -146,30 +146,6 @@ def test_changes_against_the_base_are_listed() -> None:
     assert changes(now, base) == [{"kimlik": "A", "önce": "gizli", "sonra": "gösterilen"}]
 
 
-MANUAL = """## Mac sonuçları
-| | Doğru gösterilen | Yanlış gösterilen | Gizlenen doğru | Gizlenen yanlış | Okunamayan |
-|---|---|---|---|---|---|
-| Set 1, Mac, E | 8 | **0** | 1 | 0 | 1 |
-| Set 1, Mac, A | 1 | 0 | 1 | 0 | 8 |
-"""
-
-
-def test_manual_totals_merge_right_and_wrong() -> None:
-    assert manual_totals(MANUAL) == {"set 1": {"gösterilen": 8, "gizli": 1, "okunamayan": 1}}
-
-
-@pytest.mark.parametrize(
-    ("counts", "ok"),
-    [
-        ({"gösterilen": 8, "gizli": 1, "okunamayan": 1}, True),
-        ({"gösterilen": 7, "gizli": 2, "okunamayan": 1}, False),
-    ],
-    ids=["ayni", "on-puan-fark"],
-)
-def test_compare_uses_share_of_the_set(counts: dict[str, int], ok: bool) -> None:
-    assert compare({"set 1": {"toplam": counts}}, manual_totals(MANUAL))[0] is ok
-
-
 def test_cli_writes_report_and_base_changes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -196,3 +172,23 @@ def test_cli_writes_report_and_base_changes(
     base.write_text(json.dumps(report), encoding="utf-8")
     assert okuma_puan.main(["--db", str(db), "--taban", str(base)]) == 0
     assert "değişen: QM-7-1 okunamayan → gösterilen" in capsys.readouterr().out
+
+
+def test_same_data_twice_gives_no_changes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tutarlılık (yeni R2): aynı veriyle iki koşunun `--taban` farkı 0 madde."""
+    (tmp_path / "s1.md").write_text(SET_1, encoding="utf-8")
+    (tmp_path / "s2.md").write_text(SET_2, encoding="utf-8")
+    monkeypatch.setattr(
+        okuma_puan, "SETS", (("set 1", tmp_path / "s1.md"), ("set 2", tmp_path / "s2.md"))
+    )
+    chunks = [
+        _chunk("qm:1", "qm", 7, "audited five times a year", "five"),
+        _chunk("f2:1", "f2", 1, "Size Range: XS-XXL(4) | Actual Sizes: XS-XXL"),
+    ]
+    db = _db(tmp_path, chunks)
+    first, second = tmp_path / "bir.json", tmp_path / "iki.json"
+
+    okuma_puan.main(["--db", str(db), "--cikti", str(first)])
+    okuma_puan.main(["--db", str(db), "--cikti", str(second), "--taban", str(first)])
+
+    assert json.loads(second.read_text(encoding="utf-8"))["degisen"] == []
