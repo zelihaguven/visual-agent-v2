@@ -905,93 +905,6 @@ def _html(rows: list[list[str]]) -> str:
     return f"<table>{cells}</table>"
 
 
-# İlk sayfada değerler rakamlı: başlık yapıdan kabul edilir. Sonraki sayfada renk yolu sütununun
-# değerleri rakamsız ("As Artwork"): rakamlı başlık hücresi karşı kanıt sayılıyordu.
-_FIRST = _html(
-    [
-        ["Material", "Qty", "100: White // Red"],
-        ["Shell", "1", "White 100"],
-        ["Lining", "2", "Red 690"],
-    ]
-)
-_REPEAT = [
-    ["Material", "Qty", "100: White / / Red"],
-    ["Label", "1", "As Artwork"],
-    ["Tag", "2", "N/A"],
-]
-
-
-def _texts_with(
-    html: str, known: frozenset[tuple[str, ...]] = frozenset(), learned: set[Any] | None = None
-) -> list[str]:
-    page = _page([_block(0, "table", html)])
-    return [e.text for e in page_elements(page, 1, (500.0, 1000.0), {}, known, learned)]
-
-
-def test_header_accepted_on_an_earlier_page_labels_the_repeated_table() -> None:
-    learned: set[Any] = set()
-    _texts_with(_FIRST, learned=learned)
-
-    texts = _texts_with(_html(_REPEAT), frozenset(learned))
-
-    assert texts[0] == "Material: Label | Qty: 1 | 100: White / / Red: As Artwork"
-    assert _texts_with(_html(_REPEAT))[0] == "Material | Qty | 100: White / / Red"
-
-
-def test_repeated_header_must_match_every_cell_and_fit_the_rows() -> None:
-    learned: set[Any] = set()
-    _texts_with(_FIRST, learned=learned)
-    known = frozenset(learned)
-    other = [["Material", "Quantity", "100: White // Red"], *_REPEAT[1:]]
-    shifted = [_REPEAT[0], ["Label", "1", "As Artwork", "x"], ["Tag", "2", "N/A", "y"]]
-
-    assert _texts_with(_html(other), known)[0].startswith("Material | Quantity")
-    assert _texts_with(_html(shifted), known)[0].startswith("Material | Qty")
-
-
-def test_only_structurally_accepted_headers_are_learned() -> None:
-    """Tekrardan kabul edilen başlık öğrenilmez: kabul zincirlenmez."""
-    learned: set[Any] = set()
-    _texts_with(_FIRST, learned=learned)
-    again: set[Any] = set()
-
-    _texts_with(_html(_REPEAT), frozenset(learned), again)
-
-    assert again == set()
-
-
-def test_header_from_the_same_page_is_not_used() -> None:
-    """Yalnız önceki sayfalar: aynı sayfadaki tablolar birbirinin başlığını taşımaz."""
-    page = _page([_block(0, "table", _FIRST), _block(1, "table", _html(_REPEAT))])
-
-    texts = [e.text for e in page_elements(page, 1, (500.0, 1000.0), {}, frozenset(), set())]
-
-    assert "Material | Qty | 100: White / / Red" in texts
-
-
-def test_header_learned_on_a_page_labels_the_next_pages_only(tmp_path: Path) -> None:
-    """Sayfalar okuma sırasıyla: önce kabul edilen başlık sonraki sayfada tekrar başlıktır;
-    sonraki sayfada öğrenilen başlık önceki sayfaya geri uygulanmaz."""
-    tables = {1: _FIRST, 2: _html(_REPEAT)}
-
-    def read_two(order: list[int]) -> list[str]:
-        pages = iter(order)
-
-        def read_page(image: Path) -> dict[str, Any]:
-            width, height = Image.open(image).size
-            block = _block(0, "table", tables[next(pages)])
-            return {"width": width, "height": height, "parsing_res_list": [block]}
-
-        scan = _scan_pages(tmp_path / f"iki{order[0]}.pdf", 2)
-        return [e.text for e in read_scanned_pages(scan, [1, 2], tmp_path, read_page, str)]
-
-    forward = read_two([1, 2])
-    backward = read_two([2, 1])
-
-    assert "Material: Label | Qty: 1 | 100: White / / Red: As Artwork" in forward
-    assert "Material | Qty | 100: White / / Red" in backward
-
-
 def _empty_read(image: Path) -> dict[str, Any]:
     width, height = Image.open(image).size
     return {"width": width, "height": height, "parsing_res_list": []}
@@ -2091,24 +2004,6 @@ def test_a_header_spanning_two_rows_is_combined_when_the_second_reading_confirms
         assert not any("Target:" in row.text for row in rows)
 
 
-def test_a_numbered_series_is_a_header_only_when_the_second_reading_confirms_it() -> None:
-    # B2 (c): "Level 0 … Level 2" rakamlı ama sütun adı; (d) onayı olmadan başlık değil.
-    table = (
-        "<table><tr><td>Item</td><td>Level 0</td><td>Level 1</td><td>Level 2</td></tr>"
-        "<tr><td>Coverage</td><td>0%</td><td>100%</td><td>100%</td></tr>"
-        "<tr><td>Released</td><td>N/A</td><td>85%</td><td>90%</td></tr></table>"
-    )
-    page = _page([_block(0, "table", table)])
-
-    confirmed = page_elements(page, 1, (500.0, 1000.0), {}, tables={(0, 0): {}})
-    unchecked = page_elements(page, 1, (500.0, 1000.0), {})
-
-    assert "Item: Released | Level 0: N/A | Level 1: 85% | Level 2: 90%" in [
-        row.text for row in confirmed
-    ]
-    assert not any("Level 1:" in row.text for row in unchecked)
-
-
 def test_the_text_lines_of_a_figure_stay_in_one_element() -> None:
     # B2 (e): Bold s.6; çubuğun sayıları adıyla aynı parçada kalmalı. Şekil tablosu ayrı kalır.
     figure = [
@@ -2325,6 +2220,69 @@ def test_grid_header_levels_are_matched_by_column_not_by_row(second: str, confir
 
     assert 1 in marks  # başlık satırları işaretli kalır; işaretler değişmez
     assert any("> Acc: 8" in row.text for row in rows) is confirmed
+
+
+@pytest.mark.parametrize(
+    ("table", "second", "disputed"),
+    [
+        # Rakamsız başlık ikinci okumayla karşılaştırılmadan onaylanır; beden kodları uyuşmuyor.
+        (
+            "<table><tr><td rowspan=2>POM</td><td colspan=3>SIZE</td></tr>"
+            "<tr><td>XS</td><td>XL</td><td>XXL</td></tr>"
+            "<tr><td>Waist</td><td>30</td><td>32</td><td>34</td></tr>"
+            "<tr><td>Hip</td><td>40</td><td>42</td><td>44</td></tr></table>",
+            "POM | SIZE | SIZE | SIZE\nPOM | S | M | L\nWaist | 30 | 32 | 34\nHip | 40 | 42 | 44",
+            "XS",
+        ),
+        # Rakamlar arasındaki boşluk farkı hizada onay sayılmaz ("1 1/2" ile "11/2").
+        (
+            "<table><tr><td rowspan=2>Item</td><td rowspan=2>Qty</td>"
+            "<td colspan=2>Hose diameter 1 1/2 inch</td></tr>"
+            "<tr><td>Min bar</td><td>Max bar</td></tr>"
+            "<tr><td>Pressure</td><td>2</td><td>10</td><td>20</td></tr>"
+            "<tr><td>Flow</td><td>3</td><td>30</td><td>40</td></tr></table>",
+            "Item | Qty | Hose diameter 11/2 inch | Hose diameter 11/2 inch\n"
+            "Item | Qty | Min bar | Max bar\nPressure | 2 | 10 | 20\nFlow | 3 | 30 | 40",
+            "1 1/2",
+        ),
+        # Birimin harf büyüklüğü farkı hizada onay sayılmaz ("10mA" ile "10MA", mili / mega).
+        (
+            "<table><tr><td rowspan=2>Item</td><td rowspan=2>Qty</td>"
+            "<td colspan=2>Fuse rating 10mA type</td></tr>"
+            "<tr><td>Min bar</td><td>Max bar</td></tr>"
+            "<tr><td>Pressure</td><td>2</td><td>10</td><td>20</td></tr>"
+            "<tr><td>Flow</td><td>3</td><td>30</td><td>40</td></tr></table>",
+            "Item | Qty | Fuse rating 10MA type | Fuse rating 10MA type\n"
+            "Item | Qty | Min bar | Max bar\nPressure | 2 | 10 | 20\nFlow | 3 | 30 | 40",
+            "10mA",
+        ),
+        # Ayraç içindeki birimin harf büyüklüğü ("(MA)" ile "(mA)", mega / mili).
+        (
+            "<table><tr><td rowspan=2>Item</td><td rowspan=2>Qty</td>"
+            "<td colspan=2>Current rating (MA) type</td></tr>"
+            "<tr><td>Min bar</td><td>Max bar</td></tr>"
+            "<tr><td>Pressure</td><td>2</td><td>10</td><td>20</td></tr>"
+            "<tr><td>Flow</td><td>3</td><td>30</td><td>40</td></tr></table>",
+            "Item | Qty | Current rating (mA) type | Current rating (mA) type\n"
+            "Item | Qty | Min bar | Max bar\nPressure | 2 | 10 | 20\nFlow | 3 | 30 | 40",
+            "(MA)",
+        ),
+    ],
+)
+def test_marks_of_a_header_not_aligned_with_the_second_reading_reach_the_rows(
+    table: str, second: str, disputed: str
+) -> None:
+    """K3 incelemesi (2026-12-04, dört açık; K3 geri alındı): okumaların anlaşmadığı başlık
+    metnini taşıyan her satır işaretlidir; başlığın işaretini satırlardan kaldıran bir kural
+    bu durumların hepsinde işareti korumalı."""
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), page_reader.text_rows(second))
+
+    rows = page_elements(
+        _page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
+    )
+
+    shown = [row for row in rows if disputed in row.text]
+    assert shown and all(row.ocr_uncertain for row in shown)
 
 
 def test_swapped_tolerance_signs_are_not_confirmed() -> None:

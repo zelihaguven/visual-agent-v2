@@ -107,9 +107,11 @@ RULES_VERSIONS: dict[InputFormat, int] = {
     # 32 (PDF, Office; görsel 23): işareti iki okumada çelişen başlık onaylanmaz; kesirli
     #    hücrede okuyucu ile Qwen3-VL uyuşmazsa Gemma üçüncü kez okur, Gemma Qwen'le aynıysa
     #    değer Qwen'in yazımıyla gösterilir (ürün sahibi kararı, 2026-12-03).
-    InputFormat.PDF: 32,
-    InputFormat.OFFICE: 32,
-    InputFormat.IMAGE: 23,
+    # 33 (PDF, Office; görsel 24): tablo başlığında önceki sayfada öğrenilen başlık ve ilk
+    #    satırdaki sayı dizisi başlığı yolları kalktı (K4; 2026-12-04).
+    InputFormat.PDF: 33,
+    InputFormat.OFFICE: 33,
+    InputFormat.IMAGE: 24,
     # Excel 5: altında satır olmayan başlık satırı başlık sayılmaz; satırları etiketsiz yazılır.
     # Excel 6: tek sütunlu sayfa başlıksızdır; her hücre ayrı, etiketsiz satır (ürün sahibi kararı).
     # Excel 7: para birimi simgesi ("[$₺-41F]", tırnaksız "TL") gösterilen yazıda kalır (B2 l).
@@ -171,6 +173,7 @@ _CHANGED_PAGE_KINDS = {
     29: ("none", "weak", "scanned", "text"),
     30: ("none", "weak", "scanned", "text"),
     31: ("none", "weak", "scanned", "text"),
+    32: ("none", "weak", "scanned", "text"),
 }
 """Bu sürümden bir sonrakine geçiş yalnız bu tür sayfası olan belgelerin çıktısını değiştirdi:
 7→8 taranmış sayfalar sayfa okuyucusuna gitti ("scanned": OCR katmanlı tarama öyle kaydedilmiş
@@ -188,7 +191,8 @@ sayfalar (metinli sayfadaki gömülü görsel; kayıt onu metinli sayfadan ayır
 sayfa türleri (okuyucu tabloları ve ortak parçalama kuralları, B2 turu); 29→30 bütün sayfa
 türleri (tablo ve okuma düzeltmeleri, ortak parçalama; 2026-12-03); 30→31 okuyucudan geçen
 sayfalar (taranmış ve zayıf sayfa, metinli sayfadaki gömülü görsel; ızgara başlığının onayı);
-31→32 yine okuyucudan geçen sayfalar (başlıkta işaret çelişkisi, kesirde üçüncü okuma).
+31→32 yine okuyucudan geçen sayfalar (başlıkta işaret çelişkisi, kesirde üçüncü okuma); 32→33
+yine okuyucudan geçen sayfalar (başlık yolları; K4).
 
 Numaralar PDF ve Office sürümleridir. Görselin sürümleri başka numaradan gider; tablo ona
 uygulanmaz: sürümü eski görsel her zaman yeniden işlenir (bütünüyle okuyucudan geçer;
