@@ -2165,24 +2165,81 @@ def test_a_page_whose_blocks_cover_almost_nothing_is_also_read_as_a_whole_figure
     assert calls  # tam sayfa şekil okuması da istendi
 
 
-def test_a_header_taller_than_three_rows_or_with_repeated_names_is_not_used() -> None:
-    # İnceleme (KRİTİK): üç katlı başlık kesilince tolerans ölçü sütununun adını alıyordu.
+def test_a_taller_header_is_written_with_all_its_levels() -> None:
+    # İnceleme (KRİTİK, B2): üç katlı başlık kesilince tolerans ölçü sütununun adını alıyordu.
+    # Izgarayla (2026-12-03) bütün katlar yazılır: tolerans kendi adını taşır.
     three = (
         '<table><tr><td></td><td colspan="2">Band</td></tr>'
         '<tr><td rowspan="3">POM</td><td colspan="2">Size M</td></tr>'
         '<tr><td colspan="2">Reg</td></tr><tr><td>Target</td><td>Tol</td></tr>'
         "<tr><td>Waist</td><td>30</td><td>0.5</td></tr></table>"
     )
+
+    rows = page_elements(_page([_block(0, "table", three)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}})
+
+    assert [row.text for row in rows] == [
+        "POM: Waist | Band > Size M > Reg > Target: 30 | Band > Size M > Reg > Tol: 0.5"
+    ]
+
+
+def test_a_header_with_repeated_names_is_not_used() -> None:
     repeated = (
         '<table><tr><td rowspan="2">POM</td><td colspan="2">LG A</td></tr>'
         "<tr><td></td><td></td></tr><tr><td>Waist</td><td>30</td><td>0.5</td></tr></table>"
     )
 
-    for table in (three, repeated):
-        rows = page_elements(
-            _page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}}
-        )
-        assert not any("0.5" in row.text and ": 0.5" in row.text for row in rows), rows
+    rows = page_elements(
+        _page([_block(0, "table", repeated)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}}
+    )
+
+    assert not any(": 0.5" in row.text for row in rows), rows
+
+
+_AQL = (
+    "<table><tr><td>Applies to:</td><td colspan='4'>All Brands</td></tr>"
+    "<tr><td>Lot Size</td><td colspan='2'>Measurement AQL 2.5</td>"
+    "<td colspan='2'>Workmanship AQL 2.5</td></tr>"
+    "<tr><td></td><td>Acc</td><td>Rej</td><td>Acc</td><td>Rej</td></tr>"
+    "<tr><td>3,201-10,000</td><td>3</td><td>4</td><td>8</td><td>9</td></tr></table>"
+)
+
+
+def test_values_under_a_three_level_header_carry_every_level() -> None:
+    # RL s.76, 77 (B2): değer satırda "All Brands: 80 | 3 | 4" diye adsız kalıyordu.
+    rows = page_elements(_page([_block(0, "table", _AQL)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}})
+
+    assert [row.text for row in rows] == [
+        "Applies to: > Lot Size: 3,201-10,000 | All Brands > Measurement AQL 2.5 > Acc: 3 | "
+        "All Brands > Measurement AQL 2.5 > Rej: 4 | All Brands > Workmanship AQL 2.5 > Acc: 8 | "
+        "All Brands > Workmanship AQL 2.5 > Rej: 9"
+    ]
+
+
+@pytest.mark.parametrize(
+    "tables",
+    [None, {(0, 0): {1: ["2.5"]}}],
+    ids=["satir-denetimi-yok", "baslik-isaretli"],
+)
+def test_a_numbered_grid_header_needs_the_second_reading(
+    tables: dict[tuple[int, int], dict[int, list[str]]] | None,
+) -> None:
+    """Rakamlı başlık katı ("AQL 2.5") ikinci okumada işaretsiz onaylanmalı (d)."""
+    rows = page_elements(_page([_block(0, "table", _AQL)]), 1, (5.0, 9.0), {}, tables=tables)
+
+    assert not any("> Acc: 8" in row.text for row in rows)
+
+
+def test_a_cover_form_does_not_get_a_grid_header() -> None:
+    # Koruma: kapak formunda değerler ilk satırlardadır; iki kat çıkmaz.
+    form = (
+        "<table><tr><td>Style #</td><td>6013448</td><td>Season</td><td>FW27</td></tr>"
+        "<tr><td>Status</td><td>Approved</td><td>Fit</td><td>Regular</td></tr>"
+        "<tr><td>Size Range</td><td>XS-4XL</td><td>Base</td><td>LG</td></tr></table>"
+    )
+
+    rows = page_elements(_page([_block(0, "table", form)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}})
+
+    assert not any(" > " in row.text for row in rows)
 
 
 def test_a_label_row_without_value_rows_below_is_not_a_context() -> None:

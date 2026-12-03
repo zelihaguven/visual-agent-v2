@@ -955,6 +955,36 @@ def _later_header(
     return None
 
 
+_MIN_GRID_LEVELS = 2
+
+
+def _grid_header(
+    rows: Sequence[Sequence[str]],
+    spans: Sequence[Sequence[tuple[int, int, int]]],
+    row_marks: Mapping[int, Sequence[str]] | None,
+) -> int | None:
+    """Çok katlı başlık: ilk sayısal satırdan (ilk sütun dışında sayısal hücre) önceki satırlar
+    başlığın katlarıdır; her değer bütün katların adıyla yazılır ("All Brands > Workmanship AQL
+    2.5 > Acc: 8"; RL s.76, 77). Izgara tutarlı olmalı: bütün satırlar aynı genişlikte, başlık
+    gövdeye uyuyor, değer sütunlarının adları ayrı, hiza doğrulanıyor, başlık hücresi gövdeye
+    inmiyor ve rakamlı başlık ikinci okumada işaretsiz (d). Tutmazsa None: tablo bugünkü
+    yoldan yazılır. Kapak formunun ilk satırları değer taşıdığı için iki kat çıkmaz."""
+    depth = next(
+        (index for index, row in enumerate(rows) if any(_numeric_cell(c) for c in row[1:])), None
+    )
+    if depth is None or depth < _MIN_GRID_LEVELS or len({len(row) for row in rows}) != 1:
+        return None
+    header, body = _combined_header(rows, spans, 0, depth), rows[depth:]
+    fits = (
+        header_fits(header, body)
+        and not _repeated_names(header, body)
+        and not _spans_past(spans, 0, depth)
+        and _aligned([header, *body], [[], *spans[depth:]], 0)
+        and _confirmed(rows, 0, depth, row_marks)
+    )
+    return depth if fits else None
+
+
 def _spans_past(spans: Sequence[Sequence[tuple[int, int, int]]], first: int, last: int) -> bool:
     """Başlık satırlarındaki bir hücre başlığın altına iniyorsa başlık daha çok katlıdır; kesilen
     başlıkta alt katın adları eksik kalır (tolerans ölçü sütununun adını alır)."""
@@ -1102,8 +1132,10 @@ def _table_elements(
         and _first_row_is_header(rows, series=True)
         and _confirmed(rows, 0, 1, row_marks)
     )
+    grid = _grid_header(rows, spans, row_marks)
     has_header = (
-        len(rows) > 1
+        grid is None
+        and len(rows) > 1
         and header_fits(rows[0], rows[1:])
         and (structural or repeated or counted)
         and _aligned(rows, spans, 0)
@@ -1113,7 +1145,10 @@ def _table_elements(
     if has_header and structural and learned is not None:
         learned.add(_header_key(rows[0]))
     own = [[canonical(text) for text in row] for row in html_rows(content, merged_down=False)]
-    found = None if has_header else _later_header(rows, spans, row_marks)
+    if grid is not None:
+        found: tuple[int, int] | None = (0, grid)
+    else:
+        found = None if has_header else _later_header(rows, spans, row_marks)
     if found is not None:
         first, last = found
         grouped = [
