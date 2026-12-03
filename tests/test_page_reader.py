@@ -1987,7 +1987,7 @@ def test_one_misread_tolerance_does_not_hide_the_other_measures(tmp_path: Path) 
 
     rows = _uncertain_by_row(_read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other)))
 
-    assert rows["POM: LG040 Waist"] == ("-3 1/8",)  # hücrenin bütün yazımı
+    assert rows["POM: LG040 Waist"] == ("-3", "1/8")
     assert rows["POM: LG050 Hip"] == ()
 
 
@@ -2010,7 +2010,8 @@ def test_misread_cell_does_not_hide_the_same_fraction_in_another_cell(tmp_path: 
 
     rows = _uncertain_by_row(_read(tmp_path, _paddle_table(paddle), str, _cloud(lambda _: other)))
 
-    assert rows == {"POM: AB025 Shoulder": ("-3 1/8",), "POM: AB030 Front": ()}
+    # "-3 1/8" parçaları başka hücrede geçmez, tek tek; "13 3/4" uyuşuyor; "14 3/4" gizlenmez.
+    assert rows == {"POM: AB025 Shoulder": ("-3", "1/8"), "POM: AB030 Front": ()}
 
 
 def test_row_bound_to_a_row_of_another_width_is_still_counted_by_tokens(tmp_path: Path) -> None:
@@ -2265,6 +2266,47 @@ def test_rows_with_a_repeated_label_keep_the_block_count(tmp_path: Path) -> None
         ("POM: SL095 Forearm | MD: 11 1/4", ()),
         ("POM: SL100 Cuff | MD: 4 3/4", ()),
     ]
+
+
+def test_text_data_rows_are_not_swallowed_into_a_grid_header() -> None:
+    # İnceleme: birleşik hücresiz tabloda metinli satırlar başlık katı sayılıyordu ("Color | OK"
+    # satırı kayboluyor, "250 g" "OK" adını alıyordu).
+    table = (
+        "<table><tr><td>Item</td><td>Result</td><td>Note</td></tr>"
+        "<tr><td>Color</td><td>OK</td><td>Matches</td></tr>"
+        "<tr><td>Weight</td><td>250 g</td><td>Within</td></tr></table>"
+    )
+
+    rows = page_elements(_page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): {}})
+
+    assert [row.text for row in rows] == [
+        "Item: Color | Result: OK | Note: Matches",
+        "Item: Weight | Result: 250 g | Note: Within",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("primary", "other", "expected"),
+    [
+        (["Lot", "Acc: 8"], ["Lot", "Acc: 6"], ("8",)),  # noktalamalı hücre (inceleme)
+        (["Waist", '30"'], ["Waist", '32"'], ("30",)),
+        (["Waist", "30 in"], ["Waist", "32 in"], ("30",)),  # birim cevapta çevrilse de yakalanır
+        (["Date", "Apr 9th,2025"], ["Date", "Apr 9th,2026"], ("2025",)),
+        (["AB025", "13 3/4", "14 3/4"], ["AB025", "13 1/4", "14 3/4"], ("13 3/4",)),
+    ],
+)
+def test_cell_marks_survive_indexing(
+    primary: list[str], other: list[str], expected: tuple[str, ...]
+) -> None:
+    marks = page_reader.row_mismatches([primary], [other])
+
+    assert page_reader._uncertain(" | ".join(primary), marks[0]) == expected
+
+
+def test_a_unit_prefix_still_differs_by_case() -> None:
+    # İnceleme: "10MA" ile "10mA" (mega / mili) uyuşmuş sayılıyordu; harf büyüklüğü yalnız
+    # ayraçlı kodda eşitlenir.
+    assert page_reader.count_mismatches("Akım 10MA", "Akım 10mA") == ["10MA"]
 
 
 def test_a_cover_form_does_not_get_a_grid_header() -> None:

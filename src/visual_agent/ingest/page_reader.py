@@ -279,7 +279,10 @@ def count_mismatches(primary: str, second: str) -> list[str]:
 
 
 def _folded(token: str) -> str:
-    return token.casefold() if any(ch.isdigit() for ch in token) else token
+    """Harf büyüklüğü yalnız ayraçlı kodda eşitlenir ("KNT-226131/LIVe"); bitişik birimli sayı
+    ("10mA" / "10MA", mili / mega) harfe duyarlı kalır (inceleme, kural 1)."""
+    coded = any(ch.isdigit() for ch in token) and any(ch in "-/" for ch in token)
+    return token.casefold() if coded else token
 
 
 # --- Satır düzeyinde uyuşma (karar 0035): tablo okumalarında sayım satır satır ---
@@ -418,14 +421,25 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
 
 def _cell_mismatches(row: Sequence[str], other: Sequence[str]) -> list[str]:
     """Satır öbür okumada tek bir satıra ve aynı hücre sayısıyla bağlandıysa sayım hücre
-    hücredir: işaret, uyuşmayan hücrenin bütün yazımıdır ("-3 1/8"). Aynı satırın başka
-    hücresindeki aynı parça ("14 3/4" içindeki "3/4") gizlenmez (arayüz testi 2026-12-03, 3.
-    soru). Hizası doğrulanamayan satır (`row_mismatches`) bugünkü gibi parça parça sayılır."""
-    found = []
-    for cell, second in zip(row, other, strict=True):
-        if count_mismatches(cell, second):
-            found.append(" ".join(canonical(cell).split()))
-    return sorted(set(found))
+    hücredir: uyuşmayan hücrenin uyuşmayan parçaları işaretlenir. Parça satırın uyuşan bir
+    hücresinde de geçiyorsa ("13 3/4" yanlış, "14 3/4" doğru: ortak "3/4") işaret uyuşmayan
+    hücrenin bitişik değer yazımıdır ("13 3/4"): doğru hücre gizlenmez (arayüz testi 2026-12-03,
+    3. soru). Yazım bitişik değilse parçanın kendisi işaretlenir (fazla gizler, eksik değil).
+    Hizası doğrulanamayan satır (`row_mismatches`) bugünkü gibi parça parça sayılır."""
+    wrong = [count_mismatches(cell, second) for cell, second in zip(row, other, strict=True)]
+    agreed = {
+        t for cell, bad in zip(row, wrong, strict=True) if not bad for t in value_tokens(cell)
+    }
+    found: set[str] = set()
+    for cell, bad in zip(row, wrong, strict=True):
+        if not bad:
+            continue
+        values = value_tokens(cell)
+        spelled = " ".join(values)
+        joined = f" {' '.join(_words(cell))} "
+        whole = len(values) > 1 and f" {spelled} " in joined
+        found |= {spelled if whole and token in agreed else token for token in bad}
+    return sorted(found)
 
 
 SecondReader = Callable[[Image.Image], str]
@@ -966,8 +980,9 @@ def _grid_header(
     """Çok katlı başlık: ilk sayısal satırdan (ilk sütun dışında sayısal hücre) önceki satırlar
     başlığın katlarıdır; her değer bütün katların adıyla yazılır ("All Brands > Workmanship AQL
     2.5 > Acc: 8"; RL s.76, 77). Izgara tutarlı olmalı: bütün satırlar aynı genişlikte, başlık
-    gövdeye uyuyor, değer sütunlarının adları ayrı, hiza doğrulanıyor, başlık hücresi gövdeye
-    inmiyor ve rakamlı başlık ikinci okumada işaretsiz (d). Tutmazsa None: tablo bugünkü
+    gövdeye uyuyor, üst katlarda birleşik hücre var, yapıdan başlık kanıtı var, değer
+    sütunlarının adları ayrı, hiza doğrulanıyor, başlık hücresi gövdeye inmiyor ve rakamlı
+    başlık ikinci okumada işaretsiz (d). Tutmazsa None: tablo bugünkü
     yoldan yazılır. Kapak formunun ilk satırları değer taşıdığı için iki kat çıkmaz."""
     depth = next(
         (index for index, row in enumerate(rows) if any(_numeric_cell(c) for c in row[1:])), None
@@ -975,8 +990,13 @@ def _grid_header(
     if depth is None or depth < _MIN_GRID_LEVELS or len({len(row) for row in rows}) != 1:
         return None
     header, body = _combined_header(rows, spans, 0, depth), rows[depth:]
+    # Gerçek çok katlı başlıkta üst katlar birleşik hücre taşır; yoksa metinli veri satırları
+    # başlığa yutulurdu ("Color | OK" satırı kaybolur, "250 g" "OK" adını alır; inceleme).
+    merged = any(end - start > 1 for row in spans[: depth - 1] for start, end, _ in row)
     fits = (
-        header_fits(header, body)
+        merged
+        and _first_row_is_header([header, *body], series=True)
+        and header_fits(header, body)
         and not _repeated_names(header, body)
         and not _spans_past(spans, 0, depth)
         and _aligned([header, *body], [[], *spans[depth:]], 0)
