@@ -1160,7 +1160,7 @@ Her birinin bulgusu commit mesajında. Sınır durumlarını sınayan set: `#f60
   bütün belgelerse boş değer), kapsamın önceki turdan gelip gelmediği (`scope_inherited`), sorudaki
   kodla daralıp daralmadığı (`scope_narrowed`) ve her kaynağın parça metninin sha256 özeti
   (`text_sha256`) yazılır. Neden: belge yeniden işlenince parça kimliği başka metne kayıyor
-  (denetimde 423 alıntının 35'i); eski kayıtlar bugünkü parçalarla yeniden doğrulanınca alıntı
+  (günlük tekrarında 370 cevabın alıntılanan 557 kaynağından 19'u); eski kayıtlar bugünkü parçalarla yeniden doğrulanınca alıntı
   "kaynakta yok" çıkıyor ve hangisinin kayma olduğu ancak tahminle bulunuyordu. Özet, kaydın hangi
   metinle alındığını gösterir; metnin kendisi yazılmaz. Önceki kayıtlarda bu alanlar yok.
 - **Değişti: teşhis alanı (2026-11-26, `gunluk-teshis-alanlari`, ürün sahibi kararı).** Her
