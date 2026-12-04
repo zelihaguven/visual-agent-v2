@@ -1,7 +1,7 @@
 # Karar kaydı
 
 Bugüne kadar alınmış önemli kararlar: ne, ne zaman, neden, hangi durumda yeniden düşünülür.
-Kararların tek kaydı bu dosya. Numarayla anılan karar belgelerinin (0001–0042) tam metni en
+Kararların tek kaydı bu dosya. Numarayla anılan karar belgelerinin (0001–0043) tam metni en
 sonda: [Karar belgeleri](#karar-belgeleri).
 
 **Kural:** Burada "çıkarıldı", "eklenmedi" ya da "reddedildi" yazan bir şeyi yeniden önermek
@@ -2657,7 +2657,7 @@ Kod dalda hazır; Mac'te yalnız birleştirme, tek yeniden işleme, B2 ölçüm�
 - **Doğrulama kuralı ekleme:** yeni doğrulama kuralı ancak eski bir kuralın yerine ya da birleştirilmesiyle girer (bir giren bir çıkar; CLAUDE.md, "Kod hijyeni").
 - **Yeniden işleme:** oturum başına en çok bir; kural değişiklikleri önce önbellekten ölçülür (CLAUDE.md, "Harcama ve indeksleme").
 - **Üç set (CLAUDE.md, "Ölçüm"):** okuma = B2 + 313 değer (her kural değişikliğinde, önbellekten, ücretsiz); cevap = taban 7 ve 11 + 13 arayüz sorusu (oturum başına bir kez, yeniden işlemeden sonra); kapanış = elle 11 soru (sürüm sonunda).
-- **Arşivlenen setler** (dosyaları ve dondurulmuş testleri kalır, koşulmaz): sınır seti (`evals/sinir_yuklu_belgeler.json`; betiği `evals/sinir_seti.py` cevap setini koşmak için kalır), belge düğmesi seti, hakem seti, okuma seti A/B (`evals/ocr_score.py`, `evals/ocr_truth.py`), FastReact soruları.
+- **Arşivlenen setler** (2026-12-04'te [0043](#karar-0043) ile değişti: koşulmayan setlerin dosyaları ve dondurma testleri silindi; aşağıdaki cümle o günkü durumdur) (dosyaları ve dondurulmuş testleri kalır, koşulmaz): sınır seti (`evals/sinir_yuklu_belgeler.json`; betiği `evals/sinir_seti.py` cevap setini koşmak için kalır), belge düğmesi seti, hakem seti, okuma seti A/B (`evals/ocr_score.py`, `evals/ocr_truth.py`), FastReact soruları.
 - **313 değer puanlayıcısı, R2 değişti:** `evals/okuma_puan.py` iki veri durumunu karşılaştırma aracıdır (`--taban` ile madde madde açılan ve gizlenen); 29 Kasım elle puanlamasının toplamlarını vermesi aranmaz (karşılaştırma tutmadı: [okuma-planlari.md](okuma-planlari.md), "Puanlayıcı"). Sınır: etiket bağını ölçmez (o B2'de); bir değer sayfada başka satırda işaretsiz geçiyorsa "gösterilen" sayılır. Doğrulaması tutarlılık: aynı veriyle iki koşunun farkı 0 madde.
 - **Depo herkese açık kalır** (ürün sahibi kararı, 2026-12-04): gerçek belgeler, okuma önbelleği, gizli ölçüm setleri ve veri paketleri repoya girmez; notlar ve kararlar ölçüm için gereken değerleri içerebilir.
 - **Şimdi değil:** K2 (bağ denetimlerinin birleşmesi), K3 (belirsiz işaretin hücre düzeyine inmesi), K4 (başlık yollarının ızgarada toplanması). K3 ve K4 aynı gece ürün sahibi kararıyla açıldı ([0040](#karar-0040)); K2 2026-12-04'te Windows'ta kapandı ([0041](#karar-0041)).
@@ -2699,5 +2699,20 @@ Kod dalda hazır; Mac'te yalnız birleştirme, tek yeniden işleme, B2 ölçüm�
 - **Kapsam dışı sorulara özel yanıt yok** (günlük 2233–2236 türü). Ekibin işi.
 - **`v1/` silindi:** eski pilotun kopyası, 572 izlenen dosya, 106 MB; hiçbir yerden içe aktarılmıyordu. Git geçmişinde durur. `pyproject.toml`'daki ruff dışlaması da kalktı.
 - **Birleşmiş uzak dallar silindi:** `main`'e birleşmiş dallar `origin`'den silindi; `main` ve birleşmemiş 8 dal kaldı (açık notlar, "yalnız kayıt" listesi). Listede olmayan iki dal kayda geçti: `ocr-kelime-belirsizligi` (2026-11-27, tek commit: rakamsız belirsiz OCR sözcüğü cümleyi tek başına gizlemez; birleşmedi, gizlemeyi azaltır, bu kararın OCR maddesiyle kapalı) ve `gercek-belgeler-20261130` (yalnız belge; 0036 `main`'de, soru seti özeti açık notlara taşındı).
-- **Kayıt düzeltmeleri:** 0012, 0013 ve 0025'e tersine döndükleri, 0019'a "yeni kural yok" kısmının 0039 ile kapandığı notu; bu dosyanın başlığı (0001–0042); repoda olmayan envanter dosyasına atıflar (0040, özet); README (ikinci okuma Qwen3-VL, Windows `local` kipi ölçümü, üç ölçüm seti ve iki puanlama komutu); açık notlarda eskimiş iki madde (ham okuyucu çıktısı, "dondurma süresince").
+- **Kayıt düzeltmeleri:** 0012, 0013 ve 0025'e tersine döndükleri, 0019'a "yeni kural yok" kısmının 0039 ile kapandığı notu; bu dosyanın başlığı (0001–0043); repoda olmayan envanter dosyasına atıflar (0040, özet); README (ikinci okuma Qwen3-VL, Windows `local` kipi ölçümü, üç ölçüm seti ve iki puanlama komutu); açık notlarda eskimiş iki madde (ham okuyucu çıktısı, "dondurma süresince").
 - **Kod davranışı değişmedi.** Yeniden işleme, yeniden okuma ve bulut çağrısı yok.
+
+<a id="karar-0043"></a>
+
+### 0043: Koşulmayan ölçüm setleri silindi (ürün sahibi kararı, 2026-12-04, Windows)
+
+- **Karar:** [0039](#karar-0039)'un "arşivlenen setlerin dosyaları ve dondurulmuş testleri kalır" kısmı değişti: koşulmayan setler repodan silindi. Git geçmişinde dururlar (son hâlleri `main` `d2dd8cc`).
+- **Silinenler:**
+  - Hakem seti (`evals/hakem_seti.py`) ve belge düğmesi seti (`evals/belge_dugmesi_seti.json`): hiçbir yerden içe aktarılmıyor ya da okunmuyordu.
+  - Sınır seti paketi: `evals/sinir_seti.py`, `evals/sinir_yuklu_belgeler.json`, `evals/baselines/`, `evals/scenarios/boundary.py`, üretecin `--kind sinir` türü (`evals.generate` artık yalnız ana seti üretir; `kind` parametresi kalktı), `tests/test_evals_sinir_seti.py` ve `test_evals_generation.py`'deki sınır testleri.
+  - Set A üreticisi: `evals/scenarios/techpack.py`, `evals/render/techpack_pdf.py`, `evals/assets/techpack_set_a/` (5 PDF, 5 doğru cevap), PT Sans ve PT Serif fontları ve lisansı, `evals/render/imaging.py`'deki set A benzetimi (`degrade_set` ve yardımcıları), `evals/ocr_truth.py`'de yalnız üreticinin çağırdığı `write_truth`, ilgili testler (üretecin yeniden üretim testi, set A'nın metin katmanı testi).
+  - sha256 dondurma testleri (`test_scoring_is_frozen`, `test_measurement_scripts_are_frozen`, `test_frozen_files_keep_lf_on_every_checkout`, set A dosyaları ve benzetimi) ve `evals/results/2026-11-16-set-a-benzetim/` altındaki dört ölçüm betiği (`hat.py`, `paddle_calistir.py`, `tesseract.py`, `puanla.py`); `.gitattributes`'in yalnız bunlara hizmet eden satırları.
+- **Kalanlar (okuma kuralının bekçisi):** `evals/ocr_score.py`, `evals/ocr_truth.py` ve testleri; `tests/test_page_reader.py`'nin kayıtlı okuma durumları ve okuduğu `evals/results/2026-11-16-set-a-benzetim/paddle/` kayıtları (aynı klasördeki `rapor.json`, `hat_cikti.json` ve `OKU.md` ölçüm kaydı olarak durur). `b2_puan`, `okuma_puan`, `run_questions`, `run_documents` ve taban 7 / 11 üretimi (`evals.generate`, dikim, SQL, İK senaryoları).
+- **Silmeden önce bakıldı:** her öğenin içe aktaranı ve okuyanı arandı. Canlı tek bağ: `tests/test_ocr_score.py::test_digital_text_layer_of_set_a_scores_perfectly` set A dosyalarını okuyordu; set A ile birlikte silindi (set A'nın kendi testi). `test_group_header_spans_every_size_column` sınır setine de bakıyordu; ana setin yarısı (`dikim` Excel'i) yeni adla kaldı. Sonuç: `ocr_score.py`'de `score_document` ve `text_layer_pages` artık testsiz (dosya okuma kuralının bekçisi diye kaldı, dokunulmadı).
+- **Sonuç:** 29 dosya silindi; evals 5.626 → 3.685 Python satırı, tests 18.296 → 17.966. 1.949 test geçiyor, kapsam %93,5 (eşik %80). Windows'ta üç dondurulmuş özet testinin yerel kırılması (CRLF) da bununla bitti. Kod davranışı (`src/`, `apps/`) değişmedi.
+- **Yan etki:** `numpy` artık `evals/`'da doğrudan kullanılmıyor (bağımlılık listesine dokunulmadı; ekip kararı).

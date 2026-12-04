@@ -87,7 +87,7 @@
 - Yeni doğrulama kuralı ancak eski bir kuralın yerine ya da birleştirilmesiyle girer (bir giren bir çıkar).
 - Oturum başına en çok bir yeniden işleme; kural değişiklikleri önce önbellekten ölçülür.
 - Ölçüm üç sette: okuma (B2 + 313; her kural değişikliğinde, ücretsiz), cevap (taban 7 ve 11 + 13 arayüz sorusu;
-  oturumda bir kez), kapanış (elle 11 soru; sürüm sonunda). Öbür setler arşivde.
+  oturumda bir kez), kapanış (elle 11 soru; sürüm sonunda). Koşulmayan öbür setler 4 Aralık'ta silindi ([0043](kararlar.md#karar-0043)).
 - Depo herkese açık kalır; gerçek belgeler, okuma önbelleği ve gizli setler repoya girmez.
 - K4 kapandı (iki başlık yolu kalktı, iki yol gerekçesiyle kaldı); K3 kapandı (üç denemede tutmadı, geri
   alındı, [0040](kararlar.md#karar-0040); 4 Aralık'ta "yapılmayacak" diye kapandı). K2 kapandı (2026-12-04,
