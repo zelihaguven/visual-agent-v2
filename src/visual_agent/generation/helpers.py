@@ -157,7 +157,8 @@ def bm25_text(translations: Mapping[str, str], fallback: str) -> str:
 
 async def _first_answer(calls: Sequence[Awaitable[dict[str, Any]]]) -> dict[str, Any]:
     """Aynı anda başlayan çağrılardan ilk dolu cevap; öbürleri iptal edilir. Hata veren ya da boş
-    dönen çağrı yarışı bitirmez; hepsi hata verirse son hata yükselir."""
+    dönen çağrı yarışı bitirmez. Dolu cevap yoksa: bir çağrı hata verdiyse o hata yükselir (sıra
+    fark etmez), hiçbiri hata vermediyse boş sözlük döner."""
     tasks = [asyncio.ensure_future(call) for call in calls]
     answer: dict[str, Any] = {}
     error: Exception | None = None
@@ -170,7 +171,6 @@ async def _first_answer(calls: Sequence[Awaitable[dict[str, Any]]]) -> dict[str,
                 continue
             if answer:
                 return answer
-            error = None
     finally:
         for task in tasks:
             task.cancel()

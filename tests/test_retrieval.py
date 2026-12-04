@@ -265,6 +265,38 @@ def test_translation_race_fails_only_when_both_providers_fail() -> None:
         _race({"alpha": 503, "beta": 503})
 
 
+@pytest.mark.parametrize(
+    "answers", [{"alpha": 503, "beta": "çeviri yok"}, {"alpha": "çeviri yok", "beta": 503}]
+)
+def test_translation_race_reports_the_error_when_no_provider_translates(
+    answers: dict[str, object],
+) -> None:
+    """Biri hata, öbürü boş: hangisi önce dönerse dönsün çeviri düşmüş sayılır."""
+    with pytest.raises(httpx.HTTPStatusError):
+        _race(answers)
+
+
+def test_translation_race_leaves_no_call_behind_when_the_limit_passes() -> None:
+    """İki sağlayıcı da asılı kalırsa çağıranın süre sınırı ikisini de iptal eder."""
+    from visual_agent.ask.clients import translation_rivals
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await asyncio.Event().wait()
+        raise AssertionError
+
+    async def run() -> int:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            helper = JsonModel(http, "https://router.test/api/v1", "k", "m", _RIVALS, ())
+            translator = make_translator(*translation_rivals(helper))
+            with pytest.raises(TimeoutError):
+                await asyncio.wait_for(translator("iç paça", "tr", ["en"]), 0.05)
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            return len(asyncio.all_tasks()) - 1
+
+    assert asyncio.run(run()) == 0
+
+
 def test_translation_race_needs_two_providers() -> None:
     from visual_agent.ask.clients import translation_rivals
 
