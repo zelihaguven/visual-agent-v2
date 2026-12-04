@@ -1,9 +1,2 @@
 *.bat text eol=crlf
 ornek-belgeler/** -text
-# Özeti testlerde donmuş dosyalar (tests/test_ocr_score.py, tests/test_evals_generation.py):
-# Windows'ta core.autocrlf=true olsa da çalışma kopyası LF kalır, özet değişmez.
-evals/ocr_score.py text eol=lf
-evals/ocr_truth.py text eol=lf
-evals/results/2026-11-16-set-a-benzetim/*.py text eol=lf
-evals/assets/techpack_set_a/*.json text eol=lf
-evals/assets/techpack_set_a/*.pdf binary

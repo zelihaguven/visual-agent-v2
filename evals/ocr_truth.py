@@ -20,7 +20,6 @@ tahmin etmez, bir rakamı başka rakama çevirmez:
 """
 
 import re
-from collections.abc import Sequence
 from enum import StrEnum
 from pathlib import Path
 
@@ -148,10 +147,3 @@ def layer_mismatches(pdf: Path, truth: TruthDocument) -> list[tuple[int, str, st
         return found
     finally:
         document.close()
-
-
-def write_truth(documents: Sequence[TruthDocument], directory: Path) -> None:
-    for document in documents:
-        (directory / f"{document.doc_id}.json").write_text(
-            document.model_dump_json(indent=1), encoding="utf-8", newline="\n"
-        )

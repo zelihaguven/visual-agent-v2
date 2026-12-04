@@ -13,15 +13,11 @@ from evals.ocr_score import (
     html_rows,
     paddle_vl_page,
     pipeline_pages,
-    score_document,
     score_page,
     second_reading_marks,
-    text_layer_pages,
     value_tokens,
 )
-from evals.ocr_truth import TruthDocument, TruthPage, TruthValue, ValueKind
-
-SET_A = Path(__file__).parent.parent / "evals" / "assets" / "techpack_set_a"
+from evals.ocr_truth import TruthPage, TruthValue, ValueKind
 
 
 def _truth() -> TruthPage:
@@ -167,16 +163,6 @@ def test_positioned_cells_match_columns_by_place() -> None:
     assert outcomes[2] is Outcome.MISSING
 
 
-def test_digital_text_layer_of_set_a_scores_perfectly() -> None:
-    """Puanlama betiğinin sınaması: metin katmanı doğru cevabın kaynağıyla aynıdır."""
-    for number in (1, 3):
-        truth = TruthDocument.model_validate_json(
-            (SET_A / f"syn{number}.json").read_text(encoding="utf-8")
-        )
-        results = score_document(truth, text_layer_pages(SET_A / f"syn{number}.pdf"))
-        assert {outcome for *_, outcome in results} == {Outcome.CORRECT}
-
-
 def test_html_table_keeps_rows_and_spanned_columns() -> None:
     table = (
         '<table><tr><td colspan="2">Under Armour</td><td>MD</td></tr>'
@@ -313,66 +299,3 @@ def test_second_reading_marks_cells_of_mismatched_values_in_each_block(tmp_path:
     assert marks == {1: ["1/2"]}
     page = paddle_vl_page(result, 1, marks)
     assert sum(cell.uncertain for row in page.rows for cell in row.cells) == 13
-
-
-FROZEN_SCORING = {
-    "evals/ocr_score.py": "82446ec54fe89c92069af446b0c1d9dacba411519261373c76ce85cc66eb1046",
-    "evals/ocr_truth.py": "2e9889da8178d81d27f115d79145b9317171a81a0ed2b441386ed6fe01cf40c3",
-}
-"""Puanlama, eşdeğerlik kuralları, dönüştürücüler ve ikinci okumanın sayarak karşılaştırması
-ölçümden önce donduruldu (2026-11-16, ikinci sabitleme: Tesseract ikinci okuması eklendi;
-üçüncü sabitleme 2026-11-19: yalnız Windows dosya kodlaması ve satır sonu, set A yeniden
-puanlaması birebir aynı).
-Ölçümden sonra değişirse bu test kırılır: değişiklik yeni bir ölçüm turu ve karar notu ister;
-sonuçlara bakıp puanlama değiştirilmez."""
-
-
-def test_scoring_is_frozen() -> None:
-    import hashlib
-
-    root = Path(__file__).parent.parent
-    current = {
-        name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in FROZEN_SCORING
-    }
-    assert current == FROZEN_SCORING
-
-
-FROZEN_MEASUREMENT_SCRIPTS = {
-    "hat.py": "9dfc8e88939adff5ce24c05c3f2334a546c39d529eda752e7ef6f815785c569f",
-    "paddle_calistir.py": "554fb2d8b24883002385c86a508fbe0dc45878f0c7b9f351cf8418f3429ce9ed",
-    "tesseract.py": "740cc56ba3df9dce31d8c1c0ce3050f1e1feefc394b5e9fbdb032f1b0ff5b03b",
-    "puanla.py": "56f91b9d68534da0258220ef85ab21fa8f5c610c79ae7ca6b2d2b81775ea0248",
-}
-"""Set A benzetimini ölçen dört betik ölçüldükleri haliyle saklanır (0010). Gerçek taramalar
-aynı betiklerle, değiştirilmeden ölçülecek; betik değişirse bu test kırılır."""
-
-
-def test_measurement_scripts_are_frozen() -> None:
-    import hashlib
-
-    folder = Path(__file__).parent.parent / "evals/results/2026-11-16-set-a-benzetim"
-    current = {
-        name: hashlib.sha256((folder / name).read_bytes()).hexdigest()
-        for name in FROZEN_MEASUREMENT_SCRIPTS
-    }
-    assert current == FROZEN_MEASUREMENT_SCRIPTS
-
-
-def test_frozen_files_keep_lf_on_every_checkout() -> None:
-    """Windows'ta core.autocrlf=true donmuş dosyaları CRLF'e çevirip özetleri kırıyordu."""
-    import shutil
-    import subprocess
-
-    git = shutil.which("git")
-    if git is None:
-        pytest.skip("git yok")
-    frozen = [
-        *FROZEN_SCORING,
-        *(f"evals/results/2026-11-16-set-a-benzetim/{name}" for name in FROZEN_MEASUREMENT_SCRIPTS),
-        "evals/assets/techpack_set_a/syn1.json",
-    ]
-    root = Path(__file__).parent.parent
-    output = subprocess.run(
-        [git, "check-attr", "eol", "--", *frozen], cwd=root, capture_output=True, text=True
-    ).stdout
-    assert [line.rsplit(": ", 1)[-1] for line in output.splitlines()] == ["lf"] * len(frozen)

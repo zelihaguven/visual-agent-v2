@@ -118,7 +118,6 @@ Diğer ölçüm araçları:
 
 | Komut | Ne yapar |
 | --- | --- |
-| `evals.generate --kind sinir --seed 7 --output evals/output/sinir7` | Sınır setini üretir (yanlış sütun, olumsuzlama, model başına sayfa); arşiv, koşulmaz (0039) |
 | `evals.run_questions … --offline` | Ağa gitmeden yalnız önbellekten ölçer; önbellekte olmayan sorular "miss" olarak listelenir |
 | `evals.run_questions … --questions a,b` | Yalnız bu soruları sorar (takip sorularının önceki turları dahil) |
 | `evals.run_questions … --repeat 10` | Aynı soruları önbelleksiz tekrar sorar (kararlılık ölçümü) |
