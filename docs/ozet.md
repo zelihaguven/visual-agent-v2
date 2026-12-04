@@ -40,6 +40,12 @@
   beden aralığı) diye sunulamaz; öneksiz satır artık belgenin bütün tabloları arasında aranıyor. Nedeni bir
   **kural 1 ihlaliydi:** 3 Aralık Mac turunda (Windows'tan gelen 13 soruluk set) çeviri düştü ve şablon aralığı
   "XS-5XL" ürünün beden aralığı diye kısmen doğrulanmış rozetle gösterildi.
+- **Arama (4 Aralık, Windows, kural 8):** her sayfada geçen öbeği (ürün adı, belge kodu) sorgudan çıkarma artık
+  belge soruda adıyla ya da koduyla anıldığında da çalışıyor (önce yalnız düğmede). Günlükte 57 kaydın sorgusu
+  değişiyor; S1'de doğru satır ilk 20'de yokken 6. sıraya geliyor, öbür kayıtlarda alıntılanan parçanın sırası
+  aynı. **S1 yine "bulunamadı":** satır modele gidiyor ama sütun adı taşımıyor. Taban 7 ve 11 Windows'ta
+  ölçülemedi. Komşu tablo satırlarını modele gönderme denendi, ölçüt tutmadı, birleştirilmedi (kararlar,
+  "Belge düğmesiyle seçilen belgede…").
 - **Çeviri süre sınırı (#202):** 1,5 → 2,5 sn. O turda çevirinin düşmesi büyük ölçüde sağlayıcı kesintisiydi.
 - **Hücre atlayan alıntı (#203):** model bir tablo satırından aradaki hücreleri atlayarak alıntı yaparsa, her
   parça aynı satırın tek bir hücresiyse kabul ediliyor (kalite el kitabındaki 315 artık gösteriliyor).

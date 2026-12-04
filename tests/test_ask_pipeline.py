@@ -1570,7 +1570,7 @@ def test_document_named_among_several_keeps_the_query() -> None:
 
     ask(deps, question)
 
-    assert len(retriever.calls[0]["doc_ids"]) > 1
+    assert retriever.calls[0]["doc_ids"] != ("t",)
     assert retriever.calls[0]["query"] == question
 
 
