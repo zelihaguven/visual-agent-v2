@@ -14,7 +14,6 @@ NUMBER = r"\d++(?:[.,]\d++)*+"
 MINUS_SIGNS = "-−–"
 _SIGNED_NUMBER_RE = re.compile(rf"(?:(?<![\w.,])[{MINUS_SIGNS}](?=\d))?{NUMBER}")
 _AMBIGUOUS_GROUPING_RE = re.compile(r"[1-9]\d{0,2}[.,]\d{3}")
-TOLERANCE_RE = re.compile(rf"({NUMBER})\s*\(\s*±\s*({NUMBER})\s*\)")
 CITATION_RE = re.compile(r"\[(\d+)\]")
 _MULTI_CITATION_RE = re.compile(r"\[(\d+(?:\s*[,;–-]\s*\d+)+)\]")
 CUT_CITATION_RE = re.compile(r"\s*\[\d*$")
@@ -145,11 +144,15 @@ def _build_char_table() -> dict[int, str]:
 
 
 _CHAR_TABLE = _build_char_table()
+# Rakama bitişik tek karakterli ("1¼") ya da üst simgeyle yazılmış ("1¹⁄₄") kesir.
+_JOINED_FRACTION_RE = re.compile(r"(?<=\d)(?=[¼-¾⅐-⅟↉]|[⁰¹²³⁴-⁹]+⁄)")
 
 
 def canon_chars(text: str) -> str:
-    """Kaynak, alıntı ve cevabı aynı karakter biçimine getirir."""
-    return unicodedata.normalize("NFKC", text.translate(_CHAR_TABLE)).translate(_CHAR_TABLE)
+    """Kaynak, alıntı ve cevabı aynı karakter biçimine getirir. Tam sayıya bitişik kesir ayrı
+    yazılır: "1¼" → "1 1/4" (bitişik kalırsa "11/4" olur, cümledeki "11" kaynakta var sayılır)."""
+    spaced = _JOINED_FRACTION_RE.sub(" ", text)
+    return unicodedata.normalize("NFKC", spaced.translate(_CHAR_TABLE)).translate(_CHAR_TABLE)
 
 
 def normalize(text: str) -> str:

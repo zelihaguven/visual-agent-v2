@@ -30,7 +30,6 @@ from visual_agent.verification.quote import (
 )
 from visual_agent.verification.text import (
     FOREIGN_SCRIPT_RE,
-    TOLERANCE_RE,
     canonical_number,
     compact_identifier,
     contains_token,
@@ -85,6 +84,23 @@ def _quote_problems(parts: QuotedParts, unmatched: list[int]) -> list[str]:
     return problems
 
 
+def _single_source_items(item: ModelItem, sources: Sources) -> list[ModelItem]:
+    """Aynı alıntı metni aynı belgenin birden çok parçasında geçiyorsa (tekrarlanan cümle), öğenin
+    yalnız bir kaynağa dayanan hâlleri; değilse boş. Cümle her kaynakla tek başına doğrulanır:
+    kaynaklar arasında ad ve değer birleştirilemez, alıntı kaynakların hepsinde birebirdir."""
+    quoted = {
+        number: frozenset(normalize(q.text) for q in item.quotes if q.source_no == number)
+        for number in sorted({q.source_no for q in item.quotes})
+    }
+    titles = {sources[number].title if number in sources else "" for number in quoted}
+    if len(quoted) < 2 or len(set(quoted.values())) > 1 or len(titles) > 1 or "" in titles:
+        return []
+    return [
+        item.model_copy(update={"quotes": tuple(q for q in item.quotes if q.source_no == number)})
+        for number in quoted
+    ]
+
+
 def _code_source(item: ModelItem, sources: Sources) -> PromptSource | None:
     source = None if item.code_source_no is None else sources.get(item.code_source_no)
     return source if source is not None and source.is_code else None
@@ -135,16 +151,6 @@ def _absence_problems(item: ModelItem, language: str) -> list[str]:
         if pattern.search(text) and not any(pattern.search(quote) for quote in quotes):
             return [ABSENCE_CLAIM]
     return []
-
-
-def _tolerance_problems(text: str, evidence: str) -> list[str]:
-    problems = []
-    flat = re.sub(r"\s+", "", text).replace(",", ".").lower()
-    for match in TOLERANCE_RE.finditer(evidence):
-        value, tolerance = canonical_number(match.group(1)), canonical_number(match.group(2))
-        if value in numbers_in(text) and f"±{tolerance}" not in flat:
-            problems.append(f"tolerans düşmüş: {match.group(0)}")
-    return problems
 
 
 # Dayanak parçaları: (metin, belgenin dili). Yazıyla sayı ve birim, parçanın kendi diliyle okunur.
@@ -333,6 +339,10 @@ def verify_item(
     bilinmiyor sayılır ve varyant adı yalnız cümlede aranır."""
     if qualifiers is None:
         qualifiers = build_qualifiers(sources, asked="")
+    singles = _single_source_items(item, sources)
+    checks = [verify_item(single, sources, language, qualifiers) for single in singles]
+    if checks and all(check.ok for check in checks):
+        return checks[0]
     parts, unmatched = quoted_parts(item, sources)
     problems = _quote_problems(parts, unmatched)
     code_source = _code_source(item, sources)
@@ -342,7 +352,6 @@ def verify_item(
     problems += _ocr_problems(item, sources)
     user = f"{qualifiers.asked} {qualifiers.previous}"
     problems += _token_problems(item, evidence, sources, language, user)
-    problems += _tolerance_problems(item.text, " ".join(text for text, _ in evidence))
     problems += _absence_problems(item, language)
     problems += cell_bond_problems(item, sources, qualifiers, parts)
     others = len(problems)

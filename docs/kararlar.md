@@ -810,6 +810,31 @@ Her birinin bulgusu commit mesajında. Sınır durumlarını sınayan set: `#f60
   değişmedi; gizlenen cümle 10'da kaldı, doğrulanmış yanlış 0. Ölçülen cümlelerin ve taban
   belgelerinin okunuşu da değişmedi; etkiyi yalnız yeni testler gösteriyor.
 
+### Bitişik kesir ayrı okunur; tolerans denetimi silindi; tekrarlanan alıntı tek kaynaktır (2026-12-04)
+- **Ne zaman:** 2026-12-04, Windows, dal `dogrulama-kesir-20261204` (ürün sahibi kararı; dayanak
+  [0042](#karar-0042) denetimi). Bir giren bir çıkar: kesir düzeltmesi girdi, tolerans denetimi çıktı.
+- **Giren (kural 1 açığı, kurguyla bulundu, veride görülmedi):** kaynakta "1¼" yazarken "Dikiş payı 11."
+  doğrulanmış çıkıyordu: karakter eşitlemesi "1¼"ü "11/4" yapıyor, cümledeki "11" kaynakta var
+  sayılıyordu; doğru yazım "1 1/4" ise gizleniyordu. Tam sayıya bitişik tek karakterli ya da üst simgeli
+  kesir artık ayrı okunur ("1¼" → "1 1/4"; `canon_chars`). Bugünkü 8.261 parçada böyle parça 0.
+- **Çıkan:** tolerans denetimi ("11 (± 1)" yazan kaynaktan toleransı düşüren cümleyi gizliyordu).
+  Günlükte 0 kez çalıştı, 8.261 parçada deseni taşıyan parça 0, kaldırılınca hiçbir test kırılmadı
+  (`test_tolerance_cannot_be_dropped` değişmeden geçiyor: aynı cümleyi sayı denetimi tutuyor). Cevap
+  istemindeki "toleransı düşürme" cümlesi duruyor. Ayrı sorun türü 12 → 11.
+- **Tekrarlanan alıntı:** model aynı alıntı metnini aynı belgenin (aynı belge adı) birden çok parçasına
+  dayandırdıysa cümle "farklı kaynaklardan birleştirilmiş" sayılmaz; her kaynakla **tek başına**
+  doğrulanır ve hepsinde geçerse gösterilir (kaynak olarak ilki). Alıntı metinleri farklıysa, belge
+  adları farklı ya da boşsa, ya da cümle kaynaklardan biriyle tek başına geçmiyorsa eskisi gibi gizlenir:
+  bir parçanın adı öbür parçanın değeriyle birleştirilemez. Sınır: belge kimliği yerine belge adı
+  kullanılıyor; aynı adlı iki ayrı belge tek belge sayılır (alıntı ikisinde de birebir olmak zorunda).
+- **Ölçüm (günlük tekrarı, kayma düzeltmeli; 370 cevap, 415 cümle; bulut yok):** gösterilen 367 → 370,
+  gizlenen 48 → 45 (doğru 35 → 32, yanlış 13 → 13). Açılan 3 cümle (2307, 2531, 2563) aynı cümle,
+  kaynağında doğru ("en fazla beş bağımlı etkinlik"); yeni gizlenen 0. 2270 gizli kaldı (iki alıntının
+  metni farklı).
+- **Bilinen açıklar testte:** RL s.18 "%100 onaylar" ve işaretsiz "14 ve 7" `tests/test_verification_answer.py`
+  içinde "bugün geçiyor, geçmemeli" (xfail, strict) olarak duruyor; kural yazılmadı (anlam hatası,
+  kural 1'in güvencesi dışında).
+
 ## Netleştirme ve sohbet
 
 ### Elle yazılmış netleştirme kuralları çıkarıldı
