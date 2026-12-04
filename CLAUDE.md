@@ -73,6 +73,8 @@ Repo sade kalmalı. Daha önce "overengineered" bulundu; bunu tekrarlama.
 - **Cevap seti:** taban 7 ve 11 (`evals.run_questions`, üretilmiş setler) ve 13 arayüz sorusu (`data/gercek-belgeler/`, uygulamada, her biri yeni sohbette). Oturum başına bir kez, yeniden işlemeden sonra.
 - **Kapanış seti:** elle 11 soru (açık notlar, "Elle kapanış testi"). Sürüm sonunda.
 
+13 arayüz sorusunda bir soru, üç koşunun en az ikisinde doğru gösterildiyse "doğru gösterilen" sayılır.
+
 **Kabul ölçütü** (her kural değişikliğinde aynı):
 
 - Gösterilen yanlış tabandan artmaz.

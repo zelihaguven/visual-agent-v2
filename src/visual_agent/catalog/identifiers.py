@@ -40,10 +40,14 @@ def _on_most_pages(phrase: str, pages: Sequence[str]) -> bool:
 
 
 def _phrase_re(phrase: str) -> re.Pattern[str]:
-    """Öbeğin metindeki yazılışı: sözcükler arasında boşluk ya da noktalama, sonda kesmeli ek."""
+    """Öbeğin metindeki yazılışı: sözcükler arasında boşluk ya da noktalama, sonda kesmeli ek.
+    Tire ya da alt çizgiyle başka bir sözcüğe bağlıysa öbek değildir: "QC-SP" öbeği "QC-SP-22"
+    kodunun parçasıdır, koddan koparılmaz."""
     gap = r"(?:['’]\w+)?[\W_]+"
     body = gap.join(re.escape(word) for word in phrase.split())
-    return re.compile(rf"(?<![^\W_]){body}(?:['’]\w+)?(?![^\W_])", re.IGNORECASE)
+    return re.compile(
+        rf"(?<![^\W_])(?<![^\W_][-_]){body}(?:['’]\w+)?(?![^\W_])(?![-_][^\W_])", re.IGNORECASE
+    )
 
 
 Posting = tuple[str, str]

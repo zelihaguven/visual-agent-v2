@@ -79,6 +79,10 @@
   - RL Level 4 "%100": "Level 4 bir fabrikada final muayenenin yüzde kaçını VQA onaylar?" sorusunda (doğrusu %95,
     s.25) model s.18'in kapsama cümlesini seçerse "%100" doğrulanmış gösterilir; 1 Aralık'ta Windows'ta görüldü,
     4 Aralık denetiminde bugünkü kodla çevrimdışı yeniden üretildi (açık notlar, "Cevap ve doğrulama").
+  - RL Level 4 "en az %95" (kayıt 2727, 4 Aralık canlı ölçüm, reddedilen komşu satır dalı): "Level 4 bir fabrikada
+    VQA performansı en az ne olmalı?" sorusuna (doğrusu ≥97%, s.28) model VQA Master'ın otomatik yenileme koşulunu
+    (s.19, "≥ 95%") da cevap diye verdi; ikisi de doğrulanmış gösterildi. O parça bugünkü kodda da kaynaklara
+    giriyor; aynı gün 6 koşuda görülmedi.
 - **"Doğrulanmış yanlış 0"** yukarıda yalnız o koşuda ölçülen sorular için söylenir; ölçüm setleri kural 1
   açıklarının çoğunu görmez ([0042](kararlar.md#karar-0042)).
 
