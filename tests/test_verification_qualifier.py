@@ -921,9 +921,6 @@ def test_table_labels_are_short_digitless_and_valued(
 # Kod değişmedi (kural 1 kararı ürün sahibinde); açık kapanınca testler kendiliğinden kırılır.
 
 
-@pytest.mark.xfail(
-    strict=True, reason="açık: birim ya da işaret taşıyan değer sayısal beden sütunu sayılmıyor"
-)
 @pytest.mark.parametrize(
     ("row", "text", "quote"),
     [
@@ -934,14 +931,10 @@ def test_table_labels_are_short_digitless_and_valued(
 def test_numeric_size_column_with_a_unit_or_sign_needs_its_size(
     row: str, text: str, quote: str
 ) -> None:
-    """ "38: 72,0" bedensiz gizlenir; değer "72,0 cm" yazılınca sütun varyant sayılmıyor."""
+    """ "38: 72,0" gibi "38: 72,0 cm" de bedensiz gizlenir."""
     assert _check(text, quote, _sources(row, language="tr")).problems
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="açık: değerin birimi ya da işareti cümlede düşünce değer geçmiyor sayılıyor",
-)
 @pytest.mark.parametrize(
     ("row", "text", "quote"),
     [
@@ -953,15 +946,73 @@ def test_numeric_size_column_with_a_unit_or_sign_needs_its_size(
 def test_size_value_said_without_its_unit_or_sign_still_needs_its_size(
     row: str, text: str, quote: str
 ) -> None:
-    """ "Bel 38,0 cm." bedensiz gizlenir; aynı değer birimsiz söylenince gizlenmiyor."""
+    """ "Bel 38,0 cm." gibi aynı değer birimsiz ya da işaretsiz söylenince de gizlenir."""
     assert _check(text, quote, _sources(row, language="tr")).problems
 
 
 @pytest.mark.xfail(
-    strict=True, reason="açık: iki bedenin değeri, biri öbürünün etiketine eşitse bedensiz geçiyor"
+    strict=True,
+    reason="açık (tur 5'te kapanmadı): iki bedenin değeri, biri öbürünün etiketine eşitse"
+    " bedensiz geçiyor; kodla ayırt edilemiyor",
 )
 def test_two_size_values_are_not_read_as_a_size_and_its_value() -> None:
     """ "36: 38 | 38: 40 | 40: 42": "Bel 40 ve 42" 38 ve 40 bedenlerinin değerleridir; cümle
-    hangi bedenler olduğunu söylemiyor. ("Bel 40." tek başına gizlenir.)"""
+    hangi bedenler olduğunu söylemiyor. ("Bel 40." tek başına gizlenir.)
+
+    Tur 5 denemesi: "kendi hücresi de alıntılanan değer etiket okunmaz" kuralı bu cümleyi gizledi,
+    ama aynı yapıdaki doğru cümleyi de ("38 beden bel 40,0", alıntı "36: 38,0 | 38: 40,0";
+    `test_labelled_sentences_on_numeric_columns_are_not_hidden`) gizledi; geri alındı."""
     sources = _sources("Ebat: Bel | 36: 38 | 38: 40 | 40: 42", language="tr")
     assert _check("Bel 40 ve 42.", "38: 40 | 40: 42", sources).problems
+
+
+UNIT_SIZES = "Ebat: İç paça | 38: 72,0 cm | 40: 74,0 cm"
+LETTER_UNIT_SIZES = "Ebat: Bel | S: 38,0 cm | M: 40,0 cm"
+
+
+@pytest.mark.parametrize(
+    ("row", "text", "quote", "asked"),
+    [
+        (UNIT_SIZES, "38 beden iç paça 72,0 cm.", "38: 72,0 cm", ""),
+        (UNIT_SIZES, "İç paça 72,0 cm.", "38: 72,0 cm", "38 beden iç paça kaç?"),
+        (LETTER_UNIT_SIZES, "S beden bel 38,0 cm.", "S: 38,0 cm", ""),
+        (LETTER_UNIT_SIZES, "S beden bel 38.", "S: 38,0 cm", ""),
+        (LETTER_UNIT_SIZES, "Bel 38,0.", "S: 38,0 cm", "S beden bel kaç?"),
+        # Bütün bedenlerde aynı değer: beden söylenmese de olur.
+        ("Ebat: Pay | S: ±0,5 | M: ±0,5", "Pay 0,5.", "S: ±0,5", ""),
+        # Birim değil sözcük taşıyan değer sayısal beden sütunu değildir (numaralı ad).
+        ("Renk: İplik | 001: 2 Black | 002: 3 White", "İplik 2 Black.", "001: 2 Black", ""),
+    ],
+)
+def test_size_value_with_a_unit_is_shown_when_its_size_is_said(
+    row: str, text: str, quote: str, asked: str
+) -> None:
+    assert not _check(text, quote, _sources(row, language="tr"), asked=asked).problems
+
+
+@pytest.mark.parametrize(
+    ("row", "text", "quote", "labels"),
+    [
+        (UNIT_SIZES, "İç paça 74,0.", "40: 74,0 cm", "['40']"),
+        ("Ebat: Çap | 38: ≥ 5 mm | 40: ≥ 6 mm", "Çap 5 mm.", "38: ≥ 5 mm", "['38']"),
+        ("Ebat: Oran | S: %5 | M: %7", "Oran 5.", "S: %5", "['s']"),
+        ("Ebat: Pay | S: ~0,5 | M: <1,0", "Pay 1,0.", "M: <1,0", "['m']"),
+        ('Ebat: Bel | S: 38" | M: 40"', "Bel 38.", 'S: 38"', "['s']"),
+        ("Ebat: Bel | S: 38,0 CM | M: 40,0 cm", "Bel 40.", "M: 40,0 cm", "['m']"),
+        # Birimli ve birimsiz değer aynı beden grubundadır.
+        ("Ebat: Bel | S: 38 | M: 40 cm", "Bel 38.", "S: 38", "['s']"),
+    ],
+)
+def test_size_value_with_a_unit_or_sign_is_hidden_with_the_size_it_lacks(
+    row: str, text: str, quote: str, labels: str
+) -> None:
+    problems = _check(text, quote, _sources(row, language="tr")).problems
+    assert problems == _bond(VARIANT_PROBLEM, labels)
+
+
+def test_value_of_another_cell_is_still_matched_with_its_unit() -> None:
+    """Kural C eskisi gibi birimiyle arar: "30 mm" hücresi "30 cm" diyen cümlede geçmiş sayılmaz;
+    sayılsaydı adı anılan "En" kendi değerini söylüyor görünür ve cümle açılırdı."""
+    sources = _sources("Parça: Kapak | Boy: 30 cm | En: 30 mm", language="tr")
+    check = _check("En 30 cm.", "Boy: 30 cm | En: 30 mm", sources)
+    assert check.problems
