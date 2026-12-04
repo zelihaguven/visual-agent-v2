@@ -810,6 +810,59 @@ Her birinin bulgusu commit mesajında. Sınır durumlarını sınayan set: `#f60
   değişmedi; gizlenen cümle 10'da kaldı, doğrulanmış yanlış 0. Ölçülen cümlelerin ve taban
   belgelerinin okunuşu da değişmedi; etkiyi yalnız yeni testler gösteriyor.
 
+### Bitişik kesir düzeltmesi geri alındı; tekrarlanan alıntı tek kaynaktır; tolerans denetimi silinmedi (2026-12-04)
+- **Ne zaman:** 2026-12-04, Windows, dal `dogrulama-kesir-20261204` (ürün sahibi kararı; dayanak
+  [0042](#karar-0042) denetimi). İstenen: kesir düzeltmesi girsin, tolerans denetimi çıksın.
+  **İkisi de olmadı:** kesir düzeltmesi iki incelemede kural 1 açığı verdi ve geri alındı; tolerans
+  denetimi silinmedi (aşağıda). Giren kural yok, çıkan kural yok.
+- **Açık duruyor (kural 1, kurguyla bulundu, veride görülmedi):** kaynakta "1¼" yazarken "Dikiş payı 11."
+  doğrulanmış çıkıyor: karakter eşitlemesi "1¼"ü "11/4" yapıyor, cümledeki "11" kaynakta var sayılıyor
+  ("2⅞" → "27", "1¹⁄₄" → "11" de). Bugünkü 8.261 parçada tam sayıya bitişik kesir taşıyan parça 0; kesir
+  karakteri 3 parçada, hepsi ayrık. Açık `tests/test_verification_answer.py`'de "bugün geçiyor,
+  geçmemeli" (xfail, strict; 6 yazım) olarak duruyor.
+- **Düzeltme neden geri alındı (tek düzeltme turu):**
+  - *İlk sürüm* kesri boşlukla ayırıyordu ("1¼" → "1 1/4"). İnceleme, eskiden gizlenen "Dikiş payı 1.",
+    "14." ("14¾"), "10." ("10½mm") cümlelerinin doğrulanmış çıktığını çalıştırarak gösterdi. Bir kez
+    düzeltildi.
+  - *İkinci sürüm* bitişik kesri sayıyla tek değer sayıp yazıldığı gibi bırakıyordu. İkinci inceleme
+    yine açık buldu: hücre bağı (`qualifier.py`) sayıyı "11/4" biçiminde tanıdığı için "1¼" kalan
+    değerde Kural B ve C sustu. Satır "Ebat (mm): Dikiş payı | S: 1¼ | M: 1½" iken "M beden dikiş payı
+    1¼mm." ve "38 beden?" sorusuna "Dikiş payı 1½." (40'ın değeri) doğrulanmış çıktı (9 kurgu girdi).
+    Ayrıca kesirden hemen sonra gelen rakam ayrı değer oluyordu ("1¼,2" → "0,2").
+  - İkinci açık olduğu için düzeltme geri alındı (`text.py`, `quote.py` ve OCR okunuşları tabandaki
+    hâlinde). Yeniden denenecekse: sayı okunuşunu değiştiren her düzeltme `qualifier.py`'nin sayı
+    desenini (`_NUMERIC_VALUE_RE`) ve `_LEADING_DECIMAL_RE`'yi birlikte ele almalı; incelemenin önerisi
+    (desene kesir karakterleri) denendi, 9 girdiyi kapatıyor, ama ikinci tur hakkı yoktu.
+  - **Koruma testleri:** iki incelemenin bulduğu girdiler (18 kesir yazımı, 3 hücre bağı) bugünkü kodda
+    geçen testler olarak kaldı; bir sonraki deneme bunları kırarsa görülür.
+- **Kalan sınırlar (yeni değil):** (a) Boşlukla yazılmış karma kesirde ("14 3/4"; 541 parçada var) tam
+  kısım ve kesir ayrı değer sayılır: "14" tek başına doğrulanır. Karma kesri tek değer saymak yeni kural
+  olur; ekip kararı ister, yazılmadı. (b) Üst simgeli sayı ("12¹", "10²"), daire içi rakam ("①¼") ve
+  kesir payı işareti ("1⅟4") karakter eşitlemesinde rakama yapışır.
+- **Tolerans denetimi silinmedi.** Silme gerekçesi (günlükte 0 kez çalıştı, 8.261 parçada deseni
+  taşıyan parça 0) doğru; "testi yok" da doğruydu (mevcut testte cümleyi birim denetimi tutuyordu). Ama
+  inceleme, denetim silinince eskiden gizlenen iki **yanlış** cümlenin doğrulanmış çıktığını gösterdi:
+  kaynak "Basınç 12 (± 1) bar, sıcaklık 11 (± 3) derece" iken "Sıcaklık 11 (± 1) derece"; satır
+  "M: 11 (± 1) | L: 12 (± 2)" iken "L beden 12 (± 1)". Başka değerin toleransını yakalayan tek denetim
+  bu. Denetim olduğu gibi kaldı; üç durum teste yazıldı (artık testi var). Silmek ürün sahibinin kararı:
+  silinirse bu iki cümle bilinen açık olur.
+- **Tekrarlanan alıntı:** model aynı alıntı metnini aynı belgenin (aynı belge adı) birden çok parçasına
+  dayandırdıysa cümle "farklı kaynaklardan birleştirilmiş" sayılmaz; her kaynakla **tek başına**
+  doğrulanır ve hepsinde geçerse gösterilir (kaynak olarak ilki; kaynaklardan biri taramaysa "Taramadan
+  okundu"). Alıntı metinleri farklıysa, belge adları farklı ya da boşsa, ya da cümle kaynaklardan
+  biriyle tek başına geçmiyorsa eskisi gibi gizlenir: bir parçanın adı öbür parçanın değeriyle
+  birleştirilemez. Sınır: belge kimliği yerine belge adı kullanılıyor; aynı adlı iki ayrı belge tek belge
+  sayılır (cümle ikisiyle de tek başına geçmek zorunda).
+- **Ölçüm (günlük tekrarı, kayma düzeltmeli; 370 cevap, 415 cümle; bulut yok):** gösterilen 367 → 370,
+  gizlenen 48 → 45 (doğru 35 → 32, yanlış 13 → 13). Açılan 3 cümle (2307, 2531, 2563) aynı cümle,
+  kaynağında doğru ("en fazla beş bağımlı etkinlik"); yeni gizlenen 0. 2270 gizli kaldı (iki alıntının
+  metni farklı). Açılan üç cümle tekrarlanan alıntıdan; kesir düzeltmesi günlükte hiçbir cümleyi
+  değiştirmiyordu, geri alınınca sayılar aynı kaldı (yeniden koşuldu). Ayrı sorun türü 12 (değişmedi);
+  `verification/` +23 satır.
+- **Bilinen anlam açıkları testte:** RL s.18 "%100 onaylar" ve işaretsiz "14 ve 7" `tests/test_verification_answer.py`
+  içinde "bugün geçiyor, geçmemeli" (xfail, strict) olarak duruyor; kural yazılmadı (anlam hatası,
+  kural 1'in güvencesi dışında).
+
 ## Netleştirme ve sohbet
 
 ### Elle yazılmış netleştirme kuralları çıkarıldı

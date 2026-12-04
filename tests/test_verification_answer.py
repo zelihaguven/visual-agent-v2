@@ -1469,3 +1469,217 @@ def test_variant_in_a_dropped_level_is_not_counted_as_quoted() -> None:
     check = verify_item(model_item, sources, "tr", build_qualifiers(sources, "6029278 gövde"))
 
     assert not check.ok
+
+
+@pytest.mark.xfail(strict=True, reason="bitişik kesir '11/4' okunuyor; düzeltme geri alındı")
+@pytest.mark.parametrize(
+    ("source", "sentence"),
+    [
+        # Bugün geçiyor, geçmemeli (kural 1): "1¼" → "11/4" okunur, cümledeki "11" kaynakta var
+        # sayılır. Düzeltme iki incelemede kural 1 açığı verdiği için geri alındı (kararlar).
+        ("Dikiş payı: 1¼", "Dikiş payı 11."),
+        ("Dikiş payı: 1¼", "Dikiş payı 11/4."),
+        ("Dikiş payı: 2⅞", "Dikiş payı 27."),
+        ("Dikiş payı: 1¹⁄₄", "Dikiş payı 11."),
+        ("Dikiş payı: 1¹/₄", "Dikiş payı 11."),
+        ("Dikiş payı: 1¹∕₄", "Dikiş payı 11."),
+    ],
+)
+def test_known_gap_joined_fraction_read_as_two_numbers(source: str, sentence: str) -> None:
+    sources = {1: PromptSource(number=1, text=source, is_table_row=True)}
+
+    assert not verify_item(item(sentence, quote=source), sources, "tr").ok
+
+
+@pytest.mark.parametrize(
+    ("source", "quote", "sentence", "shown"),
+    [
+        # Koruma: bitişik kesrin bugünkü okunuşunda gizli kalanlar. Geri alınan düzeltmenin ilk
+        # sürümü bunları açmıştı (inceleme, 2026-12-04).
+        ("Dikiş payı: 1¼", "", "Dikiş payı 1.", False),
+        ("Dikiş payı: 1¼", "", "Dikiş payı 1/4.", False),
+        ("Dikiş payı: 14¾", "", "Dikiş payı 14.", False),
+        ("Dikiş payı: 10½mm", "", "Dikiş payı 10.", False),
+        ("Dikiş payı: 10½mm", "", "Dikiş payı 2 1/2.", False),
+        ("Dikiş payı: 1¼", "Dikiş payı: 1", "Dikiş payı 1.", False),
+        ("Dikiş payı: 1¼", "¼", "Dikiş payı 1/4.", False),
+        ("Dikiş payı: -1¼", "", "Dikiş payı 1¼.", False),
+        ("Dikiş payı: 1¼ mm", "", "Dikiş payı 1¼ cm.", False),
+        ("Dikiş payı: 1¼", "", "Dikiş payı 2¼.", False),
+        ("Dikiş payı: 1¼", "", "Dikiş payı 1 1/4.", False),
+        ("Ölçüler: 1¼,2", "", "Ölçü 0,2.", False),
+        ("Ölçü: 1¼5", "", "Ölçü 5.", False),
+        ("Dikiş payı: 1¼", "", "Dikiş payı 1¼.", True),
+        ("Dikiş payı: 1¹⁄₄", "", "Dikiş payı 1¹⁄₄.", True),
+        ("Dikiş payı: 1¼ mm", "", "Dikiş payı 1¼ mm.", True),
+        ("Dikiş payı: ½", "", "Dikiş payı 1/2.", True),
+        ("Dikiş payı: 1 ¼", "", "Dikiş payı 1 1/4.", True),
+    ],
+)
+def test_joined_fraction_keeps_todays_reading(
+    source: str, quote: str, sentence: str, shown: bool
+) -> None:
+    sources = {1: PromptSource(number=1, text=source, is_table_row=True)}
+
+    assert verify_item(item(sentence, quote=quote or source), sources, "tr").ok is shown
+
+
+@pytest.mark.parametrize(
+    ("row", "quote", "sentence", "asked"),
+    [
+        # Koruma: hücre bağı kesirli değerde de çalışır. Geri alınan düzeltme bu üçünü
+        # doğrulanmış gösteriyordu (ikinci inceleme, 2026-12-04).
+        ("Ebat: Dikiş payı | 38: 1¼ | 40: 1½", "40: 1½", "Dikiş payı 1½.", "38 beden dikiş payı?"),
+        ("Ebat (cm): Dikiş payı | 38: 1¼ | 40: 1½", "", "40 beden dikiş payı 1¼cm.", ""),
+        ("Ebat (mm): Dikiş payı | S: 1¼ | M: 1½", "", "M beden dikiş payı 1¼mm.", ""),
+    ],
+)
+def test_cell_bond_holds_for_joined_fractions(
+    row: str, quote: str, sentence: str, asked: str
+) -> None:
+    sources = {1: PromptSource(number=1, text=row, is_table_row=True, language="tr")}
+    model_item = item(sentence, quote=quote or row.split(" | ", 1)[1])
+
+    check = verify_item(model_item, sources, "tr", build_qualifiers(sources, asked))
+
+    assert not check.ok
+    assert any(problem.startswith("hücre bağı") for problem in check.problems)
+
+
+@pytest.mark.parametrize(
+    ("source", "quote", "sentence"),
+    [
+        # İnceleme (2026-12-04): tolerans denetimi silinince bu iki cümle doğrulanmış çıkıyordu.
+        (
+            "Basınç 12 (± 1) bar, sıcaklık 11 (± 3) derece olmalıdır.",
+            "",
+            "Sıcaklık 11 (± 1) derece.",
+        ),
+        ("Ebat: Bel | M: 11 (± 1) | L: 12 (± 2)", "M: 11 (± 1) | L: 12 (± 2)", "L beden 12 (± 1)."),
+        ("Kullanım basıncı 11 (± 1) bar olmalıdır.", "11 (± 1) bar", "Basınç 11."),
+    ],
+)
+def test_tolerance_of_another_value_or_a_dropped_tolerance_is_hidden(
+    source: str, quote: str, sentence: str
+) -> None:
+    sources = {1: PromptSource(number=1, text=source, is_table_row=" | " in source)}
+
+    check = verify_item(item(sentence, quote=quote or source), sources, "tr")
+
+    assert not check.ok
+    assert any(problem.startswith("tolerans düşmüş") for problem in check.problems)
+
+
+def _repeated(text: str, *rows: tuple[str, str], quotes: tuple[str, ...] = ()) -> ItemCheck:
+    sources = {
+        number: PromptSource(number=number, text=row, title=title, is_table_row=" | " in row)
+        for number, (title, row) in enumerate(rows, start=1)
+    }
+    texts = quotes or tuple(rows[0][1] for _ in rows)
+    model_item = ModelItem(
+        text=text,
+        quotes=tuple(Quote(source_no=n, text=quote) for n, quote in enumerate(texts, start=1)),
+    )
+    return verify_item(model_item, sources, "tr")
+
+
+def test_the_same_quote_in_two_chunks_of_one_document_is_one_source() -> None:
+    # Günlük 2307, 2531, 2563: aynı cümle belgenin iki parçasında; model ikisini de alıntıladı.
+    sentence = "A target event can have a maximum of five dependant events."
+
+    check = _repeated(
+        "Bir hedef etkinliğin en fazla beş etkinliği olabilir.", *[("K", sentence)] * 2
+    )
+
+    assert check.ok
+    assert check.source_numbers == (1,)
+
+
+def test_a_repeated_quote_rests_on_ocr_if_any_of_its_sources_does() -> None:
+    sentence = "A target event can have a maximum of five dependant events."
+    sources = {
+        1: PromptSource(number=1, text=sentence, title="K"),
+        2: PromptSource(number=2, text=sentence, title="K", from_ocr=True),
+    }
+    quotes = tuple(Quote(source_no=number, text=sentence) for number in sources)
+
+    check = verify_item(ModelItem(text="En fazla beş etkinlik.", quotes=quotes), sources, "tr")
+
+    assert check.ok
+    assert check.from_ocr
+
+
+def test_the_same_quote_in_two_documents_is_still_two_sources() -> None:
+    sentence = "A target event can have a maximum of five dependant events."
+
+    for rows in ([("K", sentence), ("L", sentence)], [("", sentence), ("", sentence)]):
+        check = _repeated("Bir hedef etkinliğin en fazla beş etkinliği olabilir.", *rows)
+
+        assert not check.ok
+        assert "alıntılar farklı kaynaklardan birleştirilmiş" in check.problems
+
+
+def test_different_quotes_from_two_chunks_of_one_document_are_not_joined() -> None:
+    check = _repeated(
+        "Bel 40,0 ve kalça 50,0.",
+        ("Föy", "Ebat: Bel | M: 40,0"),
+        ("Föy", "Ebat: Kalça | M: 50,0"),
+        quotes=("M: 40,0", "M: 50,0"),
+    )
+
+    assert "alıntılar farklı kaynaklardan birleştirilmiş" in check.problems
+
+
+def test_a_repeated_quote_must_hold_in_every_source_on_its_own() -> None:
+    # Cümle her kaynakla tek başına denetlenir: alıntı ikinci satırda birebir değilse ya da cümle
+    # ikinci satırla geçmiyorsa gizli kalır (bir satırın değeri öbür satırın adına taşınamaz).
+    rows = (("Föy", "Ebat: Bel | M: 40,0 | L: 42,0"), ("Föy", "Ebat: Kalça | M: 40,0 | L: 44,0"))
+
+    assert _repeated("M beden 40,0.", *rows, quotes=("M: 40,0", "M: 40,0")).ok
+    assert not _repeated("L beden 42,0.", *rows, quotes=("L: 42,0", "L: 42,0")).ok
+    uncertain = {
+        1: PromptSource(number=1, text="M: 40,0", title="Föy", is_table_row=True),
+        2: PromptSource(number=2, text="M: 40,0", title="Föy", ocr_uncertain=("40,0",)),
+    }
+    quotes = (Quote(source_no=1, text="M: 40,0"), Quote(source_no=2, text="M: 40,0"))
+
+    assert not verify_item(ModelItem(text="M beden 40,0.", quotes=quotes), uncertain, "tr").ok
+
+
+# Bilinen kural 1 açıkları (anlam hatası; 2026-12-04 denetimi, kararlar 0042). Doğrulama değerin
+# alıntıda birebir yazdığını denetler, cümlenin anlamını denetlemez: iki cümle de bugün geçiyor,
+# geçmemeli. Bir denetim bunlardan birini yakalarsa test "beklenmedik geçti" diye kırılır; o
+# zaman işaret kaldırılır.
+@pytest.mark.xfail(strict=True, reason="anlam hatası: kapsama oranı onay oranı diye sunuluyor")
+def test_known_gap_coverage_rate_shown_as_release_rate() -> None:
+    # RL kalite el kitabı: doğrusu %95 (başka sayfadaki onay oranı satırı).
+    quote = "Levels 2-4 Inline and final inspection coverage must be 100% by VQA"
+    sources = {1: PromptSource(number=1, text=f"{quote}.", language="en", title="Quality Manual")}
+    asked = "Level 4 bir fabrikada final muayenenin yüzde kaçını VQA onaylar?"
+
+    check = verify_item(
+        item("Level 4'te VQA final muayenenin %100'ünü onaylar.", quote=quote),
+        sources,
+        "tr",
+        build_qualifiers(sources, asked),
+    )
+
+    assert not check.ok
+
+
+@pytest.mark.xfail(strict=True, reason="anlam hatası: başka ayarın değerleri sorulan ayar diye")
+def test_known_gap_values_of_another_setting_shown_when_the_reading_is_certain() -> None:
+    # Bold 56mm: doğrusu "10mm → 11mm". Gerçek parçada 14 ve 7 belirsiz işaretli olduğu için
+    # cümle gizleniyor; okuma kesin olsaydı (burada işaret yok) gösterilirdi.
+    quote = "BOLD ESSENTIAL\n14\n7\n56mm"
+    sources = {1: PromptSource(number=1, text=quote, from_ocr=True, language="en", title="Bold")}
+    asked = "Bold 3 Stripes'ta 56mm 3S için 2 iğne arası mesafe ayarı nedir?"
+
+    check = verify_item(
+        item("Bold Essential 56mm için iğne arası mesafe 14 ve 7'dir.", quote=quote),
+        sources,
+        "tr",
+        build_qualifiers(sources, asked),
+    )
+
+    assert not check.ok

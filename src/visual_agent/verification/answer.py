@@ -85,6 +85,23 @@ def _quote_problems(parts: QuotedParts, unmatched: list[int]) -> list[str]:
     return problems
 
 
+def _single_source_items(item: ModelItem, sources: Sources) -> list[ModelItem]:
+    """Aynı alıntı metni aynı belgenin birden çok parçasında geçiyorsa (tekrarlanan cümle), öğenin
+    yalnız bir kaynağa dayanan hâlleri; değilse boş. Cümle her kaynakla tek başına doğrulanır:
+    kaynaklar arasında ad ve değer birleştirilemez, alıntı kaynakların hepsinde birebirdir."""
+    quoted = {
+        number: frozenset(normalize(q.text) for q in item.quotes if q.source_no == number)
+        for number in sorted({q.source_no for q in item.quotes})
+    }
+    titles = {sources[number].title if number in sources else "" for number in quoted}
+    if len(quoted) < 2 or len(set(quoted.values())) > 1 or len(titles) > 1 or "" in titles:
+        return []
+    return [
+        item.model_copy(update={"quotes": tuple(q for q in item.quotes if q.source_no == number)})
+        for number in quoted
+    ]
+
+
 def _code_source(item: ModelItem, sources: Sources) -> PromptSource | None:
     source = None if item.code_source_no is None else sources.get(item.code_source_no)
     return source if source is not None and source.is_code else None
@@ -333,6 +350,12 @@ def verify_item(
     bilinmiyor sayılır ve varyant adı yalnız cümlede aranır."""
     if qualifiers is None:
         qualifiers = build_qualifiers(sources, asked="")
+    checks = [
+        verify_item(single, sources, language, qualifiers)
+        for single in _single_source_items(item, sources)
+    ]
+    if checks and all(check.ok for check in checks):
+        return checks[0].model_copy(update={"from_ocr": any(c.from_ocr for c in checks)})
     parts, unmatched = quoted_parts(item, sources)
     problems = _quote_problems(parts, unmatched)
     code_source = _code_source(item, sources)
