@@ -1,4 +1,4 @@
-# Durum özeti (2026-12-04, gece güncellemesi)
+# Durum özeti (2026-12-04, denetimden sonra)
 
 Ürün sahibi için iki sayfalık özet. Ayrıntı ve gerekçeler [kararlar.md](kararlar.md)'de, açık işler
 [acik-notlar.md](acik-notlar.md)'de. Belge içeriğinden yalnız değerler yazıldı.
@@ -8,10 +8,13 @@
 - Fabrikanın iç belgelerine (kılavuz, ölçü föyü, kalite el kitabı, Excel, Word, SQL, Markdown) Türkçe ya da
   İngilizce soru sorulur; belge belirtmek gerekmez. Cevap kaynak sayfası ve bölümüyle gelir; belirsizse (iki
   benzer model, iki revizyon) sistem hangisini kastettiğinizi sorar. 399 belge, 8.261 parça.
-- **Yanlış değer gösterilmez:** cevaptaki her sayı, kod ve teknik ad kaynağın kendi alıntısında birebir aranır;
-  tutmayan cümle gizlenir. Taranmış ya da görsel içerikten okunan değer iki bağımsız okumada uyuşmazsa gizlenir;
-  uyuşursa "Taramadan okundu" rozetiyle gösterilir ([0011](kararlar.md#karar-0011),
-  [0035](kararlar.md#karar-0035)). Ölçü föylerinde kesir iki okumada uyuşmazsa üçüncü bir okuma yapılır; ikinci okumayla birebir aynıysa
+- **Gösterilen her değer kaynağında birebir yazar ve kaynağıyla gösterilir (kural 1,
+  [0042](kararlar.md#karar-0042)):** cevaptaki her sayı, kod ve teknik ad cümlenin kendi alıntısında birebir
+  aranır; tutmayan cümle gizlenir. Taranmış ya da görsel içerikten okunan değer iki bağımsız okumada uyuşmazsa
+  gizlenir; uyuşursa "Taramadan okundu" rozetiyle gösterilir ([0011](kararlar.md#karar-0011),
+  [0035](kararlar.md#karar-0035)); taranmış belgede ölçülen yanlış gösterim oranı %2,9
+  ([0027](kararlar.md#karar-0027)). **Güvence olmayan:** cümlenin, sorunun kastettiği satırı ya da anlamı
+  seçtiği. Rozet "değer kaynakta yazıyor" der, "cevap doğru" demez (aşağıda "Bilinen kural 1 riskleri"). Ölçü föylerinde kesir iki okumada uyuşmazsa üçüncü bir okuma yapılır; ikinci okumayla birebir aynıysa
   gösterilir, değilse gizli kalır.
 - Taranmış sayfalar Mac'te okunur, işlenmiş veri Windows'a paketle taşınır ([0015](kararlar.md#karar-0015));
   son paket `va-veri-20261204b.zip`. Bulut yalnız veri saklamayan (ZDR) sağlayıcılarla; soru anında buluta
@@ -61,11 +64,17 @@
 - **4 Aralık gecesi, yeniden işlemeden sonra:** B2 ve 313 değer aynı; taban 7 40/40, taban 11 40/40; 13 arayüz
   sorusu aynı değerler (9 doğru gösterildi, 3 gizli, 1 bulunamadı); doğrulanmış yanlış **0**; bulut isteği 0
   (yeniden işleme), cevaplar 0,004 $.
-- **Bilinen kural 1 riski:** 56mm ayarı sorusunda model 3 Aralık turunda iki koşuda da yanlış değeri ("14 ve 7")
-  söyledi; cümle yalnız o değerler OCR'da belirsiz işaretli olduğu için gizlendi, doğrulama yanlışlığı kendisi
-  yakalamadı. Okuma kesin olsaydı gösterilirdi (açık notlar, "Sıradaki tur").
+- **Bilinen kural 1 riskleri (anlam hatası; doğrulama yakalamaz, kural 1'in güvencesi dışında):**
+  - 56mm ayarı sorusunda model 3 Aralık turunda iki koşuda da yanlış değeri ("14 ve 7") söyledi; cümle yalnız o
+    değerler OCR'da belirsiz işaretli olduğu için gizlendi. Okuma kesin olsaydı gösterilirdi (açık notlar,
+    "Sıradaki tur").
+  - RL Level 4 "%100": "Level 4 bir fabrikada final muayenenin yüzde kaçını VQA onaylar?" sorusunda (doğrusu %95,
+    s.25) model s.18'in kapsama cümlesini seçerse "%100" doğrulanmış gösterilir; 1 Aralık'ta Windows'ta görüldü,
+    4 Aralık denetiminde bugünkü kodla çevrimdışı yeniden üretildi (açık notlar, "Cevap ve doğrulama").
+- **"Doğrulanmış yanlış 0"** yukarıda yalnız o koşuda ölçülen sorular için söylenir; ölçüm setleri kural 1
+  açıklarının çoğunu görmez ([0042](kararlar.md#karar-0042)).
 
-## Kararlar (kural envanteri, [0039](kararlar.md#karar-0039))
+## Kararlar (çalışma kuralları [0039](kararlar.md#karar-0039), denetim kararları [0042](kararlar.md#karar-0042))
 
 - Yeni doğrulama kuralı ancak eski bir kuralın yerine ya da birleştirilmesiyle girer (bir giren bir çıkar).
 - Oturum başına en çok bir yeniden işleme; kural değişiklikleri önce önbellekten ölçülür.
@@ -73,16 +82,19 @@
   oturumda bir kez), kapanış (elle 11 soru; sürüm sonunda). Öbür setler arşivde.
 - Depo herkese açık kalır; gerçek belgeler, okuma önbelleği ve gizli setler repoya girmez.
 - K4 kapandı (iki başlık yolu kalktı, iki yol gerekçesiyle kaldı); K3 kapandı (üç denemede tutmadı, geri
-  alındı; yeniden denemek için öneri [0040](kararlar.md#karar-0040)'ta). K2 kapandı (2026-12-04,
+  alındı, [0040](kararlar.md#karar-0040); 4 Aralık'ta "yapılmayacak" diye kapandı). K2 kapandı (2026-12-04,
   [0041](kararlar.md#karar-0041)): bağ denetimleri tek "hücre bağı" denetimi; günlükteki 370 cevapta davranış farkı 0.
 - 56mm riski K2 ile kapanmadı: modelin hatası bağ değil anlam hatası (dil farkı); alıntı birebir, sayılar alıntıda.
+- **4 Aralık denetimi ([0042](kararlar.md#karar-0042)):** kural 1'in yeni metni ve kural 8 (bağlamı sistem
+  getirir) CLAUDE.md'de. OCR işaretinin kapsamı gevşetilmez; Kural B ve başlık yoluna dokunulmaz; Marker elendi
+  (doğruluk kaybı); LLM hakem yok (V2 listesi); kapsam dışı sorulara özel yanıt yok (ekibin işi). Eski pilotun
+  kopyası (`v1/`, 572 dosya) ve `main`'e birleşmiş uzak dallar silindi.
 
 ## Karar bekleyen
 
-- Katlı başlıkta Kural B'nin parçalı adı tanıması ve bir başlık satırındaki belirsiz işaretin bütün tabloya
-  yayılması (kalite el kitabı s.76, 6. soru): ikisi de doğrulamayı gevşetir. İkincisi K3 olarak denendi, tutmadı;
-  yeniden denenecekse başlık adında harf büyüklüğü farkının işaret silme gerekçesi sayılıp sayılmayacağı ürün
-  kararıdır ([0040](kararlar.md#karar-0040)).
+- Katlı başlıkta Kural B'nin parçalı adı tanıması ve başlık satırındaki belirsiz işaretin tabloya yayılması
+  (kalite el kitabı s.76, 6. soru) 4 Aralık'ta kapandı: ikisine de dokunulmaz
+  ([0042](kararlar.md#karar-0042)).
 
 ## V2 listesi (ertelendi)
 
@@ -96,3 +108,4 @@
 | Belge sürüm yönetimi | Ayrı tasarım; gerçek kullanımda görülürse |
 | Okuma önbelleğinin sınırlanması | Disk büyümesi küçük; canlı belge sayısıyla bakılacak |
 | Qwen3-VL için yedek ZDR okuyucu | Devre açılmadı; seçenekler açık notlarda |
+| Anlam denetimi (LLM hakem, güçlü modelle) | İlk sürümde doğrulama yalnız kodla; hiç ölçülmedi ([0042](kararlar.md#karar-0042)) |
