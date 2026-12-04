@@ -1,14 +1,20 @@
 import pytest
 
+from visual_agent.domain.result import MAX_QUESTION_CHARS
 from visual_agent.verification.text import (
     canon_chars,
     identifiers_in,
     is_grounded,
+    list_marks,
+    marked_tokens,
+    measures_in,
     normalize,
     numbers_in,
     prefixed_codes_in,
+    strip_citations,
     turkish_lower,
     turkish_tens,
+    word_number_spans,
     word_numbers,
 )
 
@@ -173,3 +179,143 @@ def test_a_dash_joins_only_a_range_the_user_wrote(rewritten: str, expected: bool
 def test_a_number_after_an_ascii_minus_is_checked(rewritten: str, expected: bool) -> None:
     said = ("PNT-1162 ve abc-12 kodunun torku?", "Sıcaklık -3 derece ise? Tork 7 Nm, 6-9 inç")
     assert is_grounded(rewritten, said) is expected
+
+
+# Çalışma anında üretilen "tr": belge dili veritabanından gelir, kaynak koddaki sabitle aynı nesne
+# değildir. Dil karşılaştırması kimlikle (is) değil değerle yapılmalı.
+_RUNTIME_TR = "TR".lower()
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("5 - 7 arası değişir", set()),  # listedeki "-" yer tutucudur, sayı değildir
+        ("twice daily", {"2"}),
+        ("Apply twice, then wait two minutes", {"2"}),
+    ],
+)
+def test_word_numbers_read_twice_and_skip_the_placeholder_dash(
+    text: str, expected: set[str]
+) -> None:
+    assert word_numbers(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "language", "expected"),
+    [
+        ("on bir gün", "tr", {("11", "gün")}),
+        ("On bir adım, on iki tur, on gün", "tr", {("11", "adim"), ("12", "tur"), ("10", "gün")}),
+        ("on bir gün", _RUNTIME_TR, {("11", "gün")}),
+        ("on bir gün", "vi", set()),  # alfabede "tr"den sonra gelen dil de Türkçe değildir
+    ],
+)
+def test_turkish_eleven_is_read_only_in_turkish_text(
+    text: str, language: str, expected: set[tuple[str, str]]
+) -> None:
+    assert turkish_tens(text, language) == expected
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        ("tr", [(19, 22), (8, 10)]),
+        (_RUNTIME_TR, [(19, 22), (8, 10)]),
+        ("en", [(19, 22)]),
+        ("", [(19, 22)]),
+        ("vi", [(19, 22)]),
+    ],
+)
+def test_stream_mask_covers_turkish_ten_only_in_turkish_text(
+    language: str, expected: list[tuple[int, int]]
+) -> None:
+    """Akış maskesi yalnız "on" sözcüğünü örter; ardındaki sözcük açık kalır."""
+    assert word_number_spans("Bekleme on dakika, two kez", language) == expected
+
+
+def test_stream_mask_covers_the_whole_turkish_twelve() -> None:
+    assert word_number_spans("On iki adım, üç tur", "tr") == [(3, 6), (13, 15), (0, 6)]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("❶❿", "110"),
+        ("➀➁➉", "1210"),
+        ("➊➓", "110"),
+        ("⓵⓾", "110"),
+        ("⓫⓴", "1120"),
+        ("⓿", "0"),
+        ("➔ ❵", "➔ ❵"),  # dizilerin hemen ardındaki işaretler rakam değildir
+    ],
+)
+def test_canon_chars_reads_each_circled_digit_series_end_to_end(text: str, expected: str) -> None:
+    assert canon_chars(text) == expected
+
+
+def test_normalize_ignores_typographic_quotes_and_long_dashes() -> None:
+    assert normalize("“Ayar” – 5 — 7") == '"ayar"-5-7'
+    assert normalize("Operator’s Manual") == "operator's manual"
+
+
+def test_list_mark_word_is_read_without_bold_marks() -> None:
+    marks = {("1", "kaydet"), ("2", "kapat")}
+    assert list_marks("1. **Kaydet** düğmesine basın. 2) Kapat") == marks
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"),
+    [
+        ("tr", {("5", "gr"), ("5", "g")}),
+        (_RUNTIME_TR, {("5", "gr"), ("5", "g")}),
+        ("en", {("5", "gr")}),  # İngilizce belgede "gr" grain olabilir
+        ("vi", {("5", "gr")}),
+        ("", {("5", "gr")}),
+    ],
+)
+def test_gr_covers_g_only_in_a_turkish_document(
+    language: str, expected: set[tuple[str, str]]
+) -> None:
+    assert measures_in("5 gr", language) == expected
+
+
+def test_identifier_written_both_quoted_and_bare_is_still_checked() -> None:
+    text = "`PNT-4417` kodu PNT-4417 ile aynı, `dbo.Musteri` ayrı"
+    assert identifiers_in(text) == {"pnt-4417", "dbo.musteri"}
+
+
+def test_marked_tokens_keep_the_minus_only_where_it_was_written() -> None:
+    marked = {"12", "-15", "-5,5", "a5", "-7", "c"}
+    assert marked_tokens("Tork 12 Nm, -15 °C, -5,5 bar, A5 ve -7") == marked
+
+
+@pytest.mark.parametrize(
+    ("rewritten", "said", "expected"),
+    [
+        ("Sıcaklık 12 derece ise tork kaç?", "Sıcaklık -12 derece ise?", False),  # eksi düşmez
+        ("Sıcaklık 5,5 derece ise tork kaç?", "Sıcaklık -5,5 derece ise?", False),
+        ("Sıcaklık -5,5 derece ise tork kaç?", "Sıcaklık -5,5 derece ise?", True),
+        ("siparis_tarihi kolonu nedir?", "kolon nedir?", False),  # küçük harfli teknik ad
+        ("siparis_tarihi kolonu nedir?", "siparis_tarihi kolonu?", True),
+        ("7 12", "12 7", True),  # kullanıcının bütün değerleri geçse de kabul edilir
+        ("   ", "tork kaç", False),
+        ("tork " * (MAX_QUESTION_CHARS // 5), "tork kaç", True),  # tam sınırda
+        ("tork " * (MAX_QUESTION_CHARS // 5) + "a", "tork kaç", False),  # sınırın bir üstü
+    ],
+)
+def test_grounding_rejects_dropped_minus_new_identifier_empty_and_overlong(
+    rewritten: str, said: str, expected: bool
+) -> None:
+    assert is_grounded(rewritten, (said,)) is expected
+
+
+def test_citation_ranges_are_removed_whatever_their_size() -> None:
+    """Çok geniş ya da ters aralık açılmadan kalkar; bellek aralığın boyuna bağlı değildir."""
+    text = "Hız 5000 [1-999999999999999999], ayar [3-1] ve [2, 4-6; 9]."
+    assert strip_citations(text) == "Hız 5000 , ayar  ve ."
+    assert numbers_in(text) == {"5000"}
+
+
+@pytest.mark.parametrize("citation", ["[0-3]", "[0-0]", "[0–2, 5]", "[0, 4]"])
+def test_citation_range_starting_at_zero_is_removed_like_any_other(citation: str) -> None:
+    """Sıfırla başlayan aralık da siliniyor; aralık hesabı sıfırda hata vermez."""
+    assert strip_citations(f"Bel 74,0 {citation} olur.") == "Bel 74,0  olur."

@@ -2,7 +2,13 @@
 
 import pytest
 
-from visual_agent.verification.quote import quote_matches
+from visual_agent.verification.quote import (
+    labeled_cells,
+    pieces_match,
+    quote_matches,
+    skipped_cells,
+    starts_cell,
+)
 from visual_agent.verification.text import markdown_plain_form, quote_form
 
 # Gerçek örnekler: parça metni ve modelin alıntısı (FastReact tur 1, sorular 2, 12, 15, 7, 17).
@@ -285,3 +291,252 @@ def test_spacing_around_the_table_cell_separator_is_format() -> None:
 
     assert quote_matches("XL: 30 | XXL: 31 | 3XL: 32 | 4XL: 33|", source, "en")
     assert not quote_matches("XL: 30 | XXL: 31 | 3XL: 32 | 4XL: 38|", source, "en")
+
+
+# --- Mutasyon denetimi (tur 4): yaşayan mutantların gösterdiği sınanmamış davranışlar ---
+
+LONG_SOURCE = CUT_SOURCE + " " + CUT_SOURCE
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Kod AB-", "Kod ABC-", "Ölçü 5 -", LONG_SOURCE + " -", LONG_SOURCE + " Boy 5."],
+)
+def test_a_dash_or_dot_at_the_very_end_is_plain_text(text: str) -> None:
+    """Metnin son karakteri çizgi ya da noktaysa ardında rakam aranmaz; alıntı kabul edilir
+    (kısa ve 256 karakterden uzun metinde, çizgi tek ve çift konumda)."""
+    assert quote_matches(text, text, "tr")
+
+
+@pytest.mark.parametrize(
+    ("quote", "source"),
+    [
+        ("5", "Çalışma sıcaklığı -5"),  # işaretli sayı metnin sonunda
+        ("5 ile 7", "-5 ile 7"),  # işaret metnin başında, metin rakamla bitiyor
+        ("6 derece", "1234a -6 derece"),  # çizgiden önce harf, daha önce rakamlar
+        ("5 adet", "1,5 adet"),  # ondalık sayı metnin başında
+        ("Genişlik 7", "Genişlik 7,5"),  # ondalık sayı metnin sonunda
+    ],
+)
+def test_quote_cannot_cut_a_signed_or_decimal_number_at_the_text_edges(
+    quote: str, source: str
+) -> None:
+    assert not quote_matches(quote, source, "tr")
+
+
+@pytest.mark.parametrize(
+    ("quote", "source"),
+    [
+        ("9 ef", "ab cd 7-9 ef"),  # aralık çizgisi: önündeki karakter rakam, öbürleri değil
+        ("Boy 5", "Boy 5. Sonra ölç"),  # cümle sonu noktası sayının parçası değil
+    ],
+)
+def test_range_dash_and_sentence_dot_do_not_block_the_quote(quote: str, source: str) -> None:
+    assert quote_matches(quote, source, "tr")
+
+
+@pytest.mark.parametrize(
+    ("quote", "source"),
+    [
+        ("En: 110", "Boy: 110 cm"),  # etiket başka (alfabede sonra gelse de)
+        ("X: a|b", "X: k a|b"),  # değerde hücre ayırıcı
+        ("A|X: 5", "A|X: k 5"),  # etikette hücre ayırıcı
+    ],
+)
+def test_labeled_quote_needs_the_same_label_and_no_cell_separator(quote: str, source: str) -> None:
+    assert not quote_matches(quote, source, "tr")
+
+
+def test_labeled_cells_split_at_the_first_or_the_last_label_separator() -> None:
+    line = "Not | Renk: 100: White | Adet: 5"
+
+    assert labeled_cells(line) == [("Renk", "100: White"), ("Adet", "5")]
+    assert labeled_cells(line, last=True) == [("Renk: 100", "White"), ("Adet", "5")]
+
+
+def test_labeled_cells_skip_a_label_longer_than_eighty_characters() -> None:
+    assert labeled_cells("L" * 80 + ": 1") == [("L" * 80, "1")]
+    assert labeled_cells("L" * 81 + ": 1") == []
+
+
+CUT_SHORT_HEAD = CUT_SOURCE[: CUT_SOURCE.index(" ve her vardiya")]
+
+
+@pytest.mark.parametrize(("length", "expected"), [(134, False), (135, True)])
+def test_cut_quote_is_accepted_only_near_the_length_limit(length: int, expected: bool) -> None:
+    """Sonu bozuk alıntı ancak uzunluk sınırına (150) en çok 15 karakter kala kabul edilir."""
+    quote = CUT_SHORT_HEAD + " " + "q" * (length - len(CUT_SHORT_HEAD) - 1)
+
+    assert len(quote) == length
+    assert quote_matches(quote, CUT_SOURCE, "tr") is expected
+
+
+@pytest.mark.parametrize(("tail", "expected"), [(" " + "q" * 19, True), (" " + "q" * 20, False)])
+def test_cut_quote_tail_is_at_most_twenty_characters(tail: str, expected: bool) -> None:
+    assert quote_matches(CUT_HEAD + tail, CUT_SOURCE, "tr") is expected
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "",
+        "   ",
+        " [3",
+        "Bu cümle kaynakta hiç geçmeyen sözcüklerden kurulmuştur; uzunluk sınırına dayanması onu"
+        " kaynakla örtüşen bir alıntı yapmaz, baştan sona uydurmadır ve reddedilir.",
+        "uydurma" + " " * 140 + "söz",
+    ],
+)
+def test_quote_without_any_matching_head_is_rejected(quote: str) -> None:
+    """Boş alıntı ve başı kaynakta olmayan uzun alıntı (boşlukla uzatılmış olsa da) reddedilir."""
+    assert not quote_matches(quote, CUT_SOURCE, "tr")
+
+
+WORD_SOURCE = (
+    "Makinenin yağ seviyesi ile kayış gerginliği bakım sorumlusu tarafından ölçülür ve ölçüm"
+    " sonuçları üretim alanındaki vardiya amiri tarafından günde iki kez - gerekirse daha sık"
+    " kontrol edilir ve bakım formuna işlenir."
+)
+WORD_HEAD = WORD_SOURCE[: WORD_SOURCE.index(" kez - ")]
+DASH_HEAD = WORD_SOURCE[: WORD_SOURCE.index(" kontrol")]
+BAR_SOURCE = "Hat A|Hat B: " + WORD_SOURCE
+BAR_HEAD = "Hat A|Hat B: " + WORD_HEAD + " kez"
+PATHS = (
+    "üretim/planlama/haftalık/çizelge/arşivi",
+    "üretim/kalite/kontrol/haftalık/ölçüm/raporları",
+    "üretim/bakım/arıza/onarım/kayıt/defteri",
+)
+PATH_SOURCE = "Kayıtlar şu iki " + " ".join(PATHS) + " klasöründe saklanır."
+LONG_PATH_SOURCE = "Yol: " + "/".join(PATHS) + "/yedek/kopya klasöründe."
+
+
+@pytest.mark.parametrize(
+    ("quote", "source"),
+    [
+        (WORD_HEAD + " kex", WORD_SOURCE),  # sayı sözcüğü başın son sözcüğü
+        (WORD_HEAD + " kex yap", WORD_SOURCE),  # iki sözcüklü kuyruk
+        (DASH_HEAD + " kontx edil", WORD_SOURCE),  # başta çizgi: yazılı sözcük sayısı fazla
+        (BAR_HEAD + " dahx", BAR_SOURCE),  # başta bitişik "|": yazılı sözcük sayısı az
+        ("iki " + " ".join(PATHS) + " ve de bu şu", PATH_SOURCE),  # kuyruk baş kadar sözcük
+        ("/".join(PATHS) + "/yedek/kopya klasörx", LONG_PATH_SOURCE),  # baş tek sözcük
+    ],
+)
+def test_number_word_in_the_matched_head_does_not_block_a_cut_quote(
+    quote: str, source: str
+) -> None:
+    """Yazıyla sayı yalnız denetlenmeyen kuyrukta aranır; kaynakla örtüşen baştaki "iki"
+    alıntıyı düşürmez."""
+    assert quote_matches(quote, source, "tr")
+
+
+@pytest.mark.parametrize(
+    ("quote", "source"),
+    [
+        (CUT_HEAD + " on kez yapılır.", CUT_SOURCE),  # Türkçe "on"
+        (CUT_HEAD + " iki - ad ne", CUT_SOURCE),  # çizgi kuyruğun sözcük sayısını azaltır
+        (BAR_HEAD + " üç kez olur.", BAR_SOURCE),  # baştaki "|" sözcük sayısını artırır
+    ],
+)
+def test_cut_quote_cannot_hide_a_number_word_when_the_word_count_changes(
+    quote: str, source: str
+) -> None:
+    assert not quote_matches(quote, source, "tr")
+
+
+PIECE_SOURCE = "Uzun: 110 cm | Kısa: 90 cm | Kalın: 4 mm"
+
+
+@pytest.mark.parametrize(
+    ("pieces", "expected"),
+    [
+        (["Uzun: 110 cm", "Kalın: 4 mm"], True),
+        (["110 cm", "Kısa: 90 cm"], True),
+        (["Kısa: 90 cm", "Uzun: 110 cm"], False),  # ters sıra
+        (["110 cm", "110 cm"], False),  # aynı parça iki kez, kaynakta bir kez
+        (["Uzun: 110 cm | Kısa", "Kısa: 90 cm"], False),  # örtüşen parçalar
+        ([], False),
+    ],
+)
+def test_pieces_must_follow_each_other_in_the_source(pieces: list[str], expected: bool) -> None:
+    assert pieces_match(pieces, PIECE_SOURCE, "tr") is expected
+
+
+@pytest.mark.parametrize(
+    ("piece", "source", "expected"),
+    [
+        ("M: 74,0", "Beden toplam M: 74,0 | M: 74,0", True),  # ilk geçiş hücre ortasında
+        ("M: 74,0", "Beden toplam M: 74,0 | Beden L: 76,0", False),
+        ("", "Beden M: 74,0 | Beden L: 76,0", False),  # boş parça hücre başı sayılmaz
+    ],
+)
+def test_piece_starts_a_cell_only_at_a_cell_start(piece: str, source: str, expected: bool) -> None:
+    assert starts_cell(piece, source) is expected
+
+
+SIZE_ROW = "Beden S: 70 | Beden M: 72 | Beden L: 74 | Tolerans: 1"
+PATH_ROW = "Bölüm > Dikim | Adet: 5 | Süre: 3"
+
+
+@pytest.mark.parametrize(
+    ("quote", "source", "expected"),
+    [
+        (
+            "Beden S: 70 | Beden L: 74 | Tolerans: 1",
+            SIZE_ROW,
+            ["Beden S: 70", "Beden L: 74", "Tolerans: 1"],
+        ),
+        ("Bölüm > Dikim | Süre: 3", PATH_ROW, ["Bölüm > Dikim", "Süre: 3"]),  # etiketsiz hücre
+        ("Beden M: 72", SIZE_ROW, None),  # tek parça: atlanan hücre yok
+        ("Beden M: 72 | Beden M: 72", SIZE_ROW, None),  # aynı hücre iki kez
+        ("Adet: 5 | Renk: mavi", "Adet: 5 | Renk: mavi | Adet: 5", None),  # parça iki hücreye uyar
+        (": 315 | Adet: 5", "Numune > : 315 | Adet: 5", None),  # yaprak etiketi boş
+    ],
+)
+def test_skipped_cells_returns_the_whole_cells_or_nothing(
+    quote: str, source: str, expected: list[str] | None
+) -> None:
+    assert skipped_cells(quote, source) == expected
+
+
+# --- Bilinen açıklar (tur 4 mutasyon incelemesi, 2026-12-04): alıntı kaynakta birebir sayılıyor,
+# gösterilen değer kaynaktaki değer değil. Kod değişmedi (kural 1 kararı ürün sahibinde); açık
+# kapanınca testler kendiliğinden kırılır.
+
+_KNOWN_GAP_HEAD = (
+    "Makine her vardiya başında temizlenir ve yağ seviyesi kontrol edilir, ardından deneme "
+    "dikişi atılır ve sonuç forma yazılır, form amire teslim ed"
+)
+
+
+@pytest.mark.xfail(strict=True, reason="açık: baştaki ondalık ayraç, boşluklu eksi ve kesir payı")
+@pytest.mark.parametrize(
+    ("source", "quote"),
+    [
+        ("Kalınlık .5 mm olmalıdır.", "5 mm olmalıdır"),
+        ("Kalınlık ,5 mm olmalıdır.", "5 mm olmalıdır"),
+        ("Kademe 2 -5 °C saklanır.", "5 °C saklanır"),
+        ("Boy 1/5 cm kısaltılır.", "5 cm kısaltılır"),
+    ],
+)
+def test_quote_cannot_start_inside_a_leading_decimal_a_spaced_minus_or_a_fraction(
+    source: str, quote: str
+) -> None:
+    """ "0,5 mm"den "5 mm" ve "-5 °C"den "5 °C" reddedilir; bu yazımlarda reddedilmiyor."""
+    assert not quote_matches(quote, source, "tr")
+
+
+@pytest.mark.xfail(strict=True, reason="açık: kesik alıntı kapısı alıntının ham uzunluğuna bakıyor")
+def test_quote_padded_with_spaces_is_not_a_cut_quote() -> None:
+    """Kaynakta yalnız "Dikiş" var; boşlukla 135 karaktere uzatılan alıntının sonu uydurma."""
+    padded = "Dikiş" + " " * 140 + "yapılmaz"
+    assert not quote_matches(padded, "Dikiş iki iğne ile atılır.", "tr")
+
+
+@pytest.mark.xfail(
+    strict=True, reason="açık: kesik alıntının kuyruğunda listede olmayan sayı sözcüğü"
+)
+@pytest.mark.parametrize("tail", [" yirmi kez", " yüz kez", " twenty times"])
+def test_cut_quote_tail_cannot_carry_a_number_word_above_twelve(tail: str) -> None:
+    """Kuyruktaki "on iki" reddedilir; "yirmi", "yüz", "twenty" sayı sözcüğü sayılmıyor."""
+    assert len(_KNOWN_GAP_HEAD) >= 135
+    assert not quote_matches(_KNOWN_GAP_HEAD + tail, _KNOWN_GAP_HEAD + "ilir.", "tr")

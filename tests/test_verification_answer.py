@@ -1683,3 +1683,314 @@ def test_known_gap_values_of_another_setting_shown_when_the_reading_is_certain()
     )
 
     assert not check.ok
+
+
+# Mutasyon denetimi (tur 4): mevcut testlerin sınamadığı davranışlar.
+_LID = "Kapak 5 vida ile sabitlenir."
+_BASE = "Taban 7 cıvata ile sabitlenir."
+_STRAY_NUMBER = "cümlede kendi alıntısında olmayan sayı: ['{}']"
+
+
+def _chunks(text: str, layout: list[tuple[int, str]]) -> ItemCheck:
+    """Aynı belgenin aynı metinli parçaları; bir parça birden çok kez alıntılanabilir. Öğe,
+    modelin cevabı gibi JSON'dan okunur (aynı kaynak numarası her alıntıda ayrı nesnedir)."""
+    sources = {
+        number: PromptSource(number=number, text=f"{_LID} {_BASE}", title="K")
+        for number, _ in layout
+    }
+    quotes = tuple(Quote(source_no=number, text=quote) for number, quote in layout)
+    written = ModelItem(text=text, quotes=quotes).model_dump_json()
+    return verify_item(ModelItem.model_validate_json(written), sources, "tr")
+
+
+@pytest.mark.parametrize(
+    "layout",
+    [
+        [(1, _LID), (2, _BASE)],
+        [(1, _LID), (1, _BASE), (2, _LID)],
+        [(1, _LID), (2, _LID), (2, _BASE)],
+        [(1, _LID), (2, _BASE), (3, _LID), (3, _BASE)],
+    ],
+)
+def test_chunks_quoted_differently_are_not_one_source(layout: list[tuple[int, str]]) -> None:
+    """Cümle her parçayla tek başına geçse de alıntıları aynı olmayan parçalar birleşmez."""
+    check = _chunks("Kapak ve taban sabitlenir.", layout)
+
+    assert not check.ok
+    assert check.problems == ("alıntılar farklı kaynaklardan birleştirilmiş",)
+
+
+@pytest.mark.parametrize(
+    ("layout", "numbers"),
+    [
+        ([(1, _LID), (1, _BASE), (2, _LID), (2, _BASE), (3, _LID), (3, _BASE)], (1, 1)),
+        ([(300, _LID), (300, _BASE), (301, _BASE), (301, _LID)], (300, 300)),
+    ],
+)
+def test_repeated_quotes_are_one_source_for_any_chunk_count_and_number(
+    layout: list[tuple[int, str]], numbers: tuple[int, ...]
+) -> None:
+    """Üç parçada ve büyük kaynak numarasında da her parça kendi bütün alıntılarıyla denetlenir."""
+    check = _chunks("Kapak 5 vida, taban 7 cıvata ile sabitlenir.", layout)
+
+    assert check.problems == ()
+    assert check.ok
+    assert check.source_numbers == numbers
+
+
+@pytest.mark.parametrize(
+    ("quote", "number"),
+    [
+        ("alter table siparis rename column sip_tarih to siparis_tarihi;", 3),
+        ("SIP_TARIH TO SIPARIS_TARIHI", None),
+    ],
+)
+def test_command_is_shown_only_for_a_quote_covering_the_whole_code_source(
+    quote: str, number: int | None
+) -> None:
+    """Komutun bir parçasını alıntılayan cümle komutun tamamını göstermez."""
+    from visual_agent.verification.answer import code_source_number
+
+    quoted = item("Kolon yeniden adlandırılır.", quote=quote, source_no=3)
+
+    assert code_source_number(quoted, SOURCES) == number
+
+
+def test_uncertain_value_of_the_code_reference_is_hidden() -> None:
+    """Belirsiz okunan ad, alıntısız kod referansının kaynağından da cümleye geçemez."""
+    code = PromptSource(number=1, text=SOURCES[3].text, is_code=True, ocr_uncertain=("SIP_TARIH",))
+    reference = ModelItem(text="SIP_TARIH kolonu SIPARIS_TARIHI olur.", code_source_no=1)
+
+    check = verify_item(reference, {1: code}, "tr")
+
+    assert not check.ok
+    assert check.problems == ("OCR değeri belirsiz: ['SIP_TARIH']",)
+
+
+def test_dropped_tolerance_is_logged_with_its_value_and_tolerance() -> None:
+    check = verify_item(item("Basınç 11.", quote="11 (± 1) bar", source_no=2), SOURCES, "tr")
+
+    assert check.problems == ("tolerans düşmüş: 11 (± 1)",)
+
+
+def test_unit_in_both_the_row_head_and_the_column_header_still_counts() -> None:
+    """Birim hem satırın ilk hücresinde hem sütun başlığında yazıyorsa doğru cümle gizlenmez."""
+    sources = {1: PromptSource(number=1, text="Değer: Tork (Nm) | Ön (Nm): 12 | Arka: 15")}
+
+    check = verify_item(
+        item("Ön tork 12 Nm.", quote="Değer: Tork (Nm) | Ön (Nm): 12"), sources, "tr"
+    )
+
+    assert check.problems == ()
+    assert check.ok
+
+
+@pytest.mark.parametrize(
+    ("row", "text", "quotes", "problems"),
+    [
+        (
+            ROW,
+            "Hat 3 için değer 76,5.",
+            [(9, "76,5")],
+            ("alıntı [9] kaynakta birebir değil", _STRAY_NUMBER.format("3', '76.5")),
+        ),
+        # Bilinmeyen kaynaktan sonraki alıntı da okunur: başlığındaki birim cümleyi karşılar.
+        (
+            "Adım | Süre (dk): 15",
+            "15 dakika beklenir.",
+            [(9, "Süre (dk): 15"), (1, "Süre (dk): 15")],
+            ("alıntı [9] kaynakta birebir değil",),
+        ),
+    ],
+)
+def test_quote_of_an_unknown_source_fails_only_as_an_unmatched_quote(
+    row: str, text: str, quotes: list[tuple[int, str]], problems: tuple[str, ...]
+) -> None:
+    """Kaynakta olmayan numara denetimi çökertmez; muafiyet de başka sorun da üretmez."""
+    sources = {1: PromptSource(number=1, text=row)}
+    model_item = ModelItem(text=text, quotes=tuple(Quote(source_no=n, text=q) for n, q in quotes))
+
+    result = verify_answer(answer(model_item), sources, "tr", "Hat 3 için değer kaç?")
+
+    assert result.status is VerificationStatus.FAILED
+    assert result.problems == problems
+
+
+def test_short_number_at_the_head_of_the_title_is_not_a_model_number() -> None:
+    """Adın başındaki dört haneli sayı (yıl) model numarası değildir; kullanıcı söylese de."""
+    sources = {1: PromptSource(number=1, text="Renk: Black 001", title="2027-Sezon-Planı")}
+
+    result = verify_answer(
+        answer(item("Miktar 2027 adet, renk Black 001.", quote="Renk: Black 001")),
+        sources,
+        "tr",
+        asked="2027 için renk ne?",
+    )
+
+    assert result.status is VerificationStatus.FAILED
+    assert result.problems == (_STRAY_NUMBER.format("2027"),)
+
+
+@pytest.mark.parametrize(
+    ("title", "row", "is_table_row", "text", "quote", "asked"),
+    [
+        # tablo satırı diye işaretlenmemiş parçanın "|" taşıyan satırı
+        ("Föy", SIZE_ROW, False, "38 beden bel 76,0.", "76,0", "38 beden bel kaç?"),
+        # tek hücreli tablo satırı ("|" yok)
+        ("Föy", "38: 76,0", True, "38 beden bel 76,0.", "76,0", "38 beden bel kaç?"),
+        # alıntı başka hücrenin yalnız başlığında da geçiyor: değer son ": "den sonrasıdır
+        (
+            "Föy",
+            "100: White // Black Haze: White 100 | 001: Black // Blue Haze: Black 001",
+            True,
+            "İplik 001 kodunda Black renktedir.",
+            "Black",
+            "001 hangi renk?",
+        ),
+        # aynı sayı hem belge adındaki model numarası hem alıntılanan hücrenin başlığı
+        (
+            "60293-Renk-Kartı",
+            "Parça: Kapak | 60293: Black | 60311: Navy",
+            True,
+            "60293 modelinde kapak Black renktedir.",
+            "Black",
+            "60293 kapak hangi renk?",
+        ),
+    ],
+)
+def test_asked_cell_label_number_does_not_hide_a_correct_sentence(
+    title: str, row: str, is_table_row: bool, text: str, quote: str, asked: str
+) -> None:
+    sources = {1: PromptSource(number=1, text=row, title=title, is_table_row=is_table_row)}
+
+    result = verify_answer(answer(item(text, quote=quote)), sources, "tr", asked)
+
+    assert (result.status, result.problems) == (VerificationStatus.VERIFIED, ())
+
+
+@pytest.mark.parametrize(
+    ("row", "quotes", "asked", "text", "number"),
+    [
+        # alıntı iki hücrede geçiyor; sorulan sayı ilk hücrenin başlığı
+        (
+            "001: Navy: Black 001 | 100: Red: Jet Black 690",
+            ["Black"],
+            "001 hangi renk?",
+            "001 kodunda Black renktedir.",
+            "001",
+        ),
+        # iki alıntı iki ayrı hücreden; sorulan sayı iki başlıkta da var
+        (
+            "Ölçü: Bel | 38 A: 72,0 | 38 B: 76,0",
+            ["72,0", "76,0"],
+            "38 beden bel kaç?",
+            "38 beden bel 72,0 ve 76,0.",
+            "38",
+        ),
+    ],
+)
+def test_cell_label_exemption_stays_closed_whichever_cell_carries_the_asked_number(
+    row: str, quotes: list[str], asked: str, text: str, number: str
+) -> None:
+    sources = {1: PromptSource(number=1, text=row, title="Föy", is_table_row=True)}
+    model_item = ModelItem(text=text, quotes=tuple(Quote(source_no=1, text=q) for q in quotes))
+
+    result = verify_answer(answer(model_item), sources, "tr", asked)
+
+    assert result.status is VerificationStatus.FAILED
+    assert result.problems[0] == _STRAY_NUMBER.format(number)
+
+
+def test_asked_label_number_matches_without_turkish_letters() -> None:
+    """Türkçe klavyesiz ya da büyük harfle yazılan sözcük ("kilif", "KILIF") aynı addır."""
+    status, problems = _tier_check(
+        "KILIF 3 için denetim puanı (Team A) ≥92% olmalıdır.",
+        f"{_TIER_QUOTE}.",
+        "1.2 Program · Kılıf 3: Trusted",
+        asked="kilif 3 icin denetim puani en az ne olmali",
+    )
+
+    assert (status, problems) == (VerificationStatus.VERIFIED, ())
+
+
+def test_value_written_in_the_source_both_as_digit_and_as_word_passes() -> None:
+    assert _single("Kapak 5 (five) vida ile sabitlenir.", "Kapak 5 vida ile sabitlenir.") is True
+
+
+@pytest.mark.parametrize(
+    ("source", "text", "number"),
+    [
+        ("Başvuru 30. Gün içinde yapılır.", "45. Gün içinde 45 kez başvurulur.", "45"),
+        ("Başvuru 30. Gün içinde yapılır.", "5. Gün içinde beş kez başvurulur.", "5"),
+        ("İşlem 5 adım sürer.", "İşlem onbir adım, yani on bir işlem sürer.", "11"),
+    ],
+    ids=["liste-numarasi-ve-rakam", "liste-numarasi-ve-yaziyla", "onbir-ve-on-bir"],
+)
+def test_wrong_value_written_twice_in_the_sentence_is_still_hidden(
+    source: str, text: str, number: str
+) -> None:
+    """Kaynakta olmayan sayı cümlede iki biçimde yazılınca da gizlenir."""
+    sources = {1: PromptSource(number=1, text=source, language="tr")}
+
+    check = verify_item(item(text, quote=source), sources, "tr")
+
+    assert not check.ok
+    assert check.problems == (_STRAY_NUMBER.format(number),)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "SIP_TARIH kolonu sipariş tarihini tutar.",
+        "Yedek parça kodu bw005 olarak yazılır.",
+        "Kapak iki vida ile sabitlenir.",
+        "İşlem on adım sürer.",
+        "İşlem onbir adım, yani on bir işlem sürer.",
+        "Kapak 5 (beş) vida ile sabitlenir.",
+        "Varsayılan değer `5` olarak gelir.",
+    ],
+    ids=["teknik-ad", "kod", "yaziyla", "on", "onbir-ve-on-bir", "rakam-ve-yaziyla", "ters-tirnak"],
+)
+def test_sentence_about_the_sources_with_any_kind_of_checked_value_passes(source: str) -> None:
+    """Denetlenecek değer her yazımıyla sayılır: kaynaklardan söz eden doğru cümle gizlenmez."""
+    sources = {1: PromptSource(number=1, text=source, language="tr")}
+
+    check = verify_item(item(f"Kaynaklarda {source}", quote=source), sources, "tr")
+
+    assert check.problems == ()
+    assert check.ok
+
+
+def test_article_is_not_a_checked_value_in_a_sentence_about_the_sources() -> None:
+    """Belirsiz tanımlık "bir" değer değildir: kapsam iddiası denetlenemez kalır."""
+    source = "Kapak bir vida ile sabitlenir."
+    sources = {1: PromptSource(number=1, text=source, language="tr")}
+
+    check = verify_item(item(f"Kaynaklarda {source}", quote=source), sources, "tr")
+
+    assert check.problems == (ABSENCE_CLAIM,)
+
+
+@pytest.mark.parametrize(
+    ("question", "asked", "kept"),
+    [
+        ("Hangi bedeni soruyorsunuz?", "iç paça kaç?", True),
+        # kullanıcının söylediği liste numarası; aynı sayı değer olarak da geçse
+        ("2. Adım için hangi modeli soruyorsunuz?", "2. Adımda ne yapılır?", True),
+        ("2. Adımda hangi vidayı soruyorsunuz?", "2. Adımda 2 vida mı takılır?", True),
+        # kullanıcının söylediklerinin yalnız bir kısmını taşıyan soru
+        ("PNT-4417 için hangi bedeni soruyorsunuz?", "PNT-4417 için 76,5 mi?", True),
+        # kullanıcının söylemediği sayı (liste numarası ve değer olarak) ya da teknik ad
+        ("45. Gün için 45 adet mi soruyorsunuz?", "Başvuru ne zaman yapılır?", False),
+        ("SIP_TARIH kolonunu mu soruyorsunuz?", "tarih kolonu hangisi?", False),
+    ],
+)
+def test_clarify_question_is_kept_only_with_values_the_user_said(
+    question: str, asked: str, kept: bool
+) -> None:
+    from visual_agent.domain.messages import Message, localized
+    from visual_agent.verification.answer import safe_clarify_question
+
+    expected = question if kept else localized(Message.SAFE_CLARIFY, "tr")
+
+    assert safe_clarify_question(question, asked, "tr") == expected
