@@ -67,7 +67,7 @@ Repo sade kalmalı. Daha önce "overengineered" bulundu; bunu tekrarlama.
 
 ## Ölçüm
 
-Ölçüm üç sete iner (kararlar 0039); öbür setler arşivdedir (dosyaları ve dondurulmuş testleri kalır, koşulmaz).
+Ölçüm üç sete iner (kararlar 0039). Koşulmayan setler silindi (0043); okuma kuralının bekçisi olan evals/ocr_score.py, ocr_truth.py ve test_page_reader kayıtları kalır.
 
 - **Okuma seti:** B2 (`evals/b2_puan.py`) ve 313 değer (`evals/okuma_puan.py`). Her kural değişikliğinde, önbellekten, ücretsiz.
 - **Cevap seti:** taban 7 ve 11 (`evals.run_questions`, üretilmiş setler) ve 13 arayüz sorusu (`data/gercek-belgeler/`, uygulamada, her biri yeni sohbette). Oturum başına bir kez, yeniden işlemeden sonra.
