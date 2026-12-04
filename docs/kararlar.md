@@ -117,6 +117,25 @@ için yeni bir kanıt gerekir: yeni ölçüm, yeni belge türü ya da değişen 
 - **Sınır ve sağlayıcı değişikliği (2026-11-18, `b3d4552`):** 1,5 sn sınırı ve sağlayıcı
   sırası bu commit'ten (açık notlar). 21–22 Kasım'da 47 sorunun 1'inde çeviri
   düştü.
+- **Çeviri iki sağlayıcıda yarışır (2026-12-04, Windows turu 3; ürün sahibinin seçtiği A seçeneği).**
+  Çeviri aynı anda iki istemcide başlar (`ask/clients.py`, `translation_rivals`): ikisi de aynı ZDR
+  sağlayıcı listesini kullanır, ilk sıradaki sağlayıcı ayrıdır (Parasail ve Venice; yedekler
+  ikisinde de kalır). İlk dolu cevap alınır, öbür çağrı iptal edilir (`generation/helpers.py`,
+  `_first_answer`); hata veren ya da boş dönen çağrı yarışı bitirmez. Tek ZDR sağlayıcı kalırsa yarış
+  yoktur. Niyet ve takip tamamlama değişmedi; süre sınırı 2,5 sn, aynı.
+  - **Ölçüm (13 arayüz sorusu, üçer koşu + birer kontrol koşusu; günlük 2769–2872):** çeviri
+    düşmesi `main` 4/52 (hepsi "zaman aşımı (2.5 sn)"), yarış 0/52. Çeviri beklemesi medyan
+    0,17 → 0,14 sn (kontrol 0,22 → 0,11). 52 kaydın 5.inde Venice cevap verdi. Gösterilen yanlış
+    değer yok (anlam vakası 2867: açık notlar).
+  - **İlk cümle süresi kısalmadı:** medyan `main` 3,23 sn, yarış 3,62 sn (kontrol 3,57 / 4,02).
+    Fark çeviri adımında değil: yerel arama adımı ilk yarış koşusunda 1,25 → 1,78 sn çıktı,
+    ardından koşulan `main` kontrolünde de 1,66 sn (makine), kontrol çiftinde fark cevap
+    modelinde (1,10 / 1,61 sn). Yarışın bu adımlara dokunan kodu yok, ama "ilk cümle süresi uzamaz"
+    ölçütü bu ölçümle gösterilmiş sayılmaz.
+  - **Bilinen sınır:** yararı kesinti olmadan gösterilemez; asıl hedef sağlayıcı kesintisidir
+    (3 Aralık: 13 sorunun 7'si) ve bu turda kesinti olmadı. İptal edilen çağrının maliyeti günlüğe
+    girmez (sağlayıcı yine de ücret alabilir). Kayıtlı maliyet aynı
+    (39 soru 0,0112 $ / 0,0112 $). İki sağlayıcı birden kesilirse çeviri bugünkü gibi düşer.
 - **Sınır 2,5 sn (ürün sahibi kararı; Mac turu `20261204`, günlükte 2026-12-03 18:46–18:49 UTC).**
   Arayüz turunda 13 sorunun 7'sinde çeviri 1,5 sn'de düştü (`translation_error` hepsinde "zaman aşımı (1.5 sn)"). Düşen
   çevirilerden biri yanlış değere yol açtı: #2598'de BM25 Türkçe "beden aralığı" ile aradı,

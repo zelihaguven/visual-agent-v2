@@ -4,6 +4,7 @@ Sorgu çevirisi, takip sorusunu tamamlama, niyet sınıflandırma ve belge konu 
 buradan geçmez (`openrouter.py`).
 """
 
+import asyncio
 import base64
 import json
 import re
@@ -154,7 +155,33 @@ def bm25_text(translations: Mapping[str, str], fallback: str) -> str:
     return " ".join(dict.fromkeys(translations.values())) or fallback
 
 
-def make_translator(client: JsonModel) -> Translator:
+async def _first_answer(calls: Sequence[Awaitable[dict[str, Any]]]) -> dict[str, Any]:
+    """Aynı anda başlayan çağrılardan ilk dolu cevap; öbürleri iptal edilir. Hata veren ya da boş
+    dönen çağrı yarışı bitirmez. Dolu cevap yoksa: bir çağrı hata verdiyse o hata yükselir (sıra
+    fark etmez), hiçbiri hata vermediyse boş sözlük döner."""
+    tasks = [asyncio.ensure_future(call) for call in calls]
+    answer: dict[str, Any] = {}
+    error: Exception | None = None
+    try:
+        for finished in asyncio.as_completed(tasks):
+            try:
+                answer = await finished
+            except Exception as failure:
+                error = failure
+                continue
+            if answer:
+                return answer
+    finally:
+        for task in tasks:
+            task.cancel()
+    if error is not None:
+        raise error
+    return answer
+
+
+def make_translator(*clients: JsonModel) -> Translator:
+    """Birden çok istemci verilirse çeviri hepsinde aynı anda başlar (sağlayıcı yarışı)."""
+
     async def translate(question: str, source: str, targets: Sequence[str]) -> str:
         # Sorunun kendi dili çevrilmez: soru o dilde zaten yazılı, çıktıyı boşuna uzatır.
         others = [target for target in targets if target != source]
@@ -162,7 +189,9 @@ def make_translator(client: JsonModel) -> Translator:
         system = _TRANSLATE_PROMPT.format(
             source=_LANGUAGE_NAMES.get(source, source), targets=names, codes=", ".join(others)
         )
-        parsed = await client.complete(system, question, _TRANSLATE_MAX_TOKENS)
+        parsed = await _first_answer(
+            [client.complete(system, question, _TRANSLATE_MAX_TOKENS) for client in clients]
+        )
         texts = {t: question if t == source else str(parsed.get(t) or "").strip() for t in targets}
         return bm25_text({t: text for t, text in texts.items() if text}, question)
 
