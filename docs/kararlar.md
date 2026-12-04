@@ -810,27 +810,44 @@ Her birinin bulgusu commit mesajında. Sınır durumlarını sınayan set: `#f60
   değişmedi; gizlenen cümle 10'da kaldı, doğrulanmış yanlış 0. Ölçülen cümlelerin ve taban
   belgelerinin okunuşu da değişmedi; etkiyi yalnız yeni testler gösteriyor.
 
-### Bitişik kesir ayrı okunur; tolerans denetimi silindi; tekrarlanan alıntı tek kaynaktır (2026-12-04)
+### Bitişik kesir tek değerdir; tekrarlanan alıntı tek kaynaktır; tolerans denetimi silinmedi (2026-12-04)
 - **Ne zaman:** 2026-12-04, Windows, dal `dogrulama-kesir-20261204` (ürün sahibi kararı; dayanak
-  [0042](#karar-0042) denetimi). Bir giren bir çıkar: kesir düzeltmesi girdi, tolerans denetimi çıktı.
+  [0042](#karar-0042) denetimi). İstenen: kesir düzeltmesi girsin, tolerans denetimi çıksın.
+  **Tolerans çıkmadı** (aşağıda); "bir giren bir çıkar" bu değişiklikte tutmadı.
 - **Giren (kural 1 açığı, kurguyla bulundu, veride görülmedi):** kaynakta "1¼" yazarken "Dikiş payı 11."
   doğrulanmış çıkıyordu: karakter eşitlemesi "1¼"ü "11/4" yapıyor, cümledeki "11" kaynakta var
-  sayılıyordu; doğru yazım "1 1/4" ise gizleniyordu. Tam sayıya bitişik tek karakterli ya da üst simgeli
-  kesir artık ayrı okunur ("1¼" → "1 1/4"; `canon_chars`). Bugünkü 8.261 parçada böyle parça 0.
-- **Çıkan:** tolerans denetimi ("11 (± 1)" yazan kaynaktan toleransı düşüren cümleyi gizliyordu).
-  Günlükte 0 kez çalıştı, 8.261 parçada deseni taşıyan parça 0, kaldırılınca hiçbir test kırılmadı
-  (`test_tolerance_cannot_be_dropped` değişmeden geçiyor: aynı cümleyi sayı denetimi tutuyor). Cevap
-  istemindeki "toleransı düşürme" cümlesi duruyor. Ayrı sorun türü 12 → 11.
+  sayılıyordu. Tam sayıya bitişik kesir ("1¼", "1¹⁄₄", "1¹/₄") artık sayıyla **tek değerdir** ve
+  yazıldığı gibi kalır: "11", "11/4", "1", "1/4" doğrulanmaz; cümle değeri kaynaktaki yazımıyla ("1¼")
+  taşırsa geçer. Alıntı tam sayıyla kesrin arasından kesilemez; harfle başlayan kodun parçası olan
+  kesir kodla kalır ("A1¼"); belirsiz OCR sözcüğü üç okunuşla da aranır ("1¼", "11/4", "1 1/4").
+  Yalnız sıkılaştırır: 55 kaynak yazımı × 82 cümle taramasında (incelemenin betiği, eski ve yeni kod)
+  eskiden gizlenip şimdi gösterilen 0, eskiden gösterilip şimdi gizlenen 124 çift. Bugünkü 8.261 parçada
+  bitişik kesir taşıyan parça 0 (karakter eşitlemesi farkı 0 parça).
+- **İlk sürüm geri alındı (inceleme, tek düzeltme turu):** ilk sürüm kesri boşlukla ayırıyordu ("1¼" →
+  "1 1/4"); inceleme bunun eskiden gizlenen "Dikiş payı 1.", "14." ("14¾"), "10." ("10½mm") cümlelerini
+  doğrulanmış yaptığını çalıştırarak gösterdi. Düzeltilmiş sürüm yukarıdaki.
+- **Kalan sınırlar (yeni değil):** (a) doğru ama ayrı yazılmış "1 1/4" cümlesi kaynak "1¼" iken eskisi
+  gibi gizli kalır. (b) Boşlukla yazılmış karma kesirde ("14 3/4"; 541 parçada var) tam kısım ve kesir
+  ayrı değer sayılır: "14" tek başına doğrulanır. Karma kesri tek değer saymak yeni kural olur; ekip
+  kararı ister, yazılmadı. (c) Üst simgeli sayı ("12¹", "10²") karakter eşitlemesinde rakama yapışır.
+- **Tolerans denetimi silinmedi.** Silme gerekçesi (günlükte 0 kez çalıştı, 8.261 parçada deseni
+  taşıyan parça 0) doğru; "testi yok" da doğruydu (mevcut testte cümleyi birim denetimi tutuyordu). Ama
+  inceleme, denetim silinince eskiden gizlenen iki **yanlış** cümlenin doğrulanmış çıktığını gösterdi:
+  kaynak "Basınç 12 (± 1) bar, sıcaklık 11 (± 3) derece" iken "Sıcaklık 11 (± 1) derece"; satır
+  "M: 11 (± 1) | L: 12 (± 2)" iken "L beden 12 (± 1)". Başka değerin toleransını yakalayan tek denetim
+  bu. Denetim olduğu gibi kaldı; üç durum teste yazıldı (artık testi var). Silmek ürün sahibinin kararı:
+  silinirse bu iki cümle bilinen açık olur.
 - **Tekrarlanan alıntı:** model aynı alıntı metnini aynı belgenin (aynı belge adı) birden çok parçasına
   dayandırdıysa cümle "farklı kaynaklardan birleştirilmiş" sayılmaz; her kaynakla **tek başına**
-  doğrulanır ve hepsinde geçerse gösterilir (kaynak olarak ilki). Alıntı metinleri farklıysa, belge
-  adları farklı ya da boşsa, ya da cümle kaynaklardan biriyle tek başına geçmiyorsa eskisi gibi gizlenir:
-  bir parçanın adı öbür parçanın değeriyle birleştirilemez. Sınır: belge kimliği yerine belge adı
-  kullanılıyor; aynı adlı iki ayrı belge tek belge sayılır (alıntı ikisinde de birebir olmak zorunda).
+  doğrulanır ve hepsinde geçerse gösterilir (kaynak olarak ilki; kaynaklardan biri taramaysa "Taramadan
+  okundu"). Alıntı metinleri farklıysa, belge adları farklı ya da boşsa, ya da cümle kaynaklardan
+  biriyle tek başına geçmiyorsa eskisi gibi gizlenir: bir parçanın adı öbür parçanın değeriyle
+  birleştirilemez. Sınır: belge kimliği yerine belge adı kullanılıyor; aynı adlı iki ayrı belge tek belge
+  sayılır (cümle ikisiyle de tek başına geçmek zorunda).
 - **Ölçüm (günlük tekrarı, kayma düzeltmeli; 370 cevap, 415 cümle; bulut yok):** gösterilen 367 → 370,
   gizlenen 48 → 45 (doğru 35 → 32, yanlış 13 → 13). Açılan 3 cümle (2307, 2531, 2563) aynı cümle,
   kaynağında doğru ("en fazla beş bağımlı etkinlik"); yeni gizlenen 0. 2270 gizli kaldı (iki alıntının
-  metni farklı).
+  metni farklı). Ayrı sorun türü 12 (değişmedi); `verification/` +59 satır.
 - **Bilinen açıklar testte:** RL s.18 "%100 onaylar" ve işaretsiz "14 ve 7" `tests/test_verification_answer.py`
   içinde "bugün geçiyor, geçmemeli" (xfail, strict) olarak duruyor; kural yazılmadı (anlam hatası,
   kural 1'in güvencesi dışında).

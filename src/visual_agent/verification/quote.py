@@ -13,6 +13,7 @@ from collections.abc import Callable, Sequence
 
 from visual_agent.verification.text import (
     CUT_CITATION_RE,
+    JOINED_FRACTION_RE,
     MINUS_SIGNS,
     identifiers_in,
     markdown_plain_form,
@@ -55,6 +56,8 @@ def _in_number(text: str, position: int) -> bool:
     character = text[position]
     if character.isdigit() or _is_sign(text, position):
         return True
+    if any(m.start() <= position < m.end() for m in JOINED_FRACTION_RE.finditer(text)):
+        return True  # "1¼": alıntı tam sayıyla kesrin arasından kesilemez
     return (
         character in ".,"
         and 0 < position < len(text) - 1

@@ -30,9 +30,11 @@ from visual_agent.verification.quote import (
 )
 from visual_agent.verification.text import (
     FOREIGN_SCRIPT_RE,
+    TOLERANCE_RE,
     canonical_number,
     compact_identifier,
     contains_token,
+    fraction_readings,
     header_units,
     identifiers_in,
     list_marks,
@@ -131,9 +133,19 @@ def _ocr_problems(item: ModelItem, sources: Sources) -> list[str]:
     tokens = {
         token for number in numbers if number in sources for token in sources[number].ocr_uncertain
     }
-    texts = [normalize(text) for text in (item.text, *(quote.text for quote in item.quotes))]
+    texts = [
+        reading
+        for text in (item.text, *(quote.text for quote in item.quotes))
+        for reading in fraction_readings(normalize(text))
+    ]
     uncertain = sorted(
-        token for token in tokens if any(contains_token(text, normalize(token)) for text in texts)
+        token
+        for token in tokens
+        if any(
+            contains_token(text, reading)
+            for text in texts
+            for reading in fraction_readings(normalize(token))
+        )
     )
     return [f"OCR değeri belirsiz: {uncertain}"] if uncertain else []
 
@@ -151,6 +163,16 @@ def _absence_problems(item: ModelItem, language: str) -> list[str]:
         if pattern.search(text) and not any(pattern.search(quote) for quote in quotes):
             return [ABSENCE_CLAIM]
     return []
+
+
+def _tolerance_problems(text: str, evidence: str) -> list[str]:
+    problems = []
+    flat = re.sub(r"\s+", "", text).replace(",", ".").lower()
+    for match in TOLERANCE_RE.finditer(evidence):
+        value, tolerance = canonical_number(match.group(1)), canonical_number(match.group(2))
+        if value in numbers_in(text) and f"±{tolerance}" not in flat:
+            problems.append(f"tolerans düşmüş: {match.group(0)}")
+    return problems
 
 
 # Dayanak parçaları: (metin, belgenin dili). Yazıyla sayı ve birim, parçanın kendi diliyle okunur.
@@ -339,10 +361,12 @@ def verify_item(
     bilinmiyor sayılır ve varyant adı yalnız cümlede aranır."""
     if qualifiers is None:
         qualifiers = build_qualifiers(sources, asked="")
-    singles = _single_source_items(item, sources)
-    checks = [verify_item(single, sources, language, qualifiers) for single in singles]
+    checks = [
+        verify_item(single, sources, language, qualifiers)
+        for single in _single_source_items(item, sources)
+    ]
     if checks and all(check.ok for check in checks):
-        return checks[0]
+        return checks[0].model_copy(update={"from_ocr": any(c.from_ocr for c in checks)})
     parts, unmatched = quoted_parts(item, sources)
     problems = _quote_problems(parts, unmatched)
     code_source = _code_source(item, sources)
@@ -352,6 +376,7 @@ def verify_item(
     problems += _ocr_problems(item, sources)
     user = f"{qualifiers.asked} {qualifiers.previous}"
     problems += _token_problems(item, evidence, sources, language, user)
+    problems += _tolerance_problems(item.text, " ".join(text for text, _ in evidence))
     problems += _absence_problems(item, language)
     problems += cell_bond_problems(item, sources, qualifiers, parts)
     others = len(problems)

@@ -1472,24 +1472,66 @@ def test_variant_in_a_dropped_level_is_not_counted_as_quoted() -> None:
 
 
 @pytest.mark.parametrize(
-    ("source", "sentence", "shown"),
+    ("source", "quote", "sentence", "shown"),
     [
-        ("Dikiş payı: 1¼", "Dikiş payı 11.", False),  # "1¼" → "11/4" okunuyordu (kural 1)
-        ("Dikiş payı: 1¼", "Dikiş payı 11/4.", False),
-        ("Dikiş payı: 1¼", "Dikiş payı 1 1/4.", True),
-        ("Dikiş payı: 1¼", "Dikiş payı 1¼.", True),
-        ("Dikiş payı: 2⅞", "Dikiş payı 27.", False),
-        ("Dikiş payı: 1¹⁄₄", "Dikiş payı 11.", False),  # üst ve alt simgeyle kesir
-        ("Dikiş payı: 1¹⁄₄", "Dikiş payı 1 1/4.", True),
-        ("Dikiş payı: ½", "Dikiş payı 1/2.", True),
+        # "1¼" → "11/4" okunuyor, cümledeki "11" kaynakta var sayılıyordu (kural 1).
+        ("Dikiş payı: 1¼", "", "Dikiş payı 11.", False),
+        ("Dikiş payı: 1¼", "", "Dikiş payı 11/4.", False),
+        ("Dikiş payı: 2⅞", "", "Dikiş payı 27.", False),
+        ("Dikiş payı: 1¹⁄₄", "", "Dikiş payı 11.", False),  # üst ve alt simgeyle
+        ("Dikiş payı: 1¹/₄", "", "Dikiş payı 11.", False),  # düz bölü
+        ("Dikiş payı: 1¹∕₄", "", "Dikiş payı 11.", False),
+        # Değer tek parçadır: tam kısmı ya da kesri tek başına doğrulanmaz (inceleme turu).
+        ("Dikiş payı: 1¼", "", "Dikiş payı 1.", False),
+        ("Dikiş payı: 1¼", "", "Dikiş payı 1/4.", False),
+        ("Dikiş payı: 14¾", "", "Dikiş payı 14.", False),
+        ("Dikiş payı: 10½mm", "", "Dikiş payı 10.", False),
+        ("Dikiş payı: 10½mm", "", "Dikiş payı 2 1/2.", False),
+        ("Dikiş payı: 1¼", "Dikiş payı: 1", "Dikiş payı 1.", False),  # sayının ortasından
+        ("Dikiş payı: 1¼", "¼", "Dikiş payı 1/4.", False),
+        ("Dikiş payı: -1¼", "", "Dikiş payı 1¼.", False),
+        ("Dikiş payı: 1¼ mm", "", "Dikiş payı 1¼ cm.", False),
+        ("Dikiş payı: 1¼", "", "Dikiş payı 2¼.", False),
+        # Kaynaktaki yazımıyla geçer; ayrı yazım ("1 1/4") eskisi gibi gizli kalır.
+        ("Dikiş payı: 1¼", "", "Dikiş payı 1¼.", True),
+        ("Dikiş payı: 1¹⁄₄", "", "Dikiş payı 1¹⁄₄.", True),
+        ("Dikiş payı: 1¼ mm", "", "Dikiş payı 1¼ mm.", True),
+        ("Dikiş payı: 1¼", "", "Dikiş payı 1 1/4.", False),
+        # Bitişik olmayan kesir eskisi gibi okunur.
+        ("Dikiş payı: ½", "", "Dikiş payı 1/2.", True),
+        ("Dikiş payı: 1 ¼", "", "Dikiş payı 1 1/4.", True),
     ],
 )
-def test_fraction_joined_to_a_whole_number_is_not_read_as_a_longer_number(
-    source: str, sentence: str, shown: bool
+def test_fraction_joined_to_a_whole_number_is_one_value(
+    source: str, quote: str, sentence: str, shown: bool
 ) -> None:
     sources = {1: PromptSource(number=1, text=source, is_table_row=True)}
 
-    assert verify_item(item(sentence, quote=source), sources, "tr").ok is shown
+    assert verify_item(item(sentence, quote=quote or source), sources, "tr").ok is shown
+
+
+@pytest.mark.parametrize(
+    ("source", "quote", "sentence"),
+    [
+        # İnceleme (2026-12-04): tolerans denetimi silinince bu iki cümle doğrulanmış çıkıyordu.
+        (
+            "Basınç 12 (± 1) bar, sıcaklık 11 (± 3) derece olmalıdır.",
+            "",
+            "Sıcaklık 11 (± 1) derece.",
+        ),
+        ("Ebat: Bel | M: 11 (± 1) | L: 12 (± 2)", "M: 11 (± 1) | L: 12 (± 2)", "L beden 12 (± 1)."),
+        ("Kullanım basıncı 11 (± 1) bar olmalıdır.", "11 (± 1) bar", "Basınç 11."),
+    ],
+)
+def test_tolerance_of_another_value_or_a_dropped_tolerance_is_hidden(
+    source: str, quote: str, sentence: str
+) -> None:
+    sources = {1: PromptSource(number=1, text=source, is_table_row=" | " in source)}
+
+    check = verify_item(item(sentence, quote=quote or source), sources, "tr")
+
+    assert not check.ok
+    assert any(problem.startswith("tolerans düşmüş") for problem in check.problems)
 
 
 def _repeated(text: str, *rows: tuple[str, str], quotes: tuple[str, ...] = ()) -> ItemCheck:
@@ -1515,6 +1557,20 @@ def test_the_same_quote_in_two_chunks_of_one_document_is_one_source() -> None:
 
     assert check.ok
     assert check.source_numbers == (1,)
+
+
+def test_a_repeated_quote_rests_on_ocr_if_any_of_its_sources_does() -> None:
+    sentence = "A target event can have a maximum of five dependant events."
+    sources = {
+        1: PromptSource(number=1, text=sentence, title="K"),
+        2: PromptSource(number=2, text=sentence, title="K", from_ocr=True),
+    }
+    quotes = tuple(Quote(source_no=number, text=sentence) for number in sources)
+
+    check = verify_item(ModelItem(text="En fazla beş etkinlik.", quotes=quotes), sources, "tr")
+
+    assert check.ok
+    assert check.from_ocr
 
 
 def test_the_same_quote_in_two_documents_is_still_two_sources() -> None:

@@ -40,10 +40,12 @@
   beden aralığı) diye sunulamaz; öneksiz satır artık belgenin bütün tabloları arasında aranıyor. Nedeni bir
   **kural 1 ihlaliydi:** 3 Aralık Mac turunda (Windows'tan gelen 13 soruluk set) çeviri düştü ve şablon aralığı
   "XS-5XL" ürünün beden aralığı diye kısmen doğrulanmış rozetle gösterildi.
-- **Doğrulama (4 Aralık, Windows):** kaynakta "1¼" yazarken "11" doğrulanmış çıkmıyor (kesir ayrı okunur);
-  hiç çalışmayan tolerans denetimi silindi; aynı cümle aynı belgenin iki parçasında geçiyorsa ve model
-  ikisini de alıntıladıysa cümle gizlenmiyor (her parçayla tek başına doğrulanır). Günlük tekrarında gizlenen
-  48 → 45 (doğru 35 → 32, yanlış 13 → 13). Bilinen iki anlam açığı testte "geçmemeli" diye işaretli.
+- **Doğrulama (4 Aralık, Windows):** kaynakta "1¼" yazarken "11" doğrulanmış çıkmıyor (bitişik kesir tek
+  değer; yalnız sıkılaştırır); aynı cümle aynı belgenin iki parçasında geçiyorsa ve model ikisini de
+  alıntıladıysa cümle gizlenmiyor (her parçayla tek başına doğrulanır). Günlük tekrarında gizlenen 48 → 45
+  (doğru 35 → 32, yanlış 13 → 13). Tolerans denetimi silinmedi: inceleme, silinince iki yanlış cümlenin
+  açıldığını gösterdi (kararlar, "Bitişik kesir tek değerdir…"). Bilinen iki anlam açığı testte "geçmemeli"
+  diye işaretli.
 - **Çeviri süre sınırı (#202):** 1,5 → 2,5 sn. O turda çevirinin düşmesi büyük ölçüde sağlayıcı kesintisiydi.
 - **Hücre atlayan alıntı (#203):** model bir tablo satırından aradaki hücreleri atlayarak alıntı yaparsa, her
   parça aynı satırın tek bir hücresiyse kabul ediliyor (kalite el kitabındaki 315 artık gösteriliyor).
