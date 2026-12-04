@@ -91,7 +91,7 @@ class AskState:
     bm25_query: str | None = None
     """BM25'e giden sorgu (çeviri yapıldıysa çevrilmiş hali); teşhis için kayda girer."""
     ranking_query: tuple[str, str] | None = None
-    """Belge düğmesinde öbekleri çıkarılmış sıralama sorguları (yoğun, BM25); teşhis için."""
+    """Tek belgeli kapsamda öbekleri çıkarılmış sıralama sorguları (yoğun, BM25); teşhis için."""
     model_question: str | None = None
     """Cevap modeline giden soru metni (çeviri değil, özgün ya da tamamlanmış soru)."""
     raw_output: str | None = None

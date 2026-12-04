@@ -1564,14 +1564,31 @@ def test_document_named_in_the_question_drops_the_repeated_phrase_too() -> None:
     assert outcome.model_question == "6026412 Challenger Train Pant hangi bedenlerde?"
 
 
-def test_document_named_among_several_keeps_the_query() -> None:
+def test_several_documents_or_no_scope_keep_the_query() -> None:
     deps, retriever = _button_deps()
-    question = "6026412 ve PNT-4417 için Challenger Train Pant hangi bedenlerde?"
+    question = "Challenger Train Pant hangi bedenlerde?"
 
-    ask(deps, question)
+    ask(deps, question, doc_ids=("t", "b"))
+    asyncio.run(answer_question(AskRequest(question=question, all_documents=True), deps))
 
-    assert retriever.calls[0]["doc_ids"] != ("t",)
-    assert retriever.calls[0]["query"] == question
+    assert retriever.calls[0]["doc_ids"] == ("t", "b")
+    assert [call["query"] for call in retriever.calls] == [question, question]
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        # İnceleme (2026-12-04): öbek başka bir kodun parçasıysa koddan koparılmaz.
+        ("6026412 QC-SP-22 test yöntemi nedir?", "6026412 QC-SP-22 test yöntemi nedir?"),
+        ("6026412 QC-SP_B kabul sınırı kaç?", "6026412 QC-SP_B kabul sınırı kaç?"),
+        ("6026412 QC-SP kabul sınırı kaç?", "6026412 kabul sınırı kaç?"),
+    ],
+)
+def test_phrase_inside_another_code_is_kept(question: str, expected: str) -> None:
+    pages = [_page_row(f"t:{20 + page}", page, "Lacoste | QC-SP | Rev 3") for page in (1, 2, 3)]
+    index = build_identifier_index([*_PAGED, *pages])
+
+    assert index.without_repeated_phrases(question, "t") == expected
 
 
 def test_code_in_the_text_drops_the_phrase_and_the_previous_turn_keeps_the_query() -> None:
