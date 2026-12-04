@@ -48,7 +48,7 @@ Uygulama araçları PATH'te ya da ayarla verilen yolda arar (`VA_TESSERACT_PATH`
 
 ### Taranmış sayfaların okuyucusu
 
-Tek OCR yapısı vardır: metin katmanı olmayan ya da zayıf metin katmanlı sayfalar (tarama, fotoğraf) ve metinli sayfadaki gömülü görseller PaddleOCR-VL ile okunur, Tesseract ikinci kez okur; sayısı tutmayan değer cevapta gizlenir, gösterilen değer "Taramadan okundu" rozetini taşır ([0011, 0028](docs/kararlar.md)). Okuyucu `.env` içindeki tek ayarla seçilir:
+Tek OCR yapısı vardır: metin katmanı olmayan ya da zayıf metin katmanlı sayfalar (tarama, fotoğraf) ve metinli sayfadaki gömülü görseller PaddleOCR-VL ile okunur; ikinci okumayı veri saklamayan (ZDR) bulut modeli Qwen3-VL yapar, ona ulaşılamazsa Tesseract ([0035](docs/kararlar.md#karar-0035)). İki okumada uyuşmayan değer cevapta gizlenir, gösterilen değer "Taramadan okundu" rozetini taşır ([0011](docs/kararlar.md#karar-0011), [0028](docs/kararlar.md#karar-0028)). Okuyucu `.env` içindeki tek ayarla seçilir:
 
 | `VA_PAGE_READER` | Nerede | Başlatma |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ Tek OCR yapısı vardır: metin katmanı olmayan ya da zayıf metin katmanlı sa
 | `mlx-vlm-server@http://localhost:8111/` | Apple Silicon | Ayrı pencerede `uvx --from "mlx-vlm>=0.3.11" mlx_vlm.server --host 127.0.0.1 --port 8111`. Model (3,6 GB) ilk sayfada iner. |
 | `llama-cpp-server@http://adres/` | İşlemcide ayrı sunucu | llama.cpp `llama-server`, PaddleOCR-VL-1.6 GGUF dosyalarıyla. Bu repoda denenmedi. |
 
-Ayar boşsa ya da okuyucuya ulaşılamıyorsa taranmış sayfası ya da gömülü görseli olan belge indekslenmez, listede "Okuyucu bekleniyor" olarak kalır; okuyucu çalışınca belgede "Yeniden işle"ye basılır. Bu sayfalar ve görseller başka yoldan okunmaz. Görselsiz metinli belgeler okuyucusuz işlenir. `local` kipi Windows'ta ve işlemcide denenmedi; hızı ölçülmedi.
+Ayar boşsa ya da okuyucuya ulaşılamıyorsa taranmış sayfası ya da gömülü görseli olan belge indekslenmez, listede "Okuyucu bekleniyor" olarak kalır; okuyucu çalışınca belgede "Yeniden işle"ye basılır. Bu sayfalar ve görseller başka yoldan okunmaz. Görselsiz metinli belgeler okuyucusuz işlenir. `local` kipi Windows'ta işlemcide ölçüldü: taranmış sayfa başına 50 sn ile 16 dk (2026-11-19, [0015](docs/kararlar.md#karar-0015)), gerçek belgelerde 2–12 dk (2026-12-01). Bu yüzden taranmış belgeler hızlı makinede (Mac) işlenir, işlenmiş veri paketle taşınır ([açık notlar](docs/acik-notlar.md), "Windows'a veri gönderme").
 
 ### Güncelleme
 
@@ -107,11 +107,18 @@ uv run python -m evals.run_questions --set evals/output/set7 --work evals/output
 
 Model cevapları `evals/output/answer-cache` altında saklanır; aynı istek yeniden gönderilmez. Önbellekten gelen soruların süresi ve maliyeti rapora girmez, sayıları yazılır. Yeniden sormak için `--refresh-cache`. Uygulama bu önbelleği kullanmaz.
 
+Ölçüm üç sete iner ([0039](docs/kararlar.md#karar-0039); CLAUDE.md "Ölçüm"): okuma seti (aşağıdaki iki puanlama komutu; her kural değişikliğinde, önbellekten, ücretsiz), cevap seti (taban 7 ve 11 `evals.run_questions` ile, 13 arayüz sorusu uygulamada; oturumda bir kez) ve kapanış seti (elle 11 soru; açık notlar). Okuma seti gerçek belgelerin işlenmiş verisine (`data/`) karşı puanlanır; model ya da bulut çağrısı yoktur, gizli set dosyaları repoya girmez:
+
+```bash
+uv run --no-sync python -m evals.b2_puan --cikti b2.json --taban b2-taban.json
+uv run --no-sync python -m evals.okuma_puan --cikti okuma.json --taban okuma-taban.json
+```
+
 Diğer ölçüm araçları:
 
 | Komut | Ne yapar |
 | --- | --- |
-| `evals.generate --kind sinir --seed 7 --output evals/output/sinir7` | Sınır setini üretir (yanlış sütun, olumsuzlama, model başına sayfa) |
+| `evals.generate --kind sinir --seed 7 --output evals/output/sinir7` | Sınır setini üretir (yanlış sütun, olumsuzlama, model başına sayfa); arşiv, koşulmaz (0039) |
 | `evals.run_questions … --offline` | Ağa gitmeden yalnız önbellekten ölçer; önbellekte olmayan sorular "miss" olarak listelenir |
 | `evals.run_questions … --questions a,b` | Yalnız bu soruları sorar (takip sorularının önceki turları dahil) |
 | `evals.run_questions … --repeat 10` | Aynı soruları önbelleksiz tekrar sorar (kararlılık ölçümü) |
@@ -132,6 +139,8 @@ Hepsi `uv run python -m` ile çalışır.
 | `evals` | Test belgesi üretimi ve ölçüm |
 | `docs/kararlar.md` | Alınan kararlar |
 | `docs/acik-notlar.md` | Sonraya bırakılan konular |
+| `docs/ozet.md` | Ürün sahibi için durum özeti |
+| `docs/okuma-planlari.md` | Okuma katmanı planları ve ölçümleri |
 | `docs/sesli-altin-soru-seti.md` | Sesli modu elle denemek için soru seti ve duyurular |
 
 Ayarlar `VA_` önekli ortam değişkenlerinden ya da `.env` dosyasından okunur: [`settings.py`](src/visual_agent/settings.py).

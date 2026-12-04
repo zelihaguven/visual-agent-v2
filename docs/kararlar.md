@@ -1,7 +1,7 @@
 # Karar kaydı
 
 Bugüne kadar alınmış önemli kararlar: ne, ne zaman, neden, hangi durumda yeniden düşünülür.
-Kararların tek kaydı bu dosya. Numarayla anılan karar belgelerinin (0001–0037) tam metni en
+Kararların tek kaydı bu dosya. Numarayla anılan karar belgelerinin (0001–0042) tam metni en
 sonda: [Karar belgeleri](#karar-belgeleri).
 
 **Kural:** Burada "çıkarıldı", "eklenmedi" ya da "reddedildi" yazan bir şeyi yeniden önermek
@@ -13,7 +13,8 @@ için yeni bir kanıt gerekir: yeni ölçüm, yeni belge türü ya da değişen 
 - `#abc1234`: bu repodaki commit. `PR #n`: bu repodaki birleşmiş PR.
 - **Eski pilot:** `visual_agent` reposu (bu bilgisayarda `Desktop/visual_agent`). Yollar o
   reponun içinden; ölçüm dosyaları `Pilot/eval/bench/` altında. Eski pilot kodu bu repoya
-  taşınmadı. Oradaki ölçümler başka bir hatta, başka bir belge setiyle alındı; burada
+  taşınmadı (bir kopyası `v1/` altında duruyordu, hiçbir yerden kullanılmıyordu; 2026-12-04'te
+  silindi, [0042](#karar-0042); git geçmişinde durur). Oradaki ölçümler başka bir hatta, başka bir belge setiyle alındı; burada
   yalnız kararın gerekçesi olarak geçerli, bugünkü hattın sonucu değil.
 - Eski pilotun 36 soruluk arama ölçümlerinde 5–8 puanın altındaki farklar gürültüdür
   (`Pilot/eval/bench/README.md`). 160 soruluk ölçümler onaylanmamış bir setten ve aşırı
@@ -1763,6 +1764,8 @@ Tarih: 2026-11-16. Ürün sahibi kararı; yeni bağımlılık (`paddleocr[doc-pa
 ### 0012: Taranmış belgelerde yapı kalıyor; gizleme bedeli kabul edildi
 Tarih: 2026-11-17. Ürün sahibi kararı.
 
+**Not (2026-12-04): tersine döndü.** "Yeni bir ikinci okuyucu denenmeyecek; karşılaştırma satır düzeyine alınmayacak" kısmı geçerli değil: ikinci okuma Qwen3-VL oldu ([0034](#karar-0034), [0035](#karar-0035)), föy tablolarında karşılaştırma hücre düzeyine indi ve kesirli hücreye üçüncü okuma geldi ([0038](#karar-0038)). Aşağıdaki metin tarihsel kayıttır.
+
 **Karar.** Taranmış sayfalar için bugünkü yapı kalır: PaddleOCR-VL okur, Tesseract ikinci kez okur, sayı ve kodlar blok düzeyinde sayarak karşılaştırılır (0011). Yeni bir ikinci okuyucu denenmeyecek; karşılaştırma satır düzeyine alınmayacak.
 
 **Neden.**
@@ -1780,6 +1783,8 @@ Tarih: 2026-11-17. Ürün sahibi kararı.
 
 ### 0013: Eski OCR'ın telafi kodu silindi; fark filtresi kaldı
 Tarih: 2026-11-17. Ürün sahibi onayı.
+
+**Not (2026-12-04): tersine döndü.** "Belge işleme artık tamamen yerel" cümlesi geçerli değil: taranmış ve görsel sayfaların ikinci okuması ve şekil blokları ZDR'li bulut modeline gidiyor ([0035](#karar-0035); CLAUDE.md kural 4). Görüntü modeliyle hücre okuma ve ızgara da başka biçimde geri geldi (0035, [0038](#karar-0038)). Aşağıdaki metin tarihsel kayıttır.
 
 **Silinen.** Hücre okuyucu (`cell_reader.py`: OCR'lı tablo hücrelerini görüntü modeliyle yeniden okuyup doğrulayan katman, karar 0005), çizgili tabloları çizgilerinden okuyan ızgara okuma (`ruled_table.py`, karar 0006'nın okuma kısmı), bunların `tools.py` ve `docling_parser.py` içindeki bağlantıları, `VA_CELL_READER_*` ayarları ve eski OCR yolunun metin katmansız sayfa dalları ("yalnız görüntü kaldı" uyarısı dahil). Belge işlerken buluta görüntü gönderen tek yer hücre okuyucuydu: belge işleme artık tamamen yerel.
 
@@ -1862,6 +1867,8 @@ Tarih: 2026-11-19. Ürün sahibi kararı. **Tersine döndü: [0028](#karar-0028)
 
 ### 0019: Niteleyici denetimi; gerçek belgeler gelene kadar doğrulayıcıya son kural
 Tarih: 2026-11-20. Ürün sahibi kararı. Dal: `niteleyici-denetimi`. Kod: `src/visual_agent/verification/qualifier.py`.
+
+**Not (2026-12-04): "yeni kural yok" kısmı [0039](#karar-0039) ile kapandı.** Bu karardan sonra en az 14 doğrulama değişikliği istisna olarak girdi (aşağıda: Kural C, D, E, muafiyetler, ayrık ve hücre atlayan alıntı). Bugün geçerli olan kural "bir giren bir çıkar"dır (0039; CLAUDE.md "Kural değişiklikleri"). Kural A–E'nin tanımları geçerli; hepsi tek "hücre bağı" denetiminde ([0041](#karar-0041)).
 
 **Ne.** Doğrulayıcı sayı ve kodları denetliyordu, sayı içermeyen niteleyicileri denetlemiyordu. Bugünkü parçalarla yerelde gösterildi (19 Kasım teşhisi): "Chart Size Range değeri XS-4XL, SMT-4XLT" (değer s.1'deki Size Range'in), "Black / Blue Haze renk yolunda göğüs logosu Venom Red 690" (değer öbür renk yolunun) ve "Göğüs logosunun rengi Venom Red 690" (renk yolu düşmüş) doğrulanmış gösteriliyordu. İki genel kural eklendi; ikisi de cümleyi yeniden yazmaz, geçemeyen cümle gizlenir:
 - **Kural A:** kaynakların tablo satırlarındaki en az iki sözcüklü bir ad (etiket, ayraçlı hücre ya da rakamsız değer; düz yazı satırı ad kaynağı değildir) cümlede geçiyorsa, cümlenin alıntı yaptığı kaynağın metninde de geçmeli. En uzun ad esas alınır. Bölüm yolu sayılmaz (yollar yanlış iç içe olabilir; taranmış föylerde düzeltildi, 0025).
@@ -2074,6 +2081,8 @@ Tarih: 2026-11-22. Ürün sahibi kararı.
 
 ### 0025: Taranmış tabloda tekrarlanan başlık başlıktır; içerikten sonra gelen başlıklar kardeştir
 Tarih: 2026-11-22. Ürün sahibinin bu tur için verdiği iş (açık notlar, Sıradaki işler madde 4). PR #138.
+
+**Not (2026-12-04): başlık yolu kaldırıldı.** Önceki sayfada öğrenilen (tekrar eden) başlık yolu [0040](#karar-0040)'ta (K4) kaldırıldı; bedeli orada (dört BOM devam sayfası başlıksız). Aşağıdaki metin tarihsel kayıttır.
 
 **Teşhis (düzeltildi).** 6029322 s.9 bir sayfa devamı değildi: başlık satırı aynı sayfada okunuyor, ama başlık hücresi rakamlı ("100: White // Venom Red"), altındaki değerler rakamsız ("As Artwork") olduğu için `_first_row_is_header` karşı kanıt sayıyor, satırlar başlıksız kalıyordu. Yüklü föylerde gerçek sayfa devamı (yeni sayfada başlık hiç yok) 0. Bölüm yolunda ilk başlık ("Cover Sheet Properties") içerikten sonra geldiği için bütün bölüm başlıkları onun altına giriyordu.
 
@@ -2595,11 +2604,12 @@ Kod dalda hazır; Mac'te yalnız birleştirme, tek yeniden işleme, B2 ölçüm�
 <a id="karar-0040"></a>
 
 ### 0040: K3 ve K4 turu (ürün sahibi kararı, 2026-12-04 gecesi, Mac)
-- **Kapsam:** envanterdeki K3 (belirsiz işaret tabloda hücre düzeyinde; sütun hizasıyla onaylı başlık satırının işareti veri hücrelerine geçmez) ve K4 (tablo başlığı tek yol: ızgara + sütun hizası). Tur kural eklemez, eksiltir; yalnız okuma kodu (`page_reader.py` ve testi). Ara ölçümler `data/`'nın kopyasında, yalnız etkilenen 9 belge (RL, QM, Bold, 6 föy) önbellekten; ağ kapalı koruyucuyla bulut isteği 0. Adım başına en çok 3 deneme; kabul: B2 gösterilen yanlış tabandan artmaz, koruma ve gerileme 0, hedef doğru düşmez; 313 değerde "gösterilen"den düşen her madde açıklanır.
+- **Kapsam:** K3 (belirsiz işaret tabloda hücre düzeyinde; sütun hizasıyla onaylı başlık satırının işareti veri hücrelerine geçmez) ve K4 (tablo başlığı tek yol: ızgara + sütun hizası). K2, K3 ve K4 adları 4 Aralık'ta oturumda tutulan kural envanterinin madde numaralarıdır; envanter repoya girmedi, tanımları yalnız buradadır ([0039](#karar-0039), "Şimdi değil"). Tur kural eklemez, eksiltir; yalnız okuma kodu (`page_reader.py` ve testi). Ara ölçümler `data/`'nın kopyasında, yalnız etkilenen 9 belge (RL, QM, Bold, 6 föy) önbellekten; ağ kapalı koruyucuyla bulut isteği 0. Adım başına en çok 3 deneme; kabul: B2 gösterilen yanlış tabandan artmaz, koruma ve gerileme 0, hedef doğru düşmez; 313 değerde "gösterilen"den düşen her madde açıklanır.
 - **K4, kaldırılan:** önceki sayfada öğrenilen (tekrar eden) başlık ve ilk satırdaki sayı dizisi başlığı. Kural yolu 12 → 10, `page_reader.py` 1865 → 1829 satır.
 - **K4, kalan iki yol ve nedeni:** yapısal ilk satır (kaldırılınca BOM tablolarının numaralı renk başlıkları ("100: White …") ikinci okumayla onaylanmadığı için 10 sayfada başlık kayboldu, 4 test kırıldı); sonraki satır ve bant başlığı (kaldırılınca ızgara iki katlı ve bant başlığını onaylayamadı, 6013448 s.10–12'nin başlığı kayboldu, B2'de QM15-12…20 geriledi). İkisi de geri alındı.
 - **K4'ün bedeli:** dört BOM devam sayfası (6029322 s.9, 6029278 s.11, 6026412 s.12, 6026400 s.12) başlığı önceki sayfadan alamıyor, tablo başlıksız yazılıyor; değer yanlış sütun adı almaz ama renk sütununun adını da taşımaz (güvenli yön).
 - **K3 üç denemede tutmadı, geri alındı.** Ölçümde RL s.76'nın 14 satırının belirsiz listesini boşaltmış, B2 gösterilen yanlışı 2 → 1'e indirmişti; ama inceleme her denemede ölçüm setinde görünmeyen yeni bir kural 1 açığı buldu (çalıştırılarak doğrulandı): (1) rakamsız başlığı `_confirmed` ikinci okumayla karşılaştırmadan onaylıyor, sonraki satır başlığı hizayla denetlenmiyor (iki okuma beden kodlarında anlaşmazken değer doğrulanmış gösterilirdi); (2) başlık adı karşılaştırması boşluğu yok sayıyordu, "1 1/2" = "11/2"; (3) harf büyüklüğü katlanıyordu, "10mA" = "10MA"; (4) rakama bitişik birim korunduktan sonra da "(MA)" = "(mA)" (mega / mili). Dört durum koruma testi olarak kaldı (`test_marks_of_a_header_not_aligned_with_the_second_reading_reach_the_rows`); bugünkü kodda dördünde de işaret satırlarda.
+- **K3 kapandı, yapılmayacak (ürün sahibi, 2026-12-04, [0042](#karar-0042)).** Aşağıdaki öneri kayıt için durur; yeniden önermek yeni kanıt ister.
 - **K3'ü yeniden denemek için öneri (denenmedi, dördüncü deneme olurdu):** yalnız sütun hizasıyla onaylı ızgara başlığına uygulamak ve başlık adı karşılaştırmasında (`_header_name`) harf katlamayı tümden kaldırmak; iki rakam arasındaki boşluk korunur. İnceleme bu biçimle bütün testlerin geçtiğini gördü; RL s.76'nın açılıp açılmadığı önbellekten ölçülmedi. Açılmazsa harf büyüklüğü farkını işaret silme gerekçesi saymak ürün kararıdır.
 - **Sonuç (turun başındaki tabana göre, aynı kodla ölçüm kopyasında; gerçek veri):** kural sürümü PDF/Office 33, görsel 24. B2 aynı (hedef doğru 54, gösterilen yanlış 2: F13448-23/24, s.11'deki SL095 çifti; koruma 0, gerileme 0); 313 değer: değişen 0. `data/` bir kez yeniden işlendi (33 belge, ≈13 dk, bulut adresi erişilemez yapılarak; bulut isteği 0, "Eski kural" 0, failed 0); 8.251 → 8.261 parça. Bold'un önbelleğe yazılmayan şekil okuması yapılamadı, raporunda bir "bulut alınamadı" uyarısı var (parçalar aynı).
 - **Cevap seti:** taban 7 40/40, taban 11 40/40 (önbellekten, 0 $); 13 arayüz sorusu sabahla aynı değerler (9 doğru gösterildi, 3 gizli, 1 bulunamadı), doğrulanmış yanlış 0, 0,004 $.
@@ -2613,3 +2623,20 @@ Kod dalda hazır; Mac'te yalnız birleştirme, tek yeniden işleme, B2 ölçüm�
 - **Sayılar:** doğrulamadaki ayrı sorun türü 17 → 12 (bağ denetimleri 7 → 1); `qualifier.py` + `answer.py` 981 → 965 satır.
 - **Davranış aynı (ölçüm):** soru günlüğündeki ham çıktılı bütün cevaplar (370 cevap, 415 cümle; `diagnosis.raw_output` ve kaynak parçaları, bugünkü parçalarla, Kural E için belgenin bütün tablo satırı etiketleri, önceki tur sözcükleri boş) `main` ve dal koduyla doğrulandı: gösterilen/gizlenen ve birim yerine gösterilen alıntı farkı 0. Eski kuralların testleri değişmeden geçiyor; iki test sorunun hücre bağından geldiğini de denetliyor. Bulut çağrısı ve yeniden işleme yok; betik repo dışında.
 - **Kapanmayan:** 56mm "14 ve 7" riski (anlam hatası, bağ değil; açık notlar).
+
+<a id="karar-0042"></a>
+
+### 0042: 4 Aralık denetimi ve ürün sahibi kararları; kayıt ve temizlik (2026-12-04, Windows)
+- **Dayanak:** bütün proje denetimi (yalnız okuma, altı alt ajan, bulut ve model çağrısı 0; rapor repo dışında, `~/va-denetim/rapor.md`). Sayılar bu makinedeki günlükten (Mac günlüğünün 4 Aralık paketi; 370 ham çıktılı cevap, 415 cümle) ve 8.261 parçadan.
+- **Denetimin bulguları (kayıt):** (1) Doğrulama değerin kaynakta birebir yazdığını denetler, cümlenin anlamını denetlemez; iki açık bugünkü kodla çevrimdışı yeniden üretildi (RL s.18 alıntısıyla "Level 4'te VQA final muayenenin %100'ünü onaylar" doğrulanmış çıkıyor, doğrusu %95; 56mm sorusunun "14 ve 7" cümlesi parçanın belirsiz işareti olmasa doğrulanmış çıkardı). (2) Günlük tekrarında (parça kimliği kayması düzeltilerek) 367 cümle gösteriliyor, 48 gizleniyor; gizlenenlerin 35'i doğru, 13'ü yanlış cümle (elle sınıflama). Kural E 7 gizlemenin 7'sinde yanlışı tutuyor. (3) En büyük kayıp bağlamda: 4.061 tablo satırı parçasının 968'i (%23,8) sütun adı taşımıyor. (4) Ölçüm setleri kural 1 açıklarını görmüyor: #193–#207'de inceleme 13 açık buldu, ölçüm 2. (5) Açık notlardaki günlük 2284 (1 Aralık, Windows) bu paketteki günlükte yok; buradaki 2284 başka bir soru.
+- **Kural 1'in yeni metni ve kural 8 (ürün sahibi):** CLAUDE.md. Güvence: gösterilen her sayı, kod ve teknik ad cümlenin kendi alıntısında birebir geçer; taramadan okunan değer iki okumada aynıdır. Güvence değil: cümlenin, sorunun kastettiği satırı ya da anlamı seçtiği. Rozet "değer kaynakta yazıyor" der, "cevap doğru" demez. Kural 8: bağlamı sistem getirir (modele giden parça satır adını, sütun adını, bölümünü ve belge ya da ürün adını taşır); bugün tutmuyor, açık iştir. Taranmış belgede ölçülen yanlış gösterim oranı ([0027](#karar-0027), %2,9) kayıtta durur: rozet o riski söyler.
+- **OCR işaretinin kapsamı gevşetilmez** (0021 geçerli). Denetimin ölçümü (belirsiz sözcük yalnız cümlede aransa 7 doğru cümle açılır, yanlış 0) kayıt için; yapılmayacak.
+- **Kural B ve başlık yoluna dokunulmaz** (katlı başlıkta parçalı ad, başlık yolundaki sayı). Yapılmayacak.
+- **K3 kapandı: yapılmayacak** ([0040](#karar-0040)). Belirsiz işaretin başlıktan tabloya yayılması olduğu gibi kalır.
+- **Marker elendi (doğruluk kaybı).** Ölçüm 2026-12-03, Windows (açık notlar, "Ekibe devredildi"): Datalab Marker 2.2.1 sayfa ortanca 1,3–1,9 sn (taban PaddleOCR-VL bu donanımda 2,5 dk ile 80+ dk), tablo bağında daha iyi; ama tek okumada "≥ 70%" → "2 70%", "≤ 84%" → "< 84%", "3/8" → "8", "Level 0" → "LEVEL O" yazıyor ve ağırlıklarının lisansı ciro eşiğine bağlı. PaddleOCR klasik hat (PP-StructureV3) da elendi: tabandan hızlı değil, kesirleri sayıya çeviriyor. Windows'ta okuma yolu değişmez ([0015](#karar-0015): Mac'te işle, veri taşı).
+- **LLM hakem yok; V2 listesine** (özet). "Doğrulama yalnız kodla yapılır; LLM hakem yok" kararı geçerli; güçlü modelle hakem hiç ölçülmedi, ilk sürümde ölçülmeyecek.
+- **Kapsam dışı sorulara özel yanıt yok** (günlük 2233–2236 türü). Ekibin işi.
+- **`v1/` silindi:** eski pilotun kopyası, 572 izlenen dosya, 106 MB; hiçbir yerden içe aktarılmıyordu. Git geçmişinde durur. `pyproject.toml`'daki ruff dışlaması da kalktı.
+- **Birleşmiş uzak dallar silindi:** `main`'e birleşmiş dallar `origin`'den silindi; `main` ve birleşmemiş 8 dal kaldı (açık notlar, "yalnız kayıt" listesi). Listede olmayan iki dal kayda geçti: `ocr-kelime-belirsizligi` (2026-11-27, tek commit: rakamsız belirsiz OCR sözcüğü cümleyi tek başına gizlemez; birleşmedi, gizlemeyi azaltır, bu kararın OCR maddesiyle kapalı) ve `gercek-belgeler-20261130` (yalnız belge; 0036 `main`'de, soru seti özeti açık notlara taşındı).
+- **Kayıt düzeltmeleri:** 0012, 0013 ve 0025'e tersine döndükleri, 0019'a "yeni kural yok" kısmının 0039 ile kapandığı notu; bu dosyanın başlığı (0001–0042); repoda olmayan envanter dosyasına atıflar (0040, özet); README (ikinci okuma Qwen3-VL, Windows `local` kipi ölçümü, üç ölçüm seti ve iki puanlama komutu); açık notlarda eskimiş iki madde (ham okuyucu çıktısı, "dondurma süresince").
+- **Kod davranışı değişmedi.** Yeniden işleme, yeniden okuma ve bulut çağrısı yok.

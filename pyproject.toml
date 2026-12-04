@@ -85,8 +85,7 @@ line-length = 100
 target-version = "py312"
 src = ["src", "."]
 # Dondurulmuş ölçüm kayıtlarındaki betikler ölçüldükleri haliyle saklanır; biçimlenmez.
-# v1/ eski Visual Agent ağacıdır; karşılaştırma için olduğu gibi saklanır, denetlenmez.
-extend-exclude = ["evals/results", "v1"]
+extend-exclude = ["evals/results"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "C90"]
