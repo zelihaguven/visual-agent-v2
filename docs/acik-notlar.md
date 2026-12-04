@@ -221,6 +221,19 @@ Cevap setinin (taban 7 ve 11, 13 arayüz sorusu) her koşusunda soru günlüğü
 - Liste numarası sayıyı yanlış öğeye bağlayabilir: kaynak "1. Gün: Montaj. 2. Gün: Test" iken "Test: 1. Gün" cümlesi geçer (numara ve sözcük kaynakta var). Sayıyı öğesine bağlamak doğrulayıcının genel sınırı; #144 yalnız numaranın başka sözcüğe ait olduğu durumu kapattı.
 
 - **Tamamlanan soru denetiminin kalan sınırları (2026-12-02 incelemesi, öncesinde de vardı):** negatif aralık daralıyor ("-5 - -10" → "-10"); tireden sonra küçük harf gelirse işaretli sözcük çıkmıyor ("rev-b" → "Rev-c"); "±0,5" → "0,5" geçiyor. Güvenli yön: kullanıcı "pnt-1162" yazıp tamamlama "PNT-1162" derse reddediliyor. Cevaptaki değerler yine kaynağa karşı doğrulanır.
+- **Mutasyon testinde bulunan sekiz doğrulama açığı (2026-12-04, tur 4; kod değişmedi, kural 1 kararı ürün sahibinde).** Hepsi uydurma örnekle değişmemiş kodda uçtan uca tekrarlandı (cümle gösteriliyor). Günlük tekrarında (591 cevap, 524 gösterilen cümle, 527 alıntı) bu biçimlerde gösterilmiş cümle **0**; gerçek belgelerde bu yazımların ne kadar geçtiği sayılmadı. Her açık `dogrulama-mutasyon` dalında `xfail (strict)` test olarak duruyor (`tests/test_verification_qualifier.py` ve `tests/test_verification_quote.py` sonu); açık kapanınca test kırılır.
+  - *Hücre bağı, beden söylenmeden gösterilen değer (`verification/qualifier.py`):*
+    1. Birim ya da işaret taşıyan değer sayısal beden sütunu sayılmıyor: `Ebat: İç paça | 38: 72,0 cm | 40: 74,0 cm` + "İç paça 72,0 cm." gösteriliyor ("38: 72,0" yazılsa gizlenir). Neden: `_NUMERIC_VALUE_RE` birim, "±", "%" tanımıyor (`_column`).
+    2. Değerin birimi ya da işareti cümlede düşünce değer "geçmiyor" sayılıyor: `Ebat: Bel | S: 38,0 cm | M: 40,0 cm` + "Bel 38,0." ya da "Bel 38 cm." gösteriliyor ("Bel 38,0 cm." gizlenir); `S: ±0,5 | M: ±1,0` + "Tolerans 0,5." da. Neden: `_occurs` sayısal saymadığı değerde yalnız tam metni arıyor.
+    3. İki bedenin değeri, biri öbürünün etiketine eşitse bedensiz geçiyor: `Ebat: Bel | 36: 38 | 38: 40 | 40: 42` + "Bel 40 ve 42." (alıntı `38: 40 | 40: 42`) gösteriliyor (`_read_as_label`).
+  - *Alıntı eşleşmesi, kaynakta yazmayan değer (`verification/quote.py`):*
+    4. Baştaki ondalık ayraç: kaynak "Kalınlık .5 mm" ya da ",5 mm", alıntı "5 mm" kabul ("0,5 mm"den "5 mm" reddedilir). `numbers_in` aynı metni 0,5 okuyor; iki modül çelişiyor.
+    5. Boşluklu eksi, önünde rakam: kaynak "Kademe 2 -5 °C", alıntı "5 °C" kabul (biçim boşluğu siler, "2-5" aralık sanılır).
+    6. Kesir: kaynak "Boy 1/5 cm", alıntı "5 cm" kabul ("/" sayının parçası sayılmıyor).
+    7. Kesik alıntı kapısı alıntının ham uzunluğuna bakıyor: "Dikiş" + 140 boşluk + "yapılmaz" kabul (kaynakta yalnız "Dikiş" var).
+    8. Kesik alıntının denetlenmeyen kuyruğu (en çok 20 karakter) listede olmayan sayı sözcüğü taşıyabiliyor: "… yirmi kez", "… yüz kez", "… twenty times" (liste 1–12). Değersiz uydurma kuyruk ("… asla yapılmaz") da kabul; bu, kesik kuyruğun tasarım sınırı, testi yok.
+  - *Kod şüphesi (açık değil, karar ister):* `_unit_only_quote` (answer.py) yorumu "tek sorun kaynakta yazmayan birimse" diyor; tek sorun "başka alfabeden karakter" olduğunda da cümle yerine alıntı gösteriliyor. `_expand_citation` (text.py) çıktıya etkisiz (açtığı atıflar hemen siliniyor); silinebilir. `canon_chars`'taki U+2011 girdisi gereksiz (NFKC zaten indiriyor); U+2012 "-" okunsun mu kararsız.
+  - *Mutasyon sonucu (cosmic-ray 8.9.0, geçici kurulum; dört dosya, 1.898 mutant):* ilk koşu 1.499 öldü / 399 yaşadı; eklenen testlerden sonra 1.771 öldü / 127 yaşadı (yaşayanların sınıfları tur 4 raporunda).
 
 ## Uygulama
 
