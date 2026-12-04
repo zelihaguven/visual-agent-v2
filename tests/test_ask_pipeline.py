@@ -1552,13 +1552,46 @@ def test_button_scope_drops_phrase_repeated_on_most_pages(question: str, expecte
     assert retriever.calls[0]["bm25"] == expected
 
 
-def test_scope_not_from_the_button_keeps_the_query() -> None:
+def test_document_named_in_the_question_drops_the_repeated_phrase_too() -> None:
+    # Günlük 2259 (S1): belge soruda numarasıyla anıldı, ürün adı aramayı her sayfanın üst
+    # bilgisine çekti; doğru satır kaynaklara girmedi (kural 8).
     deps, retriever = _button_deps()
-    question = "6026412 Challenger Train Pant hangi bedenlerde?"
+
+    outcome = ask(deps, "6026412 Challenger Train Pant hangi bedenlerde?")
+
+    assert retriever.calls[0]["query"] == "6026412 hangi bedenlerde?"
+    assert retriever.calls[0]["doc_ids"] == ("t",)
+    assert outcome.model_question == "6026412 Challenger Train Pant hangi bedenlerde?"
+
+
+def test_document_named_among_several_keeps_the_query() -> None:
+    deps, retriever = _button_deps()
+    question = "6026412 ve PNT-4417 için Challenger Train Pant hangi bedenlerde?"
 
     ask(deps, question)
 
+    assert len(retriever.calls[0]["doc_ids"]) > 1
     assert retriever.calls[0]["query"] == question
+
+
+def test_code_in_the_text_drops_the_phrase_and_the_previous_turn_keeps_the_query() -> None:
+    deps, retriever = _button_deps()
+    coded = _page_row("t:10", 1, "Main Fabric | KNT-226129")
+    deps = replace(deps, identifiers=build_identifier_index([*CHUNKS, *_PAGED, coded]))
+
+    outcome = ask(deps, "KNT-226129 Challenger Train Pant hangi bedenlerde?")
+
+    assert outcome.scope_narrowed
+    assert retriever.calls[0]["doc_ids"] == ("t",)
+    assert retriever.calls[0]["query"] == "KNT-226129 hangi bedenlerde?"
+
+    follow_up = "Challenger Train Pant hangi bedenlerde?"
+    inherited = steps.AskState(
+        request=AskRequest(question=follow_up), allowed=("t",), scope=("t",), scope_inherited=True
+    )
+    asyncio.run(steps.retrieve(inherited, deps))
+
+    assert retriever.calls[1]["query"] == follow_up
 
 
 def test_phrase_on_few_pages_is_kept() -> None:

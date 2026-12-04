@@ -376,8 +376,9 @@ async def retrieve(state: AskState, deps: AskDeps) -> AskState:
         bm25_query=bm25_query,
     )
     query, ranked_bm25 = state.question, bm25_query
-    if state.request.doc_ids and len(domain) == 1:
-        # Belge düğmeyle seçildi: ürün adı ve sayfa üst bilgisi belge içinde ayırt edici değil.
+    if state.scope is not None and not state.scope_inherited and len(domain) == 1:
+        # Belge düğmeyle seçildi ya da soruda adıyla, koduyla anıldı: ürün adı, kod ve sayfa üst
+        # bilgisi belge içinde ayırt edici değil. Önceki turdan gelen kapsamda uygulanmaz.
         query = deps.identifiers.without_repeated_phrases(query, domain[0])
         ranked_bm25 = deps.identifiers.without_repeated_phrases(bm25_query, domain[0])
         if (query, ranked_bm25) != (state.question, bm25_query):
