@@ -465,12 +465,12 @@ def quoted_parts(
     return parts, unmatched
 
 
-def _detached_parts(parts: QuotedParts) -> list[str]:
+def _detached_parts(parts: QuotedParts) -> list[int]:
     """Tek kaynaktan birden çok parça: tablo satırında her biri bir hücrenin başından başlar."""
     if len(parts) < 2 or len({source.number for source, _ in parts}) > 1:
         return []
     detached = any(s.is_table_row and not starts_cell(piece, s.text) for s, piece in parts)
-    return [f"[{parts[0][0].number}]"] if detached else []
+    return [parts[0][0].number] if detached else []
 
 
 def cell_bond_problems(
@@ -501,7 +501,7 @@ def cell_bond_problems(
         for pieces in (written, full)
         for value in _misplaced_values(sentence, [" | ".join(p) for p in pieces])
     }
-    found = {
+    found: dict[str, Sequence[object]] = {
         "alıntı parçası hücre başında değil": _detached_parts(parts),
         "cümlede alıntısının kaynağında olmayan ad": _foreign_names(sentence, own, qualifiers),
         "cümlede değerin varyantı yok": _missing_variants(sentence, quotes, cited, qualifiers),
