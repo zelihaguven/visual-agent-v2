@@ -2820,3 +2820,15 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - **Çıkarılan testler (tur 4'te bugünkü "gösterir" davranışını sabitleyen tartışmalı durumlar; eşik testleri kaldı):** `test_cell_bond_keeps_correct_sentences`'tan üç vaka: "Beden S / Kalıp B" ve "Erkek Beden S / Erkek Kalıp B" (başı farklı kodlu etiketler aynı grup sayılmıyor; "Bel 72,0" bedensiz gösteriliyor) ve başlık satırında tek geçen "Seviye 2" ("Hız 40" seviyesiz gösteriliyor; RL Level 4 vakasına benzer). Üçü de değerin niteleyeni söylenmeden gösterilmesini doğru davranış diye sabitliyordu; karar verilmemiş bir davranışı test kilitlememeli.
 - **Ölçüm:** günlük tekrarı (kayma düzeltmeli; 591 cevap, 663 cümle) önce 524 gösterilen / 139 gizlenen, sonra aynı; yeni gizlenen 0, açılan 0, gerekçesi ya da alıntı gösterimi değişen 0. Hangi gizli cümlenin doğru olduğunu gösteren etiket seti yok; değişen cümle olmadığı için ayrım gerekmedi. Mutasyon (cosmic-ray, yalnız değişen fonksiyonlar): text 23/23, answer 35/36, quote 243/258 öldü; quote'ta yaşayan ikisi için test eklendi ve elle doğrulandı, kalan 13'ü eşdeğer ya da değişmeyen satırlarda; answer'da yaşayan bir mutant (`problems == units` → `<=`) için test yazılamadı.
 - Yeniden işleme, yeniden okuma, bulut çağrısı yok.
+
+<a id="karar-0046"></a>
+
+### 0046: Tur 5, beden tablosunda birimli ve işaretli değer (2026-12-04, Windows, `dogrulama-beden`)
+
+- **Ne değişti (Kural B'nin içinde; yeni sorun türü yok, sorun türü sayısı 12):** `verification/qualifier.py`.
+  - *Açık 1:* "değer sayısal mı" ölçütü (`_NUMERIC_VALUE_RE`) baştaki işareti (±, ~, ≈, ≥, ≤, <, >, %) ve sondaki bilinen birimi (`text.UNIT_PATTERN`: cm, mm, ", % …) kapsar. `38: 72,0 cm | 40: 74,0 cm` artık sayısal beden sütunudur; "İç paça 72,0 cm." bedeni söylenmeden gizlenir. Birim listesinde olmayan sözcük taşıyan değer ("001: 2 Black") eskisi gibi numaralı addır.
+  - *Açık 2:* beden denetiminde birimli ya da işaretli değerin sayısı cümledeyse değer geçmiş sayılır (`_occurs(..., without_unit=True)`): `S: 38,0 cm` için "Bel 38,0." ve "Bel 38 cm." de bedeni ister. Kural C (`_misplaced_values`) ve "etiket olarak okunan sayı" muafiyeti eskisi gibi tam metni arar: orada daha geniş arama gizlemeyi azaltırdı (test: `test_value_of_another_cell_is_still_matched_with_its_unit`).
+  - *Açık 3 kapanmadı.* Denenen kural mevcut bir testin doğru cümlesini gizledi; geri alındı, test `xfail (strict)` olarak duruyor (açık notlar).
+- **Ölçüm:** günlük tekrarı (kayma düzeltmeli; 591 cevap, 663 cümle) önce 524 gösterilen / 139 gizlenen, sonra aynı; yeni gizlenen 0, açılan 0, gerekçesi değişen 0. Gerçek belgelerde (indeks, 8.261 parça) beden satırı taşıyan 662 parçada 5.326 beden hücresi var; birimli ya da işaretli sayısal beden hücresi taşıyan parça **0**. Değişiklik bugünkü gerçek belgelerde etkisiz; hiç görülmemiş belge biçimi için.
+- **Testler:** açık 1–2'nin beş `xfail` vakası geçiyor, işaret kalktı; 15 yeni vaka. Mutasyon (cosmic-ray, yalnız değişen satırlar): 14/14 öldü.
+- Yeniden işleme, yeniden okuma, bulut çağrısı yok.
