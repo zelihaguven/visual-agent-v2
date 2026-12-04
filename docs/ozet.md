@@ -73,9 +73,9 @@
   oturumda bir kez), kapanış (elle 11 soru; sürüm sonunda). Öbür setler arşivde.
 - Depo herkese açık kalır; gerçek belgeler, okuma önbelleği ve gizli setler repoya girmez.
 - K4 kapandı (iki başlık yolu kalktı, iki yol gerekçesiyle kaldı); K3 kapandı (üç denemede tutmadı, geri
-  alındı; yeniden denemek için öneri [0040](kararlar.md#karar-0040)'ta). K2 (bağ denetimlerinin birleşmesi)
-  2026-12-05 Windows işi (ürün sahibi kararı); yeniden işleme yok, günlükteki ham çıktılarla ölçülür.
-- 56mm riski K2 ile kapanmaz: modelin hatası bağ değil anlam hatası (dil farkı); alıntı birebir, sayılar alıntıda.
+  alındı; yeniden denemek için öneri [0040](kararlar.md#karar-0040)'ta). K2 kapandı (2026-12-04,
+  [0041](kararlar.md#karar-0041)): bağ denetimleri tek "hücre bağı" denetimi; günlükteki 370 cevapta davranış farkı 0.
+- 56mm riski K2 ile kapanmadı: modelin hatası bağ değil anlam hatası (dil farkı); alıntı birebir, sayılar alıntıda.
 
 ## Karar bekleyen
 
