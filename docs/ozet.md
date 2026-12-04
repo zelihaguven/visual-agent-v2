@@ -47,6 +47,7 @@
   denetimi silinmedi: inceleme, silinince iki yanlış cümlenin açıldığını gösterdi (kararlar, "Bitişik kesir
   düzeltmesi geri alındı…"). Bilinen açıklar testte "geçmemeli" diye işaretli.
 - **Çeviri süre sınırı (#202):** 1,5 → 2,5 sn. O turda çevirinin düşmesi büyük ölçüde sağlayıcı kesintisiydi.
+- **Çeviri yarışı (2026-12-04):** sorgu çevirisi iki ZDR sağlayıcıda aynı anda başlar, ilk cevap alınır. 13 soru × 4 koşuda çeviri düşmesi 4 → 0; ilk cümle süresi kısalmadı (ölçüm gürültüsü içinde, +0,4 sn); kesintideki yararı ölçülemedi (kararlar, "BM25 sorgusu belge diline çevrilir").
 - **Hücre atlayan alıntı (#203):** model bir tablo satırından aradaki hücreleri atlayarak alıntı yaparsa, her
   parça aynı satırın tek bir hücresiyse kabul ediliyor (kalite el kitabındaki 315 artık gösteriliyor).
 - **Soru günlüğü (4 Aralık, Windows):** teşhis kaydına aramanın kapsamı, kodla daraltma ve her kaynağın parça
