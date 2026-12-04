@@ -1,7 +1,7 @@
 # Karar kaydı
 
 Bugüne kadar alınmış önemli kararlar: ne, ne zaman, neden, hangi durumda yeniden düşünülür.
-Kararların tek kaydı bu dosya. Numarayla anılan karar belgelerinin (0001–0043) tam metni en
+Kararların tek kaydı bu dosya. Numarayla anılan karar belgelerinin (0001–0044) tam metni en
 sonda: [Karar belgeleri](#karar-belgeleri).
 
 **Kural:** Burada "çıkarıldı", "eklenmedi" ya da "reddedildi" yazan bir şeyi yeniden önermek
@@ -2789,3 +2789,18 @@ Kod dalda hazır; Mac'te yalnız birleştirme, tek yeniden işleme, B2 ölçüm�
 - **Silmeden önce bakıldı:** her öğenin içe aktaranı ve okuyanı arandı. Canlı tek bağ: `tests/test_ocr_score.py::test_digital_text_layer_of_set_a_scores_perfectly` set A dosyalarını okuyordu; set A ile birlikte silindi (set A'nın kendi testi). `test_group_header_spans_every_size_column` sınır setine de bakıyordu; ana setin yarısı (`dikim` Excel'i) yeni adla kaldı. Sonuç: `ocr_score.py`'de `score_document` ve `text_layer_pages` artık testsiz (dosya okuma kuralının bekçisi diye kaldı, dokunulmadı).
 - **Sonuç:** 29 dosya silindi; evals 5.626 → 3.685 Python satırı, tests 18.296 → 17.966. 1.949 test geçiyor, kapsam %93,5 (eşik %80). Windows'ta üç dondurulmuş özet testinin yerel kırılması (CRLF) da bununla bitti. Kod davranışı (`src/`, `apps/`) değişmedi.
 - **Yan etki:** `numpy` artık `evals/`'da doğrudan kullanılmıyor (bağımlılık listesine dokunulmadı; ekip kararı).
+
+<a id="karar-0044"></a>
+
+### 0044: Tur 3 kapanışı: kopya mantık PR'ı birleştirilmedi, iki bilinen açık (ürün sahibi kararı, 2026-12-04, Windows)
+
+- **Birleşenler:** #213 koşulmayan ölçüm setleri ([0043](#karar-0043)), #214 küçük işler (kod bölme düzeltmesi, ret kayıtları), #215 yorum kısaltma, #216 çeviri yarışı ("BM25 sorgusu belge diline çevrilir").
+- **Kopya mantık PR'ı (`kopya-mantik-20261204`) birleştirilmedi, kapandı; dal silindi.**
+  - İçeriği: JSON nesnesi ayıklamanın tek yardımcıya inmesi, kaynak numarası toplamanın tek yardımcıya inmesi, günlükteki kaynak numarası deseninin ortak desene bağlanması, `identifiers._words`'ün `turkish_lower`'a bağlanması.
+  - **Neden:** (a) Rapor, `_words` değişikliğinin incelemede geri alındığını söyledi, ama düzeltme commit'i gönderilmemişti: dalda upstream tanımlı değildi, `git push` başarısız oldu, çıktısı denetlenmedi; `origin`'deki dalda tek commit (`c58d3aa`) vardı ve değişiklik içindeydi. Rapor ile dal birbirini tutmadı. (b) `_words` değişikliği davranışı koruyor değil: `casefold`, ß ve bağ harflerinde (ﬁ, ﬂ) `lower`'dan farklı sonuç verir ve belge düğmesindeki öbek çıkarmayı iki yönde değiştirir (inceleme; gerçek 11.428 metinde fark görülmedi). (c) PR satır azaltmıyor (+35 / −26).
+  - **Kalan iki iş yapılmayacak:** `_words` → `turkish_lower` ve `<br>` deseninin iki tanımının birleştirilmesi (öbür kopya `ingest/` altında). Yeniden önermek için yeni kanıt gerekir.
+  - **Ders:** dal gönderildikten sonra yerel ve uzak uç karşılaştırılır (`git rev-list --count origin/<dal>..<dal>` 0 olmalı); rapor bundan sonra yazılır.
+- **Karma kesir sayımı (kod yok): sıkılaştırma yok, bilinen açık.** Soru günlüğünün tekrarında (489 cevap, 551 cümle; 456 gösterilen, 95 gizlenen) kaynağı boşlukla yazılmış karma kesirken ("14 3/4") yalnız tam kısmı söyleyen gösterilmiş cümle **0**. Alıntısında karma kesir olan 2 gösterilen cümle (günlük 2252, 2611) kesri tam söylüyor; gizlenen 9 cümlenin alıntısında da var. Açık kurguda duruyor ("14" tek başına doğrulanır; "Doğrulama", kalan sınırlar (a)); canlıda ya da ölçümde gösterilmiş yanlış değer olmadığı için sıkılaştırma girmedi. Gösterilmiş bir vaka görülürse kural 1 önceliğiyle yeniden açılır.
+- **Çeviri yarışında bilinen sınır:** yarışı ilk dolu cevap kazanır (`generation/helpers.py`, `_first_answer`); cevabın hedef dil anahtarını taşıyıp taşımadığına bakılmaz. Hedef dil anahtarı taşımayan dolu bir cevap (ör. `{"translation": "…"}`) yarışı kazanırsa öbür çağrı iptal edilir, soru çevrilmeden aranır ve çeviri düşmesi kaydı yazılmaz. İncelemede okuyarak bulundu; günlükte görülmedi, ölçülmedi. Etkisi arama kalitesiyle sınırlı (doğrulamaya dokunmaz).
+- **CLAUDE.md:** "Ölçüm" bölümündeki "öbür setler arşivdedir…" cümlesi [0043](#karar-0043)'e göre değişti: koşulmayan setler silindi; `evals/ocr_score.py`, `ocr_truth.py` ve `test_page_reader` kayıtları kalır.
+- **Kod değişmedi.** Yeniden işleme, yeniden okuma ve bulut çağrısı yok.
