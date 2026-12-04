@@ -297,6 +297,114 @@ def test_translation_race_leaves_no_call_behind_when_the_limit_passes() -> None:
     assert asyncio.run(run()) == 0
 
 
+_KEYED = '{"en": "inseam"}'
+
+
+def _timed_race(
+    answers: Sequence[tuple[float, object]],
+    targets: Sequence[str] = ("en",),
+    source: str = "tr",
+    question: str = "iç paça",
+) -> tuple[str, int]:
+    """Her istemci kendi sırasındaki (gecikme sn, cevap) ile döner; cevap sayıysa HTTP hatasıdır.
+    Döner: çeviri ve cevabı tamamlanan çağrı sayısı."""
+    import json
+
+    finished: list[str] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        first = json.loads(request.content)["provider"]["order"][0]
+        delay, answer = answers[_RIVALS.index(first)]
+        await asyncio.sleep(delay)
+        finished.append(first)
+        if isinstance(answer, int):
+            return httpx.Response(answer)
+        return httpx.Response(200, json={"choices": [{"message": {"content": answer}}]})
+
+    async def run() -> str:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            clients = [
+                JsonModel(http, "https://router.test/api/v1", "k", "m", (name,), ())
+                for name in _RIVALS[: len(answers)]
+            ]
+            translate = make_translator(*clients)
+            return await asyncio.wait_for(translate(question, source, targets), 5)
+
+    return asyncio.run(run()), len(finished)
+
+
+@pytest.mark.parametrize(
+    "fast",
+    [
+        '{"translation": "inseam"}',
+        '{"en": ""}',
+        '{"en": "   "}',
+        '{"en": null}',
+        '{"EN": "inseam"}',
+        '{"tr": "iç paça"}',
+    ],
+)
+def test_an_answer_without_a_target_translation_does_not_win_the_race(fast: str) -> None:
+    """Hızlı cevap hedef dilin çevirisini taşımıyor: yarış sürer, çeviriyi taşıyan yavaş cevap
+    alınır."""
+    assert _timed_race([(0, fast), (0.05, _KEYED)]) == ("inseam", 2)
+    assert _timed_race([(0.05, _KEYED), (0, fast)]) == ("inseam", 2)
+
+
+def test_the_first_answer_with_a_target_translation_wins_the_race() -> None:
+    assert _timed_race([(0, '{"en": "inside leg"}'), (0.05, _KEYED)]) == ("inside leg", 1)
+    assert _timed_race([(0.05, '{"en": "inside leg"}'), (0, _KEYED)]) == ("inseam", 1)
+
+
+def test_one_translated_target_is_enough_to_win_the_race() -> None:
+    """İki hedef dilden yalnız biri çevrilmiş: cevap kazanır, eksik dil sorguya girmez."""
+    answers = [(0, '{"de": "Schrittlänge"}'), (0.05, '{"en": "inseam", "de": "Innenbein"}')]
+    assert _timed_race(answers, ("en", "de")) == ("Schrittlänge", 1)
+
+
+def test_the_race_translates_nothing_when_no_answer_carries_a_target_translation() -> None:
+    """İkisi de çeviri taşımıyor ve hata yok: çeviri boştur, özgün soruyla aranır."""
+    assert _timed_race([(0, '{"translation": "inseam"}'), (0, '{"en": ""}')]) == ("iç paça", 2)
+
+
+@pytest.mark.parametrize("delays", [(0, 0.05), (0.05, 0)])
+def test_the_race_reports_the_error_when_the_other_answer_has_no_translation(
+    delays: tuple[float, float],
+) -> None:
+    """Biri hata, öbürü çeviri taşımıyor: hangisi önce dönerse dönsün çeviri düşmüş sayılır."""
+    with pytest.raises(httpx.HTTPStatusError):
+        _timed_race([(delays[0], 503), (delays[1], '{"translation": "inseam"}')])
+
+
+def test_a_single_client_translates_without_a_race() -> None:
+    assert _timed_race([(0, _KEYED)]) == ("inseam", 1)
+    assert _timed_race([(0, '{"translation": "inseam"}')]) == ("iç paça", 1)
+    with pytest.raises(httpx.HTTPStatusError):
+        _timed_race([(0, 503)])
+
+
+def test_the_questions_own_language_is_not_a_target_of_the_race() -> None:
+    """Soru dili hedefler arasında: o dilin anahtarı çeviri sayılmaz; soru sorguda bir kez kalır."""
+    own, keyed = '{"tr": "iç paça ölçüsü"}', _KEYED
+    assert _timed_race([(0, own), (0.05, keyed)], ("tr", "en")) == ("iç paça inseam", 2)
+    assert _timed_race([(0, own), (0, own)], ("tr", "en")) == ("iç paça", 2)
+    assert _timed_race([(0, own), (0, keyed)], ("tr",)) == ("iç paça", 2)
+
+
+def test_language_codes_are_compared_by_value_not_by_order_or_identity() -> None:
+    """Hedef dil soru dilinden alfabetik olarak sonra da gelebilir (en -> tr); dil kodları ayrı
+    yerlerden gelir, aynı nesne olmaları beklenmez."""
+    assert _timed_race([(0, '{"tr": "iç paça"}')], ("tr",), "en", "inseam") == ("iç paça", 1)
+    assert _timed_race([(0, '{"tr": "iç paça"}')], ("en", "tr"), "en", "inseam") == (
+        "inseam iç paça",
+        1,
+    )
+    source = "".join(["t", "r"])
+    own = '{"tr": "iç paça ölçüsü"}'
+    both = '{"tr": "iç paça ölçüsü", "en": "inseam"}'
+    assert _timed_race([(0, own), (0.05, both)], ("tr", "en"), source) == ("iç paça inseam", 2)
+
+
 def test_translation_race_needs_two_providers() -> None:
     from visual_agent.ask.clients import translation_rivals
 
