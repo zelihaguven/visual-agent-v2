@@ -1471,43 +1471,79 @@ def test_variant_in_a_dropped_level_is_not_counted_as_quoted() -> None:
     assert not check.ok
 
 
+@pytest.mark.xfail(strict=True, reason="bitişik kesir '11/4' okunuyor; düzeltme geri alındı")
+@pytest.mark.parametrize(
+    ("source", "sentence"),
+    [
+        # Bugün geçiyor, geçmemeli (kural 1): "1¼" → "11/4" okunur, cümledeki "11" kaynakta var
+        # sayılır. Düzeltme iki incelemede kural 1 açığı verdiği için geri alındı (kararlar).
+        ("Dikiş payı: 1¼", "Dikiş payı 11."),
+        ("Dikiş payı: 1¼", "Dikiş payı 11/4."),
+        ("Dikiş payı: 2⅞", "Dikiş payı 27."),
+        ("Dikiş payı: 1¹⁄₄", "Dikiş payı 11."),
+        ("Dikiş payı: 1¹/₄", "Dikiş payı 11."),
+        ("Dikiş payı: 1¹∕₄", "Dikiş payı 11."),
+    ],
+)
+def test_known_gap_joined_fraction_read_as_two_numbers(source: str, sentence: str) -> None:
+    sources = {1: PromptSource(number=1, text=source, is_table_row=True)}
+
+    assert not verify_item(item(sentence, quote=source), sources, "tr").ok
+
+
 @pytest.mark.parametrize(
     ("source", "quote", "sentence", "shown"),
     [
-        # "1¼" → "11/4" okunuyor, cümledeki "11" kaynakta var sayılıyordu (kural 1).
-        ("Dikiş payı: 1¼", "", "Dikiş payı 11.", False),
-        ("Dikiş payı: 1¼", "", "Dikiş payı 11/4.", False),
-        ("Dikiş payı: 2⅞", "", "Dikiş payı 27.", False),
-        ("Dikiş payı: 1¹⁄₄", "", "Dikiş payı 11.", False),  # üst ve alt simgeyle
-        ("Dikiş payı: 1¹/₄", "", "Dikiş payı 11.", False),  # düz bölü
-        ("Dikiş payı: 1¹∕₄", "", "Dikiş payı 11.", False),
-        # Değer tek parçadır: tam kısmı ya da kesri tek başına doğrulanmaz (inceleme turu).
+        # Koruma: bitişik kesrin bugünkü okunuşunda gizli kalanlar. Geri alınan düzeltmenin ilk
+        # sürümü bunları açmıştı (inceleme, 2026-12-04).
         ("Dikiş payı: 1¼", "", "Dikiş payı 1.", False),
         ("Dikiş payı: 1¼", "", "Dikiş payı 1/4.", False),
         ("Dikiş payı: 14¾", "", "Dikiş payı 14.", False),
         ("Dikiş payı: 10½mm", "", "Dikiş payı 10.", False),
         ("Dikiş payı: 10½mm", "", "Dikiş payı 2 1/2.", False),
-        ("Dikiş payı: 1¼", "Dikiş payı: 1", "Dikiş payı 1.", False),  # sayının ortasından
+        ("Dikiş payı: 1¼", "Dikiş payı: 1", "Dikiş payı 1.", False),
         ("Dikiş payı: 1¼", "¼", "Dikiş payı 1/4.", False),
         ("Dikiş payı: -1¼", "", "Dikiş payı 1¼.", False),
         ("Dikiş payı: 1¼ mm", "", "Dikiş payı 1¼ cm.", False),
         ("Dikiş payı: 1¼", "", "Dikiş payı 2¼.", False),
-        # Kaynaktaki yazımıyla geçer; ayrı yazım ("1 1/4") eskisi gibi gizli kalır.
+        ("Dikiş payı: 1¼", "", "Dikiş payı 1 1/4.", False),
+        ("Ölçüler: 1¼,2", "", "Ölçü 0,2.", False),
+        ("Ölçü: 1¼5", "", "Ölçü 5.", False),
         ("Dikiş payı: 1¼", "", "Dikiş payı 1¼.", True),
         ("Dikiş payı: 1¹⁄₄", "", "Dikiş payı 1¹⁄₄.", True),
         ("Dikiş payı: 1¼ mm", "", "Dikiş payı 1¼ mm.", True),
-        ("Dikiş payı: 1¼", "", "Dikiş payı 1 1/4.", False),
-        # Bitişik olmayan kesir eskisi gibi okunur.
         ("Dikiş payı: ½", "", "Dikiş payı 1/2.", True),
         ("Dikiş payı: 1 ¼", "", "Dikiş payı 1 1/4.", True),
     ],
 )
-def test_fraction_joined_to_a_whole_number_is_one_value(
+def test_joined_fraction_keeps_todays_reading(
     source: str, quote: str, sentence: str, shown: bool
 ) -> None:
     sources = {1: PromptSource(number=1, text=source, is_table_row=True)}
 
     assert verify_item(item(sentence, quote=quote or source), sources, "tr").ok is shown
+
+
+@pytest.mark.parametrize(
+    ("row", "quote", "sentence", "asked"),
+    [
+        # Koruma: hücre bağı kesirli değerde de çalışır. Geri alınan düzeltme bu üçünü
+        # doğrulanmış gösteriyordu (ikinci inceleme, 2026-12-04).
+        ("Ebat: Dikiş payı | 38: 1¼ | 40: 1½", "40: 1½", "Dikiş payı 1½.", "38 beden dikiş payı?"),
+        ("Ebat (cm): Dikiş payı | 38: 1¼ | 40: 1½", "", "40 beden dikiş payı 1¼cm.", ""),
+        ("Ebat (mm): Dikiş payı | S: 1¼ | M: 1½", "", "M beden dikiş payı 1¼mm.", ""),
+    ],
+)
+def test_cell_bond_holds_for_joined_fractions(
+    row: str, quote: str, sentence: str, asked: str
+) -> None:
+    sources = {1: PromptSource(number=1, text=row, is_table_row=True, language="tr")}
+    model_item = item(sentence, quote=quote or row.split(" | ", 1)[1])
+
+    check = verify_item(model_item, sources, "tr", build_qualifiers(sources, asked))
+
+    assert not check.ok
+    assert any(problem.startswith("hücre bağı") for problem in check.problems)
 
 
 @pytest.mark.parametrize(

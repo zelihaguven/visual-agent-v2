@@ -34,7 +34,6 @@ from visual_agent.verification.text import (
     canonical_number,
     compact_identifier,
     contains_token,
-    fraction_readings,
     header_units,
     identifiers_in,
     list_marks,
@@ -133,19 +132,9 @@ def _ocr_problems(item: ModelItem, sources: Sources) -> list[str]:
     tokens = {
         token for number in numbers if number in sources for token in sources[number].ocr_uncertain
     }
-    texts = [
-        reading
-        for text in (item.text, *(quote.text for quote in item.quotes))
-        for reading in fraction_readings(normalize(text))
-    ]
+    texts = [normalize(text) for text in (item.text, *(quote.text for quote in item.quotes))]
     uncertain = sorted(
-        token
-        for token in tokens
-        if any(
-            contains_token(text, reading)
-            for text in texts
-            for reading in fraction_readings(normalize(token))
-        )
+        token for token in tokens if any(contains_token(text, normalize(token)) for text in texts)
     )
     return [f"OCR değeri belirsiz: {uncertain}"] if uncertain else []
 

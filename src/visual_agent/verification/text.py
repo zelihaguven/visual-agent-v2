@@ -11,21 +11,15 @@ from visual_agent.domain.result import MAX_QUESTION_CHARS
 # Bir sayı bütün ayraçlarıyla tek değerdir: "1,234.50" ve "12.05.2024" bölünmez. Sahiplenici
 # (possessive) eşleşme geri çekilmez; sayının yalnız başı ayrı bir değer olarak yakalanamaz.
 NUMBER = r"\d++(?:[.,]\d++)*+"
-# Tam sayıya bitişik yazılmış kesir ("1¼", "1¹⁄₄") sayıyla tek değerdir: karakter eşitlemesi onu
-# "11/4" yapıyor, cümledeki "11" kaynakta var sayılıyordu. Parçaları ayrı değer de sayılmaz
-# ("1" ya da "1/4" tek başına doğrulanmaz); cümle değeri kaynaktaki yazımıyla taşımalıdır.
-_FRACTION = r"(?:[¼-¾⅐-⅞↉]|[⁰¹²³⁴-⁹]+[⁄/∕][₀-₉0-9]+)"
-JOINED_FRACTION_RE = re.compile(rf"((?<=[\d¼-¾⅐-⅞↉₀-₉]){_FRACTION})")
-_VALUE = rf"{NUMBER}{_FRACTION}?+"
 MINUS_SIGNS = "-−–"
-_SIGNED_NUMBER_RE = re.compile(rf"(?:(?<![\w.,])[{MINUS_SIGNS}](?=\d))?{_VALUE}")
+_SIGNED_NUMBER_RE = re.compile(rf"(?:(?<![\w.,])[{MINUS_SIGNS}](?=\d))?{NUMBER}")
 _AMBIGUOUS_GROUPING_RE = re.compile(r"[1-9]\d{0,2}[.,]\d{3}")
 TOLERANCE_RE = re.compile(rf"({NUMBER})\s*\(\s*±\s*({NUMBER})\s*\)")
 CITATION_RE = re.compile(r"\[(\d+)\]")
 _MULTI_CITATION_RE = re.compile(r"\[(\d+(?:\s*[,;–-]\s*\d+)+)\]")
 CUT_CITATION_RE = re.compile(r"\s*\[\d*$")
 FOREIGN_SCRIPT_RE = re.compile("[぀-ヺー-ヿ㐀-鿿가-힯＀-､ｦ-￯Ѐ-ӿ؀-ۿͰ-Ͽ]")
-_LETTER_PREFIXED_CODE_RE = re.compile(rf"\b[A-Za-z]{{1,5}}-?\d+{_FRACTION}?[A-Za-z]*\b")
+_LETTER_PREFIXED_CODE_RE = re.compile(r"\b[A-Za-z]{1,5}-?\d+[A-Za-z]*\b")
 _LIST_MARK_RE = re.compile(r"(?:^\s*|(?<=[.:;])\s+)\d{1,2}[.)]\s+(?=[A-ZÇĞİÖŞÜ*])", re.MULTILINE)
 _LINE_BREAK_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
 _MARKED_WORD_RE = re.compile(r"\**(\w+)")
@@ -102,7 +96,7 @@ UNITS: dict[str, tuple[str, str]] = {
     "tl": ("tl", "lira"),
 }
 UNIT_PATTERN = "|".join(sorted((re.escape(unit) for unit in UNITS), key=len, reverse=True))
-_MEASURE_RE = re.compile(rf"(?<![\w.,])({_VALUE})\s?({UNIT_PATTERN})(?!\w)", re.IGNORECASE)
+_MEASURE_RE = re.compile(rf"(?<![\w.,])({NUMBER})\s?({UNIT_PATTERN})(?!\w)", re.IGNORECASE)
 _HEADER_UNIT_RE = re.compile(rf"[(\[]\s*({UNIT_PATTERN})\s*[)\]]", re.IGNORECASE)
 _IDENTIFIER_SEPARATOR_RE = re.compile(r"[-_\s]+")
 
@@ -130,7 +124,7 @@ _TURKISH_TENS = {"on": 10, "on bir": 11, "on iki": 12}
 # Ardından rakam gelen "on" sayı değildir: Türkçe cümledeki İngilizce alıntı ("blocking on 3
 # stripes", günlük 2627).
 _TURKISH_TENS_RE = re.compile(r"(?<!\w)([oO]n(?:\s+(?:bir|iki))?)(?!\w)(?!\s+\d)(?:\s+(\w+))?")
-_FOLLOWED_NUMBER_RE = re.compile(rf"(?<![\w.,])({_VALUE})\s+(\w+)")
+_FOLLOWED_NUMBER_RE = re.compile(rf"(?<![\w.,])({NUMBER})\s+(\w+)")
 
 
 def word_number_spans(text: str, language: str) -> list[tuple[int, int]]:
@@ -154,24 +148,8 @@ _CHAR_TABLE = _build_char_table()
 
 
 def canon_chars(text: str) -> str:
-    """Kaynak, alıntı ve cevabı aynı karakter biçimine getirir. Tam sayıya bitişik kesir
-    yazıldığı gibi kalır (`JOINED_FRACTION_RE`)."""
-    parts = JOINED_FRACTION_RE.split(text)
-    return "".join(
-        part
-        if index % 2
-        else unicodedata.normalize("NFKC", part.translate(_CHAR_TABLE)).translate(_CHAR_TABLE)
-        for index, part in enumerate(parts)
-    )
-
-
-def fraction_readings(text: str) -> set[str]:
-    """Metin ve bitişik kesirlerinin öbür iki okunuşu ("1¼": "11/4" ve "1 1/4"). Belirsiz OCR
-    sözcüğü hangi okunuşla işaretlendiyse cümlede ve alıntıda o okunuşla da aranır."""
-    readings = (text, JOINED_FRACTION_RE.sub(r" \1", text))
-    return {text} | {
-        unicodedata.normalize("NFKC", reading).translate(_CHAR_TABLE) for reading in readings
-    }
+    """Kaynak, alıntı ve cevabı aynı karakter biçimine getirir."""
+    return unicodedata.normalize("NFKC", text.translate(_CHAR_TABLE)).translate(_CHAR_TABLE)
 
 
 def normalize(text: str) -> str:
