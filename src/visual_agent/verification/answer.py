@@ -276,7 +276,7 @@ def _labeled_numbers(text: str) -> set[tuple[str, str]]:
 def _asked_labeled_numbers(item: ModelItem, sources: Sources, user: str) -> set[str]:
     """Kullanıcının bir sözcükle birlikte söylediği sayı ("Level 4"), cümlede ve alıntılanan
     parçanın bölüm yolunda aynı sözcükle geçiyorsa cümlede alıntısız geçebilir: değer değil,
-    parçanın ait olduğu şeyin adıdır (günlük 2614). Kanıt yalnız bölüm yoludur. Parça metni
+    parçanın ait olduğu şeyin adıdır. Kanıt yalnız bölüm yoludur. Parça metni
     sayılmaz: aynı parçadaki başka satırın değeri ("Hat A: hız 120. Hat B: hız 90") kullanıcının
     önerdiği yanlış değeri ("Hat B hız 120 mi?") doğrulardı. Belge adı da sayılmaz."""
     wanted = _labeled_numbers(user) & _labeled_numbers(item.text)

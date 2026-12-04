@@ -26,7 +26,7 @@ def carries_value(heading: str) -> bool:
 
 EMPTY_CELL = "(boş)"
 """Boş hücre işareti. Tire ya da çizgi gerçek belgelerde kendisi bir değer olabilir ("—", "-");
-açık bir sözcük hücrenin boş olduğunu söyler (ürün sahibi kararı, 2026-11-17)."""
+açık bir sözcük hücrenin boş olduğunu söyler."""
 
 
 def with_empty_cells_marked(row: Sequence[str]) -> list[str]:
@@ -98,7 +98,7 @@ def report_progress(step: IngestStep, done: int = 0, total: int = 0) -> None:
 
 @dataclass
 class CloudOutage:
-    """Bir belgenin işlenmesi boyunca bulut okumasının durumu (devre kesici, karar 0035): bir
+    """Bir belgenin işlenmesi boyunca bulut okumasının durumu (devre kesici): bir
     modelin ilk hatasından sonra belgenin kalanında o modele istek gitmez."""
 
     reasons: dict[str, str] = field(default_factory=dict)

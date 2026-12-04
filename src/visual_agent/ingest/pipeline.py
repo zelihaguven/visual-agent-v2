@@ -55,13 +55,13 @@ class IngestTools:
     image_to_pdf: Callable[[Path, Path], Path]
     inspect_pdf: Callable[[Path], list[PageInfo]]
     read_scanned_pages: Callable[[Path, list[int], Path, Path | None], list[Element]]
-    """Metin katmanı olmayan, zayıf ya da taranmış metin katmanlı sayfalar (karar 0011, 0028).
+    """Metin katmanı olmayan, zayıf ya da taranmış metin katmanlı sayfalar.
     Son değer: belge bir görsel dosyasıysa dosyanın kendisi (doğrudan okunur). Okuyucu yoksa
     `ReaderUnavailable`."""
     parse_pdf: Callable[[Path], list[Element]]
     recover_page_text: Callable[[Path, int], list[Element]]
     read_embedded_images: Callable[[Path, list[Box], Path], list[Element]]
-    """Metinli sayfadaki gömülü görseller sayfa okuyucusuyla (karar 0028). Okuyucu yoksa
+    """Metinli sayfadaki gömülü görseller sayfa okuyucusuyla. Okuyucu yoksa
     `ReaderUnavailable`."""
 
 
@@ -164,7 +164,7 @@ def _elements_from_pdf(
 ) -> tuple[list[Element], list[PageInfo], list[int]]:
     pages = tools.inspect_pdf(pdf_path)
     # Metin katmanı olmayan, zayıf ya da taranmış metin katmanlı sayfalar yalnız sayfa
-    # okuyucusundan geçer (karar 0028). Okuyucu yoksa belge hiç indekslenmez
+    # okuyucusundan geçer. Okuyucu yoksa belge hiç indekslenmez
     # (ReaderUnavailable yükselir).
     scanned = [page.page for page in pages if page.kind is not PageKind.TEXT]
     read = tools.read_scanned_pages(pdf_path, scanned, work, image) if scanned else []

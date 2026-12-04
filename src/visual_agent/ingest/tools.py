@@ -90,15 +90,15 @@ def _page_text(page: Any) -> str:
     return str(page.get_textpage().get_text_bounded())
 
 
-_COUNT_SCALE = 150 / 72  # sayım için 150 dpi yeter (B1 ölçümü, 2026-12-01)
+_COUNT_SCALE = 150 / 72  # sayım için 150 dpi yeter
 _CONFIDENT = 70.0
 _COUNT_TIMEOUT = 120
 _COUNT_WORD_RE = re.compile(r"[^\W\d_]{3,}")
 MISSING_WORDS = 10
 MISSING_SHARE = 0.5
-"""Görünen metnin metin katmanında olmaması (2026-12-01 ölçümü, 277 metinli sayfa): katmanda
-olmayan sözcük en az 10 ve görünen sözcüklerin en az yarısı. Bold s.2, 11, 12'de oran ≥ 0,85;
-öbür belgelerde en çok 0,19 (her sayfadaki altbilgi damgası). Logolu kapak 6 sözcükte kalır."""
+"""Görünen metnin metin katmanında olmaması: katmanda olmayan sözcük en az 10 ve görünen
+sözcüklerin en az yarısı. Her sayfadaki altbilgi damgası ve logolu kapak eşiğin altında kalır
+(ölçüm: kararlar, "Görünen yazısı metin katmanında olmayan sayfa")."""
 
 
 def _count_words(text: str) -> list[str]:
@@ -190,7 +190,7 @@ def recover_page_text(path: Path, page: int) -> list[Element]:
 
 
 def _second_reader(external: ExternalTools, read_page: ReadPage | None) -> SecondReader:
-    """İkinci okuma ölçümdeki gibi Tesseract tur+eng; bulut varsa yalnız yedeği (0035).
+    """İkinci okuma ölçümdeki gibi Tesseract tur+eng; bulut varsa yalnız yedeği.
     Tesseract yoksa belge bunu söyler. Okuyucu yoksa boş olmayan görüntü zaten okunamaz;
     Tesseract aranmaz."""
     if read_page is None:
@@ -261,7 +261,7 @@ def default_tools(
 ) -> IngestTools:
     """Araç yolları verilmezse PATH'te aranır. Sayfa okuyucusu yoksa yalnız metinli olmayan
     sayfası (metin katmansız, zayıf ya da taranmış katmanlı) olan belge okuyucuyu bekler.
-    cloud: OpenRouter bağlantısı (0035); yoksa ikinci okuma Tesseract, şekil blokları atlanır."""
+    cloud: OpenRouter bağlantısı; yoksa ikinci okuma Tesseract, şekil blokları atlanır."""
     found = external if external is not None else locate_tools(None, None)
     return IngestTools(
         read_scanned_pages=partial(_read_scanned, external=found, read_page=read_page, cloud=cloud),

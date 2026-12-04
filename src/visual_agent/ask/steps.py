@@ -270,7 +270,7 @@ def _translation_error(error: Exception, limit: float) -> str:
 
 def start_translation(state: AskState, deps: AskDeps) -> "asyncio.Task[Translation]":
     """Çeviriyi beklemeden başlatır: niyet sınıflandırıcısı da yardımcı modele ayrı bir çağrıdır
-    ve ikisi art arda beklenince cevap yaklaşık 0,8 sn gecikiyordu (soru günlüğü, 2026-11-22)."""
+    ve ikisi art arda beklenince cevap gecikir."""
     return asyncio.create_task(_bm25_query(state, deps))
 
 
@@ -291,7 +291,7 @@ Increment"). Bu satırların sayısı ölçü değil, bedenler arası farktır. 
 
 _FILTER_CANDIDATES = 20
 """Fark filtresi kaynaklar 8'e kesilmeden önce bu kadar adaya uygulanır: ayıklanan satırın
-yerine sıradaki parça girer (karar 0029). Hibrit aramanın birleştirdiği parça sayısıyla aynı
+yerine sıradaki parça girer. Hibrit aramanın birleştirdiği parça sayısıyla aynı
 (`hybrid._FUSED_K`); filtre bir şey ayıklamazsa ilk 8 eskisiyle birebir aynıdır."""
 
 ChunkOf = Callable[[str], Chunk | None]
@@ -323,7 +323,7 @@ def _is_note_row(last: Chunk, previous: Chunk | None, row: Chunk) -> bool:
 def _table_note(row: Chunk, chunk_of: ChunkOf) -> str:
     """Satırın tablo notu. Boşsa ve satır sayfada bir tablodaysa not komşu parçadan okunur: sayfa
     okuyucusu notu tablonun son satırı ya da tablodan hemen sonra aynı sayfada ayrı bir metin
-    olarak verebiliyor (karar 0029). Okuyucu notu satıra yazdığında bu arama devreden çıkar.
+    olarak verebiliyor. Okuyucu notu satıra yazdığında bu arama devreden çıkar.
 
     Parça kimliği "belge:sıra"dır; sonraki parça sıra + 1'dir.
     """

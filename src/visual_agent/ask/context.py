@@ -182,7 +182,7 @@ def _same_stem(word: str, others: set[str]) -> bool:
 def _drops_user_word(message: str, rewritten: str, previous: str) -> bool:
     """Tamamlama kullanıcının bir sözcüğünü attıysa ya da önceki sorudan gelen bir sözcükle
     değiştirdiyse yeni soru önceki sorunun sorusuna dönüşmüştür: "…hangi aralıkta olmalı?" →
-    "…en az ne olmalı?" (günlük 2615), "…ne yapılır?" → "…QCI'ya ne yazılır?" (2260). Kısa
+    "…en az ne olmalı?", "…ne yapılır?" → "…QCI'ya ne yazılır?". Kısa
     sözcükler de sayılır. Sayılmaz: ek değişimi, yazım düzeltmesi (yeni sözcük önceki soruda
     yok), dolgu ve zamir, soru sözcüğü, ve tamamlamanın iki sorudan da gelmeyen bir sözcük
     getirmesi (çeviri: "height" → "yüksekliği"). Bilinen sınırlar: önceki soruda geçen sözcüğü
@@ -198,7 +198,7 @@ def _drops_user_word(message: str, rewritten: str, previous: str) -> bool:
 
 def _complete_on_its_own(message: str, deps: AskDeps) -> bool:
     """Kendi soru sözcüğü olan, belgeyi ya da ürünü kendisi adlandıran ve sorduğu alanı
-    söyleyen mesaj takip değildir ("Bold 3 Stripes'ta SPI kaç olmalı?", günlük 2623). Belge
+    söyleyen mesaj takip değildir ("Bold 3 Stripes'ta SPI kaç olmalı?"). Belge
     adı: başlık, başlıktaki kod ya da model numarası, ya da başlıkta geçen 2-4 sözcüklük öbek.
     Alan: belge adı, soru sözcüğü ve dolgu dışında en az iki sözcük ("yüklem"in yaklaşığı).
     "Peki", "Ya" gibi bağlaçla başlayan ya da zamir, "aynı" taşıyan mesajı kullanıcı kendisi

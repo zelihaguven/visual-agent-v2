@@ -355,6 +355,50 @@ için yeni bir kanıt gerekir: yeni ölçüm, yeni belge türü ya da değişen 
   377/377 hazır, eski kuralla kalan 0.
 - **Onay:** Bu yeniden işleme ekip tarafından bir kez onaylandı (2026-11-12). Sonraki
   sürüm artışları yeniden onay ister.
+- **Sürüm geçmişi** (2026-12-04'te `ingest/formats.py`'deki yorumdan taşındı; sürüm sayıları ve `_CHANGED_PAGE_KINDS` kodda, değişmedi). Numara PDF ve Office sürümüdür; öbür biçimin sürümü parantezde ya da satır başında yazılı:
+  - 2: tek büyük harf OCR çöpü sayılmaz, düşen sayfa için uyarı (Office dahil).
+  - 3 (PDF, görsel, Office): yeniden işlemede de OCR tur+eng (kayıtlı dile bağlı değil).
+  - 4 (PDF, görsel, Office): OCR'lı tablo hücreleri iki okumayla doğrulanır (kesirler okunur).
+  - 5 (PDF, görsel, Office): tabloyu kaplayan etiket ve not satırları satırların bölümüne girer.
+  - 6 (PDF, görsel, Office): taranmış çizgili tablolar çizgilerinden, hücre hücre okunur.
+  - 7 (PDF, görsel, Office): OCR'da eğiklik düzeltme yok; fark filtresi tablo notuna bakar.
+  - 8 (PDF, görsel, Office): metin katmanı olmayan sayfalar sayfa okuyucusuyla okunur (0010).
+  - 9 (PDF, görsel, Office): OCR'lı sayfalardaki tablolar hücre hücre yeniden okunmaz.
+  - 10 (PDF, görsel, Office): sayfa okuyucusunda form gibi tablolar başlıksız, okunduğu gibi.
+  - 11 (PDF, görsel, Office): okunduğu gibi yazılan satırda boş hücre yerini korur.
+  - 12 (PDF, görsel, Office): boş hücre işareti "(boş)".
+  - 13 (PDF, görsel, Office): başlığı ile satırları aynı sayıda hücre taşımayan tablo başlıksız.
+  - 14 (PDF, Office): docling tablosunda da aynı iki koruma (ortak yardımcı): tahmin edilen başlık her veri satırıyla aynı sayıda dolu hücre taşımalı; başlıksız satırda boş sütun "(boş)". Excel 4, Markdown 3: hiç başlığı olmayan satırda boş hücre "(boş)".
+  - 15 (PDF, Office): eski OCR yolu ve gömülü görsellerin ikinci okuması okuyucu kuralıyla (sayım; harf-rakam eşdeğerliği yok, rakamsız kod denetlenir, virgül ≠ nokta).
+  - 16 (PDF, Office; görsel 14): başlıkta ve satır bağlamında belirsiz okunan değer parçanın belirsiz listesine girer (yalnız OCR'lı sayfalar).
+  - 17 (PDF, Office): gömülü görselin öğeleri sayfadaki yerine girer (sona değil).
+  - 18 (PDF, Office): docling'in sayfa üst bilgisi de gezilir; kod taşıyan üst bilgi bölüm olur.
+  - 19 (PDF, Office; görsel 15): okuyucu yolunda değer taşıyan başlık metin olarak da kalır.
+  - 20 (PDF, Office): eski OCR yolundan (gömülü görsel, ocrmypdf) gelen parçalar işaretlenir; değerleri doğrulanmış gösterilmez (karar 0022). Okuyucu yolunun parçaları değişmedi.
+  - 21 (PDF, Office): gömülü görselin iki Tesseract kipi art arda eklenmez; her parça kiplerin en çok okuduğu sayıyla karşılaştırılır (iki kipin okuduğu değer çift sayılıyordu).
+  - 22 (PDF, Office): U+2010/U+2011 tireli kod taşıyan sayfa üst bilgisi de bölüm olur (karşılaştırma bu tireleri kısa tire okur; tools.page_header_identifies).
+  - 23 (PDF, Office; görsel 16): okuyucu yolunda önceki sayfada yapıdan kabul edilen başlık satırının aynısı başlıktır; içerikten sonra gelen kodsuz ilk başlık kök değildir, düzeyi bilinmeyen başlıklar kardeştir (bütün yollar; SQL 3, Markdown ve Excel düzeyli).
+  - 24 (PDF, Office): eski OCR yolu kaldırıldı (karar 0028). Zayıf ya da taranmış metin katmanlı sayfa okuyucuya gider; metinli sayfadaki gömülü görsel okunmaz, uyarı çıkar.
+  - 25 (PDF, Office): metinli sayfadaki gömülü görseller sayfa okuyucusuyla okunur (0028).
+  - 26 (PDF, Office; görsel 17): okuyucunun LaTeX kesri çift parantezli argümanla ve kesri saran grup parantezle de kesre çevrilir ("1\\frac{{1}}{{8}}", "-{1\\frac{1}{4}}").
+  - 27 (PDF, Office; görsel 18): okuyucu yolunun ikinci okuması Qwen3-VL (alınamazsa Tesseract); okuyucunun boş bıraktığı şekil blokları Qwen3-VL ile okunur, Gemma denetler (karar 0035). Aynı sürüm parçalamayı da kapsar (bulut anahtarı olmasa da): tablo satırının bölümü üstündeki ve yatayda örtüşen başlıktan; düzeyi bilinmeyen başlıklar kardeştir.
+  - 28 (PDF, Office; görsel 19): okuyucunun sıra eki ve yıldız üst simgesi düz yazı ("9^{th}" "9th"); görünen yazısının çoğu metin katmanında olmayan metinli sayfa okuyucuya gider (B1, Tesseract sayımı). Okuyucu ham çıktısının önbelleği ve bulut istek aralığı çıktıyı değiştirmez (2026-12-01).
+  - 29 (PDF, Office; görsel 20): B2 turu (2026-12-02). Okuyucu tablosunda rowspan yer tutar, başlık ilk üç satırda ve birden çok satırda aranır (rakamlı başlık ikinci okumayla onaylı), sayı dizisi başlığı, grup ara satırı bağlam olur, şekil satırları tek öğe, seyrek sayfa tam sayfa şekil olarak da okunur; parçalamada belirsiz işaret komşu öğeye ve başlıktan parçaya taşmaz, sayfa başındaki başlıksız satır önceki sayfanın bölümünü devralmaz, numaralı başlıklar düzey verir ("4.3" > "4.3.2").
+  - 30 (PDF, Office; görsel 21): tablo ve okuma düzeltmeleri (2026-12-03, önbellekten ölçüldü). Çok katlı başlık ızgarayla, yan yana tablolar ayrı; tekrar eden genel alt başlık önceki ayırt edici başlığın altına; LaTeX işaretleri düz yazı; karşılaştırmada harf-virgül-rakam bölünür, rakamlı parçada harf büyüklüğü eşit; belirsiz işaret hücre düzeyinde, satırları denetlenen tabloda blok sayımı satırlara taşınmaz.
+  - 31 (PDF, Office; görsel 22): ızgara başlığının katları ikinci okumayla sütun hizasından eşlenir (satır sırası önemsiz; RL s.76, 2026-12-03).
+  - 32 (PDF, Office; görsel 23): işareti iki okumada çelişen başlık onaylanmaz; kesirli hücrede okuyucu ile Qwen3-VL uyuşmazsa Gemma üçüncü kez okur, Gemma Qwen'le aynıysa değer Qwen'in yazımıyla gösterilir (ürün sahibi kararı, 2026-12-03).
+  - 33 (PDF, Office; görsel 24): tablo başlığında önceki sayfada öğrenilen başlık ve ilk satırdaki sayı dizisi başlığı yolları kalktı (K4; 2026-12-04).
+  - Excel 5: altında satır olmayan başlık satırı başlık sayılmaz; satırları etiketsiz yazılır.
+  - Excel 6: tek sütunlu sayfa başlıksızdır; her hücre ayrı, etiketsiz satır (ürün sahibi kararı).
+  - Excel 7: para birimi simgesi ("[$₺-41F]", tırnaksız "TL") gösterilen yazıda kalır (B2 l).
+  - SQL 3: içerikten sonra gelen kodsuz ilk başlık kök değildir (bölüm yolu ortak kodda).
+  - SQL 4: yorum başlıkları düzeysizdir, kardeştir; kod taşımayan ilk başlık kök değildir ("-- Rapor A" / "-- Rapor B": ikinci bölüm "Rapor B"; karar 0035).
+  - SQL 5: tekrar eden genel yorum başlığı önceki ayırt edici başlığın altına girer.
+- **Koddan taşınan ölçüm notları (2026-12-04; yorumlar kısaltıldı):**
+  - **Görünen yazısı metin katmanında olmayan sayfa** (`ingest/tools.py`, `MISSING_WORDS` = 10, `MISSING_SHARE` = 0,5): 2026-12-01 ölçümü, 277 metinli sayfa. Bold s.2, 11, 12'de katmanda olmayan sözcük oranı ≥ 0,85; öbür belgelerde en çok 0,19 (her sayfadaki altbilgi damgası); logolu kapak 6 sözcükte kalır. Sayım 150 dpi'da yapılır (B1 ölçümü, 2026-12-01).
+  - **Çeviri beklenmeden başlar** (`ask/steps.py`, `start_translation`): niyet sınıflandırıcısı ve çeviri art arda beklenince cevap yaklaşık 0,8 sn gecikiyordu (soru günlüğü, 2026-11-22).
+  - **Okuyucu modelinde 6 deneme** (`page_reader.py`, `_PACED_RETRIES`): 2026-12-01'de Lacoste işlenirken 429'lar saatte 3, 9, 15 geldi; 3 deneme (14 sn) tükendi, devre 13:41'de açıldı.
+  - **Arayüz testi 2026-12-03'ün okuma kuralları** (`page_reader.py`): 8. soru, cevapta "\rightarrow" göründü (LaTeX işaretleri düz yazı); 11. soru, "9th,2025" / "9th, 2025" (harften sonra virgül iki sözcük); 1. soru, "KNT-226131/LIVe" / "…/LIVE" (rakamlı parçada harf büyüklüğü); 3. soru, "13 3/4" / "14 3/4" (hücre düzeyinde işaret). Türkçe "on" sayı sözcüğünün ardından rakam gelirse sayı değildir ("blocking on 3 stripes", günlük 2627; `verification/text.py`).
 
 ### OCR: OCRmyPDF, belge başına dil (ilk okuma tur+eng), iki okuma
 **Tarihsel kayıt.** Bu yol [0028](#karar-0028) ile kaldırıldı (OCRmyPDF, RapidOCR ve gömülü görsel

@@ -11,7 +11,7 @@ _MIN_LETTER_SPACED_RUN = 4
 
 
 class PageKind(StrEnum):
-    """Yalnız metinli sayfa (TEXT) Docling'den geçer; ötekiler sayfa okuyucusuna gider (0028)."""
+    """Yalnız metinli sayfa (TEXT) Docling'den geçer; ötekiler sayfa okuyucusuna gider."""
 
     TEXT = "text"
     WEAK = "weak"
