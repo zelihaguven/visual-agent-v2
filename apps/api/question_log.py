@@ -6,7 +6,9 @@ cevap sağlayıcısı denemeleri (sağlayıcı ve hata metni), sesli ya da yazı
 süreler. Sorunlar iki biçimde tutulur: `problems` yalnız türleri (özet ve sayım için),
 `problem_details` tam tanıyı (gizlenen cümlenin hangi sayısı, adı ya da alıntısı).
 `diagnosis` teşhis içindir (JSON): BM25 sorgusu, belge düğmesinde öbekleri çıkarılmış sıralama
-sorguları, cevap dili, modele giden soru, ilk 8 parça,
+sorguları, cevap dili, modele giden soru, aramanın kapsamı (belgeler; önceki turdan mı geldi,
+sorudaki kodla mı daraldı), ilk 8 parça (her birinin metninin özetiyle: parça yeniden işlenince
+kimliği başka metne kayabilir, özet kaydın hangi metinle alındığını gösterir),
 modelin ham çıktısı (alıntılar dahil), doc_ids, sorunun nereden geldiği ve netleştirme
 adayları. Ham çıktı belge alıntısı taşır; saklama süresi "Canlıya alırken" kararına bağlıdır.
 Ses kaydedilmez. Kayıt başarısız olursa cevap etkilenmez. Okumak için HTTP ucu yoktur:
@@ -15,6 +17,7 @@ Ses kaydedilmez. Kayıt başarısız olursa cevap etkilenmez. Okumak için HTTP 
 """
 
 import argparse
+import hashlib
 import json
 import logging
 import re
@@ -170,6 +173,9 @@ def _diagnosis(
         "bm25_query": outcome.bm25_query,
         "translated": outcome.bm25_query is not None and outcome.bm25_query != outcome.question,
         "model_question": outcome.model_question,
+        "scope": None if outcome.scope is None else list(outcome.scope),
+        "scope_inherited": outcome.scope_inherited,
+        "scope_narrowed": outcome.scope_narrowed,
         "sources": [
             {
                 "rank": rank,
@@ -177,6 +183,7 @@ def _diagnosis(
                 "doc_id": hit.chunk.doc_id,
                 "title": hit.chunk.title,
                 "page": hit.chunk.location.page,
+                "text_sha256": hashlib.sha256(hit.chunk.text.encode()).hexdigest(),
             }
             for rank, hit in enumerate(outcome.hits, start=1)
         ],

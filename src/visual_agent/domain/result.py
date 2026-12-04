@@ -110,6 +110,8 @@ class AskOutcome(FrozenModel):
     """Cevap sağlayıcısı denemeleri sırayla: (sağlayıcı, hata metni; başarılıysa boş)."""
     question: str = ""
     context: ConversationContext | None = None
+    scope: tuple[str, ...] | None = None
+    """Aramanın yapıldığı belgeler; None bütün belgeler. Teşhis için kayda girer."""
     scope_inherited: bool = False
     scope_narrowed: bool = False
     """Arama sorudaki kodun belgelerine daraltıldı; bulunamadıysa tüm belgelerde aranabilir."""
