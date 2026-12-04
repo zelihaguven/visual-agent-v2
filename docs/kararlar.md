@@ -2590,7 +2590,7 @@ Kod dalda hazır; Mac'te yalnız birleştirme, tek yeniden işleme, B2 ölçüm�
 - **Arşivlenen setler** (dosyaları ve dondurulmuş testleri kalır, koşulmaz): sınır seti (`evals/sinir_yuklu_belgeler.json`; betiği `evals/sinir_seti.py` cevap setini koşmak için kalır), belge düğmesi seti, hakem seti, okuma seti A/B (`evals/ocr_score.py`, `evals/ocr_truth.py`), FastReact soruları.
 - **313 değer puanlayıcısı, R2 değişti:** `evals/okuma_puan.py` iki veri durumunu karşılaştırma aracıdır (`--taban` ile madde madde açılan ve gizlenen); 29 Kasım elle puanlamasının toplamlarını vermesi aranmaz (karşılaştırma tutmadı: [okuma-planlari.md](okuma-planlari.md), "Puanlayıcı"). Sınır: etiket bağını ölçmez (o B2'de); bir değer sayfada başka satırda işaretsiz geçiyorsa "gösterilen" sayılır. Doğrulaması tutarlılık: aynı veriyle iki koşunun farkı 0 madde.
 - **Depo herkese açık kalır** (ürün sahibi kararı, 2026-12-04): gerçek belgeler, okuma önbelleği, gizli ölçüm setleri ve veri paketleri repoya girmez; notlar ve kararlar ölçüm için gereken değerleri içerebilir.
-- **Şimdi değil:** K2 (bağ denetimlerinin birleşmesi), K3 (belirsiz işaretin hücre düzeyine inmesi), K4 (başlık yollarının ızgarada toplanması). K3 ve K4 aynı gece ürün sahibi kararıyla açıldı ([0040](#karar-0040)); K2 2026-12-05 Windows işi (ürün sahibi kararı, 2026-12-04).
+- **Şimdi değil:** K2 (bağ denetimlerinin birleşmesi), K3 (belirsiz işaretin hücre düzeyine inmesi), K4 (başlık yollarının ızgarada toplanması). K3 ve K4 aynı gece ürün sahibi kararıyla açıldı ([0040](#karar-0040)); K2 2026-12-04'te Windows'ta kapandı ([0041](#karar-0041)).
 
 <a id="karar-0040"></a>
 
@@ -2604,3 +2604,12 @@ Kod dalda hazır; Mac'te yalnız birleştirme, tek yeniden işleme, B2 ölçüm�
 - **Sonuç (turun başındaki tabana göre, aynı kodla ölçüm kopyasında; gerçek veri):** kural sürümü PDF/Office 33, görsel 24. B2 aynı (hedef doğru 54, gösterilen yanlış 2: F13448-23/24, s.11'deki SL095 çifti; koruma 0, gerileme 0); 313 değer: değişen 0. `data/` bir kez yeniden işlendi (33 belge, ≈13 dk, bulut adresi erişilemez yapılarak; bulut isteği 0, "Eski kural" 0, failed 0); 8.251 → 8.261 parça. Bold'un önbelleğe yazılmayan şekil okuması yapılamadı, raporunda bir "bulut alınamadı" uyarısı var (parçalar aynı).
 - **Cevap seti:** taban 7 40/40, taban 11 40/40 (önbellekten, 0 $); 13 arayüz sorusu sabahla aynı değerler (9 doğru gösterildi, 3 gizli, 1 bulunamadı), doğrulanmış yanlış 0, 0,004 $.
 - **Paket** `va-veri-20261204b.zip` (sha256 `84d1fa99fba4b55e9b483d1c45142628f3a24082f31b63d7935968624183cb04`; açık notlar "Windows'ta").
+
+<a id="karar-0041"></a>
+
+### 0041: K2, bağ denetimleri tek "hücre bağı" denetimi (ürün sahibi kararı ve Windows turu, 2026-12-04)
+- **Kapsam:** `qualifier.py`'deki Kural A (alıntısının kaynağında olmayan ad), B (varyantı yok), C (adı geçen hücrenin değeri değil), D (tek varyantlı satır), E (önekli etiket) ve `answer.py`'deki hücre başı ve hücre atlama denetimleri `cell_bond_problems`'te birleşti. Alıntı parçalarının çözümü (bütün, "…" parçaları, atlanan hücreler) `quoted_parts`'ta; birebir eşleşme denetimi ve hücre bağı aynı parçaları kullanır. Kural eklenmedi, koşulların hiçbiri değişmedi.
+- **Sorun kaydı:** tutmayan koşullar tek sorunda yazılır (`hücre bağı: <koşul>: <değerler>; …`). Soru günlüğünün `problems` sütununda tür artık "hücre bağı"; hangi koşulun tutmadığı `problem_details`'te. Bu tarihten önceki kayıtlarda türler ayrı.
+- **Sayılar:** doğrulamadaki ayrı sorun türü 17 → 12 (bağ denetimleri 7 → 1); `qualifier.py` + `answer.py` 981 → 965 satır.
+- **Davranış aynı (ölçüm):** soru günlüğündeki ham çıktılı bütün cevaplar (370 cevap, 415 cümle; `diagnosis.raw_output` ve kaynak parçaları, bugünkü parçalarla, Kural E için belgenin bütün tablo satırı etiketleri, önceki tur sözcükleri boş) `main` ve dal koduyla doğrulandı: gösterilen/gizlenen ve birim yerine gösterilen alıntı farkı 0. Eski kuralların testleri değişmeden geçiyor; iki test sorunun hücre bağından geldiğini de denetliyor. Bulut çağrısı ve yeniden işleme yok; betik repo dışında.
+- **Kapanmayan:** 56mm "14 ve 7" riski (anlam hatası, bağ değil; açık notlar).
