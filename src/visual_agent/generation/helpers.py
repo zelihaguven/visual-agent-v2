@@ -155,12 +155,18 @@ def bm25_text(translations: Mapping[str, str], fallback: str) -> str:
     return " ".join(dict.fromkeys(translations.values())) or fallback
 
 
-async def _first_answer(calls: Sequence[Awaitable[dict[str, Any]]]) -> dict[str, Any]:
-    """Aynı anda başlayan çağrılardan ilk dolu cevap; öbürleri iptal edilir. Hata veren ya da boş
-    dönen çağrı yarışı bitirmez. Dolu cevap yoksa: bir çağrı hata verdiyse o hata yükselir (sıra
-    fark etmez), hiçbiri hata vermediyse boş sözlük döner."""
+def _translated(answer: Mapping[str, Any], language: str) -> str:
+    return str(answer.get(language) or "").strip()
+
+
+async def _first_answer(
+    calls: Sequence[Awaitable[dict[str, Any]]], languages: Sequence[str]
+) -> dict[str, Any]:
+    """Aynı anda başlayan çağrılardan, hedef dillerden en az birinin çevirisini taşıyan ilk cevap;
+    öbürleri iptal edilir. Hata veren ya da çeviri taşımayan cevap (boş, başka anahtarlı, değeri
+    boş) yarışı bitirmez. Çeviri taşıyan cevap yoksa: bir çağrı hata verdiyse o hata yükselir
+    (sıra fark etmez), hiçbiri hata vermediyse boş sözlük döner."""
     tasks = [asyncio.ensure_future(call) for call in calls]
-    answer: dict[str, Any] = {}
     error: Exception | None = None
     try:
         for finished in asyncio.as_completed(tasks):
@@ -169,14 +175,14 @@ async def _first_answer(calls: Sequence[Awaitable[dict[str, Any]]]) -> dict[str,
             except Exception as failure:
                 error = failure
                 continue
-            if answer:
+            if any(_translated(answer, language) for language in languages):
                 return answer
     finally:
         for task in tasks:
             task.cancel()
     if error is not None:
         raise error
-    return answer
+    return {}
 
 
 def make_translator(*clients: JsonModel) -> Translator:
@@ -190,9 +196,10 @@ def make_translator(*clients: JsonModel) -> Translator:
             source=_LANGUAGE_NAMES.get(source, source), targets=names, codes=", ".join(others)
         )
         parsed = await _first_answer(
-            [client.complete(system, question, _TRANSLATE_MAX_TOKENS) for client in clients]
+            [client.complete(system, question, _TRANSLATE_MAX_TOKENS) for client in clients],
+            others,
         )
-        texts = {t: question if t == source else str(parsed.get(t) or "").strip() for t in targets}
+        texts = {t: question if t == source else _translated(parsed, t) for t in targets}
         return bm25_text({t: text for t, text in texts.items() if text}, question)
 
     return translate
