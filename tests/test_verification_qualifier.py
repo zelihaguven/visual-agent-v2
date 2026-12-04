@@ -592,3 +592,376 @@ def test_numeric_sizes_with_code_values_are_a_known_gap() -> None:
     sources = _sources("Kalem: Etiket kodu | 38: ETK-6154 | 40: ETK-6155", language="tr")
     check = _check("Etiket kodu ETK-6154.", "38: ETK-6154", sources, asked="etiket kodu ne?")
     assert not any(VARIANT_PROBLEM in problem for problem in check.problems)
+
+
+# --- Mutasyon denetimi (tur 4): hücre bağının gizlediği ve gösterdiği cümleler birebir ---
+
+NAME_PROBLEM = "cümlede alıntısının kaynağında olmayan ad"
+UNQUOTED_PROBLEM = "satır tek bir varyanta ait, varyant hücresi alıntıda değil"
+PREFIX_PROBLEM = "önekli etiketin değeri öneksiz etiket diye sunulmuş"
+DETACHED_PROBLEM = "alıntı parçası hücre başında değil"
+MIXED_SOURCES = "alıntılar farklı kaynaklardan birleştirilmiş"
+WIDE_SIZES = "Ölçü: Bel | Erkek Beden S: 72,0 | Erkek Beden M: 74,0"
+TWO_LINES = "Ebat: Bel | S: 38,0 | M: 40,0\nEbat: Kalça | S: 40,0 | M: 42,0"
+SHAFT = "Parça: Mil | Çap: 12,0 | Boy: 30,0"
+MAX_PRESSURE = "Azami Çalışma Basıncı: 9,0 bar | Süre: 2 dk"
+PRESSURE = "Çalışma Basıncı: 6,0 bar | Süre: 5 dk"
+SWATCH = "Parça: Logo | 100: Venom Red: Venom Red 690"
+SWATCH_HEADER = "Parça | 100: Venom Red | 200: Blue Haze"
+KIDS_CHART = "Measurement Chart | FW27 | Kids Apparel Chart Size Range | Apparel (XS-5XL)"
+BIG_KIDS_CHART = "Measurement Chart | FW27 | Big Kids Apparel Chart Size Range | Apparel (XS-5XL)"
+PLAIN_SIZE_RANGE = "Sub Category | Sportstyle | Size Range | XS-4XL"
+MAX_PRESSURE_HIDDEN = f"hücre bağı: {PREFIX_PROBLEM}: ['azami çalişma basinci']"
+
+
+def _bond(reason: str, values: str) -> tuple[str, ...]:
+    return (f"hücre bağı: {reason}: {values}",)
+
+
+@pytest.mark.parametrize(
+    ("rows", "text", "quote", "problems"),
+    [
+        # Etiketsiz değer: aynı değeri taşıyan iki beden de, iki ayrı değer de etiket ister.
+        (
+            ("Ebat: Bel | 36: 38 | 38: 38 | 40: 42",),
+            "Bel 38.",
+            "36: 38",
+            _bond(VARIANT_PROBLEM, "['36', '38']"),
+        ),
+        (
+            (NUMERIC_SIZES,),
+            "İç paça 72,0 ve 74,0.",
+            "38: 72,0 | 40: 74,0",
+            _bond(VARIANT_PROBLEM, "['38', '40']"),
+        ),
+        (
+            ("Ebat: Kol boyu | 38: 12,0 | 40: 14,0",),
+            "Kol boyu 12,0 ve 14,0.",
+            "38: 12,0 | 40: 14,0",
+            _bond(VARIANT_PROBLEM, "['38', '40']"),
+        ),
+        (
+            ("Ebat: Bel | S: 38,0 | M: 38,0 | L: 42,0",),
+            "Bel 38,0.",
+            "M: 38,0",
+            _bond(VARIANT_PROBLEM, "['m', 's']"),
+        ),
+        # Etiket sanılan değerler atlanır, kalan etiketsiz değerlerin hepsi yine yazılır.
+        (
+            ("Ebat: Bel | 30: 32 | 32: 34 | 34: 36 | 50: 61 | 52: 63 | 54: 65",),
+            "32 beden 34, 34 beden 36; ayrıca 61, 63 ve 65.",
+            "30: 32 | 32: 34 | 34: 36 | 50: 61 | 52: 63 | 54: 65",
+            _bond(VARIANT_PROBLEM, "['50', '52', '54']"),
+        ),
+        # Üç sözcüklü ortak başlı etiket: beden kodu son sözcüktür, aradaki sözcük ad değildir.
+        (
+            (WIDE_SIZES,),
+            "Bel 74,0.",
+            "Erkek Beden M: 74,0",
+            _bond(VARIANT_PROBLEM, "['erkek beden m']"),
+        ),
+        (
+            (WIDE_SIZES,),
+            "Beden tablosunda bel 74,0.",
+            "Erkek Beden M: 74,0",
+            _bond(VARIANT_PROBLEM, "['erkek beden m']"),
+        ),
+        # Değeri bütün bedenlerde aynı olan gruptan sonraki grup da denetlenir.
+        (
+            ("Ölçü: Bel | Tol S: 1,0 | Tol M: 1,0 | Beden S: 38,0 | Beden M: 40,0",),
+            "Bel 38,0.",
+            "Beden S: 38,0",
+            _bond(VARIANT_PROBLEM, "['beden s']"),
+        ),
+        # Çok satırlı kaynakta alıntı ikinci satırdaysa o satırın varyantı aranır.
+        ((TWO_LINES,), "Kalça 42,0.", "M: 42,0", _bond(VARIANT_PROBLEM, "['m']")),
+        # Kural D: varyant adı yalnız değerin içinde alıntılanmışsa hücre alıntılanmış sayılmaz.
+        (
+            (SWATCH,),
+            "Renk kodu 690.",
+            "Venom Red 690",
+            _bond(UNQUOTED_PROBLEM, "['100: Venom Red']"),
+        ),
+        # Üç parçalı alıntıda da her parça hücre başından başlar.
+        (
+            (SHAFT,),
+            "Milin çapı 12,0, boyu 30,0.",
+            "Parça: Mil … 12,0 … Boy: 30,0",
+            _bond(DETACHED_PROBLEM, "[1]"),
+        ),
+        # Kural E: değer başka yazımla ("9" / "9,0") ve yanında başka sayıyla da söylenmiş sayılır.
+        (
+            (MAX_PRESSURE, PRESSURE),
+            "Çalışma basıncı 9 bar.",
+            "Azami Çalışma Basıncı: 9,0 bar",
+            (MAX_PRESSURE_HIDDEN,),
+        ),
+        (
+            (MAX_PRESSURE, PRESSURE),
+            "Çalışma basıncı 9 bar, süre 2 dk.",
+            MAX_PRESSURE,
+            (MAX_PRESSURE_HIDDEN,),
+        ),
+        # Kural E: altı sözcüklü etiket de etikettir.
+        (
+            (BIG_KIDS_CHART, PLAIN_SIZE_RANGE),
+            "Size aralığı XS-5XL.",
+            "Big Kids Apparel Chart Size Range | Apparel (XS-5XL)",
+            _bond(PREFIX_PROBLEM, "['big kids apparel chart size range']"),
+        ),
+    ],
+)
+def test_cell_bond_hides_with_the_exact_reason(
+    rows: tuple[str, ...], text: str, quote: str, problems: tuple[str, ...]
+) -> None:
+    """Gizlenen cümlenin gerekçesi ve eksik etiketleri birebir yazılır."""
+    check = _check(text, quote, _sources(*rows, language="tr"), asked="kaç?")
+    assert not check.ok
+    assert check.problems == problems
+
+
+@pytest.mark.parametrize(
+    ("rows", "text", "quote"),
+    [
+        # Sayısal kardeşlerde etiket olarak okunan sayı, kendi değeri küçük yazılsa da etikettir.
+        (("Adet: Fiyat | 10: 12 | 12: 11",), "12 adette fiyat 11.", "12: 11"),
+        # Aynı değeri taşıyan bedenlerden herhangi birinin adı yeter.
+        (("Ebat: Bel | S: 38,0 | M: 38,0 | L: 42,0",), "M beden bel 38,0.", "M: 38,0"),
+        # Etiketi boş hücre satırı bozmaz.
+        (("Ebat: Bel | : 5 | S: 38,0 | M: 40,0",), "S beden bel 38,0.", "S: 38,0"),
+        # İlk sözcüğü kısa kod olan çok sözcüklü etiketler ve ortak başlı adlar varyant değildir.
+        (
+            ("Ürün: Kapak | KG Brüt: 12,5 | KG Net: 11,0",),
+            "Kapağın brüt ağırlığı 12,5.",
+            "KG Brüt: 12,5",
+        ),
+        (("Parça: Mil | Dış çap: 12,0 | Dış boy: 30,0",), "Milin dış çapı 12,0.", "Dış çap: 12,0"),
+        # Başı farklı kodlu etiketler ("Beden S", "Kalıp B") aynı grup değildir.
+        (("Ölçü: Bel | Beden S: 72,0 | Kalıp B: 74,0",), "Bel 72,0.", "Beden S: 72,0"),
+        (
+            ("Ölçü: Bel | Erkek Beden S: 72,0 | Erkek Kalıp B: 74,0",),
+            "Bel 72,0.",
+            "Erkek Beden S: 72,0",
+        ),
+        # Üç sözcüklü etikette beden kodu son sözcüktür; ortak baş hangi harfle başlarsa başlasın.
+        ((WIDE_SIZES,), "M için bel 74,0.", "Erkek Beden M: 74,0"),
+        (("Ölçü: Bel | Size S: 38,0 | Size M: 40,0",), "M size bel 40,0.", "Size M: 40,0"),
+        # Çok satırlı kaynakta yalnız alıntının geçtiği satırın varyantları aranır.
+        ((TWO_LINES,), "M beden bel 40,0.", "M: 40,0"),
+        (
+            ("Ebat: Yaka payı | S: 1,0 | M: 1,0\nEbat: Kol payı | S: 1,0 | M: 1,5",),
+            "Yaka payı 1,0.",
+            "Ebat: Yaka payı | S: 1,0",
+        ),
+        # Başlık satırında tek geçen numaralı ad ve harfli başlık hücreleri varyant değildir.
+        (
+            ("Parametre: Hız | Seviye 2: 40", "Parametre | Birim | Seviye 2"),
+            "Hız 40.",
+            "Seviye 2: 40",
+        ),
+        (
+            ("Malzeme: Etiket | Konum: Yaka | Adet: 2", "Malzeme | Konum | Adet | Kullanım"),
+            "Yakada 2 etiket kullanılır.",
+            "Konum: Yaka | Adet: 2",
+        ),
+        # Kural A: tek sözcüklü hücre ve rakamlı değer başka kaynağın adı sayılmaz.
+        (
+            ("Kalem: Ön panel | Adet: 4", "Kalem: Arka panel | Kumaş: Pamuk"),
+            "Ön panelden 4 adet kullanılır, kumaş bilgisi ayrı satırdadır.",
+            "Kalem: Ön panel | Adet: 4",
+        ),
+        (
+            ("Kalem: Conta | Yedek: 2 adet", "Kalem: Kapak | Not: 2 adet yedek"),
+            "Contadan 2 adet yedek bulunur.",
+            "Yedek: 2 adet",
+        ),
+        # Her parçası hücre başından başlayan üç parçalı alıntı geçer.
+        ((SHAFT,), "Milin çapı 12,0, boyu 30,0.", "Parça: Mil … Çap: 12,0 … Boy: 30,0"),
+        # Kural E: önekli hücrenin değeri söylenmiyorsa ya da önek etiketin ilk sözcüğüyle
+        # birlikte ("kids apparel chart size") geçiyorsa gizlenmez.
+        ((MAX_PRESSURE, PRESSURE), "Süre 2 dk.", MAX_PRESSURE),
+        (
+            (KIDS_CHART, PLAIN_SIZE_RANGE),
+            "Kids apparel chart size aralığı XS-5XL.",
+            "Kids Apparel Chart Size Range | Apparel (XS-5XL)",
+        ),
+    ],
+)
+def test_cell_bond_keeps_correct_sentences(rows: tuple[str, ...], text: str, quote: str) -> None:
+    """Değeri kendi hücresinden söyleyen cümle gizlenmez."""
+    check = _check(text, quote, _sources(*rows, language="tr"), asked="kaç?")
+    assert check.problems == ()
+    assert check.ok
+
+
+def test_dotless_i_spelling_of_another_rows_name_is_hidden() -> None:
+    """Türkçe klavyesiz büyük harfle yazılmış ad ("IÇ PAÇA") da başka satırın adıdır."""
+    check = _check("S beden IÇ PAÇA 100,0.", "S: 100,0", SIZES, source_no=3)
+    assert not check.ok
+    assert check.problems == _bond(NAME_PROBLEM, "['iç paça']")
+
+
+def test_table_lines_inside_plain_sources_give_names() -> None:
+    """Tablo satırı işaretli olmayan kaynağın " | " içeren satırı da ad verir; önündeki düz yazı
+    satırı sonraki satırların okunmasını kesmez."""
+    chart = f"Measurement chart\n{CHART_SIZE_RANGE}"
+    sources = {
+        number: PromptSource(number=number, text=text, language="en")
+        for number, text in enumerate((SIZE_RANGE, chart), start=1)
+    }
+    check = _check("Chart Size Range değeri XS-4XL, SMT-4XLT.", "XS-4XL, SMT-4XLT", sources)
+    assert not check.ok
+    assert check.problems == _bond(NAME_PROBLEM, "['chart size range']")
+
+
+@pytest.mark.parametrize(
+    ("titles", "problems"),
+    [
+        # Aynı belge adı ayrı dizgi nesneleri olarak gelir (katalogdan); yine aynı belgedir.
+        (("Kazan föyü", "Kazan föyü"), (MAX_PRESSURE_HIDDEN,)),
+        # Adı alfabede önce gelen başka belgenin öneksiz etiketi sayılmaz.
+        (("Kazan föyü", "Brülör föyü"), ()),
+    ],
+)
+def test_plain_label_counts_only_within_the_same_document(
+    titles: tuple[str, str], problems: tuple[str, ...]
+) -> None:
+    sources = {
+        number: PromptSource(
+            number=number, text=text, is_table_row=True, title=" ".join(title.split())
+        )
+        for number, (title, text) in enumerate(
+            zip(titles, (MAX_PRESSURE, PRESSURE), strict=True), start=1
+        )
+    }
+    check = _check("Çalışma basıncı 9 bar.", "Azami Çalışma Basıncı: 9,0 bar", sources)
+    assert check.problems == problems
+    assert check.ok is (not problems)
+
+
+@pytest.mark.parametrize(
+    ("sources", "text", "quotes", "problems"),
+    [
+        # Kural C: az hücreli ilk alıntı sonraki alıntının denetimini kesmez.
+        (
+            _sources("Ebat: İç paça | Small: 72,0 | Medium: 74,0", language="tr"),
+            "Medium iç paça 72,0.",
+            ((1, "Ebat: İç paça"), (1, "Small: 72,0 | Medium: 74,0")),
+            _bond(CELL_PROBLEM, "['72,0']"),
+        ),
+        # Kural D: varyant hücresi başka kaynağın alıntısıyla alıntılanmış sayılmaz (iki sırada
+        # da); varyantsız ya da muaf ilk kaynak sonrakinin denetimini kesmez. Farklı kaynaklı
+        # parçalarda hücre başı aranmaz.
+        (
+            _sources(SWATCH_HEADER, SWATCH),
+            "Logo kodu 690.",
+            ((1, "100: Venom Red"), (2, "Venom Red 690")),
+            (MIXED_SOURCES, *_bond(UNQUOTED_PROBLEM, "['100: Venom Red']")),
+        ),
+        (
+            _sources(SWATCH, SWATCH_HEADER),
+            "Logo kodu 690.",
+            ((1, "Venom Red 690"), (2, "100: Venom Red")),
+            (MIXED_SOURCES, *_bond(UNQUOTED_PROBLEM, "['100: Venom Red']")),
+        ),
+        (
+            _sources(SWATCH, "Parça: Etiket | 200: Blue Haze: Blue Haze 425"),
+            "Logo kodu 690, etiket kodu 425.",
+            ((1, "100: Venom Red: Venom Red 690"), (2, "Blue Haze 425")),
+            (MIXED_SOURCES, *_bond(UNQUOTED_PROBLEM, "['200: Blue Haze']")),
+        ),
+        # Kural E: düz yazı kaynağından gelen ilk alıntı sonraki tablo alıntısını kesmez.
+        (
+            {
+                1: PromptSource(number=1, text="Kazan devreye alınmadan önce vana kapatılır."),
+                2: PromptSource(number=2, text=MAX_PRESSURE, is_table_row=True),
+                3: PromptSource(number=3, text=PRESSURE, is_table_row=True),
+            },
+            "Vana kapatılır, çalışma basıncı 9 bar.",
+            ((1, "vana kapatılır"), (2, "Azami Çalışma Basıncı: 9,0 bar")),
+            (MIXED_SOURCES, MAX_PRESSURE_HIDDEN),
+        ),
+    ],
+)
+def test_every_quote_of_a_sentence_is_checked(
+    sources: dict[int, PromptSource],
+    text: str,
+    quotes: tuple[tuple[int, str], ...],
+    problems: tuple[str, ...],
+) -> None:
+    """Birden çok alıntılı cümlede her alıntı kendi kaynağıyla denetlenir; gerekçe birebir."""
+    item = ModelItem.model_validate(
+        {"metin": text, "alintilar": [{"kaynak_no": no, "metin": quote} for no, quote in quotes]}
+    )
+    check = verify_item(item, sources, "tr", build_qualifiers(sources, ""))
+    assert not check.ok
+    assert check.problems == problems
+
+
+@pytest.mark.parametrize(
+    ("row", "labels"),
+    [
+        # Etiket en çok altı sözcüktür: altı sözcük etikettir, yedi sözcük değildir.
+        ("Bir İki Üç Dört Beş Altı: X", {"bir iki üç dört beş alti": frozenset({"x"})}),
+        ("Bir İki Üç Dört Beş Altı Yedi: X", {}),
+        # Rakamlı ya da salt sayısal etiket ve boş hücreli çift etiket–değer çifti değildir.
+        ("Seviye 2: 40", {}),
+        ("38: 72,0", {}),
+        ("Ad |  | Soyad", {}),
+        ("Ad | Soyad", {"ad": frozenset({"soyad"})}),
+    ],
+)
+def test_table_labels_are_short_digitless_and_valued(
+    row: str, labels: dict[str, frozenset[str]]
+) -> None:
+    assert table_labels([row]) == labels
+
+
+# --- Bilinen açıklar (tur 4 mutasyon incelemesi, 2026-12-04): değer bedensiz gösteriliyor.
+# Kod değişmedi (kural 1 kararı ürün sahibinde); açık kapanınca testler kendiliğinden kırılır.
+
+
+@pytest.mark.xfail(
+    strict=True, reason="açık: birim ya da işaret taşıyan değer sayısal beden sütunu sayılmıyor"
+)
+@pytest.mark.parametrize(
+    ("row", "text", "quote"),
+    [
+        ("Ebat: İç paça | 38: 72,0 cm | 40: 74,0 cm", "İç paça 72,0 cm.", "38: 72,0 cm"),
+        ("Ebat: Pay | 38: ±0,5 | 40: ±1,0", "Pay ±0,5.", "38: ±0,5"),
+    ],
+)
+def test_numeric_size_column_with_a_unit_or_sign_needs_its_size(
+    row: str, text: str, quote: str
+) -> None:
+    """ "38: 72,0" bedensiz gizlenir; değer "72,0 cm" yazılınca sütun varyant sayılmıyor."""
+    assert _check(text, quote, _sources(row, language="tr")).problems
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="açık: değerin birimi ya da işareti cümlede düşünce değer geçmiyor sayılıyor",
+)
+@pytest.mark.parametrize(
+    ("row", "text", "quote"),
+    [
+        ("Ebat: Bel | S: 38,0 cm | M: 40,0 cm", "Bel 38,0.", "S: 38,0 cm"),
+        ("Ebat: Bel | S: 38,0 cm | M: 40,0 cm", "Bel 38 cm.", "S: 38,0 cm"),
+        ("Ebat: Tolerans | S: ±0,5 | M: ±1,0", "Tolerans 0,5.", "S: ±0,5"),
+    ],
+)
+def test_size_value_said_without_its_unit_or_sign_still_needs_its_size(
+    row: str, text: str, quote: str
+) -> None:
+    """ "Bel 38,0 cm." bedensiz gizlenir; aynı değer birimsiz söylenince gizlenmiyor."""
+    assert _check(text, quote, _sources(row, language="tr")).problems
+
+
+@pytest.mark.xfail(
+    strict=True, reason="açık: iki bedenin değeri, biri öbürünün etiketine eşitse bedensiz geçiyor"
+)
+def test_two_size_values_are_not_read_as_a_size_and_its_value() -> None:
+    """ "36: 38 | 38: 40 | 40: 42": "Bel 40 ve 42" 38 ve 40 bedenlerinin değerleridir; cümle
+    hangi bedenler olduğunu söylemiyor. ("Bel 40." tek başına gizlenir.)"""
+    sources = _sources("Ebat: Bel | 36: 38 | 38: 40 | 40: 42", language="tr")
+    assert _check("Bel 40 ve 42.", "38: 40 | 40: 42", sources).problems
