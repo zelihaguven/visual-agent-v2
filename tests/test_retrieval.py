@@ -202,6 +202,87 @@ def test_translator_does_not_ask_for_the_questions_own_language_and_records_the_
     assert "into: English." in system and "(en)" in system and "Turkish, " not in system
 
 
+def _race(answers: dict[str, object]) -> tuple[str, list[str], list[str]]:
+    """İki istemcili çeviri: ilk sıradaki sağlayıcıya göre cevap (`answers`); "bekle" hiç dönmez.
+    Döner: çeviri, kayda giren sağlayıcılar, isteklerin ilk sıradaki sağlayıcıları."""
+    import json
+
+    from visual_agent.ask.clients import translation_rivals
+    from visual_agent.generation.helpers import HELPER_PROVIDERS
+
+    asked: list[str] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        provider = json.loads(request.content)["provider"]
+        assert provider["zdr"] is True and sorted(provider["only"]) == ["alpha", "beta", "gamma"]
+        first = provider["order"][0]
+        asked.append(first)
+        answer = answers[first]
+        if answer == "bekle":
+            await asyncio.Event().wait()
+        if isinstance(answer, int):
+            return httpx.Response(answer)
+        message = {"message": {"content": answer}}
+        return httpx.Response(200, json={"provider": first, "choices": [message]})
+
+    async def run() -> tuple[str, list[str]]:
+        used: list[str] = []
+        HELPER_PROVIDERS.set(used)
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            helper = JsonModel(http, "https://router.test/api/v1", "k", "m", _RIVALS, ())
+            translator = make_translator(*translation_rivals(helper))
+            return await asyncio.wait_for(translator("iç paça", "tr", ["en"]), 5), used
+
+    text, used = asyncio.run(run())
+    return text, used, sorted(asked)
+
+
+_RIVALS = ("alpha", "beta", "gamma")
+
+
+@pytest.mark.parametrize(
+    ("answers", "winner"),
+    [
+        ({"alpha": "bekle", "beta": '{"en": "inseam"}'}, "beta"),
+        ({"alpha": '{"en": "inseam"}', "beta": "bekle"}, "alpha"),
+        ({"alpha": 503, "beta": '{"en": "inseam"}'}, "beta"),
+        ({"alpha": "çeviri yok", "beta": '{"en": "inseam"}'}, "beta"),
+    ],
+)
+def test_translation_races_two_providers_and_takes_the_first_answer(
+    answers: dict[str, object], winner: str
+) -> None:
+    """Yanıt vermeyen, hata veren ya da boş dönen sağlayıcı çeviriyi düşürmez; öbürü alınır."""
+    text, used, asked = _race(answers)
+
+    assert text == "inseam"
+    assert winner in used
+    assert asked == ["alpha", "beta"]
+
+
+def test_translation_race_fails_only_when_both_providers_fail() -> None:
+    with pytest.raises(httpx.HTTPStatusError):
+        _race({"alpha": 503, "beta": 503})
+
+
+def test_translation_race_needs_two_providers() -> None:
+    from visual_agent.ask.clients import translation_rivals
+
+    async def run() -> list[tuple[str, ...]]:
+        async with httpx.AsyncClient() as http:
+            one = JsonModel(http, "u", "k", "m", ("alpha",), ("x",))
+            three = JsonModel(http, "u", "k", "m", _RIVALS, ("x",))
+            rivals = [*translation_rivals(one), *translation_rivals(three)]
+            assert all(rival.ignored_providers == ("x",) for rival in rivals)
+            return [tuple(rival.providers) for rival in rivals]
+
+    assert asyncio.run(run()) == [
+        ("alpha",),
+        ("alpha", "beta", "gamma"),
+        ("beta", "gamma", "alpha"),
+    ]
+
+
 def test_embedded_folder_keeps_vectors_after_reopening(tmp_path: Path) -> None:
     folder = str(tmp_path / "qdrant")
 

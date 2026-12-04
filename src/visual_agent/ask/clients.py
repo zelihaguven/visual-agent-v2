@@ -1,5 +1,7 @@
 """Soru hattının model istemcileri ve bağımlılıkları; uygulama ve ölçüm aynı yerden kurar."""
 
+from dataclasses import replace
+
 import httpx
 
 from visual_agent.ask.deps import AskDeps, Retriever
@@ -20,6 +22,13 @@ from visual_agent.generation.openrouter import (
 )
 from visual_agent.generation.prompts import load_answer_prompt, load_answer_schema
 from visual_agent.settings import Settings
+
+
+def translation_rivals(helper: JsonModel) -> list[JsonModel]:
+    """Çeviri yarışının iki istemcisi: aynı ZDR sağlayıcıları, ilk sırada ayrı sağlayıcı. Yedek
+    sağlayıcılar ikisinde de kalır; tek sağlayıcı varsa yarış yoktur."""
+    names = tuple(helper.providers)
+    return [replace(helper, providers=names[k:] + names[:k]) for k in range(min(2, len(names)))]
 
 
 def helper_model(
@@ -69,7 +78,7 @@ async def build_ask_deps(
         retriever=retriever,
         answer_client=answer,
         system_prompt=load_answer_prompt(),
-        translator=make_translator(helper),
+        translator=make_translator(*translation_rivals(helper)),
         rewriter=make_rewriter(helper),
         intent_classifier=make_intent_classifier(helper),
         top_k=settings.top_k,
