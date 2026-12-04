@@ -1561,6 +1561,22 @@ def test_scope_not_from_the_button_keeps_the_query() -> None:
     assert retriever.calls[0]["query"] == question
 
 
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        # İnceleme (2026-12-04): öbek başka bir kodun parçasıysa koddan koparılmaz.
+        ("QC-SP-22 test yöntemi nedir?", "QC-SP-22 test yöntemi nedir?"),
+        ("QC-SP_B kabul sınırı kaç?", "QC-SP_B kabul sınırı kaç?"),
+        ("QC-SP kabul sınırı kaç?", "kabul sınırı kaç?"),
+    ],
+)
+def test_phrase_inside_another_code_is_kept(question: str, expected: str) -> None:
+    pages = [_page_row(f"t:{20 + page}", page, "Lacoste | QC-SP | Rev 3") for page in (1, 2, 3)]
+    index = build_identifier_index([*_PAGED, *pages])
+
+    assert index.without_repeated_phrases(question, "t") == expected
+
+
 def test_phrase_on_few_pages_is_kept() -> None:
     deps, retriever = _button_deps()
 
