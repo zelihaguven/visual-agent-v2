@@ -360,6 +360,47 @@ def _without_relative_tables(
     return tuple(hit for hit in hits if not _RELATIVE_RE.search(_table_note(hit.chunk, chunk_of)))
 
 
+_MAX_NEIGHBOUR_ROWS = 4
+"""Sütun adı taşımayan satırlar için eklenen komşu satırların üst sınırı. Sınırsız eklemede
+günlükteki sorularda 8 kaynağa 10 satıra kadar ekleniyordu (adsız satırı olan 88 kaydın 51'inde 6
+ve üstü): istem iki katını aşıyor. 4 satır kaynakları en çok yarı oranında büyütür; ilk iki adsız
+satırın tablo başlıklarına ve ilkinin iki komşusuna yeter."""
+
+
+def _with_table_neighbours(hits: Sequence[Hit], chunk_of: ChunkOf) -> tuple[Hit, ...]:
+    """Hiçbir hücresi sütun adı taşımayan tablo satırı ("38 | 40,5 | 1,0") tek başına ne dediğini
+    söylemez (kural 8): aynı tablonun ilk satırı (başlık satırı olabilir), sonra bir önceki ve bir
+    sonraki satırı da kaynak olur. Tablo, fark tablosu notundaki yolla bulunur (karar 0029). Eklenen
+    satır sıradan kaynaktır: kendi parça kimliği ve belirsiz işaretleriyle doğrulanır."""
+    known = {hit.chunk.chunk_id for hit in hits}
+    firsts: list[Hit] = []
+    around: list[Hit] = []
+    for hit in hits:
+        row = hit.chunk
+        doc_id, _, position = row.chunk_id.rpartition(":")
+        if (
+            row.kind is not ChunkKind.TABLE_ROW
+            or any(": " in cell for cell in row.text.split(" | "))
+            or row.location.page is None
+            or not row.location.boxes
+            or not position.isdigit()
+        ):
+            continue
+        index = first = int(position)
+        while _same_table(row, chunk_of(f"{doc_id}:{first - 1}")):
+            first -= 1
+        for place, group in ((first, firsts), (index - 1, around), (index + 1, around)):
+            neighbour = chunk_of(f"{doc_id}:{place}")
+            if (
+                neighbour is not None
+                and _same_table(row, neighbour)
+                and (neighbour.chunk_id not in known)
+            ):
+                known.add(neighbour.chunk_id)
+                group.append(Hit(chunk=neighbour, score=hit.score))
+    return (*hits, *[*firsts, *around][:_MAX_NEIGHBOUR_ROWS])
+
+
 async def retrieve(state: AskState, deps: AskDeps) -> AskState:
     """Arama daima kapsamla sınırlıdır: katalogda yalnız hazır belgeler vardır."""
     domain = _search_domain(state)
@@ -389,6 +430,7 @@ async def retrieve(state: AskState, deps: AskDeps) -> AskState:
     )[: deps.top_k]
     if not hits:
         return replace(state, result=NotFound())
+    hits = _with_table_neighbours(hits, deps.identifiers.chunk)
     if state.request.on_event is not None:
         sources = [_citation(hit).model_dump(mode="json") for hit in hits]
         state.request.on_event({"type": "sources", "sources": sources})

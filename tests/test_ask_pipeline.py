@@ -1319,6 +1319,66 @@ def test_rows_without_a_page_box_do_not_look_for_a_neighbouring_note() -> None:
     assert "Beden M: 12 1/4" in prompt
 
 
+_GRID = [
+    "Dim | Description | SM | MD",
+    "RS005 | Front Rise | 11 | 12 1/4",
+    "RS010 | Back Rise | 14 | 15",
+]
+
+
+def test_row_without_column_names_brings_its_table_header_and_neighbours() -> None:
+    """Kural 8: "RS010 | Back Rise | 14 | 15" hangi sütunun hangi beden olduğunu söylemez."""
+    chunks = [_on_page(n, text) for n, text in enumerate(_GRID, start=1)]
+    other = _on_page(4, "WA025 | Waist | 30 | 32", box=(10.0, 400.0, 500.0, 500.0))
+
+    prompt = _prompt_with([*chunks, other], hits=[chunks[2]])
+
+    assert prompt.index("RS010 | Back Rise") < prompt.index("Dim | Description | SM | MD")
+    assert "RS005 | Front Rise" in prompt
+    assert "WA025" not in prompt
+
+
+def test_row_with_column_names_brings_no_neighbour() -> None:
+    chunks = [_on_page(1, _GRID[0]), _on_page(2, _ABSOLUTE_ROW)]
+
+    assert _GRID[0] not in _prompt_with(chunks, hits=[chunks[1]])
+
+
+def test_added_neighbour_rows_are_capped_and_headers_come_first() -> None:
+    tables = [
+        [
+            _on_page(10 * t + n, f"{t}{n} | a | b", box=(10.0, 100.0 * t, 500.0, 100.0 * t + 50))
+            for n in range(4)
+        ]
+        for t in (1, 2, 3)
+    ]
+    chunks = [row for table in tables for row in table]
+
+    prompt = _prompt_with(chunks, hits=[table[2] for table in tables])
+
+    added = [
+        row.text for table in tables for row in table if row.text in prompt and row != table[2]
+    ]
+    assert added == ["10 | a | b", "11 | a | b", "20 | a | b", "30 | a | b"]
+
+
+def test_added_neighbour_row_is_verified_with_its_own_marks() -> None:
+    """Eklenen satır sıradan kaynaktır: belirsiz okunmuş değeri gizlenir."""
+    header = _on_page(1, _GRID[0])
+    uncertain = _on_page(2, _GRID[1]).model_copy(
+        update={"ocr_uncertain": ("11",), "from_ocr": True}
+    )
+    hit = _on_page(3, _GRID[2])
+    payload = answer_payload("Front Rise SM 11.", quote="RS005 | Front Rise | 11", source_no=3)
+    deps = _deps_with([header, uncertain, hit], {"p": "Ölçü föyü"}, FakeClient(payload), hits=[hit])
+
+    outcome = ask(deps, "Front Rise SM kaç?")
+
+    assert [hit.chunk.chunk_id for hit in outcome.hits] == ["p:3", "p:1", "p:2"]
+    assert isinstance(outcome.result, Answered)
+    assert "OCR değeri belirsiz" in str(outcome.result.problems)
+
+
 def _repeated_payload(*texts: str) -> dict[str, object]:
     payload = answer_payload(texts[0])
     payload["cevap"] = [
