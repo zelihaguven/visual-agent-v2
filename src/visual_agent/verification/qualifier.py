@@ -149,7 +149,7 @@ def _column(raw_label: str, raw_value: str) -> _Column:
         parts.add(_norm(words[-1]))
     elif label.isdigit() and _value_kind(value) == _SAME_VALUE:
         # Sayısal beden ya da yıl sütunu ("38: 72,0", "2024: 120"): değerin hangi sütundan
-        # geldiği söylenmeli (karar 0019, Kural C'nin 1. sınırı). Değeri sayı olmayan hücre
+        # geldiği söylenmeli (Kural C'nin 1. sınırı). Değeri sayı olmayan hücre
         # ("001: Black // White") numaralı addır; onu başlık satırı kuralı görür.
         key = _NUMERIC_LABEL
     return _Column(label, value, key, frozenset(parts))
@@ -348,7 +348,7 @@ def _unquoted_variants(
             for q in item.quotes
             if q.source_no == number
             # Yalnız modelin yazdığı parçalar: varyant adı atılan başlık katındaysa tam hücre onu
-            # "alıntılanmış" gösterirdi (inceleme, kural 1).
+            # "alıntılanmış" gösterirdi.
             for piece in quote_pieces(q.text)
         )
         name = _norm(match["name"])
@@ -423,7 +423,7 @@ def _prefixed_label_values(
                 shorter = [" ".join(words[k:]) for k in range(1, len(words))]
                 own = _norm(value)
                 # Öneksiz etiketin önekli değerden farklı bir değeri varsa (aynısı da olsa)
-                # gizlenir: başka satırdaki aynı değer gizlemeyi kaldıramaz (inceleme, kural 1).
+                # gizlenir: başka satırdaki aynı değer gizlemeyi kaldıramaz.
                 base = next((s for s in shorter if plain.get(s, set()) - {own}), None)
                 # Alıntı etiket hücresini ya da yalnız değer hücresini taşıyabilir.
                 in_quote = label in quoted or own in quoted
@@ -484,7 +484,7 @@ def cell_bond_problems(
     own = " ".join(_norm(source.text) for source in cited)
     sentence = _norm(item.text)
     # Ayrık alıntı ("…") parçalarına açılır. Hücre atlanmış alıntı hem modelin yazdığı
-    # parçalarla hem kaynaktaki tam hücrelerle denetlenir (inceleme: tam hücrenin uzun başlık
+    # parçalarla hem kaynaktaki tam hücrelerle denetlenir (tam hücrenin uzun başlık
     # yolu Kural C'yi kör eder; tam hücre satırı ve başlık yolunu gösterir).
     written, full = [], []
     for quote in item.quotes:

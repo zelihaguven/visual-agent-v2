@@ -5,8 +5,8 @@ from typing import Literal
 from pydantic import AliasChoices, AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Süre sınırları ve kaynak sayısı (2026-12-02'de koddan ayara taşındı). Çeviri 1,5 → 2,5 sn
-# (ürün sahibi; kararlar, "BM25 sorgusu belge diline çevrilir"); öbürleri o günkü değerler.
+# Süre sınırları ve kaynak sayısı. Çeviri sınırının gerekçesi: kararlar, "BM25 sorgusu belge
+# diline çevrilir".
 DEFAULT_TOP_K = 8
 DEFAULT_TRANSLATION_LIMIT_SECONDS = 2.5
 DEFAULT_REWRITE_LIMIT_SECONDS = 4.0
@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     # "<arka uç>@<adres>", ör. "mlx-vlm-server@http://localhost:8111/". Boşsa bu sayfaları
     # olan belgeler okuyucuyu bekler.
     page_reader: str | None = None
-    # Sayfa okuyucusunun ikinci okuması ve şekil blokları (karar 0035; OpenRouter, yalnız ZDR).
+    # Sayfa okuyucusunun ikinci okuması ve şekil blokları (OpenRouter, yalnız ZDR).
     # Anahtar yoksa ikinci okuma Tesseract, şekil blokları okunmaz. Bulut cevapları önbellekte
     # saklanır: aynı kırpıntı yeniden işlemede ikinci kez ödenmez.
     reader_model: str = "qwen/qwen3-vl-30b-a3b-instruct"
@@ -98,7 +98,7 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def figure_check_is_another_model(self) -> "Settings":
         """Şekil bloğunu okuyan model kendi okumasını denetleyemez: aynı hatayı iki kez yapar ve
-        değer doğrulanmış görünür (karar 0035)."""
+        değer doğrulanmış görünür."""
         if self.reader_figure_check_model.strip() == self.reader_model.strip():
             raise ValueError(
                 "VA_READER_FIGURE_CHECK_MODEL, VA_READER_MODEL ile aynı olamaz: şekil bloğunu"

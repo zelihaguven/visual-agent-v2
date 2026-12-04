@@ -109,7 +109,7 @@ def _next_path(
     Düzeyi bilinmeyen başlıklar kardeştir, her biri öncekinin yerini alır: alt bölüm yalnız
     düzey kanıtıyla (Markdown, Excel) kurulur; docling ve sayfa okuyucusu düzey vermez,
     sıradaki başlığı öncekinin altına koymak kopuk parçaları ("FW") kök yapıyordu. Tek istisna
-    kod taşıyan ilk başlıktır (karar 0025): belge başlığıdır, kök kalır, sonraki düzeysiz
+    kod taşıyan ilk başlıktır: belge başlığıdır, kök kalır, sonraki düzeysiz
     başlıklar onun altına girer (kod bölüm yolunda olmalı: kod dizini ve cevap denetimi onu
     bağlamdan okur); aynısı yeniden gelirse bölüm yalnız odur.
 
@@ -255,7 +255,7 @@ def _headerless(row: Element) -> bool:
 
 
 def _root_only(path: HeadingPath) -> HeadingPath:
-    """Kod taşıyan kök başlık (0025) kalır: kod dizini ve cevap denetimi onu bölümden okur."""
+    """Kod taşıyan kök başlık kalır: kod dizini ve cevap denetimi onu bölümden okur."""
     return path[:1] if path and path[0][0] == _ROOT_LEVEL else ()
 
 

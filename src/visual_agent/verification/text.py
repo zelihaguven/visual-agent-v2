@@ -122,7 +122,7 @@ _WORD_NUMBER_RE = re.compile(
 # metinde, küçük harfle ya da büyük harfle başlayarak yazılınca sayıdır; tamamı büyük "ON" değildir.
 _TURKISH_TENS = {"on": 10, "on bir": 11, "on iki": 12}
 # Ardından rakam gelen "on" sayı değildir: Türkçe cümledeki İngilizce alıntı ("blocking on 3
-# stripes", günlük 2627).
+# stripes").
 _TURKISH_TENS_RE = re.compile(r"(?<!\w)([oO]n(?:\s+(?:bir|iki))?)(?!\w)(?!\s+\d)(?:\s+(\w+))?")
 _FOLLOWED_NUMBER_RE = re.compile(rf"(?<![\w.,])({NUMBER})\s+(\w+)")
 

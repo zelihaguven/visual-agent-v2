@@ -61,7 +61,7 @@ def default_ingest(settings: Settings) -> Ingest:
 
 
 def cloud_config(settings: Settings) -> "CloudConfig | None":
-    """Sayfa okuyucusunun bulut okuması (karar 0035); anahtar yoksa None (Tesseract). Yalnız
+    """Sayfa okuyucusunun bulut okuması; anahtar yoksa None (Tesseract). Yalnız
     boşluk bırakılmış anahtar da yok sayılır (`apps.local.api_key_missing` gibi)."""
     from visual_agent.ingest.page_reader import CloudConfig
 

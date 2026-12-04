@@ -1,16 +1,15 @@
 """Taranmış sayfaların ve gömülü görsellerin okuyucusu: PaddleOCR-VL okur, ikinci okuma bloğu
-yeniden okur (0011, 0028, 0035).
+yeniden okur.
 
-Karar 0010: sayfa PaddleOCR-VL'nin resmi akışıyla (düzen + bölge) okunur; her bloğun sayı ve
-kodları ikinci okumanın aynı bloktaki okumasıyla sayılarak karşılaştırılır, sayısı tutmayan değer
-belirsiz sayılır ve cevapta gizlenir. Karar 0035: OpenRouter anahtarı varsa ikinci okuma
-Qwen3-VL'dir (ZDR), alınamayan blokta Tesseract; okuyucunun boş bıraktığı şekil bloklarını Qwen3-VL
-okur, Gemma denetler.
+Sayfa PaddleOCR-VL'nin resmi akışıyla (düzen + bölge) okunur; her bloğun sayı ve kodları ikinci
+okumanın aynı bloktaki okumasıyla sayılarak karşılaştırılır, sayısı tutmayan değer belirsiz
+sayılır ve cevapta gizlenir. OpenRouter anahtarı varsa ikinci okuma Qwen3-VL'dir (ZDR), alınamayan
+blokta Tesseract; okuyucunun boş bıraktığı şekil bloklarını Qwen3-VL okur, Gemma denetler
+(kararlar 0010, 0035).
 
 Eşdeğerlik kuralları ve sayarak karşılaştırma `evals/ocr_score.py` ile `evals/ocr_truth.py`
-içindeki ölçülmüş kodun kopyasıdır: o dosyalar sha256 ile donmuştur, uygulama da ölçüm
-paketinden içe aktarmaz. İki kopyanın aynı sonucu verdiğini `tests/test_page_reader.py` set A
-kaydı üzerinde sınar; biri değişirse test kırılır.
+içindeki kodun kopyasıdır; uygulama ölçüm paketinden içe aktarmaz. İki kopyanın kayıtlı
+okumalarda aynı sonucu verdiğini `tests/test_page_reader.py` sınar.
 """
 
 import asyncio
@@ -125,9 +124,9 @@ _LATEX_SYMBOLS = {
 _LATEX_SYMBOL_RE = re.compile(
     r"\\(" + "|".join(sorted(_LATEX_SYMBOLS, key=len)[::-1]) + r")(?![A-Za-z])"
 )
-"""Okuyucunun LaTeX işaretleri düz yazıdır: "10mm \\rightarrow 11mm" "10mm → 11mm" okunur
-(arayüz testi 2026-12-03, 8. soru: cevapta "\\rightarrow" göründü). Dondurulmuş ölçüm kodunda
-yok; set A kaydında bu işaretler geçmediği için iki kopya orada aynı sonucu verir."""
+"""Okuyucunun LaTeX işaretleri düz yazıdır: "10mm \\rightarrow 11mm" "10mm → 11mm" okunur;
+yoksa cevapta "\\rightarrow" görünür. Ölçüm kopyasında yok; kayıtlı okumalarda bu işaretler
+geçmez."""
 _MINUS_RE = re.compile(r"[−–‑]")
 _SIGN_SPACE_RE = re.compile(r"(?<![\w)])- +(?=\d)")
 _SLASH_SPACE_RE = re.compile(r"(?<=\d) */ *(?=\d)")
@@ -142,8 +141,8 @@ def _script_fraction(match: re.Match[str]) -> str:
 
 def canonical(text: str) -> str:
     """Değerin karşılaştırılan yazımı: kesir, eksi, boşluk ve tırnak yazımları tekleşir.
-    Kesir yazımları ölçülmüş kopyadan (evals/ocr_truth.py) geniştir: çift parantezli argüman ve
-    kesri saran grup parantezi (2026-11-26); set A okumalarında ikisi de geçmez."""
+    Kesir yazımları ölçüm kopyasından (evals/ocr_truth.py) geniştir: çift parantezli argüman ve
+    kesri saran grup parantezi; kayıtlı okumalarda ikisi de geçmez."""
     text = _ORDINAL_RE.sub(r"\1", text)
     text = _LATEX_SYMBOL_RE.sub(lambda match: _LATEX_SYMBOLS[match.group(1)], text)
     text = _LATEX_GROUP_RE.sub(r"\1", text)
@@ -243,8 +242,8 @@ _CODE_RE = re.compile(r"^[A-ZÇĞİÖŞÜ]{2,}(?:-[A-Z0-9ÇĞİÖŞÜ]+)*$")
 
 
 _LETTER_COMMA_DIGIT_RE = re.compile(r"(?<=[^\W\d_]),(?=\d)")
-"""Harften sonra virgül, ardından rakam iki sözcüktür ("9th,2025"; arayüz testi 2026-12-03,
-11. soru: öbür okuma "9th, 2025"). Rakamlar arasındaki virgül sayının parçasıdır ("3,201")."""
+"""Harften sonra virgül, ardından rakam iki sözcüktür ("9th,2025"; öbür okuma
+"9th, 2025" yazar). Rakamlar arasındaki virgül sayının parçasıdır ("3,201")."""
 
 
 def _words(text: str) -> list[str]:
@@ -267,8 +266,8 @@ def count_mismatches(primary: str, second: str) -> list[str]:
     """Birinci okumanın sayı ve kod parçalarından, iki okumada geçiş sayısı farklı olanlar.
     Bilinen zayıflık: aynı bloktaki iki hata birbirini dengelerse sayılar tutar ve geçer.
 
-    Rakamlı parçada harf büyüklüğü karşılaştırmaya girmez ("KNT-226131/LIVe" ile "…/LIVE";
-    arayüz testi 2026-12-03, 1. soru): rakamlar aynen karşılaştırılır. Rakamsız kodlar (0035)
+    Rakamlı parçada harf büyüklüğü karşılaştırmaya girmez ("KNT-226131/LIVe" ile "…/LIVE"):
+    rakamlar aynen karşılaştırılır. Rakamsız kodlar
     büyük-küçük harfe duyarlı kalır. İşaret parçanın kendi yazımıyla döner."""
     first, other = (
         Counter(map(_folded, value_tokens(primary))),
@@ -281,12 +280,12 @@ def count_mismatches(primary: str, second: str) -> list[str]:
 
 def _folded(token: str) -> str:
     """Harf büyüklüğü yalnız ayraçlı kodda eşitlenir ("KNT-226131/LIVe"); bitişik birimli sayı
-    ("10mA" / "10MA", mili / mega) harfe duyarlı kalır (inceleme, kural 1)."""
+    ("10mA" / "10MA", mili / mega) harfe duyarlı kalır."""
     coded = any(ch.isdigit() for ch in token) and any(ch in "-/" for ch in token)
     return token.casefold() if coded else token
 
 
-# --- Satır düzeyinde uyuşma (karar 0035): tablo okumalarında sayım satır satır ---
+# --- Satır düzeyinde uyuşma: tablo okumalarında sayım satır satır ---
 
 
 class RowMarks(dict[int, list[str]]):
@@ -460,8 +459,8 @@ def _cell_mismatches(row: Sequence[str], other: Sequence[str]) -> list[str]:
     """Satır öbür okumada tek bir satıra ve aynı hücre sayısıyla bağlandıysa sayım hücre
     hücredir: uyuşmayan hücrenin uyuşmayan parçaları işaretlenir. Parça satırın uyuşan bir
     hücresinde de geçiyorsa ("13 3/4" yanlış, "14 3/4" doğru: ortak "3/4") işaret uyuşmayan
-    hücrenin bitişik değer yazımıdır ("13 3/4"): doğru hücre gizlenmez (arayüz testi 2026-12-03,
-    3. soru). Yazım bitişik değilse parçanın kendisi işaretlenir (fazla gizler, eksik değil).
+    hücrenin bitişik değer yazımıdır ("13 3/4"): doğru hücre gizlenmez.
+    Yazım bitişik değilse parçanın kendisi işaretlenir (fazla gizler, eksik değil).
     Hizası doğrulanamayan satır (`row_mismatches`) bugünkü gibi parça parça sayılır."""
     wrong = [count_mismatches(cell, second) for cell, second in zip(row, other, strict=True)]
     agreed = {
@@ -535,7 +534,7 @@ def tesseract_reader(executable: str, language: str = "tur+eng") -> SecondReader
     return read
 
 
-# --- Bulut okuması (karar 0035): ikinci okuma Qwen3-VL, şekil blokları Qwen3-VL + Gemma ---
+# --- Bulut okuması: ikinci okuma Qwen3-VL, şekil blokları Qwen3-VL + Gemma ---
 
 CHECK_PROMPT = (
     "Görüntüdeki bütün yazıyı, sayıları ve işaretleri olduğu gibi aynen yaz. Tablo varsa her satırı"
@@ -556,8 +555,8 @@ _RATE_LIMIT_RETRIES = 3
 """429 (istek sınırı) alınan çağrı en çok bu kadar kez beklenip yeniden denenir."""
 _PACED_RETRIES = 6
 """Okuyucu modelinde (Qwen; tek ZDR sağlayıcısı DeepInfra) 6 deneme (2, 4, 8, 16, 32, 60 sn: devre
-yaklaşık 2 dakikadan sonra açılır). 2026-12-01 Lacoste: 429'lar saatte 3, 9, 15; 3 deneme (14 sn)
-tükendi, devre 13:41'de açıldı. Gemma'nın 12 ZDR sağlayıcısı var; onun çağrıları değişmedi."""
+yaklaşık 2 dakikadan sonra açılır): 3 deneme (14 sn) saatlik 429 dalgasında tükeniyordu.
+Gemma'nın 12 ZDR sağlayıcısı var; onun çağrıları bu sınıra girmez."""
 _MIN_REQUEST_GAP = 2.0
 """Okuyucu modelinin istekleri arası en az bu kadar saniye ve aynı anda tek istek (süreç
 içinde). Saatte ≈90 çağrı (dakikada 1,5) sınıra yetmez; 429'lar art arda isteklerde geldi
@@ -738,15 +737,15 @@ def _outage() -> CloudOutage:
 
 @dataclass(frozen=True)
 class CloudReaders:
-    """Bulut okuyucuları (karar 0035): `check` okuyucunun bloklarını ikinci kez okur; okuyucunun
+    """Bulut okuyucuları: `check` okuyucunun bloklarını ikinci kez okur; okuyucunun
     boş bıraktığı şekil bloklarını `figure_read` okur, `figure_check` denetler (ikisi de JSON).
-    Sayfayı kaplayan blok da buluta gider (şirket onayı, 2026-11-27; karar 0035)."""
+    Sayfayı kaplayan blok da buluta gider."""
 
     check: SecondReader
     figure_read: SecondReader
     figure_check: SecondReader
     third: SecondReader | None = None
-    """Kesirde üçüncü okuma (ürün sahibi, 2026-12-03): tablo bloğunu `check` istemiyle Gemma
+    """Kesirde üçüncü okuma: tablo bloğunu `check` istemiyle Gemma
     okur (`_third_reading`)."""
 
 
@@ -801,14 +800,13 @@ _FRACTION_RE = re.compile(r"(?<![\w/])\d+/\d+(?![\w/])")  # tarih ve kod değil
 def _third_reading(
     table: str, other: Sequence[Sequence[str]], row_marks: RowMarks, read: Callable[[], str]
 ) -> str | None:
-    """Kesirde üçüncü okuma (ürün sahibi kararı, 2026-12-03): hizası doğrulanan satırın kesirli
+    """Kesirde üçüncü okuma: hizası doğrulanan satırın kesirli
     hücresinde okuyucu ile ikinci okuma uyuşmazsa tablo bir kez üçüncü okumaya (Gemma) gider.
     Üçüncü okumanın aynı hücresi ikinci okumanınkiyle birebir aynıysa hücre ikinci okumanın
     yazımıyla değişir; değilse hiçbir şey değişmez, değer bugünkü gibi gizli kalır. Karşılaştırma
     yalnız yazım biçimini eşitler (`canonical`: üst/alt simge ve kesir çizgisi türü, "³⁄₈" ile
     "³/₈" ve "3/8" aynı; boşluk tekleşir ama silinmez: "1 1/2" ≠ "11/2"); rakamlar ve eksi
-    işareti birebir (ürün sahibi, 2026-12-03; açılan 104 hücre sayfa görüntüsüyle denetlendi,
-    hepsi doğru). Etiketi tabloda birden çok geçen satır bağlanan eşinden emin olunamadığı için
+    işareti birebir. Etiketi tabloda birden çok geçen satır bağlanan eşinden emin olunamadığı için
     (`_bind` ilk adayı alır) üçüncü okumaya girmez. Şekil
     bloklarındaki Qwen + Gemma ilkesi. Döner: yeni tablo ya da None (değişiklik yok ya da
     üçüncü okuma alınamadı)."""
@@ -1105,7 +1103,7 @@ def _grid_header(
     if depth is None or depth < _MIN_GRID_LEVELS or len({len(row) for row in rows}) != 1:
         return None
     # Gerçek çok katlı başlıkta üst katlar birleşik hücre taşır; yoksa metinli veri satırları
-    # başlığa yutulurdu ("Color | OK" satırı kaybolur, "250 g" "OK" adını alır; inceleme).
+    # başlığa yutulurdu ("Color | OK" satırı kaybolur, "250 g" "OK" adını alır).
     merged = any(end - start > 1 for row in spans[: depth - 1] for start, end, _ in row)
     fits = (
         merged
@@ -1132,7 +1130,7 @@ def _headers_aligned(
     başlık hücresi, birincide o sütunu kaplayan bir başlık hücresiyle aynıdır; birincinin her
     başlık hücresi öbüründe kendi sütun aralığında geçer. Karşılaştırma yalnız harf büyüklüğü,
     boşluk ve sondaki ":" dışında birebir (`_header_name`): "Tol (+)" ile "Tol (-)", "2.5" ile
-    "25" ayrıdır (inceleme). Kesin değilse False: tablo başlıksız kalır."""
+    "25" ayrıdır. Kesin değilse False: tablo başlıksız kalır."""
     head = _second_header(second, len(rows[0]))
     if head is None:
         return False
@@ -1232,8 +1230,8 @@ def _confirmed(
     last: int,
     row_marks: Mapping[int, Sequence[str]] | None,
 ) -> bool:
-    """Başlık satırları ikinci okumayla onaylı mı: işareti çelişen satır hiçbir zaman (inceleme,
-    2026-12-03: ters "Tol (+)" / "Tol (-)"); rakamsız başlık onaylı; rakamlı başlık işaretsizse."""
+    """Başlık satırları ikinci okumayla onaylı mı: işareti çelişen satır hiçbir zaman
+    (ters "Tol (+)" / "Tol (-)"); rakamsız başlık onaylı; rakamlı başlık işaretsizse."""
     if any(index in _signed(row_marks) for index in range(first, last)):
         return False
     if not any(_DIGIT_RE.search(cell) for row in rows[first:last] for cell in row):
@@ -1365,7 +1363,7 @@ def _table_elements(
     by_row = row_marks or {}
     covered = {source for row in grouped for source in row.sources}
     header_marks = (t for r, marks in by_row.items() if r not in covered for t in marks)
-    # Satırları denetlenen tabloda bloğun sayımı satırlara taşınmaz (B2 (f)): her satır kendi
+    # Satırları denetlenen tabloda bloğun sayımı satırlara taşınmaz: her satır kendi
     # eşiyle sayıldı; bloktaki "3/4" farkı bütün satırların "3/4"ünü gizliyordu (3. soru).
     # Etiketi tabloda tekrar eden satır hangi varyanta ait olduğunu taşımaz (6013448 s.11: iki
     # "SL095", biri "↳ Tall"); bu satırlar bloğun sayımını bugünkü gibi alır.
@@ -1447,7 +1445,7 @@ def page_elements(
         tokens = marks.get(block_id, ())
         if not content.strip():
             # (e) Şekil bloğunun metin satırları tek öğedir: çubukların sayıları ve adları aynı
-            # parçada kalır (Bold s.6). Şekil tabloları satır denetimiyle ayrı kalır (0035).
+            # parçada kalır (Bold s.6). Şekil tabloları satır denetimiyle ayrı kalır.
             lines = [canonical(part) for label, part in parts if label != "table"]
             if lines:
                 text = "\n".join(lines)
@@ -1538,7 +1536,7 @@ class PaddleVlReader:
     """PaddleOCR-VL'nin resmi akışı. Model ve sunucu bağlantısı ilk sayfada kurulur.
 
     cache: ham çıktı diskte sha256(model + akış sürümü + arka uç + görüntü) adıyla saklanır
-    (bulut okumalarıyla aynı yol, 2026-12-01 kararı): kural değişince yeniden işlemede okuyucu
+    (bulut okumalarıyla aynı yol): kural değişince yeniden işlemede okuyucu
     yeniden çalışmaz, kuralın etkisi aynı okumayla ölçülür. Arka uç anahtardadır: süreç içi ve
     sunucu okuması aynı görüntüde farklı çıkabilir."""
 
@@ -1758,7 +1756,7 @@ def read_embedded_images(
     second: SecondReader,
     cloud: CloudReaders | None = None,
 ) -> list[Element]:
-    """Metinli sayfadaki gömülü görseller sayfa okuyucusuyla okunur (karar 0028): yalnız görselin
+    """Metinli sayfadaki gömülü görseller sayfa okuyucusuyla okunur: yalnız görselin
     bölgesi kendi çözünürlüğünde çizilir, öğelerin kutuları sayfaya taşınır. Okuyucu yoksa
     `ReaderUnavailable`: belge okuyucuyu bekler."""
     document = pypdfium2.PdfDocument(path)
@@ -1799,7 +1797,7 @@ def read_scanned_pages(
     source_image: Path | None = None,
     cloud: CloudReaders | None = None,
 ) -> list[Element]:
-    """Metin katmanı olmayan, zayıf ya da taranmış metin katmanlı sayfaları okur (0011, 0028).
+    """Metin katmanı olmayan, zayıf ya da taranmış metin katmanlı sayfaları okur.
     Okuyucu yoksa ya da ulaşılamıyorsa `ReaderUnavailable`: sayfa başka yoldan okunmaz, belge
     okuyucuyu bekler.
 

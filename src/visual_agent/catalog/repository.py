@@ -73,7 +73,7 @@ _COLUMNS = (
 _ADDED_COLUMNS = {"topic": "TEXT", "doc_group": "TEXT"}
 """Sonradan eklenen sütunlar: var olan veritabanına açılışta eklenir."""
 _FILLED_FROM = {"doc_group": "topic"}
-"""Eklenirken bir kez başka sütundan doldurulan sütunlar (2026-12-02: grup, bugünkü konudan).
+"""Eklenirken bir kez başka sütundan doldurulan sütunlar (grup, bugünkü konudan).
 Kaynak sütuna dokunulmaz; geri almak için `ALTER TABLE documents DROP COLUMN doc_group`."""
 _VISIBLE = "status != 'deleting'"
 

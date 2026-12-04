@@ -211,7 +211,7 @@ def _cell_readings(cells: Sequence[str], form: Form) -> list[set[str]]:
     owners: dict[str, set[int]] = {}
     for index, cell in enumerate(cells):
         # Hücrenin tamamının etiketi de sayılır: satırda düz "Sample Pull: 200" varsa
-        # "X > Sample Pull: 315"in "Sample Pull" okuması tek hücreye ait değildir (inceleme).
+        # "X > Sample Pull: 315"in "Sample Pull" okuması tek hücreye ait değildir.
         whole_label, separator, _ = cell.rpartition(_LABEL_SEPARATOR)
         if separator and whole_label.strip():
             for k, _segment in enumerate(whole_label.split(_PATH_SEPARATOR)):
@@ -234,12 +234,11 @@ def _cell_readings(cells: Sequence[str], form: Form) -> list[set[str]]:
 
 
 def skipped_cells(quote: str, source: str) -> list[str] | None:
-    """Tablo satırından hücre atlayarak " | " ile birleştirilmiş alıntı (ürün sahibi kararı,
-    2026-12-04; günlük 2603): her parça kaynağın AYNI satırındaki tek bir hücrenin kabul edilen
-    yazımıyla (`_cell_readings`) birebir eşleşir ve parçalar hücre sırasıyla gelir. Aradaki
-    hücrelerin atlanması "…" gibi sayılır. Döner: parçaların karşılığı olan hücrelerin kaynaktaki
-    tam metni; bir parça hücrenin yarısıysa, başka satırdansa ya da birden çok hücreye uyuyorsa
-    None (alıntı bugünkü gibi reddedilir)."""
+    """Tablo satırından hücre atlayarak " | " ile birleştirilmiş alıntı: her parça kaynağın
+    AYNI satırındaki tek bir hücrenin kabul edilen yazımıyla (`_cell_readings`) birebir eşleşir
+    ve parçalar hücre sırasıyla gelir. Aradaki hücrelerin atlanması "…" gibi sayılır. Döner:
+    parçaların karşılığı olan hücrelerin kaynaktaki tam metni; bir parça hücrenin yarısıysa,
+    başka satırdansa ya da birden çok hücreye uyuyorsa None (alıntı bugünkü gibi reddedilir)."""
     parts = [part.strip() for part in quote.split(_CELL_SEPARATOR)]
     if len(parts) < 2 or not all(parts):
         return None
