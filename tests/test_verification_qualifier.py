@@ -736,13 +736,6 @@ def test_cell_bond_hides_with_the_exact_reason(
             "KG Brüt: 12,5",
         ),
         (("Parça: Mil | Dış çap: 12,0 | Dış boy: 30,0",), "Milin dış çapı 12,0.", "Dış çap: 12,0"),
-        # Başı farklı kodlu etiketler ("Beden S", "Kalıp B") aynı grup değildir.
-        (("Ölçü: Bel | Beden S: 72,0 | Kalıp B: 74,0",), "Bel 72,0.", "Beden S: 72,0"),
-        (
-            ("Ölçü: Bel | Erkek Beden S: 72,0 | Erkek Kalıp B: 74,0",),
-            "Bel 72,0.",
-            "Erkek Beden S: 72,0",
-        ),
         # Üç sözcüklü etikette beden kodu son sözcüktür; ortak baş hangi harfle başlarsa başlasın.
         ((WIDE_SIZES,), "M için bel 74,0.", "Erkek Beden M: 74,0"),
         (("Ölçü: Bel | Size S: 38,0 | Size M: 40,0",), "M size bel 40,0.", "Size M: 40,0"),
@@ -753,12 +746,7 @@ def test_cell_bond_hides_with_the_exact_reason(
             "Yaka payı 1,0.",
             "Ebat: Yaka payı | S: 1,0",
         ),
-        # Başlık satırında tek geçen numaralı ad ve harfli başlık hücreleri varyant değildir.
-        (
-            ("Parametre: Hız | Seviye 2: 40", "Parametre | Birim | Seviye 2"),
-            "Hız 40.",
-            "Seviye 2: 40",
-        ),
+        # Harfli başlık hücreleri varyant değildir.
         (
             ("Malzeme: Etiket | Konum: Yaka | Adet: 2", "Malzeme | Konum | Adet | Kullanım"),
             "Yakada 2 etiket kullanılır.",

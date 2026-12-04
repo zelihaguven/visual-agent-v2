@@ -466,6 +466,25 @@ def test_quote_is_only_for_a_unit_only_failure(text: str) -> None:
     assert verify_item(item(text, quote="L: 42,5"), sources, "tr").quote is None
 
 
+def test_sentence_failing_only_on_a_foreign_script_carries_no_quote() -> None:
+    """Alıntı yalnız tek sorun birimse gösterilir; başka tek sorun cümleyi alıntısız gizler."""
+    sources = {1: PromptSource(number=1, text="Bel | M: 40,5 | L: 42,5")}
+
+    check = verify_item(item("L beden bel 42,5 金额.", quote="L: 42,5"), sources, "tr")
+
+    assert check.problems == ("cümlede başka alfabeden karakter",)
+    assert check.quote is None
+
+
+def test_sentence_failing_on_its_unit_and_a_foreign_script_carries_no_quote() -> None:
+    sources = {1: PromptSource(number=1, text="Bel | M: 40,5 | L: 42,5")}
+
+    check = verify_item(item("L beden bel 42,5 cm 金额.", quote="L: 42,5"), sources, "tr")
+
+    assert len(check.problems) == 2
+    assert check.quote is None
+
+
 def _single(source: str, text: str, language: str = "tr", source_language: str = "tr") -> bool:
     sources = {1: PromptSource(number=1, text=source, language=source_language)}
     return verify_item(item(text, quote=source), sources, language).ok

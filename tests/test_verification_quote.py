@@ -3,6 +3,8 @@
 import pytest
 
 from visual_agent.verification.quote import (
+    QUOTE_LIMIT,
+    contains_whole,
     labeled_cells,
     pieces_match,
     quote_matches,
@@ -498,9 +500,8 @@ def test_skipped_cells_returns_the_whole_cells_or_nothing(
     assert skipped_cells(quote, source) == expected
 
 
-# --- Bilinen açıklar (tur 4 mutasyon incelemesi, 2026-12-04): alıntı kaynakta birebir sayılıyor,
-# gösterilen değer kaynaktaki değer değil. Kod değişmedi (kural 1 kararı ürün sahibinde); açık
-# kapanınca testler kendiliğinden kırılır.
+# --- Tur 4 mutasyon incelemesinde (2026-12-04) bulunan açıklar. Tur 5'te kapananların testi
+# geçer; açık kalanı (boşlukla uzatılmış alıntı) xfail'dir ve kapanınca kendiliğinden kırılır.
 
 _KNOWN_GAP_HEAD = (
     "Makine her vardiya başında temizlenir ve yağ seviyesi kontrol edilir, ardından deneme "
@@ -508,7 +509,6 @@ _KNOWN_GAP_HEAD = (
 )
 
 
-@pytest.mark.xfail(strict=True, reason="açık: baştaki ondalık ayraç, boşluklu eksi ve kesir payı")
 @pytest.mark.parametrize(
     ("source", "quote"),
     [
@@ -521,7 +521,7 @@ _KNOWN_GAP_HEAD = (
 def test_quote_cannot_start_inside_a_leading_decimal_a_spaced_minus_or_a_fraction(
     source: str, quote: str
 ) -> None:
-    """ "0,5 mm"den "5 mm" ve "-5 °C"den "5 °C" reddedilir; bu yazımlarda reddedilmiyor."""
+    """ "0,5 mm"den "5 mm" ve "-5 °C"den "5 °C" gibi bu yazımlarda da reddedilir."""
     assert not quote_matches(quote, source, "tr")
 
 
@@ -532,11 +532,141 @@ def test_quote_padded_with_spaces_is_not_a_cut_quote() -> None:
     assert not quote_matches(padded, "Dikiş iki iğne ile atılır.", "tr")
 
 
-@pytest.mark.xfail(
-    strict=True, reason="açık: kesik alıntının kuyruğunda listede olmayan sayı sözcüğü"
-)
 @pytest.mark.parametrize("tail", [" yirmi kez", " yüz kez", " twenty times"])
 def test_cut_quote_tail_cannot_carry_a_number_word_above_twelve(tail: str) -> None:
-    """Kuyruktaki "on iki" reddedilir; "yirmi", "yüz", "twenty" sayı sözcüğü sayılmıyor."""
+    """Kuyruktaki "on iki" gibi "yirmi", "yüz", "twenty" de sayı sözcüğüdür."""
     assert len(_KNOWN_GAP_HEAD) >= 135
     assert not quote_matches(_KNOWN_GAP_HEAD + tail, _KNOWN_GAP_HEAD + "ilir.", "tr")
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [" otuz kez", " kırk kez", " elli kez", " altmış kez", " yetmiş kez", " seksen kez"]
+    + [" doksan kez", " bin kez", " Yüz kez", " BİN kez", " thirty", " forty", " fifty", " sixty"]
+    + [" seventy", " eighty", " ninety", " hundred", " thousand", " Twenty"],
+)
+def test_cut_quote_tail_cannot_carry_tens_hundred_or_thousand(tail: str) -> None:
+    assert not quote_matches(_KNOWN_GAP_HEAD + tail, _KNOWN_GAP_HEAD + "ilir.", "tr")
+
+
+@pytest.mark.parametrize("tail", [" bina kez", " yüzey kez", " kabin kez", " hundreds"])
+def test_word_that_only_contains_a_number_word_does_not_block_a_cut_quote(tail: str) -> None:
+    assert quote_matches(_KNOWN_GAP_HEAD + tail, _KNOWN_GAP_HEAD + "ilir.", "tr")
+
+
+def test_large_number_word_in_the_matched_head_does_not_block_a_cut_quote() -> None:
+    head = "Kumaş yüz yüze katlanır ve bin dikişte bir kontrol edilir; " + _KNOWN_GAP_HEAD
+    assert quote_matches(head + " kex", head + "ilir.", "tr")
+
+
+MINUS_SOURCE = "Kademe 2 -5 °C saklanır; aralık 10-14 dikiş, pay 3 - 4 mm."
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "Kademe 2 -5 °C saklanır",  # boşluklu eksi alıntıda da aynı yazılırsa birebirdir
+        "-5 °C saklanır",  # işaretiyle birlikte
+        "Kademe 2",  # önündeki sayı işaretli sayıdan ayrıdır
+        "14 dikiş",  # aralığın ucu
+        "aralık 10-14 dikiş",
+        "aralık 10 - 14 dikiş",  # aralık çizgisinin çevresindeki boşluk biçim farkıdır
+        "pay 3-4 mm",
+        "4 mm",
+    ],
+)
+def test_spaced_minus_stays_a_sign_and_a_range_dash_stays_a_range(quote: str) -> None:
+    assert quote_matches(quote, MINUS_SOURCE, "tr")
+
+
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "5 °C saklanır",  # işaret düşmüş
+        "Kademe 2-5 °C",  # eksi beş, "2-5" aralığı olarak yazılmış
+        "Kademe 2 - 5 °C",
+    ],
+)
+def test_spaced_minus_is_not_read_as_a_range_or_dropped(quote: str) -> None:
+    assert not quote_matches(quote, MINUS_SOURCE, "tr")
+
+
+def test_spaced_minus_is_kept_in_the_markdown_form_too() -> None:
+    assert quote_matches("**Kademe** 2 -5 °C", "Kademe 2 -5 °C saklanır.", "tr")
+    assert not quote_matches("**5** °C saklanır", "Kademe 2 -5 °C saklanır.", "tr")
+
+
+@pytest.mark.parametrize(
+    ("source", "quote"),
+    [
+        ("Boy 1/5 cm kısaltılır.", "Boy 1"),  # kesrin payı tek başına
+        ("Boy 1/5 cm kısaltılır.", "Boy 1/"),  # kısa alıntı sınırda kesilmiş olamaz
+        ("Boy 21/5 cm kısaltılır.", "1/5 cm"),
+    ],
+)
+def test_quote_cannot_end_or_start_inside_a_fraction(source: str, quote: str) -> None:
+    assert not quote_matches(quote, source, "tr")
+
+
+@pytest.mark.parametrize(
+    ("source", "quote"),
+    [
+        ("Boy 1/5 cm kısaltılır.", "Boy 1/5 cm"),
+        ("Boy 1/5 cm kısaltılır.", "1/5"),
+        ("Kumaş A/5 rafında.", "5 rafında"),  # harften sonraki eğik çizgi kesir değildir
+        ("Kumaş 3/B rafında.", "Kumaş 3"),
+        ("Devam…5 adet", "5 adet"),  # üç nokta ondalık ayraç değildir
+        ("Devam...5 adet", "5 adet"),
+        ("Liste: 3,,5 adet", "5 adet"),
+        ("Kalınlık .5 mm olmalıdır.", ".5 mm"),
+        ("Kalınlık .5 mm olmalıdır.", "Kalınlık"),
+        (".5 mm", ".5 mm"),  # ondalık ayraç metnin başında
+        ("/5 cm", "5 cm"),  # eğik çizgi metnin başında: önünde rakam yok
+    ],
+)
+def test_whole_fraction_and_plain_slash_or_dots_do_not_block_the_quote(
+    source: str, quote: str
+) -> None:
+    assert quote_matches(quote, source, "tr")
+
+
+FRACTION_ROW = (
+    "Dim: AB025 | Description: Across Shoulder | Tol (-): -3/8 | Tol (+): 3/8 | XXS: 13 1/4"
+    " | XS: 13 3/4 | SM: 14 1/4 | MD: 14 3/4 | LG: 15 1/2 | XL: 16 1/2 | 2XL: 17 1/2"
+)
+
+
+def test_quote_cut_at_the_length_limit_may_end_on_a_fraction_slash() -> None:
+    """Günlük tekrarında görüldü: 150 karakterde kesilen alıntı kesrin çizgisinde bitiyor."""
+    cut = FRACTION_ROW[:QUOTE_LIMIT]
+    assert cut.endswith("XL: 16 1/")
+    assert quote_matches(cut, FRACTION_ROW, "en")
+    assert not contains_whole(FRACTION_ROW, cut)
+    assert contains_whole(FRACTION_ROW, cut, cut_end=True)
+
+
+def test_cut_end_opens_only_a_trailing_slash() -> None:
+    assert not contains_whole("XL: 16 1/2", "XL: 1", cut_end=True)
+    assert not contains_whole("XL: 16 1/2", "6 1/", cut_end=True)  # başı yine sayıyı bölemez
+    cut = FRACTION_ROW[: QUOTE_LIMIT - 1]
+    assert cut.endswith("XL: 16 1")
+    assert not quote_matches(cut, FRACTION_ROW, "en")
+
+
+@pytest.mark.parametrize(("length", "expected"), [(134, False), (135, True)])
+def test_trailing_slash_is_open_only_near_the_length_limit(length: int, expected: bool) -> None:
+    quote = "x" * (length - 5) + " 16 1/"
+    quote = quote[-length:]
+    assert len(quote) == length
+    assert quote_matches(quote, quote + "2 inç", "tr") is expected
+
+
+@pytest.mark.parametrize(
+    ("source", "quote"),
+    [
+        ("Raf 10 5 adet alır.", "5 adet"),  # iki sayı arasındaki boşluk bağlayıcı değildir
+        ("Süre 38:72 dk olur.", "72 dk"),  # iki nokta üst üste de
+    ],
+)
+def test_only_a_slash_between_digits_ties_a_fraction(source: str, quote: str) -> None:
+    assert quote_matches(quote, source, "tr")
