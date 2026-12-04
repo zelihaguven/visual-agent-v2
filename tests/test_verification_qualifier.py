@@ -104,6 +104,17 @@ def test_dropped_colorway_is_hidden() -> None:
     assert any("varyantı yok" in problem for problem in check.problems)
 
 
+def test_cell_bond_reports_every_failed_condition_as_one_problem() -> None:
+    """K2: Kural A, B ve D tek "hücre bağı" denetimidir; tutmayan koşulların hepsi yazılır."""
+    text = "Black / Blue Haze renk yolunda göğüs logosu Venom Red 690."
+    check = _check(text, "Venom Red 690", LOGO, asked=LOGO_QUESTION)
+    (problem,) = check.problems
+    assert problem.startswith("hücre bağı: ")
+    assert "kaynağında olmayan ad" in problem
+    assert "varyantı yok" in problem
+    assert "varyant hücresi alıntıda değil" in problem
+
+
 def test_numbered_wrong_colorway_stays_hidden() -> None:
     text = "001 Black / Blue Haze renk yolunda göğüs logosu Venom Red 690."
     assert not _check(text, "Venom Red 690", LOGO, asked=LOGO_QUESTION).ok

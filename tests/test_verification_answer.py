@@ -1019,7 +1019,10 @@ def test_quotes_from_different_rows_are_not_joined() -> None:
     ids=["etiketten-kopuk-deger", "hucre-ortasindan"],
 )
 def test_value_cut_off_from_its_label_is_rejected(joined: str) -> None:
-    assert not _check("S beden 74,0.", (3, joined)).ok
+    check = _check("S beden 74,0.", (3, joined))
+
+    assert not check.ok
+    assert any("hücre başında değil" in problem for problem in check.problems)
 
 
 def test_pieces_must_keep_the_source_order() -> None:

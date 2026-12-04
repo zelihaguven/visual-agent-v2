@@ -1,39 +1,30 @@
-"""Niteleyici denetimi: cümledeki ad ve varyant, değerin kendi satırıyla eşleşmeli.
+"""Hücre bağı denetimi: cümledeki değer, ad ve varyant alıntının bağlı olduğu hücreyle tutmalı.
 
-Kural A: kaynakların tablo satırlarındaki çok sözcüklü bir ad ("Chart Size Range", "Black //
-Blue Haze") cümlede geçiyorsa cümlenin alıntı yaptığı kaynağın metninde de geçmeli; başka
-kaynağın adı bir değere yapıştırılamaz. Yalnız parçanın metni sayılır; bölüm yolu sayılmaz
-(yanlış iç içe olabilir). Düz yazı satırları ad kaynağı değildir.
+Tek denetimdir (`cell_bond_problems`, K2; kararlar 0039); koşullardan biri tutmazsa cümle
+gizlenir, yeniden yazılmaz. Koşullar:
 
-Kural B: alıntılanan değer bir varyant sütununun altındaysa (beden, renk yolu) o sütunun adı
-cümlede ya da kullanıcının kendi sorusunda geçmeli; değer bütün varyantlarda aynıysa gerekmez.
-Varyant sütunu: aynı satırda aynı gruptan en az iki etiket ve aynı türde değer. Grup: kaynakta
-büyük harfle yazılmış kısa kod ("S", "XL", "4XLT"), son sözcüğü böyle kod olan ortak başlı ad
-("Beden S", "Beden M"), rakamlı ad ("100: White // Venom Red", "Seviye 2"), değeri de sayı olan
-salt sayısal etiket ("38: 72,0", "40: 74,0"; yıl sütunları "2024: 120" da böyledir).
-Kaynaklardan birinin başlık satırında birden çok geçen numaralı ad da, satırda tek kalsa
-varyanttır. Yapısı anlaşılmayan satır (başlıksız) bu kuralın dışında kalır.
-
-Kural C (hücre eşleşmesi): alıntı birden çok rakamlı hücre taşıyorsa ve cümle bunlardan birinin
-adını anıp kendi değerini söylemeden başka hücrenin değerini söylüyorsa cümle gizlenir
-("38: 72,0 | 40: 74,0" alıntısıyla "40 beden 72,0"). Varyant ya da öznitelik ayrımı yapılmaz;
-adı anılmayan cümleyi bu kural etkilemez. Rakamsız değer ("Ebat: İç paça", "Beden: S") addır.
-
-Kural D (tek varyantlı satır): tablo satırında tam bir rakamlı adlı hücre varsa ("100: White //
-Racer Red: White 100") satır o varyanta özgüdür. Cümle bu satıra dayanıyorsa varyant hücresi de
-alıntılanmalı; satırın KENDİ varyant adı ("White // Racer Red") cümlede ya da kullanıcının
-sorusunda geçiyorsa gerekmez. Birden çok varyant hücreli satır bu kuralın dışında.
-
-Kural E (önekli etiket): aynı belgede hem "L" hem "P L" etiketli hücre varsa ("Size Range" ve
-"Chart Size Range") ve "L"nin "P L"den farklı bir değeri varsa (aynısı da olsa), cümle "P L"
-hücresinin değerini söylüyorsa cümlede ya da kullanıcının bu turdaki sorusunda P ("Chart") ya da
-tam etiket geçmeli; yoksa önekli etiketin değeri öneksiz etiket diye sunulmuştur ve cümle
-gizlenir. "L" satırının modele giden kaynaklarda olması gerekmez: belgenin bütün tablo satırları
-sayılır (`document_labels`; 2026-12-04, #2598: çeviri düşünce "Size Range" satırı ilk 8'e
-girmedi, şablon aralığı gösterildi). Yalnız tablo hücresi etiketleri ("Etiket: değer" ya da form
-satırında etiket | değer); hücre değeri sayılmaz.
-
-Kurallar cümleyi yeniden yazmaz: geçemeyen cümle gizlenir.
+- Alıntı parçaları: "…" parçaları ya da " | " ile hücre atlanmış alıntının her parçası aynı
+  satırın tek bir hücresidir (`quoted_parts`); birden çok parçalı alıntıda tablo satırının her
+  parçası bir hücrenin başından başlar (değer etiketinden koparılmaz).
+- Kural A (ad): kaynakların tablo satırlarındaki çok sözcüklü bir ad ("Chart Size Range") cümlede
+  geçiyorsa alıntılanan kaynağın metninde de geçmeli. Bölüm yolu ve düz yazı satırı ad değildir.
+- Kural B (varyant): değer bir varyant sütununun altındaysa (beden, renk yolu) sütunun adı cümlede
+  ya da kullanıcının sorusunda geçmeli; değer bütün varyantlarda aynıysa gerekmez. Varyant
+  sütunu: aynı satırda aynı gruptan en az iki etiket, aynı türde değer. Grup: büyük harfli kısa
+  kod ("S", "4XLT"), son sözcüğü böyle kod olan ortak başlı ad ("Beden S"), rakamlı ad ("100:
+  White // Venom Red", "Seviye 2"), değeri de sayı olan salt sayısal etiket ("38: 72,0", "2024:
+  120"). Bir başlık satırında birden çok geçen numaralı ad satırda tek kalsa da varyanttır.
+  Başlıksız satır dışarıda kalır.
+- Kural C (hücre eşleşmesi): alıntının birden çok rakamlı hücresinden birinin adını anıp kendi
+  değerini söylemeden başkasının değerini söyleyen cümle ("38: 72,0 | 40: 74,0" ile "40 beden
+  72,0"). Rakamsız değer ("Beden: S") addır.
+- Kural D (tek varyantlı satır): satırda tek bir rakamlı adlı hücre varsa ("100: White // Racer
+  Red: White 100") o hücre de alıntılanmalı; satırın kendi varyant adı cümlede ya da soruda
+  geçiyorsa gerekmez.
+- Kural E (önekli etiket): belgede "L" ve "P L" etiketli hücreler ("Size Range", "Chart Size
+  Range") varsa ve "L"nin "P L"den farklı bir değeri varsa (aynısı da olsa), "P L"nin değerini
+  söyleyen cümlede ya da bu turun sorusunda P ya da tam etiket geçmeli. "L" belgenin bütün tablo
+  satırlarında aranır (`document_labels`; #2598). Yalnız hücre etiketleri sayılır.
 """
 
 import re
@@ -42,7 +33,14 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 from visual_agent.domain.answer import ModelItem, PromptSource
-from visual_agent.verification.quote import labeled_cells, quote_pieces, skipped_cells
+from visual_agent.verification.quote import (
+    labeled_cells,
+    pieces_match,
+    quote_matches,
+    quote_pieces,
+    skipped_cells,
+    starts_cell,
+)
 from visual_agent.verification.text import (
     canonical_number,
     identifiers_in,
@@ -161,10 +159,6 @@ def _columns(line: str) -> list[_Column]:
     return [_column(label, value) for label, value in labeled_cells(line, last=True) if value]
 
 
-def _is_table_line(line: str, source: PromptSource) -> bool:
-    return source.is_table_row or _CELL_SEPARATOR in line
-
-
 DocumentLabels = Mapping[str, Mapping[str, frozenset[str]]]
 """{belge adı: {etiket: değerler}}: belgenin bütün tablo satırlarının etiket–değer çiftleri."""
 
@@ -203,7 +197,7 @@ def build_qualifiers(
     headers: set[str] = set()
     for source in sources.values():
         for line in source.text.splitlines():
-            if not _is_table_line(line, source):
+            if not (source.is_table_row or _CELL_SEPARATOR in line):
                 continue
             cells = [_norm(cell) for cell in line.split(_CELL_SEPARATOR) if cell.strip()]
             columns = _columns(line)
@@ -325,18 +319,6 @@ def _misplaced_values(sentence: str, quotes: Sequence[str]) -> list[str]:
 _VARIANT_LABEL_RE = re.compile(r"\d+\s*:\s*(?P<name>.*[^\W\d_].*)")
 
 
-def _single_variant(source: PromptSource) -> str | None:
-    """Kural D: tablo satırındaki tek rakamlı adlı hücrenin etiketi ("100: White // Racer Red")."""
-    if not source.is_table_row:
-        return None
-    labels = [
-        label
-        for label, _ in labeled_cells(source.text, last=True)
-        if _VARIANT_LABEL_RE.fullmatch(label)
-    ]
-    return labels[0] if len(labels) == 1 else None
-
-
 def _names_own(text: str, name: str, qualifiers: Qualifiers) -> bool:
     """Ad metinde kendi başına geçiyor: onu içeren daha uzun bir kaynak adının ("Off White")
     parçası olarak geçmesi sayılmaz."""
@@ -349,15 +331,18 @@ def _names_own(text: str, name: str, qualifiers: Qualifiers) -> bool:
 def _unquoted_variants(
     item: ModelItem, sources: Mapping[int, PromptSource], qualifiers: Qualifiers
 ) -> list[str]:
-    """Muafiyet yalnız bu cümle ve bu turun sorusuyla: önceki turun adı ("White") bu turda başka
-    varyant sorulunca ("peki City Khaki?") geçersiz olurdu; önceki tur hiç sayılmaz."""
+    """Kural D: tablo satırındaki tek rakamlı adlı hücre ("100: White // Racer Red"). Muafiyet
+    yalnız bu cümle ve bu turun sorusuyla: önceki turun adı ("White") bu turda başka varyant
+    sorulunca ("peki City Khaki?") geçersiz olurdu; önceki tur hiç sayılmaz."""
     sentence, asked = _norm(item.text), qualifiers.asked
     missing = []
     for number in dict.fromkeys(q.source_no for q in item.quotes):
-        label = _single_variant(sources[number]) if number in sources else None
-        match = _VARIANT_LABEL_RE.fullmatch(label) if label else None
-        if label is None or match is None:
+        source = sources.get(number)
+        rows = labeled_cells(source.text, last=True) if source and source.is_table_row else []
+        matches = [m for label, _ in rows if (m := _VARIANT_LABEL_RE.fullmatch(label))]
+        if len(matches) != 1:
             continue
+        label, match = matches[0].group(0), matches[0]
         quoted = " ".join(
             _norm(piece)
             for q in item.quotes
@@ -453,58 +438,80 @@ def _prefixed_label_values(
     return sorted(set(found))
 
 
-def _quote_parts(quote: str, source: PromptSource) -> list[str]:
-    """Alıntının denetlenecek parçaları: "…" parçaları ya da " | " ile hücre atlanmışsa
-    atlanmayan hücrelerin kaynaktaki tam metni (kurallar satırı ve başlık yolunu görür)."""
-    if source.is_table_row and _norm(quote) not in _norm(source.text):
-        cells = skipped_cells(quote, source.text)
-        if cells is not None:
-            return cells
-    return quote_pieces(quote) or [quote]
+QuotedParts = list[tuple[PromptSource, str]]
+"""Alıntıların kaynakta eşleşen parçaları, kaynaklarıyla."""
 
 
-def qualifier_problems(
-    item: ModelItem, sources: Mapping[int, PromptSource], qualifiers: Qualifiers
+def quoted_parts(
+    item: ModelItem, sources: Mapping[int, PromptSource]
+) -> tuple[QuotedParts, list[int]]:
+    """Her alıntı bütün hâliyle, "…" parçalarıyla ya da (tablo satırında) atlanan hücreleriyle
+    kaynakta birebir eşleşir. Döner: eşleşen parçalar ve eşleşmeyen alıntıların kaynak no'ları."""
+    parts: QuotedParts = []
+    unmatched: list[int] = []
+    for quote in item.quotes:
+        source = sources.get(quote.source_no)
+        pieces = quote_pieces(quote.text)
+        if source is None:
+            unmatched.append(quote.source_no)
+        elif quote_matches(quote.text, source.text, source.language):
+            parts.append((source, quote.text))
+        elif pieces_match(pieces, source.text, source.language):
+            parts += [(source, piece) for piece in pieces]
+        elif source.is_table_row and (cells := skipped_cells(quote.text, source.text)):
+            parts += [(source, cell) for cell in cells]
+        else:
+            unmatched.append(quote.source_no)
+    return parts, unmatched
+
+
+def _detached_parts(parts: QuotedParts) -> list[str]:
+    """Tek kaynaktan birden çok parça: tablo satırında her biri bir hücrenin başından başlar."""
+    if len(parts) < 2 or len({source.number for source, _ in parts}) > 1:
+        return []
+    detached = any(s.is_table_row and not starts_cell(piece, s.text) for s, piece in parts)
+    return [f"[{parts[0][0].number}]"] if detached else []
+
+
+def cell_bond_problems(
+    item: ModelItem,
+    sources: Mapping[int, PromptSource],
+    qualifiers: Qualifiers,
+    parts: QuotedParts,
 ) -> list[str]:
+    """Hücre bağı (modül belgesi); parts: `quoted_parts`. Tutmayan koşullar tek sorunda."""
     cited = [sources[q.source_no] for q in item.quotes if q.source_no in sources]
     own = " ".join(_norm(source.text) for source in cited)
     sentence = _norm(item.text)
-    problems = []
-    foreign = _foreign_names(sentence, own, qualifiers)
-    if foreign:
-        problems.append(f"cümlede alıntısının kaynağında olmayan ad: {foreign}")
-    # Ayrık alıntı ("…") parçalarına açılır: Kural B parçaları satırda arar, Kural C hücreleri
-    # parçalardan yeniden kurar (parçalar tablo satırında hücre başından başlar).
-    # Hücre atlanmış alıntı hem modelin yazdığı parçalarla hem kaynaktaki tam hücrelerle
-    # denetlenir; sorunlar birleşir (inceleme: tam hücrenin uzun başlık yolu Kural C'yi kör eder).
-    written = [quote_pieces(quote.text) or [quote.text] for quote in item.quotes]
-    full = [
-        _quote_parts(quote.text, sources[quote.source_no])
-        if quote.source_no in sources
-        else quote_pieces(quote.text) or [quote.text]
-        for quote in item.quotes
-    ]
-    written = [
-        quote.text.split(" | ") if parts != own else own
-        for quote, parts, own in zip(item.quotes, full, written, strict=True)
-    ]
-    quotes = [_norm(piece) for parts in (*written, *full) for piece in parts]
-    missing = _missing_variants(sentence, quotes, cited, qualifiers)
-    if missing:
-        problems.append(f"cümlede değerin varyantı yok: {missing}")
-    misplaced = sorted(
-        {
-            value
-            for pieces in (written, full)
-            for value in _misplaced_values(sentence, [" | ".join(parts) for parts in pieces])
-        }
-    )
-    if misplaced:
-        problems.append(f"cümlede adı geçen hücrenin değeri değil: {misplaced}")
-    unquoted = _unquoted_variants(item, sources, qualifiers)
-    if unquoted:
-        problems.append(f"satır tek bir varyanta ait, varyant hücresi alıntıda değil: {unquoted}")
-    prefixed = _prefixed_label_values(item, sources, qualifiers)
-    if prefixed:
-        problems.append(f"önekli etiketin değeri öneksiz etiket diye sunulmuş: {prefixed}")
-    return problems
+    # Ayrık alıntı ("…") parçalarına açılır. Hücre atlanmış alıntı hem modelin yazdığı
+    # parçalarla hem kaynaktaki tam hücrelerle denetlenir (inceleme: tam hücrenin uzun başlık
+    # yolu Kural C'yi kör eder; tam hücre satırı ve başlık yolunu gösterir).
+    written, full = [], []
+    for quote in item.quotes:
+        pieces = quote_pieces(quote.text) or [quote.text]
+        source = sources.get(quote.source_no)
+        cells = None
+        if source and source.is_table_row and _norm(quote.text) not in _norm(source.text):
+            cells = skipped_cells(quote.text, source.text)
+        written.append(quote.text.split(" | ") if cells else pieces)
+        full.append(cells or pieces)
+    quotes = [_norm(piece) for pieces in (*written, *full) for piece in pieces]
+    misplaced = {
+        value
+        for pieces in (written, full)
+        for value in _misplaced_values(sentence, [" | ".join(p) for p in pieces])
+    }
+    found = {
+        "alıntı parçası hücre başında değil": _detached_parts(parts),
+        "cümlede alıntısının kaynağında olmayan ad": _foreign_names(sentence, own, qualifiers),
+        "cümlede değerin varyantı yok": _missing_variants(sentence, quotes, cited, qualifiers),
+        "cümlede adı geçen hücrenin değeri değil": sorted(misplaced),
+        "satır tek bir varyanta ait, varyant hücresi alıntıda değil": _unquoted_variants(
+            item, sources, qualifiers
+        ),
+        "önekli etiketin değeri öneksiz etiket diye sunulmuş": _prefixed_label_values(
+            item, sources, qualifiers
+        ),
+    }
+    reasons = [f"{reason}: {values}" for reason, values in found.items() if values]
+    return [f"hücre bağı: {'; '.join(reasons)}"] if reasons else []

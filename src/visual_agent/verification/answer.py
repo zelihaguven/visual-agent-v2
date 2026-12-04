@@ -17,17 +17,16 @@ from visual_agent.domain.messages import Message, localized
 from visual_agent.verification.qualifier import (
     DocumentLabels,
     Qualifiers,
+    QuotedParts,
     build_qualifiers,
-    qualifier_problems,
+    cell_bond_problems,
+    quoted_parts,
 )
 from visual_agent.verification.quote import (
     contains_whole,
     labeled_cells,
-    pieces_match,
     quote_matches,
-    quote_pieces,
     skipped_cells,
-    starts_cell,
 )
 from visual_agent.verification.text import (
     FOREIGN_SCRIPT_RE,
@@ -77,35 +76,12 @@ _SOURCE_TALK_RE = re.compile(
 _ARTICLE_NUMBERS = {"1"}
 
 
-def _quote_problems(item: ModelItem, sources: Sources) -> list[str]:
-    """Alıntı bütün hâliyle birebir eşleşir. Eşleşmezse "…" ile ayrılan parçaları (sondaki "…"
-    kesik işaretidir) sırayla ve ayrı ayrı birebir eşleşebilir; tablo satırında " | " ile
-    hücre atlanmışsa her parça aynı satırın tek bir hücresi olmalıdır (`skipped_cells`).
-    Cümle birden çok parçaya dayanıyorsa (iki alıntı ya da "…") parçaların hepsi aynı
-    kaynaktan olmalı ve kaynak tablo satırıysa her biri bir hücrenin başından başlamalı:
-    başka satırdan ya da etiketinden koparılmış değerle cümle kurulamaz (kararlar, "Ayrık
-    alıntı")."""
-    problems: list[str] = []
-    parts: list[tuple[PromptSource, str]] = []
-    for quote in item.quotes:
-        source = sources.get(quote.source_no)
-        if source is not None and quote_matches(quote.text, source.text, source.language):
-            parts.append((source, quote.text))
-            continue
-        pieces = quote_pieces(quote.text)
-        if source is not None and pieces_match(pieces, source.text, source.language):
-            parts += [(source, piece) for piece in pieces]
-            continue
-        cells = skipped_cells(quote.text, source.text) if source and source.is_table_row else None
-        if source is None or cells is None:
-            problems.append(f"alıntı [{quote.source_no}] kaynakta birebir değil")
-            continue
-        parts += [(source, cell) for cell in cells]
-    if len(parts) > 1:
-        if len({source.number for source, _ in parts}) > 1:
-            problems.append("alıntılar farklı kaynaklardan birleştirilmiş")
-        elif any(s.is_table_row and not starts_cell(piece, s.text) for s, piece in parts):
-            problems.append(f"alıntı [{parts[0][0].number}] parçası hücre başında değil")
+def _quote_problems(parts: QuotedParts, unmatched: list[int]) -> list[str]:
+    """Alıntı kaynakta birebir eşleşir (`quoted_parts`). Cümle birden çok parçaya dayanıyorsa
+    parçaların hepsi aynı kaynaktan olmalı (kararlar, "Ayrık alıntı"); hücre başı hücre bağında."""
+    problems = [f"alıntı [{number}] kaynakta birebir değil" for number in unmatched]
+    if len({source.number for source, _ in parts}) > 1:
+        problems.append("alıntılar farklı kaynaklardan birleştirilmiş")
     return problems
 
 
@@ -357,7 +333,8 @@ def verify_item(
     bilinmiyor sayılır ve varyant adı yalnız cümlede aranır."""
     if qualifiers is None:
         qualifiers = build_qualifiers(sources, asked="")
-    problems = _quote_problems(item, sources)
+    parts, unmatched = quoted_parts(item, sources)
+    problems = _quote_problems(parts, unmatched)
     code_source = _code_source(item, sources)
     if item.code_source_no is not None and code_source is None:
         problems.append(f"kod kaynağı [{item.code_source_no}] geçersiz")
@@ -367,7 +344,7 @@ def verify_item(
     problems += _token_problems(item, evidence, sources, language, user)
     problems += _tolerance_problems(item.text, " ".join(text for text, _ in evidence))
     problems += _absence_problems(item, language)
-    problems += qualifier_problems(item, sources, qualifiers)
+    problems += cell_bond_problems(item, sources, qualifiers, parts)
     others = len(problems)
     problems += _unit_problems(item, evidence, sources)
     if FOREIGN_SCRIPT_RE.search(item.text):
