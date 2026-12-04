@@ -116,6 +116,7 @@ Repo sade kalmalı. Daha önce "overengineered" bulundu; bunu tekrarlama.
 - Her dal gönderilmeden önce şunlar geçmeli:
   - `ruff`, format, `mypy`, `pytest`
   - Web dosyası değiştiyse `npm test` ve `npm run build`
+- Dal gönderildikten sonra yerel ve uzak uç karşılaştırılır; rapor ondan sonra yazılır.
 - Örnek belgeleri yükleme: `uv run python -m apps.sample_documents`
 - Başlattığın uygulama ya da arka plan sürecini işin bitince kapat ve raporda söyle.
 
