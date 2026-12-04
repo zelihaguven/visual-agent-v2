@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import sys
 from collections.abc import Sequence
@@ -110,8 +111,18 @@ def test_question_asked_with_a_fake_model_writes_every_diagnosis_field() -> None
         "bm25_query": "inseam value",
         "translated": True,
         "model_question": "iç paça nedir",
+        "scope": ["a"],
+        "scope_inherited": False,
+        "scope_narrowed": False,
         "sources": [
-            {"rank": 1, "chunk_id": "a:1", "doc_id": "a", "title": "PNT-4417 ölçü föyü", "page": 2}
+            {
+                "rank": 1,
+                "chunk_id": "a:1",
+                "doc_id": "a",
+                "title": "PNT-4417 ölçü föyü",
+                "page": 2,
+                "text_sha256": hashlib.sha256(CHUNKS[0].text.encode()).hexdigest(),
+            }
         ],
         "raw_output": json.dumps(payload),
     }
@@ -131,6 +142,7 @@ def test_question_asked_with_a_fake_model_writes_every_diagnosis_field() -> None
     sources = record.diagnosis["sources"]
     assert isinstance(sources, list)
     assert [source["chunk_id"] for source in sources] == ["a:1", "b:1"]
+    assert record.diagnosis["scope"] is None  # belge seçilmedi, kod yok: bütün belgeler
 
 
 def test_diagnosis_is_stored_and_older_rows_read_back_empty(tmp_path: Path) -> None:

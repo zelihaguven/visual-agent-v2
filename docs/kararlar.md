@@ -1155,6 +1155,14 @@ Her birinin bulgusu commit mesajında. Sınır durumlarını sınayan set: `#f60
   cevap yeniden kurguyla bulundu.
 - **Sınır (2026-11-26'ya kadar):** Cevap cümlesi yazılmıyordu. İstemciye yalnız türler gider;
   kaydın HTTP ucu yok. Saklama süresi açık notlarda ("Canlıya alırken").
+- **Eklendi: kapsam ve parça metninin özeti (2026-12-04, `gunluk-teshis-20261204`, ürün sahibi
+  kararı; dayanak [0042](#karar-0042)).** Teşhis alanına aramanın kapsamı (`scope`: belge kimlikleri,
+  bütün belgelerse boş değer), kapsamın önceki turdan gelip gelmediği (`scope_inherited`), sorudaki
+  kodla daralıp daralmadığı (`scope_narrowed`) ve her kaynağın parça metninin sha256 özeti
+  (`text_sha256`) yazılır. Neden: belge yeniden işlenince parça kimliği başka metne kayıyor
+  (denetimde 423 alıntının 35'i); eski kayıtlar bugünkü parçalarla yeniden doğrulanınca alıntı
+  "kaynakta yok" çıkıyor ve hangisinin kayma olduğu ancak tahminle bulunuyordu. Özet, kaydın hangi
+  metinle alındığını gösterir; metnin kendisi yazılmaz. Önceki kayıtlarda bu alanlar yok.
 - **Değişti: teşhis alanı (2026-11-26, `gunluk-teshis-alanlari`, ürün sahibi kararı).** Her
   kayda tek bir JSON sütunu (`diagnosis`) eklendi: BM25'e giden sorgu ve çevrilip
   çevrilmediği, cevap dili, modele giden soru metni, ilk 8 parça (sıra, parça kimliği, belge,

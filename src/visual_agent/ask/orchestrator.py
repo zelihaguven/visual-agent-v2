@@ -79,6 +79,7 @@ async def answer_question(request: AskRequest, deps: AskDeps) -> AskOutcome:
         provider_errors=final.provider_errors,
         question=final.question,
         context=next_context(final, deps.catalog),
+        scope=final.scope,
         scope_inherited=final.scope_inherited,
         scope_narrowed=final.scope_narrowed,
         translation_failed=final.translation_failed,

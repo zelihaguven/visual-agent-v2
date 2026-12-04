@@ -43,6 +43,8 @@
 - **Çeviri süre sınırı (#202):** 1,5 → 2,5 sn. O turda çevirinin düşmesi büyük ölçüde sağlayıcı kesintisiydi.
 - **Hücre atlayan alıntı (#203):** model bir tablo satırından aradaki hücreleri atlayarak alıntı yaparsa, her
   parça aynı satırın tek bir hücresiyse kabul ediliyor (kalite el kitabındaki 315 artık gösteriliyor).
+- **Soru günlüğü (4 Aralık, Windows):** teşhis kaydına aramanın kapsamı, kodla daraltma ve her kaynağın parça
+  metninin özeti yazılıyor; yeniden işlemeden sonra eski kayıtların hangi metinle alındığı ayırt edilebilir.
 - **Ölçüm araçları ve kurallar (#204, #205):** 313 değer tek komutla puanlanıyor (`evals/okuma_puan.py`);
   notlar ve kararlar güncel.
 - **İnceleme:** her yeni kod birleştirmeden önce incelendi. Kural 1 açıkları bulundu ve hepsi kapandı: #193–#196'da
