@@ -104,6 +104,7 @@
   kopyası (`v1/`, 572 dosya) ve `main`'e birleşmiş uzak dallar silindi.
 - **Tur 3 kapanışı ([0044](kararlar.md#karar-0044)):** kopya mantık PR'ı birleştirilmedi (rapor ile dal tutmadı, satır azaltmıyor); kalan iki iş yapılmayacak. Karma kesirde sıkılaştırma yok (yalnız tam kısmı söyleyen gösterilmiş cümle 0; bilinen açık). Çeviri yarışında hedef dil anahtarı taşımayan cevabın kazanabilmesi tur 4'te kapandı.
 - **Tur 5, alıntı denetimi ([0045](kararlar.md#karar-0045)):** alıntı, baştaki ondalık ayraç, boşluklu eksi ya da kesir çizgisiyle bağlı sayının ortasından başlayamaz; kesik alıntı kuyruğunda onlar, yüz, bin de sayı sözcüğüdür. Günlük tekrarında değişen cümle 0. Canlı ölçüm (13 soru birer kez, main): çeviri düşmesi 0, doğrulanmış yanlış 0.
+- **Tur 5, beden tablosu ([0046](kararlar.md#karar-0046)):** birimli ya da işaretli beden hücresi ("38: 72,0 cm", "S: ±0,5") bedeni söylenmeden gösterilmez; değer cümlede birimsiz söylense de. Günlük tekrarında değişen cümle 0; gerçek belgelerde böyle hücre 0. "İki bedenin değeri, biri öbürünün etiketine eşit" açığı kapanmadı (açık notlar).
 
 ## Karar bekleyen
 

@@ -42,6 +42,7 @@ from visual_agent.verification.quote import (
     starts_cell,
 )
 from visual_agent.verification.text import (
+    UNIT_PATTERN,
     canonical_number,
     identifiers_in,
     normalize,
@@ -53,7 +54,10 @@ _CELL_SEPARATOR = "|"
 _NUMBER_SEPARATOR = ":"
 _MIN_NAME_WORDS = 2
 _CODE_RE = re.compile(r"[A-ZÇĞİÖŞÜ0-9]{1,4}")
-_NUMERIC_VALUE_RE = re.compile(r"[\d\s.,:/+\-−]+")
+_PLAIN_NUMBER = r"[\d\s.,:/+\-−]+"
+_PLAIN_NUMBER_RE = re.compile(_PLAIN_NUMBER)
+# Sayısal değer birimiyle ya da işaretiyle de yazılır: "72,0 cm", "±0,5", "%5", "≥ 5 mm".
+_NUMERIC_VALUE_RE = re.compile(rf"[±~≈≥≤<>%]?\s*{_PLAIN_NUMBER}(?:{UNIT_PATTERN})?", re.IGNORECASE)
 _SLASHES_RE = re.compile(r"\s*(?:/\s*)+")
 _SAME_VALUE = "sayı"
 _NUMERIC_LABEL = "sayısal etiket"
@@ -235,9 +239,12 @@ def _foreign_names(sentence: str, own: str, qualifiers: Qualifiers) -> list[str]
     return foreign
 
 
-def _occurs(value: str, sentence: str) -> bool:
+def _occurs(value: str, sentence: str, without_unit: bool = False) -> bool:
+    """without_unit: birimli ya da işaretli değer ("38,0 cm", "±0,5") sayısı cümledeyse geçmiş
+    sayılır; cümle birimi ya da işareti düşürmüş olabilir. Yalnız beden denetimi böyle arar."""
     numbers = numbers_in(value)
-    if numbers and _value_kind(value) == _SAME_VALUE:
+    numeric = _NUMERIC_VALUE_RE if without_unit else _PLAIN_NUMBER_RE
+    if numbers and numeric.fullmatch(value):
         return numbers <= numbers_in(sentence)
     return _mentions(sentence, value)
 
@@ -277,7 +284,7 @@ def _missing_variants(
                 numeric = group[0].key == _NUMERIC_LABEL
                 renamed = any(_says(q.asked, name, numeric) for name in names)
                 asked = (q.asked,) if renamed else (q.asked, q.previous)
-                for value in {c.value for c in group if _occurs(c.value, sentence)}:
+                for value in {c.value for c in group if _occurs(c.value, sentence, True)}:
                     if numeric and _read_as_label(value, group, sentence):
                         continue
                     # Değerin kendisi ad sayılmaz: "Black 001"deki 001 renk yolunu söylemez.
