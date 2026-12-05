@@ -2868,8 +2868,8 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - **Değişiklik:** sınır, görseli taşıyan her formun matrisiyle (`container.get_matrix().on_rect`) sayfaya taşınır; fonksiyonun içinde kalır.
 - **Kapsam (paket 20261204b, 33 PDF, sayıldı):** Form XObject içinde görsel olan 11 sayfa, 324 görsel: QM s.27 ve Lacoste s.6, 7, 8, 10, 12, 18, 28, 34, 39, 53. Okunan gömülü görsel yalnız QM s.27'de; Lacoste'un sayfalarında kutu yalnız görsel kaplama oranına girer, tür değişmedi.
 - **Bilinen sınır:** aynı ham sınır `page_reader._image_scale`, `_native_scale` ve `is_ocr_layer`'da da kullanılıyor. `_native_scale`'i düzeltmek Lacoste'un 9 sayfasının çizimini değiştirir (yeniden okuma); bu dalda yapılmadı (açık notlar).
-- **Kural sürümü:** PDF ve Office 34 → 35; `_CHANGED_PAGE_KINDS[34] = none, scanned, text`.
+- **Kural sürümü:** PDF ve Office 34 → 35; `_CHANGED_PAGE_KINDS[34] = none, weak, scanned, text` (metin katmanı sayımı kutunun içini dışlar; zayıf sayfanın türü de değişebilir; incelemede bulundu).
 - **Ölçüm (ölçüm kopyasında önbellekten yeniden işleyerek, bulut kapalı):** B2 ve 313 değer tabanla aynı (hedef doğru 54, gösterilen yanlış 2, koruma 0, gerileme 0; 313 değişen 0). Değişen parça 1 (QM s.27: " Ver Jun" düştü); doğru kutunun kırpıntısı önbellekte yok, atlandı (okuyucu atlanan 27 → 28).
-- **Yeniden işlemede:** QM s.27 kırpıntısı için 1 okuma (okuyucu ve gerekirse ikinci okuma). Sürüm süzgeci metinli sayfası olan PDF'leri de seçer: ≈32 belge, çoğu önbellekten.
+- **Yeniden işlemede:** QM s.27 kırpıntısı için 1 yeniden okuma (okuyucu ve gerekirse ikinci okuma; ekip onayı). Bulut kapalıyken kırpıntı atlanır, parça görselin yazısı olmadan kalır. Sürüm süzgeci her türden sayfası olan PDF'leri seçer: ≈33 belge, çoğu önbellekten.
 - Yeniden işleme, yeniden okuma, bulut çağrısı yok.
 

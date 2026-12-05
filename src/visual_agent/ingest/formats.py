@@ -108,7 +108,7 @@ _CHANGED_PAGE_KINDS = {
     31: ("none", "weak", "scanned", "text"),
     32: ("none", "weak", "scanned", "text"),
     33: ("none", "weak", "scanned"),
-    34: ("none", "scanned", "text"),
+    34: ("none", "weak", "scanned", "text"),
 }
 """Bu sürümden bir sonrakine geçiş yalnız bu tür sayfası olan belgelerin çıktısını değiştirdi:
 7→8 taranmış sayfalar sayfa okuyucusuna gitti ("scanned": OCR katmanlı tarama öyle kaydedilmiş
@@ -130,8 +130,8 @@ sayfalar (taranmış ve zayıf sayfa, metinli sayfadaki gömülü görsel; ızga
 yine okuyucudan geçen sayfalar (başlık yolları; K4); 33→34 metinli olmayan sayfalar (çizim
 çözünürlüğü 72–600 dpi sınırında; metinli sayfadaki gömülü görsel değişmedi); 34→35 Form
 XObject içindeki görselin kutusu sayfaya taşındı: metinli sayfadaki gömülü görselin
-kırpıntısı ve görsel kaplama oranıyla belirlenen tür (metinli, taranmış ya da metin
-katmansız sayfa) değişebilir; zayıf sayfa değişmez.
+kırpıntısı, görsel kaplama oranıyla belirlenen tür ve metin katmanı sayımı (kutu içi
+sayılmaz; zayıf sayfa) değişebilir.
 
 Numaralar PDF ve Office sürümleridir. Görselin sürümleri başka numaradan gider; tablo ona
 uygulanmaz: sürümü eski görsel her zaman yeniden işlenir (bütünüyle okuyucudan geçer;
