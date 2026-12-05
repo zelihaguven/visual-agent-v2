@@ -16,7 +16,7 @@ _SIGNED_NUMBER_RE = re.compile(rf"(?:(?<![\w.,])[{MINUS_SIGNS}](?=\d))?{NUMBER}"
 _AMBIGUOUS_GROUPING_RE = re.compile(r"[1-9]\d{0,2}[.,]\d{3}")
 TOLERANCE_RE = re.compile(rf"({NUMBER})\s*\(\s*±\s*({NUMBER})\s*\)")
 CITATION_RE = re.compile(r"\[(\d+)\]")
-_MULTI_CITATION_RE = re.compile(r"\[(\d+(?:\s*[,;–-]\s*\d+)+)\]")
+_ANY_CITATION_RE = re.compile(r"\[\d+(?:\s*[,;–-]\s*\d+)*\]")
 CUT_CITATION_RE = re.compile(r"\s*\[\d*$")
 FOREIGN_SCRIPT_RE = re.compile("[぀-ヺー-ヿ㐀-鿿가-힯＀-､ｦ-￯Ѐ-ӿ؀-ۿͰ-Ͽ]")
 _LETTER_PREFIXED_CODE_RE = re.compile(r"\b[A-Za-z]{1,5}-?\d+[A-Za-z]*\b")
@@ -24,7 +24,6 @@ _LIST_MARK_RE = re.compile(r"(?:^\s*|(?<=[.:;])\s+)\d{1,2}[.)]\s+(?=[A-ZÇĞİÖ
 _LINE_BREAK_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
 _MARKED_WORD_RE = re.compile(r"\**(\w+)")
 _LEADING_DECIMAL_RE = re.compile(r"(?<![\d.,])[.,](\d)")
-_MAX_CITATION_RANGE = 20
 
 UPPER = "A-ZÇĞİÖŞÜ"
 _LOWER = "a-zçğıöşü"
@@ -136,8 +135,9 @@ def word_number_spans(text: str, language: str) -> list[tuple[int, int]]:
 
 
 def _build_char_table() -> dict[int, str]:
-    # U+2010 ve U+2011 (Word'ün bölünmez tiresi) kısa tiredir: kod ve eksi işareti tanınır.
-    table = {ord("×"): "x", ord("✕"): "x", ord("⁄"): "/", ord("⓿"): "0", 0x2010: "-", 0x2011: "-"}
+    # U+2010 kısa tiredir: kod ve eksi işareti tanınır. U+2011'i (Word'ün bölünmez tiresi) NFKC
+    # U+2010'a indirir.
+    table = {ord("×"): "x", ord("✕"): "x", ord("⁄"): "/", ord("⓿"): "0", 0x2010: "-"}
     for start, first in ((0x2776, 1), (0x2780, 1), (0x278A, 1), (0x24F5, 1), (0x24EB, 11)):
         for offset in range(10):
             table[start + offset] = str(first + offset)
@@ -217,21 +217,9 @@ def markdown_plain_form(text: str) -> str:
     return quote_form(plain)
 
 
-def _expand_citation(match: re.Match[str]) -> str:
-    numbers: list[int] = []
-    for part in re.split(r"\s*[,;]\s*", match.group(1)):
-        bounds = re.split(r"\s*[–-]\s*", part)
-        first = int(bounds[0])
-        last = int(bounds[1]) if len(bounds) > 1 else None
-        if last is not None and 0 <= last - first < _MAX_CITATION_RANGE:
-            numbers.extend(range(first, last + 1))
-        else:
-            numbers.extend([first] if last is None else [first, last])
-    return "".join(f"[{number}]" for number in numbers)
-
-
 def strip_citations(text: str) -> str:
-    return CITATION_RE.sub("", _MULTI_CITATION_RE.sub(_expand_citation, text))
+    """Tekli ("[3]") ve çoklu ("[1, 2]", "[4-6]") atıfları siler."""
+    return _ANY_CITATION_RE.sub("", text)
 
 
 def canonical_number(raw: str) -> str:

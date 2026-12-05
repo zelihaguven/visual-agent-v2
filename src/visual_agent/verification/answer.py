@@ -368,8 +368,8 @@ def verify_item(
     problems += _tolerance_problems(item.text, " ".join(text for text, _ in evidence))
     problems += _absence_problems(item, language)
     problems += cell_bond_problems(item, sources, qualifiers, parts)
-    others = len(problems)
-    problems += _unit_problems(item, evidence, sources)
+    units = _unit_problems(item, evidence, sources)
+    problems += units
     if FOREIGN_SCRIPT_RE.search(item.text):
         problems.append("cümlede başka alfabeden karakter")
     numbers = tuple(quote.source_no for quote in item.quotes)
@@ -379,24 +379,20 @@ def verify_item(
         problems=tuple(problems),
         source_numbers=numbers
         + ((item.code_source_no,) if item.code_source_no is not None else ()),
-        quote=_unit_only_quote(item, problems, others, sources),
+        quote=_unit_only_quote(item, sources) if units and problems == units else None,
     )
 
 
-def _unit_only_quote(
-    item: ModelItem, problems: list[str], others: int, sources: Sources
-) -> str | None:
+def _unit_only_quote(item: ModelItem, sources: Sources) -> str | None:
     """Tek sorun kaynakta yazmayan birimse cümle yerine gösterilecek doğrulanmış alıntı.
     Hücre atlanmış alıntının parçaları " … " ile gösterilir: kullanıcı yan yana sanmasın.
 
-    Başka sorunu olan ya da alıntısı olmayan cümle için None: cümle eskisi gibi gizlenir.
+    Başka sorunu olan cümleyi çağıran eler; alıntısı olmayan cümle için None. İkisinde de cümle
+    eskisi gibi gizlenir.
     """
-    unit_only = others == 0 and len(problems) == 1 and bool(item.quotes)
-    return (
-        " … ".join(_shown(quote.text, sources.get(quote.source_no)) for quote in item.quotes)
-        if unit_only
-        else None
-    )
+    if not item.quotes:
+        return None
+    return " … ".join(_shown(quote.text, sources.get(quote.source_no)) for quote in item.quotes)
 
 
 def _shown(quote: str, source: PromptSource | None) -> str:

@@ -17,11 +17,18 @@ from visual_agent.verification.text import (
     identifiers_in,
     markdown_plain_form,
     quote_form,
+    turkish_lower,
     turkish_tens,
     word_numbers,
 )
 
 QUOTE_LIMIT = 150
+# Kesik alıntının denetlenmeyen kuyruğunda aranan, `word_numbers` listesinde (1-12) olmayan sayı
+# sözcükleri: onlar, yüz, bin.
+_LARGE_NUMBER_WORD_RE = re.compile(
+    r"(?<!\w)(?:yirmi|otuz|kırk|elli|altmış|yetmiş|seksen|doksan|yüz|bin"
+    r"|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)(?!\w)"
+)
 _CUT_MARGIN = 15
 _CUT_MAX_TAIL = 20
 _CELL_SEPARATOR = " | "
@@ -31,48 +38,60 @@ _MAX_LABEL_LENGTH = 80
 _ELLIPSIS_RE = re.compile(r"\s*(?:…|\.{3})\s*")
 
 Form = Callable[[str], str]
-_FORMS: tuple[Form, ...] = (quote_form, markdown_plain_form)
+# Biçim, çizginin çevresindeki boşluğu siler: "2 -5" (eksi beş) "2-5" (aralık) olur. Sayıdan sonra
+# boşlukla ayrılıp rakama bitişik yazılan çizgi işarettir; biçimden önce, rakam olmayan bir imle
+# önündeki sayıdan ayrılır. Kaynağa ve alıntıya aynı uygulanır.
+_SPACED_MINUS_RE = re.compile(rf"(?<=\d)\s+(?=[{MINUS_SIGNS}]\d)")
+_SPACED_MINUS_MARK = " \ue000"
 
 
-def _is_sign(text: str, position: int) -> bool:
-    """Rakamdan hemen önceki çizgi, önünde rakam yoksa sayının parçasıdır.
+def _keeping_spaced_minus(form: Form) -> Form:
+    return lambda text: form(_SPACED_MINUS_RE.sub(_SPACED_MINUS_MARK, text))
 
-    Biçim, çizginin çevresindeki boşluğu siler ("sıcaklık -5" -> "sıcaklık-5"); bu yüzden
-    önündeki harfe bakılmaz. Aralıktaki çizgi ("10-14") işaret sayılmaz.
-    """
-    return (
-        text[position] in MINUS_SIGNS
-        and position + 1 < len(text)
-        and text[position + 1].isdigit()
-        and (position == 0 or not text[position - 1].isdigit())
-    )
+
+_FORMS: tuple[Form, ...] = (
+    _keeping_spaced_minus(quote_form),
+    _keeping_spaced_minus(markdown_plain_form),
+)
 
 
 def _in_number(text: str, position: int) -> bool:
-    """Konumdaki karakter bir sayının parçası mı: rakam ya da iki rakam arasındaki ayırıcı."""
+    """Konumdaki karakter bir sayının parçası mı: rakam ya da rakamdan hemen önceki bağlayıcı.
+
+    Bağlayıcılar: eksi işareti (önünde rakam olmayan çizgi; aralıktaki çizgi, "10-14", işaret
+    değildir), ondalık ayraç ("0,5" ve baştaki ".5"; "…5" değil) ve iki rakam arasındaki kesir
+    çizgisi ("1/5").
+    """
     if not 0 <= position < len(text):
         return False
     character = text[position]
-    if character.isdigit() or _is_sign(text, position):
+    if character.isdigit():
         return True
-    return (
-        character in ".,"
-        and 0 < position < len(text) - 1
-        and text[position - 1].isdigit()
-        and text[position + 1].isdigit()
-    )
+    if position + 1 >= len(text) or not text[position + 1].isdigit():
+        return False
+    before = text[position - 1] if position else ""
+    if character in MINUS_SIGNS:
+        return not before.isdigit()
+    if character in ".,":
+        return before not in (".", ",")
+    return character == "/" and before.isdigit()
 
 
 def _cuts_number(text: str, boundary: int) -> bool:
     return _in_number(text, boundary - 1) and _in_number(text, boundary)
 
 
-def contains_whole(haystack: str, needle: str) -> bool:
-    """Metinde geçer, ama bir sayının ortasından başlamaz ya da bitmez ("4", "74" içinde yok)."""
+def contains_whole(haystack: str, needle: str, cut_end: bool = False) -> bool:
+    """Metinde geçer, ama bir sayının ortasından başlamaz ya da bitmez ("4", "74" içinde yok).
+
+    cut_end: alıntı uzunluk sınırında kesilmiş; sonunda kalan kesir çizgisi ("… XL: 16 1/")
+    sayıyı bölmüş sayılmaz. Çizgiden önceki rakamlar kaynakta birebir yazar.
+    """
+    open_end = cut_end and needle.endswith("/")
     start = haystack.find(needle)
     while start >= 0:
         end = start + len(needle)
-        if not _cuts_number(haystack, start) and not _cuts_number(haystack, end):
+        if not _cuts_number(haystack, start) and (open_end or not _cuts_number(haystack, end)):
             return True
         start = haystack.find(needle, start + 1)
     return False
@@ -113,6 +132,7 @@ def _carries_values(tail: str, written_tail: str, language: str) -> bool:
         any(character.isdigit() for character in tail)
         or bool(identifiers_in(tail))
         or bool(word_numbers(written_tail) | turkish_tens(written_tail, language))
+        or bool(_LARGE_NUMBER_WORD_RE.search(turkish_lower(written_tail)))
     )
 
 
@@ -128,9 +148,13 @@ def _written_tail(quote: str, normalized_words: list[str], head_count: int) -> s
     return " ".join(written_words[-(tail_count + extra) :])
 
 
+def _at_limit(quote: str) -> bool:
+    return len(quote) >= QUOTE_LIMIT - _CUT_MARGIN
+
+
 def _cut_prefix_matches(quote: str, normalized_source: str, form: Form, language: str) -> bool:
     """Uzunluk sınırına dayanıp sonu bozulan alıntının başı kaynakla örtüşüyorsa kabul eder."""
-    if len(quote) < QUOTE_LIMIT - _CUT_MARGIN:
+    if not _at_limit(quote):
         return False
     normalized = form(quote)
     words = normalized.split(" ")
@@ -150,7 +174,7 @@ def _matches(quote: str, source: str, form: Form, language: str) -> bool:
         return False
     normalized_source = form(source)
     return (
-        contains_whole(normalized_source, normalized_quote)
+        contains_whole(normalized_source, normalized_quote, cut_end=_at_limit(quote))
         or _field_matches(without_citation, source, form)
         or _cut_prefix_matches(quote, normalized_source, form, language)
     )

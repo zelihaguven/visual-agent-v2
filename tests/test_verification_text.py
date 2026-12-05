@@ -319,3 +319,25 @@ def test_citation_ranges_are_removed_whatever_their_size() -> None:
 def test_citation_range_starting_at_zero_is_removed_like_any_other(citation: str) -> None:
     """Sıfırla başlayan aralık da siliniyor; aralık hesabı sıfırda hata vermez."""
     assert strip_citations(f"Bel 74,0 {citation} olur.") == "Bel 74,0  olur."
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Bel 74,0 [1].", "Bel 74,0 ."),
+        ("Bel [1][2] ve [3, 4] ile [5-7; 9].", "Bel  ve  ile ."),
+        ("Bel [ 1 ] ve [1,] ile [a1] kalır [].", "Bel [ 1 ] ve [1,] ile [a1] kalır []."),
+        ("İç içe [[1,2]3] ve [1[2-3]].", "İç içe [3] ve [1]."),
+        ("Aralık [3–1] ve [2 ; 4 - 6].", "Aralık  ve ."),
+        ("Ölçü [12,5] mm", "Ölçü  mm"),  # köşeli ayraçtaki sayı listesi atıf sayılır (eskiden de)
+    ],
+)
+def test_citations_are_removed_in_one_pass_as_before(text: str, expected: str) -> None:
+    """Tur 5: atıfı önce tek tek açan ara adım silindi; çıktı aynı kalır."""
+    assert strip_citations(text) == expected
+
+
+def test_non_breaking_hyphen_needs_no_table_entry() -> None:
+    """Tur 5: U+2011 tablodan çıktı; NFKC onu U+2010'a, tablo da kısa tireye indirir."""
+    assert canon_chars("PNT\u20111162 \u20115") == canon_chars("PNT\u20101162 \u20105")
+    assert canon_chars("PNT\u20111162 \u20115") == "PNT-1162 -5"
