@@ -1294,6 +1294,70 @@ def _row_label(row: Sequence[str]) -> str:
     return next((cell for cell in row if cell.strip() and not NUMERIC_TEXT_RE.match(cell)), "")
 
 
+def _form_rows(
+    rows: Sequence[Sequence[str]], second: Sequence[Sequence[str]]
+) -> dict[int, list[str]]:
+    """(Kural 8) Form tablosunun satırları "etiket: değer" hücreleriyle ({satır no: hücreler}).
+
+    Form: en az iki dolu satır çift sayıda hücreyle en az iki "etiket | değer" yeri taşır (boş
+    çift yer tutar); etiket hücresinde harf var, rakam yok; tabloda hiçbir etiket iki kez ya da
+    bir değer hücresinde geçmez (iki liste yan yana, matris, boş formun başlık satırı form
+    değildir). Satır yalnız
+    bütün dolu çiftleri ikinci okumada da aynı sırayla bitişik geçiyorsa (sözcük sınırıyla)
+    eşlenir; değeri boş etiket boş hücresiyle kalır (sonraki hücre onun değeri sanılmasın:
+    `with_empty_cells_marked`). Öbür satırlar okunduğu gibi kalır: hücre
+    düşmüş satırda (tek sayıda hücre) etiket yanlış değere bağlanabilirdi."""
+    shaped: dict[int, list[tuple[str, str]]] = {}
+    for index, row in enumerate(rows):
+        pairs = list(zip(row[::2], row[1::2], strict=False))
+        filled = [(label, value) for label, value in pairs if label.strip() or value.strip()]
+        labelled = all(_is_label(label) for label, _ in filled)
+        if len(row) % 2 == 0 and len(pairs) >= 2 and filled and labelled:
+            shaped[index] = filled
+    labels = [_squash(label) for pairs in shaped.values() for label, _ in pairs]
+    values = {_squash(value) for pairs in shaped.values() for _, value in pairs} - {""}
+    if len(shaped) < 2 or len(labels) != len(set(labels)) or values & set(labels):
+        return {}
+    other = [[_word_keys(cell) for cell in row] for row in second]
+    return {
+        index: [
+            cell
+            for label, value in pairs
+            for cell in ([_paired(label, value)] if value.strip() else [label, ""])
+        ]
+        for index, pairs in shaped.items()
+        if any(value.strip() for _, value in pairs)
+        and all(_adjacent(label, value, other) for label, value in pairs if value.strip())
+    }
+
+
+def _paired(label: str, value: str) -> str:
+    return f"{label} {value}" if label.rstrip().endswith(":") else f"{label}: {value}"
+
+
+def _is_label(cell: str) -> bool:
+    return any(ch.isalpha() for ch in cell) and not _DIGIT_RE.search(cell)
+
+
+def _word_keys(text: str) -> list[str]:
+    return [key for key in (_squash(word) for word in _words(text)) if key]
+
+
+def _adjacent(label: str, value: str, rows: Sequence[Sequence[Sequence[str]]]) -> bool:
+    """Öbür okuma çifti aynı yazıyor mu: etiketin ve değerin sözcükleri bir hücrede bitişik ve bu
+    sırayla ("Style # 6013448"), ya da etiket bir hücrenin, değer sonraki hücrenin tamamı
+    ("Sample Status | Fit Approved"). Ayraç aşılmaz: "Template Name | Chart Size Range Apparel"
+    "Template Name: Chart Size Range" çiftini doğrulamaz (boş hücresi düşmüş satır)."""
+    head, tail = _word_keys(label), _word_keys(value)
+    key = head + tail
+    return any(
+        any(cell[i : i + len(key)] == key for i in range(len(cell)))
+        or (cell == head and following == tail)
+        for row in rows
+        for cell, following in zip(row, [*row[1:], []], strict=True)
+    )
+
+
 def _table_elements(
     content: str,
     location: SourceLocation,
@@ -1357,8 +1421,11 @@ def _table_elements(
             rows, True, [[r] for r in range(len(rows))], _label_rows(rows, spans) - {0}
         )
     else:
+        paired = _form_rows(own, getattr(row_marks, "second", ()))
         grouped = _grouped(
-            [with_empty_cells_marked(row) for row in own], False, [[r] for r in range(len(rows))]
+            [with_empty_cells_marked(paired.get(r, row)) for r, row in enumerate(own)],
+            False,
+            [[r] for r in range(len(rows))],
         )
     by_row = row_marks or {}
     covered = {source for row in grouped for source in row.sources}

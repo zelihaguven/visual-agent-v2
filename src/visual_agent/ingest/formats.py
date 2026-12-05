@@ -49,9 +49,9 @@ _MAGIC_LENGTH = 8
 RULES_VERSIONS: dict[InputFormat, int] = {
     # Sürümlerin ne değiştirdiği: docs/kararlar.md, "Parçalama kuralının sürümü belgeye
     # kaydedilir" (sürüm geçmişi).
-    InputFormat.PDF: 34,
-    InputFormat.OFFICE: 34,
-    InputFormat.IMAGE: 24,
+    InputFormat.PDF: 35,
+    InputFormat.OFFICE: 35,
+    InputFormat.IMAGE: 25,
     InputFormat.SPREADSHEET: 7,
     InputFormat.LEGACY_SPREADSHEET: 7,
     InputFormat.SQL: 5,
@@ -108,6 +108,7 @@ _CHANGED_PAGE_KINDS = {
     31: ("none", "weak", "scanned", "text"),
     32: ("none", "weak", "scanned", "text"),
     33: ("none", "weak", "scanned"),
+    34: ("none", "weak", "scanned", "text"),
 }
 """Bu sürümden bir sonrakine geçiş yalnız bu tür sayfası olan belgelerin çıktısını değiştirdi:
 7→8 taranmış sayfalar sayfa okuyucusuna gitti ("scanned": OCR katmanlı tarama öyle kaydedilmiş
@@ -127,7 +128,8 @@ türleri (tablo ve okuma düzeltmeleri, ortak parçalama; 2026-12-03); 30→31 o
 sayfalar (taranmış ve zayıf sayfa, metinli sayfadaki gömülü görsel; ızgara başlığının onayı);
 31→32 yine okuyucudan geçen sayfalar (başlıkta işaret çelişkisi, kesirde üçüncü okuma); 32→33
 yine okuyucudan geçen sayfalar (başlık yolları; K4); 33→34 metinli olmayan sayfalar (çizim
-çözünürlüğü 72–600 dpi sınırında; metinli sayfadaki gömülü görsel değişmedi).
+çözünürlüğü 72–600 dpi sınırında; metinli sayfadaki gömülü görsel değişmedi); 34→35 okuyucudan
+geçen bütün sayfalar ve metinli sayfalar (form tablosunda "etiket: değer" çiftleri).
 
 Numaralar PDF ve Office sürümleridir. Görselin sürümleri başka numaradan gider; tablo ona
 uygulanmaz: sürümü eski görsel her zaman yeniden işlenir (bütünüyle okuyucudan geçer;

@@ -8,7 +8,7 @@ import json
 import subprocess
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -834,6 +834,96 @@ def test_form_table_rows_stay_as_read_and_keep_label_next_to_its_value() -> None
     )
     assert texts[2] == "Regional Fit | US | Created By | Christianah Owolabi"
     assert not any("Sample Status: Regional Fit" in text for text in texts)
+
+
+def _form_texts(html: str, *second: Sequence[str]) -> list[str]:
+    marks = page_reader.RowMarks()
+    marks.second = tuple(tuple(row) for row in second)
+    rows = page_elements(_page([_block(0, "table", html)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks})
+    return [row.text for row in rows]
+
+
+def _form_html(*rows: Sequence[str]) -> str:
+    cells = ("".join(f"<td>{cell}</td>" for cell in row) for row in rows)
+    return "<table>" + "".join(f"<tr>{row}</tr>" for row in cells) + "</table>"
+
+
+def test_form_rows_get_label_value_pairs_when_both_readings_agree() -> None:
+    # Kural 8: satır sütun adını taşır. İkinci okuma çiftleri ayrı satıra ya da hücreye yazar.
+    texts = _form_texts(
+        COVER_FORM,
+        ["Sample Status", "Fit Approved, Hold Sampling"],
+        ["Supplier Request Round"],
+        ["Regional Fit", "US"],
+        ["Main Material # KNT-222888"],
+        ["Material Description", "PacMan - Fleece - Solid"],
+        ["Created By", "Christianah Owolabi"],
+        ["Modified By", "Eunbi Kim"],
+    )
+
+    assert texts == [
+        "Sample Status: Fit Approved, Hold Sampling | Main Material #: KNT-222888"
+        " | Modified By: Eunbi Kim",
+        # Değeri boş etiketin yeri korunur: sonraki çift onun değeri sanılmaz.
+        "Supplier Request Round | (boş) | Material Description: PacMan - Fleece - Solid",
+        "Regional Fit: US | Created By: Christianah Owolabi",
+    ]
+
+
+def test_form_row_stays_as_read_when_the_second_reading_pairs_it_otherwise() -> None:
+    form = _form_html(
+        ["Season", "FW27", "Fabrication", "Knit"], ["Gender", "Mens", "Division", "Apparel"]
+    )
+
+    texts = _form_texts(form, ["Season FW27"], ["Fabrication Knit"], ["Gender Apparel"])
+
+    assert texts == ["Season: FW27 | Fabrication: Knit", "Gender | Mens | Division | Apparel"]
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        # İki liste yan yana (RL s.35): iki hücreli satır çift sayılmaz.
+        [["New Vendor", "Shrinkage concerns"], ["New Factory", "Testing risks"]],
+        # Matris: etiket bir değer hücresinde de geçiyor.
+        [["High", "low", "medium", "high"], ["Medium", "low", "medium", "medium"]],
+        # Boş formun başlık satırı: tek satır.
+        [["Date", "Time", "Operator Name", "Remarks"], ["", "", "", ""]],
+        # Tek sayıda hücre: hücre düşmüş olabilir.
+        [["Template Name", "Chart Size Range", "Apparel"], ["Base Size", "LG", "Fit"]],
+    ],
+)
+def test_tables_that_are_not_forms_stay_as_read(rows: list[list[str]]) -> None:
+    second = [" ".join(row) for row in rows]
+
+    texts = _form_texts(_form_html(*rows), *([cell] for cell in second))
+
+    assert not any(": " in text for text in texts)
+
+
+def test_second_reading_cell_border_is_not_crossed() -> None:
+    # Birinci okuma boş hücreyi düşürmüş; ikinci okuma etiketi ayrı hücreye yazmış.
+    form = _form_html(
+        ["Template Name", "Chart Size Range", "Fit Type", "Fitted"],
+        ["Base Size", "LG", "Tolerance", "Knit"],
+    )
+    second = [
+        ["Template Name", "Chart Size Range Apparel", "Fit Type Fitted"],
+        ["Base Size LG", "Tolerance Knit"],
+    ]
+
+    texts = _form_texts(form, *second)
+
+    assert texts[0] == "Template Name | Chart Size Range | Fit Type | Fitted"
+    assert texts[1] == "Base Size: LG | Tolerance: Knit"
+
+
+def test_label_ending_with_a_colon_is_not_doubled() -> None:
+    form = _form_html(["Date:", "11/09/2020", "Serial number:", "D7A1"], ["Structure", "1.3", "", ""])
+
+    texts = _form_texts(form, ["Date: 11/09/2020", "Serial number: D7A1"], ["Structure 1.3"])
+
+    assert texts == ["Date: 11/09/2020 | Serial number: D7A1", "Structure: 1.3"]
 
 
 def test_form_table_whose_first_value_is_a_number_is_not_a_header_table() -> None:
