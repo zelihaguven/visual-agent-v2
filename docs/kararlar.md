@@ -2875,7 +2875,7 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 
 <a id="karar-0050"></a>
 
-### 0050: Form satırlarında "etiket: değer" denemesi geri alındı; dört kural 1 açığı koruma testi (2026-12-05, Mac, `form-satiri`; kural 8)
+### 0050: Form satırlarında "etiket: değer" denemesi geri alındı; iki incelemenin kural 1 açıkları koruma testi (2026-12-05, Mac, `form-satiri`; kural 8)
 
 - **Sorun (sayım, kod yok):** okuyucu tablolarının okunduğu gibi yazılan satırları ölçüm kopyasının ana dal koşusundan döküldü (betikler repo dışında). 996 satır (Windows dökümü 968; tanımlar birebir değil):
   - form değil 556 (sayfa üst bandı, boş form başlığı, liste, matris; 20 belge);
@@ -2894,7 +2894,7 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
   - *ORTA:* yalnız noktalamadan oluşan değer etiketin kendisiyle doğrulanıyordu.
   - *Düzeltme turu:* parantezli etiket çift kurmaz; çift kanıtı ikinci okumada hücrenin tamamı ya da satırın yalnız bu iki hücresi; alt satıra inen hücreli tablo form değil; boş anahtar çift kurmaz. 161 satır etiket aldı (ilkinin alt kümesi, metin aynı); B2 ve 313 yine aynı.
 - **Açık 2 (ikinci inceleme, düzeltme turundan sonra), KRİTİK:** birim değerin içinde ("Torque: 25 (Nm) | Speed: 1500") ya da tam genişlikli parantezle ("Width（mm）: 56 | Length: 40"; doğrulayıcı NFKC ile okur, etiket denetimi okumaz) ilk hücredeyse aynı yayılma sürüyor: "Speed is 1500 Nm", "The length is 40 mm" doğrulanmış gösterilir. Ana dalın biçiminde ("Torque | 25 (Nm) | Speed | 1500") ikisi de reddediliyor. Bağımsız olarak yeniden üretildi. Ayrıca ORTA: değerde iki ":" varsa ("100: White: 690") varyant kuralı susuyor.
-- **Karar:** CLAUDE.md "tek düzeltme turu": ikinci açıkta deneme geri alındı. Kod ana dalla aynı; kural sürümü değişmedi. Koruma testleri `test_form_pair_needs_the_second_reading_to_pair_it_too` (7 vaka; ilk sürümde düşüyor) ve `test_unit_of_one_form_cell_does_not_pass_for_the_other_values` (2 vaka; ilk sürümde ve düzeltme turunda düşüyor); ana dalda geçiyor.
+- **Karar:** CLAUDE.md "tek düzeltme turu": ikinci açıkta deneme geri alındı. Kod ana dalla aynı; kural sürümü değişmedi. Koruma testleri `test_form_pair_needs_the_second_reading_to_pair_it_too` (6 vaka: kayıt tablosu, satırı tek hücre yazan ikinci okuma, boş kayıt formunun başlığı, alt satıra inen ve yan yana birleşik hücre, noktalama değeri; ilk sürümde düşüyor) ve `test_unit_of_one_form_cell_does_not_pass_for_the_other_values` (3 vaka, doğrulayıcıdan geçirerek: birimli etiket ilk sürümde, değerdeki ve tam genişlikli parantezdeki birim ilk sürümde ve düzeltme turunda düşüyor); ana dalda geçiyor. İlk test "etiket: değer" yazımına bakar; başka ayraçla bir deneme onu sessizce geçebilir, ikincisi yazımdan bağımsızdır.
 - **Kök neden ve yeniden denemek için:** asıl açık doğrulayıcıda: `_row_measures` satırın ilk hücresinin birimini bütün etiketli hücrelere sayıyor (devrik tablo için). Okumada çift kurmak bunu her form satırına yayar. Yeniden deneme önce bu davranışı daraltmalı (devrik tabloyu ayırt etmek; doğrulama değişikliği, kural 1, ekip onayı), sonra form eşlemesi; çift kanıtı düzeltme turundaki gibi dar kalmalı. "Bir giren bir çıkar": çift kurmak yeni bir okuma yolu, gösterilmiş bir yanlışı kapatmıyor; yeniden denemede çıkarılacak kural ya da istisna kararı da ekipte.
 - Yeniden işleme (gerçek veride), yeniden okuma, bulut çağrısı yok.
 

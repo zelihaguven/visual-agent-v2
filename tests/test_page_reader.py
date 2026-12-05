@@ -948,15 +948,6 @@ def _cells_html(*rows: Sequence[str]) -> str:
             ],
             "Date: Time",
         ),
-        # Birimli etiket: doğrulayıcı ilk hücrenin birimini satırın bütün değerlerine sayar.
-        (
-            [
-                ["Fabric Width (mm)", "56", "Panel Length (cm)", "40"],
-                ["Fabric", "Knit", "Season", "FW27"],
-            ],
-            [["Fabric Width (mm) 56"], ["Panel Length (cm) 40"], ["Fabric Knit"], ["Season FW27"]],
-            "(mm): 56",
-        ),
         # Alt satıra inen birleşik hücre: ikinci satırın hücreleri bir yer kayar.
         (
             [
@@ -1016,6 +1007,15 @@ def test_form_pair_needs_the_second_reading_to_pair_it_too(
 @pytest.mark.parametrize(
     ("rows", "sentence", "quote"),
     [
+        # Birimli etiket ("Fabric Width (mm)"): ilk sürümün açığı.
+        (
+            [
+                ["Fabric Width (mm)", "56", "Panel Length (cm)", "40"],
+                ["Fabric", "Knit", "Season", "FW27"],
+            ],
+            "Panel length is 40 mm.",
+            "40",
+        ),
         # Değerdeki parantezli birim: satırın ilk hücresi "Torque: 25 (Nm)" olunca doğrulayıcı
         # birimi satırın bütün değerlerine sayar (`_row_measures`).
         (
@@ -1041,11 +1041,13 @@ def test_unit_of_one_form_cell_does_not_pass_for_the_other_values(
     from visual_agent.verification.answer import verify_item
 
     second = [pair for row in rows for pair in (row[:2], row[2:])]
-    text = _form_texts(_cells_html(*rows), *second)[0]
-    source = PromptSource(number=1, text=text, is_table_row=True, from_ocr=True, language="en")
+    texts = [text for text in _form_texts(_cells_html(*rows), *second) if quote in text]
     item = ModelItem(text=sentence, quotes=(AnswerQuote(source_no=1, text=quote),))
 
-    assert not verify_item(item, {1: source}, "en").ok
+    assert texts
+    for text in texts:
+        source = PromptSource(number=1, text=text, is_table_row=True, from_ocr=True, language="en")
+        assert not verify_item(item, {1: source}, "en").ok
 
 
 def test_form_table_whose_first_value_is_a_number_is_not_a_header_table() -> None:
