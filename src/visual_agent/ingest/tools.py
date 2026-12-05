@@ -63,6 +63,12 @@ def _image_boxes(page: Any, number: int, width: float, height: float) -> tuple[B
     boxes = []
     for item in page.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_IMAGE], max_depth=4):
         left, bottom, right, top = item.get_bounds()
+        # Form XObject içindeki nesnenin sınırı formun koordinatındadır: her kap formun
+        # matrisiyle sayfaya taşınır.
+        form = item.container
+        while form is not None:
+            left, bottom, right, top = form.get_matrix().on_rect(left, bottom, right, top)
+            form = form.container
         # Kırpılmış (clip) görselin sınırları sayfa dışına taşabilir: kutu sayfayla kesişir.
         left, right = max(left, 0.0), min(right, width)
         top, bottom = max(height - top, 0.0), min(height - bottom, height)
