@@ -17,7 +17,7 @@
   seçtiği. Rozet "değer kaynakta yazıyor" der, "cevap doğru" demez (aşağıda "Bilinen kural 1 riskleri"). Ölçü föylerinde kesir iki okumada uyuşmazsa üçüncü bir okuma yapılır; ikinci okumayla birebir aynıysa
   gösterilir, değilse gizli kalır.
 - Taranmış sayfalar Mac'te okunur, işlenmiş veri Windows'a paketle taşınır ([0015](kararlar.md#karar-0015));
-  son paket `va-veri-20261204b.zip`. Bulut yalnız veri saklamayan (ZDR) sağlayıcılarla; soru anında buluta
+  son paket `va-veri-20261204b.zip` (kural 33; kod 35 ile geçersiz, yeni paket bekleniyor). Bulut yalnız veri saklamayan (ZDR) sağlayıcılarla; soru anında buluta
   yalnız soru ve ilgili parçalar gider.
 - Sesli soru ve cevap, takip soruları, belge grupları, aynı adlı belgelerin ayrılması.
 
@@ -135,4 +135,6 @@
 | Belge sürüm yönetimi | Ayrı tasarım; gerçek kullanımda görülürse |
 | Okuma önbelleğinin sınırlanması | Disk büyümesi küçük; canlı belge sayısıyla bakılacak |
 | Qwen3-VL için yedek ZDR okuyucu | Devre açılmadı; seçenekler açık notlarda |
+| Form satırlarında "etiket: değer" eşlemesi (kural 8) | İki denemede kural 1 açığı; ürün sahibi kararıyla bu sürümde denenmez ([0050](kararlar.md#karar-0050)) |
+| Para birimi "$"ın okuyucu parçasında kalması | Doğrulayıcı değişikliği ister; ürün sahibi kararıyla bu sürümde açık ([0048](kararlar.md#karar-0048)) |
 | Anlam denetimi (LLM hakem, güçlü modelle) | İlk sürümde doğrulama yalnız kodla; hiç ölçülmedi ([0042](kararlar.md#karar-0042)) |

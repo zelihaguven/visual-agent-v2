@@ -2859,6 +2859,7 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - **Karar:** CLAUDE.md "tek düzeltme turu": ikinci açıkta değişiklik geri alındı. Kod ana dalla aynı; iki açık koruma testi (`test_currency_value_marked_by_the_second_reading_is_hidden`, `test_currency_dollar_keeps_the_count_difference`): ana dalda geçiyor; ilk deneme sürümünde (dalın ilk işlemesi) ve düzeltme turunda düşüyor (düzeltme turu işlenmedi, inceleme ve ölçüm sırasında yeniden kurularak denendi). Kural sürümü değişmedi.
 - **Yeniden denemek için:** "$" gösterilecekse işaret parçası ile gösterilen metin aynı yazımı taşımalı ve doğrulayıcı cümledeki "$"lı ve "$"sız yazımı aynı saymalı (`verification/text.normalize` ya da `contains_token`); bu doğrulamada bir değişikliktir (kural 1, ekip onayı). Okuyucu parçasında para birimi "$" bugün gösterilmez (metin katmanlı sayfada ve Excel'de gösterilir); değer sayı olarak doğrudur.
 - Yeniden işleme, yeniden okuma, bulut çağrısı yok.
+- **Karar (ürün sahibi, 2026-12-05, oturum 3 talimatı):** "$" bu sürümde bilerek açık kalır. Para birimi okuyucu parçasında silinir, sayılar doğru. Yeniden denemek yukarıdaki koşulla, V2'de.
 
 <a id="karar-0049"></a>
 
@@ -2897,6 +2898,7 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - **Karar:** CLAUDE.md "tek düzeltme turu": ikinci açıkta deneme geri alındı. Kod ana dalla aynı; kural sürümü değişmedi. Koruma testleri `test_form_pair_needs_the_second_reading_to_pair_it_too` (6 vaka: kayıt tablosu, satırı tek hücre yazan ikinci okuma, boş kayıt formunun başlığı, alt satıra inen ve yan yana birleşik hücre, noktalama değeri; ilk sürümde düşüyor) ve `test_unit_of_one_form_cell_does_not_pass_for_the_other_values` (3 vaka, doğrulayıcıdan geçirerek: birimli etiket ilk sürümde, değerdeki ve tam genişlikli parantezdeki birim ilk sürümde ve düzeltme turunda düşüyor); ana dalda geçiyor. İlk test "etiket: değer" yazımına bakar; başka ayraçla bir deneme onu sessizce geçebilir, ikincisi yazımdan bağımsızdır.
 - **Kök neden ve yeniden denemek için:** asıl açık doğrulayıcıda: `_row_measures` satırın ilk hücresinin birimini bütün etiketli hücrelere sayıyor (devrik tablo için). Okumada çift kurmak bunu her form satırına yayar. Yeniden deneme önce bu davranışı daraltmalı (devrik tabloyu ayırt etmek; doğrulama değişikliği, kural 1, ekip onayı), sonra form eşlemesi; çift kanıtı düzeltme turundaki gibi dar kalmalı. "Bir giren bir çıkar": çift kurmak yeni bir okuma yolu, gösterilmiş bir yanlışı kapatmıyor; yeniden denemede çıkarılacak kural ya da istisna kararı da ekipte. **Not (2026-12-05):** doğrulayıcı tarafı [0052](#karar-0052) ile daraltıldı.
 - Yeniden işleme (gerçek veride), yeniden okuma, bulut çağrısı yok.
+- **Karar (ürün sahibi, 2026-12-05, oturum 3 talimatı):** form satırları bu sürümde yeniden denenmez (V2). Kural 8'in form satırı bölümü açık iş olarak kalır.
 
 <a id="karar-0051"></a>
 

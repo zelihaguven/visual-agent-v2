@@ -15,7 +15,7 @@ Sonraya bırakılan konular; en üstte "Nerede kaldık" (son durum), en sonda ve
 - **Mac oturumu 3 (2026-12-05): ana plan 3. ve 4. adım bitti.**
   - **A:** #227, cevap anahtarı ([0051](kararlar.md#karar-0051)). **B:** #228, `_row_measures` daraltıldı ([0052](kararlar.md#karar-0052)). İkinci incelemenin 4 açığı açık kaldı (aşağıda); B ürün sahibi kararıyla birleşti.
   - **C, yeniden işleme:**
-    - `data/` paket 20261204b'ye getirildi; eski 19 Kasım kopyası `data-yedek-20261205`'te.
+    - `data/` önce paket 20261204b'ye getirildi (aşağıda).
     - Koddaki süzgeç 32 belge seçti.
     - İlk geçiş 781 sn'de 29 belgeyi bitirdi. Lacoste, Bold ve QM `waiting_reader`'da kaldı: yerel okuyucu (mlx-vlm, 8111) çalışmıyordu. Okuyucu başlatıldı ve aynı seçimin bu 3 belgesi kuyruğa alındı (1262 sn). Toplam ≈34 dk.
     - Bulut sohbet isteği 242 (açılış dahil; 429 1 kez, yeniden denenip geçti); yerel okuyucu isteği 195; ERROR 0.
@@ -23,11 +23,11 @@ Sonraya bırakılan konular; en üstte "Nerede kaldık" (son durum), en sonda ve
     - Maliyet 0,0439 $.
   - **C, sonuç:** 399 belge `ready`, "Eski kural" 0, `failed`/`waiting_reader` 0.
     - Parça 8.261 → 8.576 (Lacoste 301 → 611, Bold 75 → 80, QM 326 → 326).
-    - Lacoste'un 23 sayfası, Bold s.14, 16 ve 28 ve QM s.27 kırpıntısı artık parça üretiyor. QM s.27'nin okuyucu parçası çıkartma metnini taşıyor ("1" round label or 1"x 2" rectangular sticker").
+    - Lacoste'un 23 sayfası, Bold s.14, 16 ve 28 ve QM s.27 kırpıntısı artık parça üretiyor. QM s.27'nin okuyucu parçası çıkartma metnini taşıyor (`1" round label or 1"x 2" rectangular sticker`).
   - **C, kural 1 denetimi:** yeni okunan sayfalardan gösterilen (işaretsiz) 40 değer rastgele seçildi (tohum 20261205) ve sayfa görüntüsüyle karşılaştırıldı: 40/40 aynı, yanlış 0. Gözlemler (sayı değil):
     - "Hosiery" parçada "Hosiety" (Lacoste s.5, içindekiler).
-    - "2.0 lbs – 8.0 lbs (8,9N – 35,5N)" parçada "2.0 lbs -8.0 lbs (8,9N -35,5N)": aralık tiresi eksi gibi okunabilir, rakamlar aynı. Üstbilgide "QC – SP – 25 001" → "QC - SP -25 001".
-    - Lacoste tablo satırlarının çoğu test adını taşımıyor (kural 8). "Precision: 200 ≤ m < 300 | Requirement: ≥ 14N" ve "… ≥ 250N" iki ayrı tablodan aynı biçimde geliyor.
+    - Aralık tiresi ("–") parçada boşluksuz "-" olarak yazılıyor (Lacoste'un kuvvet aralıkları ve üstbilgideki belge kodu): eksi gibi okunabilir, rakamlar aynı.
+    - Lacoste tablo satırlarının çoğu test adını taşımıyor (kural 8): iki ayrı tablodan gelen "Precision … | Requirement …" satırları aynı biçimde.
   - **D, okuma seti:**
     - 313 değer: set 1 gösterilen 128 → 132, set 2 134 → 140. Değişen 10 madde, hepsi okunamayan → gösterilen. Gizli aynı (10 ve 5). Çıktı `~/va-olcum/okuma-isleme-20261205.json`.
     - 11 "25 dpi" değerinin 10'u okundu ve doğru.
@@ -63,7 +63,7 @@ Sonraya bırakılan konular; en üstte "Nerede kaldık" (son durum), en sonda ve
 - **Windows'ta dondurulmuş özet testleri:** üç test bu kopyada CRLF yüzünden kırılıyordu; testler koşulmayan setlerle birlikte silindi (kararlar [0043](kararlar.md#karar-0043)).
 - **K3 ve K4 turu (#207, kararlar [0040](kararlar.md#karar-0040)):** K4'te iki başlık yolu kalktı (önceki sayfada öğrenilen başlık, ilk satırdaki sayı dizisi başlığı); yapısal ilk satır ve sonraki satır başlığı kaldı (kaldırılınca BOM ve iki katlı başlıklar kayboldu, B2 geriledi). K3 üç denemede tutmadı, geri alındı: her denemede inceleme yeni bir kural 1 açığı buldu; dört durum koruma testi oldu. `page_reader.py` 1865 → 1829 satır, kural yolu 12 → 10. Okuma seti bu turun başındaki tabanla aynı (aynı kodla ölçüm kopyasında; B2 hedef doğru 54, gösterilen yanlış 2 = SL095 çifti, koruma 0, gerileme 0; 313 değer `--taban ~/va-olcum/okuma-taban-20261204.json`: değişen 0). Aşağıdaki önceki tur tablosunun gerileme 1'i 2 Aralık tabanına göre.
 - **Kural sürümü (2026-12-04 sonu) PDF ve Office 33, görsel 24, Excel 7, SQL 5, Markdown 3** (2026-12-05'ten beri PDF ve Office 35; 0047, 0049). Mac'te 399 belge, 8.261 parça, "Eski kural" 0, `failed`/`waiting_reader` 0. Oturum 3'ün yeniden işlemesinden sonra 8.576 parça, "Eski kural" 0.
-- **Yeniden işleme (33 belge, ≈13 dk, önbellekten, bulut adresi erişilemez yapılarak):** bulut isteği 0, okuyucu 0. Değişen yalnız dört BOM devam sayfası (6029322 s.9, 6029278 s.11, 6026412 s.12, 6026400 s.12): tablo artık başlıksız, değerler renk sütunu adını taşımıyor (güvenli yön). Bold'un önbelleğe yazılmayan şekil okuması yapılamadı; Bold raporunda "1 şekil bloğu atlandı; bulut alınamadı" uyarısı var (parçalar aynı, 75; aynı okuma önceki işlemede boş dönüyordu). Bulutla okunması için Bold bir sonraki yeniden işlemede elle yeniden işlenir.
+- **Yeniden işleme (33 belge, ≈13 dk, önbellekten, bulut adresi erişilemez yapılarak):** bulut isteği 0, okuyucu 0. Değişen yalnız dört BOM devam sayfası (6029322 s.9, 6029278 s.11, 6026412 s.12, 6026400 s.12): tablo artık başlıksız, değerler renk sütunu adını taşımıyor (güvenli yön). Bold'un önbelleğe yazılmayan şekil okuması yapılamadı; Bold raporunda "1 şekil bloğu atlandı; bulut alınamadı" uyarısı var (parçalar aynı, 75; aynı okuma önceki işlemede boş dönüyordu). Bulutla okunması için Bold bir sonraki yeniden işlemede elle yeniden işlenir. Oturum 3'te bulut açıkken işlendi; belge raporlarında şekil bloğu uyarısı kalmadı.
 - **Cevap seti (yeniden işlemeden sonra, her soru bir kez):** taban 7 40/40, taban 11 40/40 (ikisi de önbellekten, 0 $); 13 arayüz sorusu sabahla aynı değerler: 9 doğru gösterildi, 3 gizli (RL3, RL6, B4), 1 bulunamadı (B2, 56mm); **doğrulanmış yanlış 0**; çeviri düşmesi 0; 0,004 $. Çıktılar `evals/output/cevap-20261204b/` (repoda değil).
 - **Yedekler** (repo kökünde, git dışı): `data-yedek-20261127`, `-20261129`, `-20261130`, `-20261202`, `-20261202-b2`, `data-yedek-20261204` (Mac turunun yeniden işlemesinden önce), `data-yedek-20261204b` (K3/K4 yeniden işlemesinden önce), `data-yedek-20261205` (oturum 3'te paketle değiştirilen 19 Kasım kopyası). Gizli ölçüm dosyalarının kopyası `~/va-gizli/`.
 - **Windows veri paketi** `~/va-veri-20261204b.zip` (254.794.499 bayt, sha256 `84d1fa99fba4b55e9b483d1c45142628f3a24082f31b63d7935968624183cb04`, commit `4d3313f`; kural 33, oturum 3'ten beri geçersiz (kod 35; yeni paket ana plan 6. adım); önceki `va-veri-20261204.zip` kural 32 ile geçersiz; aşağıda "Windows'ta" ve "Windows'a veri gönderme").
@@ -115,6 +115,8 @@ Tur günlükte 2026-12-03 akşamı (TSİ) koştu; dosya ve dal adlarında `20261
 
 ### Windows'ta (paket 2026-12-04b)
 
+Bu paket kural 33; kod 35 ile geçersiz. Yeni paket ana plan 6. adımda.
+
 Sırayla; her adımın çıktısı kontrol edilir.
 
 1. Uygulama kapalı, repo kökünde `git checkout main`, `git pull`, `uv sync --frozen --extra retrieval --extra ingest` (düz `uv sync` arama ve okuma ekstralarını kaldırır). Kural sürümleri paketle aynı olmalı (PDF/Office 33, görsel 24, Excel 7, SQL 5): `uv run --no-sync python -c "from visual_agent.ingest.formats import RULES_VERSIONS as r; print({k.value: v for k, v in r.items()})"`.
@@ -138,9 +140,9 @@ Sırayla; her adımın çıktısı kontrol edilir.
      - "$" denendi, iki kural 1 açığıyla geri alındı; koruma testleri birleşti (#224, kararlar [0048](kararlar.md#karar-0048)).
      - Form XObject görsel kutusu düzeltildi (#226, [0049](kararlar.md#karar-0049)); kural PDF/Office 35.
      - Form satırları (#225, `form-satiri`, kararlar [0050](kararlar.md#karar-0050)): sayıldı ve denendi (215 satır iki okumada aynı çift; deneme 203 satıra etiket verdi, B2 ve 313 aynı, 40 satırlık örnekte yanlış bağ 0). İnceleme üç kural 1 açığı buldu; tek düzeltme turundan sonra (161 satır, ölçüm yine aynı) ikinci incelemede iki açık daha (değerdeki ve tam genişlikli parantezdeki birim bütün satıra geçiyor). **Geri alındı;** açıklar koruma testi. Kural 8'in form satırı bölümü açık; yeniden denemenin ön şartı olan doğrulayıcı daraltması (`_row_measures`) yapıldı ([0052](kararlar.md#karar-0052)); eşlemeyi yeniden denemek ekip kararı. Bu yüzden 3. adım kural 35 ile yapılır.
-     - Cevap anahtarının 13 maddesi düzeltildi (kararlar [0051](kararlar.md#karar-0051), oturum 3): 11'i anahtarda, 2'si puanlayıcıda; değer farkı 0. Anahtar sha256: `evals/okuma_planlari_dogru_cevaplar.md` ca869dec00409f0b6ede75e0f4e84cf802e58db9fb9a4ee48e75a38ce741f86c, `_2.md` 6734d2d9400ec0fcd8309170fac03a16827679523799f5a9b3432b7b72167f45 (önce e9ac3058…, 46ded86a…). Yeni taban `~/va-olcum/okuma-taban-20261205.json` (set 1 gösterilen 128, set 2 134). İzlenecek: QM2-27-6 (`1/2 in. x 3/4 in`, kaynak `½ in. x ¾ in`) bugün okunamayan (0049, H grubu); yeniden işlemeden sonra okuyucu glifi yazarsa QM2-27-5'teki yazım farkı burada da çıkar (anahtara dokunulmadı).
-  3. **Tek yeniden işleme: bitti (oturum 3, 2026-12-05).** 32 belge, ≈34 dk, 0,0439 $. Lacoste'un 23, Bold'un 3 sayfası ve QM s.27 kırpıntısı okundu. Yeni okunan 40 değerin 40'ı sayfa görüntüsüyle aynı. "$" bilerek açık ([0048](kararlar.md#karar-0048)); form satırları V2'de ([0050](kararlar.md#karar-0050)). Ayrıntı "Nerede kaldık".
-  4. **Bütün değerlendirmeler: bitti (oturum 3).** Kabul tuttu: doğrulanmış yanlış 0, taban gerilemedi, doğru gösterilen 8 (alt sınırda; B1 model değişkenliğiyle üçte bir).
+     - Cevap anahtarının 13 maddesi düzeltildi (kararlar [0051](kararlar.md#karar-0051), oturum 3): 11'i anahtarda, 2'si puanlayıcıda; değer farkı 0. Anahtar sha256: `evals/okuma_planlari_dogru_cevaplar.md` ca869dec00409f0b6ede75e0f4e84cf802e58db9fb9a4ee48e75a38ce741f86c, `_2.md` 6734d2d9400ec0fcd8309170fac03a16827679523799f5a9b3432b7b72167f45 (önce e9ac3058…, 46ded86a…). Yeni taban `~/va-olcum/okuma-taban-20261205.json` (set 1 gösterilen 128, set 2 134). İzlenecek: QM2-27-6 (`1/2 in. x 3/4 in`, kaynak `½ in. x ¾ in`) bugün okunamayan (0049, H grubu); yeniden işlemeden sonra okuyucu glifi yazarsa QM2-27-5'teki yazım farkı burada da çıkar (anahtara dokunulmadı). Oturum 3'ten sonra yine okunamayan (eşleşen parça yok).
+  3. **Tek yeniden işleme: bitti (oturum 3, 2026-12-05).** Yeniden işleme ve 28 sayfa/kırpıntının yeniden okunması ürün sahibinin oturum 3 talimatıyla (2026-12-05). 32 belge, ≈34 dk, 0,0439 $. Lacoste'un 23, Bold'un 3 sayfası ve QM s.27 kırpıntısı okundu. Yeni okunan 40 değerin 40'ı sayfa görüntüsüyle aynı. "$" bilerek açık ([0048](kararlar.md#karar-0048)); form satırları V2'de ([0050](kararlar.md#karar-0050)). Ayrıntı "Nerede kaldık".
+  4. **Bütün değerlendirmeler: bitti (oturum 3).** Kabul tuttu: doğrulanmış yanlış 0, taban gerilemedi, doğru gösterilen 8 (oturum 3 ölçütü ≥ 8, tam sınırda; B1 model değişkenliğiyle üç koşunun birinde).
   5. **Kapanış (hazırlık notu):**
      - Elle 11 soru ("Elle kapanış testi" tablosu) ve "F13448 SL095 ölçüsü nedir?" sorulur. Veri bugünkü `data/` (kural 35, 399 belge, 8.576 parça). Uygulama `WEB_PORT=8090` ile açılır; 8080 Docker'da.
      - Bakılacaklar: B1'in değişkenliği. Lacoste'un yeni sayfaları kaynak gösterilirse sayfa görüntüsüyle karşılaştırılır (aralık tiresi, satırda test adı yok). 0052 ikinci incelemesinin 4 açığı (alıntı yolu).
