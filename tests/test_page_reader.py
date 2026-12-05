@@ -567,6 +567,36 @@ def test_each_embedded_image_is_read_at_its_own_resolution_within_limits(tmp_pat
     assert sizes == [(600, 200), (100, 100)]
 
 
+def test_image_inside_a_form_xobject_gets_its_box_on_the_page(tmp_path: Path) -> None:
+    """Form XObject içindeki görselin sınırı formun koordinatındadır: kutu formun ve onu
+    içeren formun matrisiyle sayfaya taşınır (Quality Manual s.27'de altbilgi okunuyordu)."""
+    from visual_agent.ingest.tools import inspect_pdf
+
+    path = tmp_path / "form.pdf"
+    canvas = Canvas(str(path), pagesize=(600, 800))
+    canvas.beginForm("ic")
+    canvas.drawImage(ImageReader(Image.new("RGB", (40, 20), "red")), 10, 20, 100, 50)
+    canvas.endForm()
+    canvas.beginForm("dis")
+    canvas.translate(5, 5)
+    canvas.doForm("ic")
+    canvas.endForm()
+    canvas.translate(300, 400)
+    canvas.scale(2, 2)
+    canvas.doForm("ic")  # sayfada 320–520 x 440–540 (PDF koordinatı)
+    canvas.scale(0.5, 0.5)
+    canvas.translate(-250, -300)
+    canvas.doForm("dis")  # iç içe: sayfada 65–165 x 125–175
+    canvas.save()
+
+    [page] = inspect_pdf(path)
+
+    assert sorted((b.left, b.top, b.right, b.bottom) for b in page.image_boxes) == [
+        (65, 625, 165, 675),
+        (320, 260, 520, 360),
+    ]
+
+
 def test_image_on_a_rotated_text_page_sends_the_whole_page_to_the_reader(tmp_path: Path) -> None:
     from visual_agent.ingest.text_layer import PageKind
     from visual_agent.ingest.tools import inspect_pdf
