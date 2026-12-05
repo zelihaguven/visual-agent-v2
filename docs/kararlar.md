@@ -2847,3 +2847,16 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
   - *Tahmin (ölçülmedi):* ≈25–35 dk, ≈150–280 bulut isteği (ZDR'li VLM: ikinci okuma ve şekil blokları). Dayanak: 2026-12-02'de Lacoste'un bütünü 22 dk ve 367 çağrıyla işlendi; o gün de bu 24 sayfa boş çıkmıştı, çağrılar ≈36 dolu sayfadan (sayfa başı ≈10). Yeni 27 sayfa ≈270'e kadar; s.39 ve Bold s.14/16 zaten okunuyordu. Öbür 20 belge önbellekten (2026-12-04'te 33 belge ≈13 dk). Bold'un önbelleğe yazılmamış şekil okuması ("1 şekil bloğu atlandı") bulut açıkken 1–4 istek ekler.
 - **Ölçüm:** okuma seti dal koduyla paket verisinde aynı (313 değer `--taban ~/va-olcum/okuma-taban-20261204.json`: değişen 0; B2 hedef doğru 54, gösterilen yanlış 2, gerileme 0). Beklenen: veritabanı yeniden işlenmeden değişmez. Etki yeniden işlemeden sonra ölçülür.
 - Yeniden işleme, yeniden okuma, bulut çağrısı yok.
+
+<a id="karar-0048"></a>
+
+### 0048: Para birimi "$" gösterilir, yalnız LaTeX sınırlayıcısı düşer (2026-12-05, Mac, `dolar-isareti`)
+
+- **Sorun:** `page_reader._QUOTES` her "$" işaretini siliyordu; `canonical` okuyucu parçasının gösterilen metnine de uygulandığı için para birimi kayboluyordu (QM s.15: "0.00", "0.01-5000.00", başlık "Expense Offset ()"). Açık notlarda "Kural 1 şüphesi (a)".
+- **Değişiklik:** yalnız okuyucunun LaTeX sınırlayıcısı düşer (`_mark_math_delimiters`): ardından boşluk, "\\", "{" ya da "^" gelen "$" (ya da "$$") açılıştır, sonraki ilk "$" kapanış; kapanışa rakam bitişebilir ("$ \\pm $4%"). Öbür "$"lar kalır ("$0.01-$5000.00", "Offset ($)"). Sınırlayıcı önce bir işarete döner ve LaTeX düzenlerinden sonra silinir: "$" önceden boşluk olmayan bir sınırdı, erken silinince "For $ \\frac{900}{43m} $" "For900/43m" oluyordu (önbellekte denendi, 7 metinde sözcük birleşti; düzeltildi).
+  - *İki okuma "$"ı farklı yazarsa:* değer işaretlenir ve gizlenir ("$5000.00" ile "5000.00" iki yönde de; test). Gerekçe: "$" değerin anlamını değiştirir; emin olunamayan değer gizlenir (kural 1). Bu veride para birimi yalnız QM s.15'te; orada iki okuma da "$" yazıyor, yeni işaret doğmadı.
+  - *Kapsam:* önbellekteki 2.825 okuma kaydında 9.264 "$" 81 metinde; yeni kodla 10'u kalıyor, hepsi QM s.15'in para birimi. Eski ve yeni `canonical` 81 metnin 79'unda birebir aynı; farklı 2 metin QM s.15'in iki okuması.
+  - *Ölçüm kopyası:* `evals/ocr_truth.py` her "$"ı silmeye devam eder (set A puanlaması donmuş). Eşitlik testi farkı adıyla taşır: kodun çıktısından "$" atılınca kopyayla aynı. Kayıtlı sentetik bir taramada okuyucu "A.Ş."yi "A.$." okumuş; o "$" artık metinde kalıyor (sayı ya da kod değil).
+- **Kural sürümü:** PDF ve Office 34 → 35, `_CHANGED_PAGE_KINDS[34]` bütün türler (okuyucudan geçen sayfalar ve metinli sayfadaki gömülü görsel; kayıt ikisini ayırmaz); görsel 24 → 25.
+- **Ölçüm (ölçüm kopyasında önbellekten yeniden işleyerek; bulut kapalı, önbellekte olmayan 27 okuyucu sayfası atlandı; taban aynı koşulla ana dal):** değişen parça 3 (QM s.15'in üç satırı). B2 hedef doğru 54 → 56 (QM15-07 "$0.00", QM15-14 "$0.01-$5000.00"), QM15-21 bulunamadı → yanlış (gizli) (anahtar ">>$5000.00", okunan ">$5000.00", önceden de işaretliydi); gösterilen yanlış 2 → 2, koruma ihlali 0, gerileme 0. 313 değer: QM-15-11 okunamayan → gösterilen; başka değişen yok.
+- Yeniden işleme (gerçek veride), yeniden okuma, bulut çağrısı yok.
