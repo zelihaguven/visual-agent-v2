@@ -244,6 +244,20 @@ def test_page_reader_rules_only_outdate_documents_with_scanned_pages(
     assert is_outdated(report, "belge.pdf") is outdated
 
 
+@pytest.mark.parametrize(
+    ("page_kinds", "outdated"),
+    [({"text": 44}, False), ({"text": 3, "none": 1}, True), ({"weak": 1}, True)],
+)
+def test_scan_resolution_limits_only_outdate_documents_with_reader_pages(
+    page_kinds: dict[str, int], outdated: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 33→34: taranmış sayfanın çizim çözünürlüğü; metinli sayfa değişmedi.
+    monkeypatch.setitem(RULES_VERSIONS, InputFormat.PDF, 34)
+    report = {**_old_report(), "input_format": "pdf", "rules_version": 33, "page_kinds": page_kinds}
+
+    assert is_outdated(report, "belge.pdf") is outdated
+
+
 def test_documents_from_before_the_previous_rules_stay_outdated() -> None:
     report = {**_old_report(), "input_format": "pdf", "rules_version": 6, "page_kinds": {"text": 3}}
 

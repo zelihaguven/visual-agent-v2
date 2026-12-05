@@ -401,6 +401,32 @@ def test_scan_is_read_at_its_own_resolution_not_resampled(tmp_path: Path, dpi: f
     assert sizes == [(600, 800)]
 
 
+@pytest.mark.parametrize(
+    ("pixels", "dpi", "read_size"),
+    [
+        ((60, 80), 20.0, (900, 1200)),  # 72 dpi'dan düşük görüntü tarama değil: 300 dpi
+        ((1200, 1600), 1200.0, (600, 800)),  # çok yüksek çözünürlük 600 dpi'ye iner
+    ],
+)
+def test_scan_resolution_outside_limits_is_not_used(
+    tmp_path: Path, pixels: tuple[int, int], dpi: float, read_size: tuple[int, int]
+) -> None:
+    sizes: list[tuple[int, int]] = []
+
+    def read_page(image: Path) -> dict[str, Any]:
+        sizes.append(Image.open(image).size)
+        return {"width": read_size[0], "height": read_size[1], "parsing_res_list": []}
+
+    scan = Image.new("RGB", pixels, "white")
+    ImageDraw.Draw(scan).rectangle((5, 5, pixels[0] // 2, pixels[1] // 4), fill="black")
+    scan.save(tmp_path / "t.pdf", "PDF", resolution=dpi)
+
+    read_scanned_pages(tmp_path / "t.pdf", [1], tmp_path, read_page, lambda _: "")
+
+    [(width, height)] = sizes  # PDF'teki sayfa ölçüsünün yuvarlaması bir piksel oynatabilir
+    assert abs(width - read_size[0]) <= 1 and abs(height - read_size[1]) <= 1
+
+
 def test_scanned_page_is_read_and_checked_by_the_second_reading(tmp_path: Path) -> None:
     seen: list[Path] = []
 

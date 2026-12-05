@@ -1641,17 +1641,31 @@ def is_ocr_layer(page: Any, page_area: float) -> bool:
 ReadPage = Callable[[Path], dict[str, Any]]
 
 
+_MIN_IMAGE_SCALE = 1.0
+_MAX_IMAGE_SCALE = 600 / POINTS_PER_INCH
+"""Görsel ve tarama 72–600 dpi arasında kendi çözünürlüğüyle çizilir: çok küçük çözünürlük
+okunamaz, çok büyüğü (küçültülerek konmuş fotoğraf, çok yüksek çözünürlüklü tarama) belleği
+taşırır."""
+
+
 def _native_scale(page: Any) -> float:
     """Tarama kendi pikselleriyle okunur: sayfadaki en büyük görüntünün çözünürlüğü. Büyütülmüş
     görüntüde Tesseract'ın ikinci okuması bozulur (120 dpi tarama 300 dpi'ye çizilince tablodaki
-    bütün değerler uyuşmadı, kendi çözünürlüğünde hepsi uyuştu). Görüntü yoksa 300 dpi."""
+    bütün değerler uyuşmadı, kendi çözünürlüğünde hepsi uyuştu). Görüntü yoksa 300 dpi.
+
+    En büyük görüntü 72 dpi'dan düşükse sayfanın taraması değildir (sayfaya gerilmiş 2x2
+    piksellik dolgu, küçük simge; içerik çizim ya da daha küçük görsellerdir): sayfa görüntüsüz
+    sayfa gibi 300 dpi'da çizilir. 72'ye sıkıştırmak yetmez: böyle bir sayfanın ölçü tablosu
+    72 dpi'da okunamadı. Üstte 600 dpi sınırı belleği korur."""
     best_area, scale = 0.0, RENDER_DPI / POINTS_PER_INCH
     for image in page.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_IMAGE]):
         left, bottom, right, top = image.get_bounds()
         width, area = right - left, (right - left) * (top - bottom)
         if width > 0 and area > best_area:
             best_area, scale = area, image.get_px_size()[0] / width
-    return scale
+    if scale < _MIN_IMAGE_SCALE:
+        return RENDER_DPI / POINTS_PER_INCH
+    return min(scale, _MAX_IMAGE_SCALE)
 
 
 def page_reader_from_setting(value: str | None, cache: Path | None = None) -> ReadPage | None:
@@ -1726,12 +1740,6 @@ def _sparse(data: Mapping[str, Any], image: Image.Image) -> bool:
         for left, top, right, bottom in (block["block_bbox"] for block in data["parsing_res_list"])
     )
     return bool(covered < _SPARSE_PAGE_SHARE * width * height)
-
-
-_MIN_IMAGE_SCALE = 1.0
-_MAX_IMAGE_SCALE = 600 / POINTS_PER_INCH
-"""Görsel 72–600 dpi arasında kendi çözünürlüğüyle çizilir: çok küçük çözünürlük okunamaz,
-çok büyüğü (küçültülerek konmuş fotoğraf) belleği taşırır."""
 
 
 def _image_scale(page: Any, box: Box) -> float:
