@@ -8,7 +8,7 @@ import json
 import subprocess
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -903,6 +903,151 @@ def test_form_table_rows_stay_as_read_and_keep_label_next_to_its_value() -> None
     )
     assert texts[2] == "Regional Fit | US | Created By | Christianah Owolabi"
     assert not any("Sample Status: Regional Fit" in text for text in texts)
+
+
+def _form_texts(html: str, *second: Sequence[str]) -> list[str]:
+    marks = page_reader.RowMarks()
+    marks.second = tuple(tuple(row) for row in second)
+    rows = page_elements(
+        _page([_block(0, "table", html)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
+    )
+    return [row.text for row in rows]
+
+
+def _cells_html(*rows: Sequence[str]) -> str:
+    cells = ("".join(c if c.startswith("<td") else f"<td>{c}</td>" for c in row) for row in rows)
+    return "<table>" + "".join(f"<tr>{row}</tr>" for row in cells) + "</table>"
+
+
+@pytest.mark.parametrize(
+    ("rows", "second", "wrong"),
+    [
+        # Kayıt tablosunun devamı (başlık önceki sayfada): ikinci okuma da hücre hücre yazar;
+        # bitişik iki hücre çift kanıtı değildir ("Enzyme: 15" sürenin değeri).
+        (
+            [["Pre-wash", "40", "Enzyme", "15"], ["Main wash", "60", "Detergent", "30"]],
+            [["Pre-wash", "40", "Enzyme", "15"], ["Main wash", "60", "Detergent", "30"]],
+            "Detergent: 30",
+        ),
+        # Satırın tamamını tek hücreye yazan ikinci okuma da kanıt değildir.
+        (
+            [["Shell", "Knit", "Navy", "2"], ["Lining", "Woven", "Black", "4"]],
+            [["Shell Knit Navy 2"], ["Lining Woven Black 4"]],
+            "Navy: 2",
+        ),
+        # Doldurulmuş form satırının altındaki boş kayıt formunun başlığı.
+        (
+            [
+                ["Department", "Sewing", "Supervisor", "Ayse Kaya"],
+                ["Date", "Time", "Operator Name", "Remarks"],
+                ["", "", "", ""],
+            ],
+            [
+                ["Department", "Sewing", "Supervisor", "Ayse Kaya"],
+                ["Date", "Time", "Operator Name", "Remarks"],
+            ],
+            "Date: Time",
+        ),
+        # Alt satıra inen birleşik hücre: ikinci satırın hücreleri bir yer kayar.
+        (
+            [
+                [
+                    '<td rowspan="2">Colorway</td>',
+                    "Navy",
+                    '<td rowspan="2">Weight</td>',
+                    "180 gsm",
+                    "Season",
+                    "FW27",
+                ],
+                ["White", "200 gsm", "Gender", "Mens"],
+            ],
+            [
+                ["Colorway", "Navy"],
+                ["White 200 gsm"],
+                ["Weight", "180 gsm"],
+                ["Season", "FW27"],
+                ["Gender", "Mens"],
+            ],
+            "White: 200 gsm",
+        ),
+        # Yan yana birleşik hücre: ikinci okuma çifti kurmuyorsa çift yok.
+        (
+            [
+                ['<td colspan="2">Gender</td>', "Mens", "Division", "Apparel", "Region"],
+                ["Season", "Fall", "Fabric", "Knit", "Fit", "Slim"],
+            ],
+            [
+                ["Gender", "Mens", "Division", "Apparel", "Region"],
+                ["Season", "Fall", "Fabric", "Knit", "Fit", "Slim"],
+            ],
+            "Mens: Division",
+        ),
+        # Yalnız noktalamadan oluşan değer etiketin kendisiyle doğrulanmaz.
+        (
+            [["Size Range", "-", "Season", "FW27"], ["Gender", "Mens", "Division", "Apparel"]],
+            [
+                ["Size Range", "XS-XXL"],
+                ["Season", "FW27"],
+                ["Gender", "Mens"],
+                ["Division", "Apparel"],
+            ],
+            "Size Range: -",
+        ),
+    ],
+)
+def test_form_pair_needs_the_second_reading_to_pair_it_too(
+    rows: list[list[str]], second: list[list[str]], wrong: str
+) -> None:
+    # Koruma (0050, geri alınan deneme): ilk sürümde yanlış etikete bağlanan satırlar.
+    texts = _form_texts(_cells_html(*rows), *second)
+
+    assert not any(wrong in text for text in texts)
+
+
+@pytest.mark.parametrize(
+    ("rows", "sentence", "quote"),
+    [
+        # Birimli etiket ("Fabric Width (mm)"): ilk sürümün açığı.
+        (
+            [
+                ["Fabric Width (mm)", "56", "Panel Length (cm)", "40"],
+                ["Fabric", "Knit", "Season", "FW27"],
+            ],
+            "Panel length is 40 mm.",
+            "40",
+        ),
+        # Değerdeki parantezli birim: satırın ilk hücresi "Torque: 25 (Nm)" olunca doğrulayıcı
+        # birimi satırın bütün değerlerine sayar (`_row_measures`).
+        (
+            [["Torque", "25 (Nm)", "Speed", "1500"], ["Material", "Steel", "Finish", "Zinc"]],
+            "Speed is 1500 Nm.",
+            "1500",
+        ),
+        # Tam genişlikli parantez: doğrulayıcı NFKC ile "(mm)" okur.
+        (
+            [["Width（mm）", "56", "Length", "40"], ["Fabric", "Knit", "Season", "FW27"]],
+            "The length is 40 mm.",
+            "40",
+        ),
+    ],
+)
+def test_unit_of_one_form_cell_does_not_pass_for_the_other_values(
+    rows: list[list[str]], sentence: str, quote: str
+) -> None:
+    # Koruma (0050, düzeltme turundan sonra ikinci incelemenin iki açığı): ikinci okuma çiftleri
+    # ayrı satırlara yazsa da satırın ilk hücresindeki birim öbür değerin birimi sayılmaz.
+    from visual_agent.domain.answer import ModelItem, PromptSource
+    from visual_agent.domain.answer import Quote as AnswerQuote
+    from visual_agent.verification.answer import verify_item
+
+    second = [pair for row in rows for pair in (row[:2], row[2:])]
+    texts = [text for text in _form_texts(_cells_html(*rows), *second) if quote in text]
+    item = ModelItem(text=sentence, quotes=(AnswerQuote(source_no=1, text=quote),))
+
+    assert texts
+    for text in texts:
+        source = PromptSource(number=1, text=text, is_table_row=True, from_ocr=True, language="en")
+        assert not verify_item(item, {1: source}, "en").ok
 
 
 def test_form_table_whose_first_value_is_a_number_is_not_a_header_table() -> None:
