@@ -7,7 +7,7 @@
 
 - Fabrikanın iç belgelerine (kılavuz, ölçü föyü, kalite el kitabı, Excel, Word, SQL, Markdown) Türkçe ya da
   İngilizce soru sorulur; belge belirtmek gerekmez. Cevap kaynak sayfası ve bölümüyle gelir; belirsizse (iki
-  benzer model, iki revizyon) sistem hangisini kastettiğinizi sorar. 399 belge, 8.261 parça.
+  benzer model, iki revizyon) sistem hangisini kastettiğinizi sorar. 399 belge, 8.576 parça.
 - **Gösterilen her değer kaynağında birebir yazar ve kaynağıyla gösterilir (kural 1,
   [0042](kararlar.md#karar-0042)):** cevaptaki her sayı, kod ve teknik ad cümlenin kendi alıntısında birebir
   aranır; tutmayan cümle gizlenir. Taranmış ya da görsel içerikten okunan değer iki bağımsız okumada uyuşmazsa
@@ -73,6 +73,11 @@
 - **4 Aralık gecesi, yeniden işlemeden sonra:** B2 ve 313 değer aynı; taban 7 40/40, taban 11 40/40; 13 arayüz
   sorusu aynı değerler (9 doğru gösterildi, 3 gizli, 1 bulunamadı); doğrulanmış yanlış **0**; bulut isteği 0
   (yeniden işleme), cevaplar 0,004 $.
+- **5 Aralık, oturum 3, tek yeniden işlemeden sonra:**
+  - Taranmış sayfalar okundu: Lacoste'un 23, Bold'un 3 sayfası ve QM s.27 görseli (parça 8.261 → 8.576). Yeni okunan 40 değerin 40'ı sayfa görüntüsüyle aynı.
+  - Okuma: 313 değerde gösterilen 262 → 272. B2 aynı.
+  - Cevap: taban 7 40/40, taban 11 40/40. 13 arayüz sorusu üçer koşu: 8'i üç koşuda da doğru gösterildi. 1mm–2mm sorusu üç koşunun birinde gösterildi (model iki sayfanın alıntısını birleştiriyor). 4'ü gizli.
+  - Doğrulanmış yanlış **0**. İlk doğrulanmış cümle medyan 2,40 sn. Toplam 0,07 $.
 - **Bilinen kural 1 riskleri (anlam hatası; doğrulama yakalamaz, kural 1'in güvencesi dışında):**
   - 56mm ayarı sorusunda model 3 Aralık turunda iki koşuda da yanlış değeri ("14 ve 7") söyledi; cümle yalnız o
     değerler OCR'da belirsiz işaretli olduğu için gizlendi. Okuma kesin olsaydı gösterilirdi (açık notlar,
