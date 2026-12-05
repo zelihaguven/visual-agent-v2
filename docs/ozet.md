@@ -107,6 +107,7 @@
 - **Tur 5, beden tablosu ([0046](kararlar.md#karar-0046)):** birimli ya da işaretli beden hücresi ("38: 72,0 cm", "S: ±0,5") bedeni söylenmeden gösterilmez; değer cümlede birimsiz söylense de. Günlük tekrarında değişen cümle 0; gerçek belgelerde böyle hücre 0. "İki bedenin değeri, biri öbürünün etiketine eşit" açığı kapanmadı (açık notlar).
 - **Taranmış sayfanın çizim çözünürlüğü ([0047](kararlar.md#karar-0047)):** en büyük görüntüsü 70 dpi'dan düşük sayfa 300 dpi'da çizilir, üstte 600 sınırı. Lacoste'un 23 sayfası ve Bold s.28 hiç parça üretmiyordu (0,3–1,3 dpi), Bold s.14/16 25 dpi'daydı (okunamayan 49 değerin 11'i). Kural sürümü PDF/Office 34; etkisi yeniden işlemeden sonra ölçülür.
 - **Para birimi "$" ([0048](kararlar.md#karar-0048)):** okuyucu parçasında "$" silinmeye devam ediyor (sayı doğru, para birimi görünmez). Gösterme denemesi iki kural 1 açığı yüzünden geri alındı; açıklar koruma testi.
+- **Form XObject içindeki görselin kutusu ([0049](kararlar.md#karar-0049)):** görselin kutusu formun matrisiyle sayfaya taşınır; QM s.27'de okuyucu görsel yerine altbilgiyi okuyordu. Kural sürümü PDF/Office 35; yeniden işlemede 1 kırpıntı yeniden okunur (ekip onayı).
 - **Form satırlarında etiket (kural 8, [0050](kararlar.md#karar-0050)):** föylerin kapak formu gibi tablolarda "etiket: değer" eşlemesi denendi (203 satır, ölçüm aynı); doğrulayıcı satırın ilk hücresindeki birimi bütün satıra saydığı için yanlış birim doğrulanmış gösterilebiliyordu. Geri alındı; açıklar koruma testi. Satırlar okunduğu gibi kalıyor.
 
 ## Karar bekleyen
