@@ -1017,7 +1017,7 @@ def test_form_pair_needs_the_second_reading_to_pair_it_too(
             "40",
         ),
         # Değerdeki parantezli birim: satırın ilk hücresi "Torque: 25 (Nm)" olunca doğrulayıcı
-        # birimi satırın bütün değerlerine sayar (`_row_measures`).
+        # birimi satırın bütün değerlerine sayıyordu (`_row_measures`, 0052 öncesi).
         (
             [["Torque", "25 (Nm)", "Speed", "1500"], ["Material", "Steel", "Finish", "Zinc"]],
             "Speed is 1500 Nm.",

@@ -31,6 +31,7 @@ from visual_agent.verification.quote import (
 from visual_agent.verification.text import (
     FOREIGN_SCRIPT_RE,
     TOLERANCE_RE,
+    canon_chars,
     canonical_number,
     compact_identifier,
     contains_token,
@@ -50,6 +51,7 @@ from visual_agent.verification.text import (
 
 Sources = Mapping[int, PromptSource]
 _NAME_JOINERS = re.compile(r"[-_]")
+_CELL_SPLIT = re.compile(r"\s*\|\s*")  # alıntıda ayraç boşluksuz da yazılabilir
 ABSENCE_CLAIM = "cümle belgede olmayan bir bilgiyi iddia ediyor"
 _NEGATED = r"(?:m[ae][mdy]\w*|m[ıiuü]yor\w*)"
 """Türkçe olumsuzluk eki ve ardından gelen ek: -memiş, -medi, -meyen, -miyor. Olumlu
@@ -173,27 +175,55 @@ def _evidence(item: ModelItem, sources: Sources, code_source: PromptSource | Non
     return parts + ([(code_source.text, code_source.language)] if code_source else [])
 
 
-def _row_measures(line: str, language: str) -> set[tuple[str, str]]:
-    """Hücrenin sütun başlığındaki birim o hücreye, satırın ilk hücresindeki birim ("Tork (Nm)",
-    devrik tablo) o satırın bütün değerlerine sayılır; başka sütunun başlığı sayılmaz."""
-    row_units = header_units(line.split("|", 1)[0], language) if "|" in line else set()
+def _row_measures(line: str, language: str, spreads: bool = True) -> set[tuple[str, str]]:
+    """Hücrenin sütun başlığındaki birim o hücreye sayılır; başka sütunun başlığı sayılmaz.
+    Satırın ilk hücresindeki birim o hücrenin değerine, satırın bütün değerlerine ise yalnız ilk
+    hücre rakamsız bir satır adıysa sayılır (devrik tablo: "Tork (Nm) | A-100: 12",
+    "Değer: Tork (Nm) | A-100: 12"). İlk hücrenin başlığındaki ("Boy (cm): 170",
+    "Pinch (mm):") ya da sayılı değerindeki ("Torque: 25 (Nm)") birim satıra yayılmaz.
+    spreads=False: ilk hücre gerçekten satırın ilk hücresi değil (alıntı satırın ortasından
+    başlıyor), birim yayılmaz. Ayraç boşluksuz da yazılabilir ("170|Ağırlık"); tam genişlikli
+    parantez ve iki nokta ASCII gibi okunur."""
+    cells = _CELL_SPLIT.split(line.strip())
+    row_label = canon_chars(cells[0]).rpartition(":")[2]
+    in_row = len(cells) > 1
+    spread = (
+        header_units(row_label, language)
+        if spreads and in_row and not numbers_in(row_label)
+        else set()
+    )
+    own = header_units(cells[0], language) if in_row else set()
     return {
         (number, unit)
-        for label, value in labeled_cells(line)
+        for index, cell in enumerate(cells)
+        for label, value in labeled_cells(cell)
         for number in numbers_in(value)
-        for unit in header_units(label, language) | row_units
+        for unit in header_units(label, language) | (own | spread if index == 0 else spread)
     }
 
 
+def _starts_a_row(quote: str, source: str) -> bool:
+    """Alıntının ilk hücresi kaynakta bir satırın ilk hücresi mi (hücre atlanmış alıntıda da)?"""
+    cells = skipped_cells(quote, source) or [_CELL_SPLIT.split(quote.strip())[0]]
+    first = normalize(cells[0])
+    return any(
+        normalize(_CELL_SPLIT.split(line.strip())[0]) == first for line in source.splitlines()
+    )
+
+
 def _header_measures(item: ModelItem, sources: Sources) -> set[tuple[str, str]]:
-    """Alıntıda ya da alıntıyı içeren kaynak satırında başlığından birim alan değerler."""
+    """Alıntıda ya da alıntıyı içeren kaynak satırında başlığından birim alan değerler. Satır adının
+    birimi alıntıdan yalnız alıntı satırın başından başlıyorsa yayılır: hücrenin ortasından
+    ("(Nm) | Speed: 1500") ya da başka hücreden başlayan alıntıda ilk hücreyi model seçer."""
     found: set[tuple[str, str]] = set()
     for quote in item.quotes:
         source, wanted = sources.get(quote.source_no), normalize(quote.text)
         if source is None:
             continue
         lines = [line for line in source.text.splitlines() if wanted in normalize(line)]
-        for line in [quote.text, *lines]:
+        spreads = _starts_a_row(quote.text, source.text)
+        found |= _row_measures(quote.text, source.language, spreads)
+        for line in lines:
             found |= _row_measures(line, source.language)
     return found
 

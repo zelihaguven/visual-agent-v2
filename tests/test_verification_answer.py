@@ -1805,6 +1805,49 @@ def test_unit_in_both_the_row_head_and_the_column_header_still_counts() -> None:
 
 
 @pytest.mark.parametrize(
+    ("row", "quote", "text", "ok"),
+    [
+        # Birim ilk hücrenin sayılı değerinde, başlığında ya da tam genişlikli parantezle
+        # başlığında: yalnız o hücrenindir, öbür hücrenin değerine sayılmaz (0052).
+        ("Torque: 25 (Nm) | Speed: 1500", "Speed: 1500", "Speed is 1500 Nm.", False),
+        ("Boy (cm): 170 | Ağırlık: 70", "Ağırlık: 70", "Ağırlık 70 cm.", False),
+        ("Width（mm）: 56 | Length: 40", "Length: 40", "The length is 40 mm.", False),
+        ("Ölçü (cm): Boy | Ağırlık: 40", "Ağırlık: 40", "Ağırlık 40 cm.", False),
+        ("Pinch (mm): | (boş) | Pull: 21 lbs", "Pull: 21 lbs", "Pull 21 mm.", False),
+        ("Width（mm）：56 | Length: 40", "Length: 40", "The length is 40 mm.", False),
+        # Alıntı satırın ortasından ya da boşluksuz ayraçla: ilk hücreyi model seçer, birim
+        # yayılmaz (0052 incelemesi, K1, K2, Y1).
+        ("Torque: 25 (Nm) | Speed: 1500", "(Nm) | Speed: 1500", "Speed is 1500 Nm.", False),
+        ("Boy (cm): 170 | Ağırlık: 70", "Boy (cm): 170|Ağırlık: 70", "Ağırlık 70 cm.", False),
+        (
+            "Item: X | Note: torque (Nm) | Qty: 4",
+            "Note: torque (Nm) | Qty: 4",
+            "Qty is 4 Nm.",
+            False,
+        ),
+        # Hücrenin kendi birimi o hücrenin değerine sayılır.
+        ("Torque: 25 (Nm) | Speed: 1500", "Torque: 25 (Nm)", "Torque is 25 Nm.", True),
+        ("Width（mm）: 56 | Length: 40", "Width（mm）: 56", "The width is 56 mm.", True),
+        # Devrik tablo: ilk hücre rakamsız satır adı; başlıklı ya da başlıksız ilk sütun.
+        ("Tork (Nm) | A-100: 12 | A-200: 15", "A-200: 15", "A-200 tork 15 Nm.", True),
+        ("Değer: Tork（Nm） | A-100: 12 | A-200: 15", "A-200: 15", "A-200 tork 15 Nm.", True),
+        ("Değer: Tork M8 (Nm) | A-100: 12", "A-100: 12", "A-100 tork 12 Nm.", True),
+        # Devrik satırın başından hücre atlayan ya da boşluksuz ayraçlı alıntı.
+        ("Tork (Nm) | A-100: 12 | A-200: 15", "Tork (Nm) | A-200: 15", "A-200 tork 15 Nm.", True),
+        ("Tork (Nm) | A-100: 12 | A-200: 15", "Tork (Nm)|A-100: 12", "A-100 tork 12 Nm.", True),
+    ],
+)
+def test_unit_of_the_first_cell_spreads_only_from_a_row_label(
+    row: str, quote: str, text: str, ok: bool
+) -> None:
+    source = PromptSource(number=1, text=row, is_table_row=True, language="en")
+
+    check = verify_item(item(text, quote=quote), {1: source}, "tr")
+
+    assert check.ok is ok, check.problems
+
+
+@pytest.mark.parametrize(
     ("row", "text", "quotes", "problems"),
     [
         (
