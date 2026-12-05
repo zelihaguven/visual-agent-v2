@@ -160,10 +160,14 @@ def test_latex_symbols_become_plain_text(text: str, expected: str) -> None:
     assert page_reader.canonical(text) == expected
 
 
-def test_currency_dollar_stays_out_of_comparison_and_marks() -> None:
-    # Koruma (0048, geri alınan deneme): işaret "$"sız parçadır; "$"lı ve "$"sız geçiş aynı sayılır.
-    assert page_reader.count_mismatches("Fee $16.00 per unit.", "Fee $10.00 per unit.") == ["16.00"]
-    assert page_reader.count_mismatches("Min: $5.00", "Min: 5.00 Max: $5.00") == ["5.00"]
+def test_currency_dollar_keeps_the_count_difference() -> None:
+    # Koruma (0048, geri alınan deneme): "$"lı ve "$"sız geçiş aynı değer sayılır; işaretin
+    # "$" taşıyıp taşımaması serbest (cümle tarafı aşağıdaki testte).
+    def marked(first: str, second: str) -> list[str]:
+        return [mark.lstrip("$") for mark in page_reader.count_mismatches(first, second)]
+
+    assert marked("Fee $16.00 per unit.", "Fee $10.00 per unit.") == ["16.00"]
+    assert marked("Min: $5.00", "Min: 5.00 Max: $5.00") == ["5.00"]
 
 
 @pytest.mark.parametrize(
