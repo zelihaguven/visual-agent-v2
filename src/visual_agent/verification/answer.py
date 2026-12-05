@@ -31,6 +31,7 @@ from visual_agent.verification.quote import (
 from visual_agent.verification.text import (
     FOREIGN_SCRIPT_RE,
     TOLERANCE_RE,
+    canon_chars,
     canonical_number,
     compact_identifier,
     contains_token,
@@ -174,14 +175,21 @@ def _evidence(item: ModelItem, sources: Sources, code_source: PromptSource | Non
 
 
 def _row_measures(line: str, language: str) -> set[tuple[str, str]]:
-    """Hücrenin sütun başlığındaki birim o hücreye, satırın ilk hücresindeki birim ("Tork (Nm)",
-    devrik tablo) o satırın bütün değerlerine sayılır; başka sütunun başlığı sayılmaz."""
-    row_units = header_units(line.split("|", 1)[0], language) if "|" in line else set()
+    """Hücrenin sütun başlığındaki birim o hücreye sayılır; başka sütunun başlığı sayılmaz.
+    Satırın ilk hücresindeki birim o hücrenin değerine, satırın bütün değerlerine ise yalnız ilk
+    hücre rakamsız bir satır adıysa sayılır (devrik tablo: "Tork (Nm) | A-100: 12",
+    "Değer: Tork (Nm) | A-100: 12"). İlk hücrenin başlığındaki ("Boy (cm): 170",
+    "Pinch (mm):") ya da sayılı değerindeki ("Torque: 25 (Nm)") birim satıra yayılmaz.
+    Tam genişlikli parantez ve iki nokta ASCII gibi okunur."""
+    first, separator, _ = line.partition(" | ")
+    row_label = canon_chars(first).rpartition(":")[2]
+    spread = header_units(row_label, language) if separator and not numbers_in(row_label) else set()
+    own = header_units(first, language) if separator and labeled_cells(first) else spread
     return {
         (number, unit)
-        for label, value in labeled_cells(line)
+        for index, (label, value) in enumerate(labeled_cells(line))
         for number in numbers_in(value)
-        for unit in header_units(label, language) | row_units
+        for unit in header_units(label, language) | (own if index == 0 else spread)
     }
 
 
