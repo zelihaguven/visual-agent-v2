@@ -1643,9 +1643,12 @@ ReadPage = Callable[[Path], dict[str, Any]]
 
 _MIN_IMAGE_SCALE = 1.0
 _MAX_IMAGE_SCALE = 600 / POINTS_PER_INCH
-"""Görsel ve tarama 72–600 dpi arasında kendi çözünürlüğüyle çizilir: çok küçük çözünürlük
-okunamaz, çok büyüğü (küçültülerek konmuş fotoğraf, çok yüksek çözünürlüklü tarama) belleği
-taşırır."""
+"""Gömülü görsel 72–600 dpi arasına sıkıştırılarak kendi çözünürlüğüyle çizilir: çok küçük
+çözünürlük okunamaz, çok büyüğü (küçültülerek konmuş fotoğraf) belleği taşırır. Taramada üst
+sınır aynı; alt sınırın altı `_NOT_A_SCAN_DPI`."""
+_NOT_A_SCAN_DPI = 70
+"""Sayfanın en büyük görüntüsü bundan düşükse tarama değildir. 72'nin biraz altı: 595 piksellik
+72 dpi tarama A4'e (595,28 pt) konunca 71,96 dpi görünür."""
 
 
 def _native_scale(page: Any) -> float:
@@ -1653,17 +1656,17 @@ def _native_scale(page: Any) -> float:
     görüntüde Tesseract'ın ikinci okuması bozulur (120 dpi tarama 300 dpi'ye çizilince tablodaki
     bütün değerler uyuşmadı, kendi çözünürlüğünde hepsi uyuştu). Görüntü yoksa 300 dpi.
 
-    En büyük görüntü 72 dpi'dan düşükse sayfanın taraması değildir (sayfaya gerilmiş 2x2
+    En büyük görüntü ≈72 dpi'dan düşükse sayfanın taraması değildir (sayfaya gerilmiş 2x2
     piksellik dolgu, küçük simge; içerik çizim ya da daha küçük görsellerdir): sayfa görüntüsüz
     sayfa gibi 300 dpi'da çizilir. 72'ye sıkıştırmak yetmez: böyle bir sayfanın ölçü tablosu
-    72 dpi'da okunamadı. Üstte 600 dpi sınırı belleği korur."""
+    72 dpi'da okunamadı. Üstte 600 dpi sınırı çok yüksek çözünürlüklü taramada belleği korur."""
     best_area, scale = 0.0, RENDER_DPI / POINTS_PER_INCH
     for image in page.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_IMAGE]):
         left, bottom, right, top = image.get_bounds()
         width, area = right - left, (right - left) * (top - bottom)
         if width > 0 and area > best_area:
             best_area, scale = area, image.get_px_size()[0] / width
-    if scale < _MIN_IMAGE_SCALE:
+    if scale * POINTS_PER_INCH < _NOT_A_SCAN_DPI:
         return RENDER_DPI / POINTS_PER_INCH
     return min(scale, _MAX_IMAGE_SCALE)
 

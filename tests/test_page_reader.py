@@ -388,7 +388,7 @@ def _scan(path: Path, blank: bool = False, dpi: float = 72.0) -> Path:
     return path
 
 
-@pytest.mark.parametrize("dpi", [72.0, 120.0, 300.0])
+@pytest.mark.parametrize("dpi", [71.9, 72.0, 120.0, 300.0])
 def test_scan_is_read_at_its_own_resolution_not_resampled(tmp_path: Path, dpi: float) -> None:
     sizes: list[tuple[int, int]] = []
 
@@ -398,7 +398,8 @@ def test_scan_is_read_at_its_own_resolution_not_resampled(tmp_path: Path, dpi: f
 
     read_scanned_pages(_scan(tmp_path / "t.pdf", dpi=dpi), [1], tmp_path, read_page, lambda _: "")
 
-    assert sizes == [(600, 800)]
+    [(width, height)] = sizes  # 71,9 dpi: sayfa ölçüsünün yuvarlaması bir piksel oynatır
+    assert width == 600 and abs(height - 800) <= 1
 
 
 @pytest.mark.parametrize(

@@ -246,7 +246,12 @@ def test_page_reader_rules_only_outdate_documents_with_scanned_pages(
 
 @pytest.mark.parametrize(
     ("page_kinds", "outdated"),
-    [({"text": 44}, False), ({"text": 3, "none": 1}, True), ({"weak": 1}, True)],
+    [
+        ({"text": 44}, False),
+        ({"text": 3, "none": 1}, True),
+        ({"weak": 1}, True),
+        ({"scanned": 2}, True),
+    ],
 )
 def test_scan_resolution_limits_only_outdate_documents_with_reader_pages(
     page_kinds: dict[str, int], outdated: bool, monkeypatch: pytest.MonkeyPatch
