@@ -839,7 +839,9 @@ def test_form_table_rows_stay_as_read_and_keep_label_next_to_its_value() -> None
 def _form_texts(html: str, *second: Sequence[str]) -> list[str]:
     marks = page_reader.RowMarks()
     marks.second = tuple(tuple(row) for row in second)
-    rows = page_elements(_page([_block(0, "table", html)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks})
+    rows = page_elements(
+        _page([_block(0, "table", html)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
+    )
     return [row.text for row in rows]
 
 
@@ -919,7 +921,9 @@ def test_second_reading_cell_border_is_not_crossed() -> None:
 
 
 def test_label_ending_with_a_colon_is_not_doubled() -> None:
-    form = _form_html(["Date:", "11/09/2020", "Serial number:", "D7A1"], ["Structure", "1.3", "", ""])
+    form = _form_html(
+        ["Date:", "11/09/2020", "Serial number:", "D7A1"], ["Structure", "1.3", "", ""]
+    )
 
     texts = _form_texts(form, ["Date: 11/09/2020", "Serial number: D7A1"], ["Structure 1.3"])
 

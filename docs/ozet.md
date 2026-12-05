@@ -106,6 +106,7 @@
 - **Tur 5, alıntı denetimi ([0045](kararlar.md#karar-0045)):** alıntı, baştaki ondalık ayraç, boşluklu eksi ya da kesir çizgisiyle bağlı sayının ortasından başlayamaz; kesik alıntı kuyruğunda onlar, yüz, bin de sayı sözcüğüdür. Günlük tekrarında değişen cümle 0. Canlı ölçüm (13 soru birer kez, main): çeviri düşmesi 0, doğrulanmış yanlış 0.
 - **Tur 5, beden tablosu ([0046](kararlar.md#karar-0046)):** birimli ya da işaretli beden hücresi ("38: 72,0 cm", "S: ±0,5") bedeni söylenmeden gösterilmez; değer cümlede birimsiz söylense de. Günlük tekrarında değişen cümle 0; gerçek belgelerde böyle hücre 0. "İki bedenin değeri, biri öbürünün etiketine eşit" açığı kapanmadı (açık notlar).
 - **Taranmış sayfanın çizim çözünürlüğü ([0047](kararlar.md#karar-0047)):** en büyük görüntüsü 70 dpi'dan düşük sayfa 300 dpi'da çizilir, üstte 600 sınırı. Lacoste'un 23 sayfası ve Bold s.28 hiç parça üretmiyordu (0,3–1,3 dpi), Bold s.14/16 25 dpi'daydı (okunamayan 49 değerin 11'i). Kural sürümü PDF/Office 34; etkisi yeniden işlemeden sonra ölçülür.
+- **Form satırlarında etiket (kural 8, [0049](kararlar.md#karar-0049)):** föylerin kapak formu gibi tablolarda satır artık "Size Range: XS-XXL(4)" diye sütun adını taşıyor; yalnız iki okuma aynı çifti veriyorsa. 18 belgede 203 satır; yanlış bağ 40 satırlık denetimde 0. Etkisi yeniden işlemeden sonra.
 
 ## Karar bekleyen
 

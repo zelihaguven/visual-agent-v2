@@ -2847,3 +2847,32 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
   - *Tahmin (ölçülmedi):* ≈25–35 dk, ≈150–280 bulut isteği (ZDR'li VLM: ikinci okuma ve şekil blokları). Dayanak: 2026-12-02'de Lacoste'un bütünü 22 dk ve 367 çağrıyla işlendi; o gün de bu 24 sayfa boş çıkmıştı, çağrılar ≈36 dolu sayfadan (sayfa başı ≈10). Yeni 27 sayfa ≈270'e kadar; s.39 ve Bold s.14/16 zaten okunuyordu. Öbür 20 belge önbellekten (2026-12-04'te 33 belge ≈13 dk). Bold'un önbelleğe yazılmamış şekil okuması ("1 şekil bloğu atlandı") bulut açıkken 1–4 istek ekler.
 - **Ölçüm:** okuma seti dal koduyla paket verisinde aynı (313 değer `--taban ~/va-olcum/okuma-taban-20261204.json`: değişen 0; B2 hedef doğru 54, gösterilen yanlış 2, gerileme 0). Beklenen: veritabanı yeniden işlenmeden değişmez. Etki yeniden işlemeden sonra ölçülür.
 - Yeniden işleme, yeniden okuma, bulut çağrısı yok.
+
+<a id="karar-0049"></a>
+
+### 0049: Form tablosunda iki okumanın onayladığı "etiket: değer" çiftleri (2026-12-05, Mac, `form-satiri`; kural 8)
+
+- **Sorun (sayım, kod yok):** okuyucu tablolarının okunduğu gibi yazılan satırları ölçüm kopyasının ana dal koşusundan döküldü (`_table_elements` sarılarak; betikler repo dışında). 996 satır (Windows dökümü 968; tanımlar birebir değil):
+  - form değil 556 (sayfa üst bandı, boş form başlığı, liste, matris; 20 belge);
+  - tek hücre 160;
+  - form biçiminde 280:
+    - **iki okuma aynı çifti veriyor 215 (19 belge): tek neden başlıksız yolda eşleme adımı olmaması**;
+    - çift kurulamıyor 43 (tek sayıda hücre ya da etiket yerinde rakam: okuyucu hücre düşürmüş ya da birleştirmiş; 18 belge);
+    - ikinci okuma yok 15;
+    - ikinci okuma çifti doğrulamıyor 7 (ör. "Graphic Fit Block Reference | 1363217").
+- **Değişiklik:** başlıksız tabloda (`_table_elements`, `_form_rows`) form satırı "etiket: değer" hücreleriyle yazılır.
+  - *Form şartı:* en az iki dolu satır çift sayıda hücreyle en az iki "etiket | değer" yeri taşır. Etiket hücresinde harf var, rakam yok. Tabloda hiçbir etiket iki kez ya da bir değer hücresinde geçmez.
+  - *Çift şartı:* satır yalnız bütün dolu çiftleri ikinci okumada da aynı yazılıyorsa eşlenir. Ya bir hücrede bitişik ve bu sırayla ("Style # 6013448"), ya da etiket bir hücrenin, değer sonraki hücrenin tamamı ("Sample Status | Fit Approved"). Ayraç aşılmaz. Karşılaştırma sözcük sınırıyla yapılır: "4" ile "45" eşleşmez.
+  - *Değeri boş etiket* boş hücresiyle kalır ("Supplier Request Round | (boş) | Material Description: …"). Öbür satırlar bugünkü gibi kalır.
+  - *Dökümde elenen yanlış bağlar:* ilk taslak "iki hücre yan yana ve ikinci okumada da yan yana" diyordu. Bu, RL s.35'in yan yana iki listesini ("New Vendor: Shrinkage management concerns"), RL s.94/174/175'teki boş formların başlık satırlarını ("Date: Time") ve Lacoste s.56'nın kod tablosunu eşliyordu. İkinci okumanın onayı yalnız bitişikliği kanıtlar, etiket-değer ilişkisini kanıtlamaz; form şartı bunun için.
+  - *Tek sayıdaki satırı tamamlamak ve ayracı aşmak da elendi:* ikinci okuma "Template Name | Chart Size Range Apparel" yazarken boş hücresi düşmüş birinci okuma "Template Name: Chart Size Range" diye eşlenirdi.
+- **Bilinen sınırlar:**
+  - (1) Birinci okuma boş hücreyi düşürür ve ikinci okuma satırı ayraçsız tek hücre yazarsa etiket yanlış değere bağlanabilir; dökümde ve 40 satırlık denetimde görülmedi.
+  - (2) İki hücreli anahtar-değer tabloları eşlenmez (iki liste yan yana ile ayırt edilemiyor).
+  - (3) İkinci okuması olmayan tablo ve başlığı sonradan bulunan tablonun başlık öncesi satırları eşlenmez.
+- **Kural sürümü:** PDF ve Office 34 → 35, `_CHANGED_PAGE_KINDS[34]` bütün türler (form tablosu okuyucudan geçen her sayfada ve metinli sayfadaki gömülü görselde); görsel 24 → 25.
+- **Ölçüm (ölçüm kopyasında önbellekten yeniden işleyerek; bulut kapalı, önbellekte olmayan 27 okuyucu sayfası atlandı; taban aynı koşulla ana dal):**
+  - Etiket kazanan satır **203** (18 belge: 17 föyün kapak ve ölçü tablosu formu, RL s.85'teki barkod raporu). Okuyucu tablo satırlarında ":" taşıyan 1.531 → 1.728. Metni değişen başka parça yok; işareti değişen parça 0.
+  - B2 aynı: hedef doğru 54, gösterilen yanlış 2, koruma ihlali 0, gerileme 0. 313 değer: değişen 0.
+  - Yanlış etikete bağlanan satır: 40 satırlık örnekte (rastgele, 19 sayfa) sayfa görüntüsüyle **0**.
+- Yeniden işleme (gerçek veride), yeniden okuma, bulut çağrısı yok.
