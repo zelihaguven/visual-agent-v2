@@ -18,7 +18,9 @@ gösterileni, "gizli" gizlenen doğru ve yanlışı birlikte sayar.
 
 Değer, birden çok parçadan oluşuyorsa (" / ", "; ", ", " ya da " + " ile ayrılmış, ör. "XS-XXL(4) /
 XS-XXL", "72mm, all adults") ve bütün hâliyle bulunamazsa, parçalarının hepsi sayfada aranır.
-Sondaki açıklama notu ("… (Green)") bütün hâliyle bulunamazsa düşürülerek denenir. Şu yazım farkları
+Sondaki açıklama notu ("… (Green)") bütün hâliyle bulunamazsa düşürülerek denenir; parçaların
+sonundaki rakamsız not da en son düşürülerek denenir ("Selvage (iki kenarda)"; "(56mm)", "(4)"
+düşmez); not düşünce yalnız sayı kalan parça varsa denenmez. Şu yazım farkları
 sayılmaz (`_plain`; başka yazım farkları, ör. LaTeX üst simge "9 ^{th}", sayılır): iki nokta ve
 tırnak boşluk sayılır ("Score 5" = "Score: 5"), ok yazımları ("->", "\\rightarrow", "→") ve binlik
 ayracı ("5,000.00" = "5000.00") eşitlenir; noktalamayla biten değerin ardına yapışmış harf (madde
@@ -63,6 +65,7 @@ CLASSES = ("gösterilen", "gizli", "okunamayan")
 _KEY = re.compile(r"^[A-Z0-9]+-\d+-\d+$")
 _MODEL_NUMBER = re.compile(r"\b(\d{5,})\b")
 _PARTS = re.compile(r"\s+/\s+|;\s+|,\s+|\s+\+\s+")
+_DIGIT = re.compile(r"\d")
 
 
 @dataclass(frozen=True)
@@ -137,7 +140,7 @@ def _holders(text: str, chunks: Sequence[PageChunk]) -> list[PageChunk]:
 
 
 def _readings(value: str) -> list[list[str]]:
-    """Değerin aranacak okumaları, sırayla: bütün hâli, notsuz hâli, parçaları."""
+    """Değerin aranacak okumaları, sırayla: bütün hâli, notsuz hâli, parçaları, notsuz parçaları."""
     readings = [[value]]
     without_note = _TRAILING_NOTE.sub("", value)
     if without_note.strip() and without_note != value:
@@ -145,7 +148,20 @@ def _readings(value: str) -> list[list[str]]:
     parts = [part for part in _PARTS.split(value) if part.strip()]
     if len(parts) > 1:
         readings.append(parts)
+        # Yalnız rakamsız not düşer ("(56mm)", "(4)", "(K1)" değerin kendisi); not düşünce yalnız
+        # sayı kalan parça varsa denenmez: not sayının ne olduğunu söyler ("401 (On-Field)").
+        bare = [_bare(part) for part in parts]
+        cut = [part for part, whole in zip(bare, parts, strict=True) if part != whole]
+        if cut and all(any(ch.isalpha() for ch in part) for part in cut):
+            readings.append(bare)
     return readings
+
+
+def _bare(part: str) -> str:
+    note = _TRAILING_NOTE.search(part)
+    if note is None or _DIGIT.search(note.group(0)):
+        return part
+    return part[: note.start()] or part
 
 
 def _hidden(part: str, uncertain: Sequence[str]) -> bool:

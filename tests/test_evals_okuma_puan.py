@@ -200,8 +200,24 @@ def test_same_data_twice_gives_no_changes(tmp_path: Path, monkeypatch: pytest.Mo
         ("72mm, all adults", "Bold Pro 72mm for all adults", ("72mm",), "gizli"),
         (">>$5000.00", "Red: >>$5,000.00", (">>$5,000.00",), "gizli"),
         ("8mm -> 9mm", "8mm → 9mm", ("8mm→9mm",), "gizli"),
+        # Parçanın sonundaki not da düşer; notsuz parçalar sayfada.
+        ("Grain, Selvage (iki kenarda)", "Grain\nStraight\nSelvage\nSelvage", (), "gösterilen"),
+        ('1/4" 2N 401 (üst ve alt), 514', '1/4" 2N 401\n514', (), "gösterilen"),
+        # Not düşünce yalnız sayı kalan parça denenmez.
+        ("401 (On-Field), 201 (IOF)", "Group 401 (OnField) or 201 (IOF)", (), "okunamayan"),
+        # Rakamlı not değerin kendisi: düşmez.
+        ("MEN / YOUTH (56mm)", "MEN\nYOUTH", (), "okunamayan"),
     ],
-    ids=["sondaki-not", "bilesik-parca-gizli", "binlik-isaret", "ok-isaret"],
+    ids=[
+        "sondaki-not",
+        "bilesik-parca-gizli",
+        "binlik-isaret",
+        "ok-isaret",
+        "parca-notu",
+        "parca-notu-ortada",
+        "parca-notu-sayi",
+        "parca-notu-rakamli",
+    ],
 )
 def test_note_parts_and_marks(
     value: str, text: str, uncertain: tuple[str, ...], category: str

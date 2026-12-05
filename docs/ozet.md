@@ -109,6 +109,7 @@
 - **Para birimi "$" ([0048](kararlar.md#karar-0048)):** okuyucu parçasında "$" silinmeye devam ediyor (sayı doğru, para birimi görünmez). Gösterme denemesi iki kural 1 açığı yüzünden geri alındı; açıklar koruma testi.
 - **Form XObject içindeki görselin kutusu ([0049](kararlar.md#karar-0049)):** görselin kutusu formun matrisiyle sayfaya taşınır; QM s.27'de okuyucu görsel yerine altbilgiyi okuyordu. Kural sürümü PDF/Office 35; yeniden işlemede 1 kırpıntı yeniden okunur (ekip onayı).
 - **Form satırlarında etiket (kural 8, [0050](kararlar.md#karar-0050)):** föylerin kapak formu gibi tablolarda "etiket: değer" eşlemesi denendi (203 satır, ölçüm aynı); doğrulayıcı satırın ilk hücresindeki birimi bütün satıra saydığı için yanlış birim doğrulanmış gösterilebiliyordu. Geri alındı; açıklar koruma testi. Satırlar okunduğu gibi kalıyor.
+- **Okuma setinin anahtarı ([0051](kararlar.md#karar-0051)):** 13 maddede anahtar okunan değerden başka yazıyordu (değer aynı); 11 madde kaynaktaki yazıma çevrildi, 2 madde için puanlayıcı parçadaki notu da düşürüyor. 313 değerde gösterilen 249 → 262; yeni taban bu ölçüm.
 
 ## Karar bekleyen
 
