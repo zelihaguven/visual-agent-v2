@@ -130,7 +130,24 @@ geçmez."""
 _MINUS_RE = re.compile(r"[−–‑]")
 _SIGN_SPACE_RE = re.compile(r"(?<![\w)])- +(?=\d)")
 _SLASH_SPACE_RE = re.compile(r"(?<=\d) */ *(?=\d)")
-_QUOTES = str.maketrans({"″": '"', "“": '"', "”": '"', "’": "'", "‘": "'", "$": None})
+_MATH_MARK = "\x00"  # LaTeX sınırlayıcısının yeri; düzenler bitince _QUOTES ile düşer
+_QUOTES = str.maketrans({"″": '"', "“": '"', "”": '"', "’": "'", "‘": "'", _MATH_MARK: None})
+_MATH_OPEN_RE = re.compile(r"\$+(?=[\s\\{^])")
+_MATH_CLOSE_RE = re.compile(r"\$+")
+
+
+def _mark_math_delimiters(text: str) -> str:
+    """Okuyucunun LaTeX sınırlayıcısı ("$ \\frac{1}{2} $", "$$ … $$") işarete döner; para birimi
+    "$" kalır ("$0.01-$5000.00", "Offset ($)"). Ardından boşluk ya da LaTeX gelen "$" açılıştır,
+    ondan sonraki ilk "$" kapanış: kapanışa rakam bitişebilir ("$ \\pm $4%"). İşaret LaTeX
+    düzenlerinde sınırlayıcının yerini tutar: önündeki boşluk yutulmaz ("For $ \\frac{9}{4} $")."""
+    parts, start = [], 0
+    while (opening := _MATH_OPEN_RE.search(text, start)) and (
+        closing := _MATH_CLOSE_RE.search(text, opening.end())
+    ):
+        parts += [text[start : opening.start()], text[opening.end() : closing.start()]]
+        start = closing.end()
+    return _MATH_MARK.join([*parts, text[start:]]) if parts else text
 
 
 def _script_fraction(match: re.Match[str]) -> str:
@@ -143,7 +160,7 @@ def canonical(text: str) -> str:
     """Değerin karşılaştırılan yazımı: kesir, eksi, boşluk ve tırnak yazımları tekleşir.
     Kesir yazımları ölçüm kopyasından (evals/ocr_truth.py) geniştir: çift parantezli argüman ve
     kesri saran grup parantezi; kayıtlı okumalarda ikisi de geçmez."""
-    text = _ORDINAL_RE.sub(r"\1", text)
+    text = _ORDINAL_RE.sub(r"\1", _mark_math_delimiters(text))
     text = _LATEX_SYMBOL_RE.sub(lambda match: _LATEX_SYMBOLS[match.group(1)], text)
     text = _LATEX_GROUP_RE.sub(r"\1", text)
     text = _LATEX_FRACTION_RE.sub(

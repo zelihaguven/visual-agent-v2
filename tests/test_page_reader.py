@@ -69,7 +69,8 @@ def test_copied_rules_match_the_measured_code_on_every_recorded_block(result: Pa
     data, _ = _recorded(result)
 
     for _, label, content in _block_texts(data):
-        assert page_reader.canonical(content) == ocr_truth.canonical(content)
+        # Ölçüm kopyası her "$"ı siler; kod yalnız LaTeX sınırlayıcısını ("A.$." Ş okuması kalır).
+        assert page_reader.canonical(content).replace("$", "") == ocr_truth.canonical(content)
         assert page_reader.value_tokens(content) == ocr_score.value_tokens(content)
         if label == "table":
             # Yer tutucu boş hücreler (rowspan, colspan) sayıma girmez; dolu hücreler aynı.
@@ -158,6 +159,32 @@ def test_only_ordinal_and_star_superscripts_become_plain_text(text: str, expecte
 )
 def test_latex_symbols_become_plain_text(text: str, expected: str) -> None:
     assert page_reader.canonical(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("<td>$0.01-$5000.00</td>", "<td>$0.01-$5000.00</td>"),  # para birimi (QM s.15)
+        ("Expense Offset ($)", "Expense Offset ($)"),
+        ("| >>$5000.00", "| >>$5000.00"),
+        ("$ \\frac{1}{2} $", "1/2"),
+        ("$$ x^{2} $$", "x^{2}"),
+        ("10mm $ \\rightarrow $11mm", "10mm → 11mm"),  # kapanışa rakam bitişik
+        ("For $ \\frac{900}{43m} $", "For 900/43m"),  # sınırlayıcının önündeki boşluk kalır
+        ("APR 23 $ ^{RD} $,2025", "APR 23 RD ,2025"),
+        ("$ \\pm $4% ve $5", "± 4% ve $5"),
+        ("$ eşsiz", "$ eşsiz"),  # kapanışsız "$" olduğu gibi kalır
+    ],
+)
+def test_only_latex_dollar_delimiters_drop(text: str, expected: str) -> None:
+    assert page_reader.canonical(text) == expected
+
+
+def test_dollar_written_by_one_reading_only_is_marked() -> None:
+    # "$" değerin anlamını değiştirir (para birimi); okumalar ayrışırsa değer gizlenir.
+    assert page_reader.count_mismatches("$5000.00", "5000.00") == ["$5000.00"]
+    assert page_reader.count_mismatches("5000.00", "$5000.00") == ["5000.00"]
+    assert page_reader.count_mismatches("$0.01-$5000.00", "$0.01-$5000.00") == []
 
 
 @pytest.mark.parametrize(
