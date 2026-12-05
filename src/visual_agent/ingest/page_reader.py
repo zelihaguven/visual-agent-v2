@@ -1295,18 +1295,25 @@ def _row_label(row: Sequence[str]) -> str:
 
 
 def _form_rows(
-    rows: Sequence[Sequence[str]], second: Sequence[Sequence[str]]
+    rows: Sequence[Sequence[str]],
+    spans: Sequence[Sequence[tuple[int, int, int]]],
+    second: Sequence[Sequence[str]],
 ) -> dict[int, list[str]]:
     """(Kural 8) Form tablosunun satırları "etiket: değer" hücreleriyle ({satır no: hücreler}).
 
     Form: en az iki dolu satır çift sayıda hücreyle en az iki "etiket | değer" yeri taşır (boş
-    çift yer tutar); etiket hücresinde harf var, rakam yok; tabloda hiçbir etiket iki kez ya da
-    bir değer hücresinde geçmez (iki liste yan yana, matris, boş formun başlık satırı form
-    değildir). Satır yalnız
-    bütün dolu çiftleri ikinci okumada da aynı sırayla bitişik geçiyorsa (sözcük sınırıyla)
-    eşlenir; değeri boş etiket boş hücresiyle kalır (sonraki hücre onun değeri sanılmasın:
-    `with_empty_cells_marked`). Öbür satırlar okunduğu gibi kalır: hücre
-    düşmüş satırda (tek sayıda hücre) etiket yanlış değere bağlanabilirdi."""
+    çift yer tutar); etiket hücresinde harf var, rakam ve parantez yok (birimli etiket: aşağıda);
+    tabloda hiçbir etiket iki kez ya da bir değer hücresinde geçmez (iki liste yan yana, matris,
+    boş formun başlık satırı form değildir); alt satıra inen birleşik hücresi olan tablo form
+    sayılmaz (alttaki satırın hücreleri bir yer kayar; yan yana birleşik hücre boş hücreyle
+    yerini korur). Satır yalnız bütün dolu çiftleri ikinci okumada da çift olarak geçiyorsa eşlenir:
+    `_adjacent`. Değeri boş etiket boş hücresiyle kalır (sonraki hücre onun değeri sanılmasın:
+    `with_empty_cells_marked`). Öbür satırlar okunduğu gibi kalır.
+
+    Birimli etiket ("Boy (cm)") çift kurmaz: doğrulayıcı satırın ilk hücresindeki birimi
+    devrik tablo sayıp satırın bütün değerlerine uygular (`verification.answer._row_measures`)."""
+    if any(down > 1 for row in spans for _, _, down in row):
+        return {}
     shaped: dict[int, list[tuple[str, str]]] = {}
     for index, row in enumerate(rows):
         pairs = list(zip(row[::2], row[1::2], strict=False))
@@ -1336,7 +1343,11 @@ def _paired(label: str, value: str) -> str:
 
 
 def _is_label(cell: str) -> bool:
-    return any(ch.isalpha() for ch in cell) and not _DIGIT_RE.search(cell)
+    return (
+        any(ch.isalpha() for ch in cell)
+        and not _DIGIT_RE.search(cell)
+        and not any(ch in "([" for ch in cell)
+    )
 
 
 def _word_keys(text: str) -> list[str]:
@@ -1344,18 +1355,14 @@ def _word_keys(text: str) -> list[str]:
 
 
 def _adjacent(label: str, value: str, rows: Sequence[Sequence[Sequence[str]]]) -> bool:
-    """Öbür okuma çifti aynı yazıyor mu: etiketin ve değerin sözcükleri bir hücrede bitişik ve bu
-    sırayla ("Style # 6013448"), ya da etiket bir hücrenin, değer sonraki hücrenin tamamı
-    ("Sample Status | Fit Approved"). Ayraç aşılmaz: "Template Name | Chart Size Range Apparel"
-    "Template Name: Chart Size Range" çiftini doğrulamaz (boş hücresi düşmüş satır)."""
+    """Öbür okuma çifti çift olarak mı yazıyor: bir hücrenin tamamı etiket ve değer ("Style #
+    6013448"), ya da satırın dolu hücreleri yalnız bu ikisi. Bitişik iki hücre ("Enzyme | 15")
+    ya da uzun bir hücrenin parçası kanıt değildir: kayıt tablosunun devamı da öyle okunur
+    (yıkama: "Pre-wash | 40 | Enzyme | 15"; "Enzyme: 15" yanlış bağlanırdı)."""
     head, tail = _word_keys(label), _word_keys(value)
-    key = head + tail
-    return any(
-        any(cell[i : i + len(key)] == key for i in range(len(cell)))
-        or (cell == head and following == tail)
-        for row in rows
-        for cell, following in zip(row, [*row[1:], []], strict=True)
-    )
+    if not head or not tail:
+        return False
+    return any(head + tail in row or [head, tail] == [c for c in row if c] for row in rows)
 
 
 def _table_elements(
@@ -1421,7 +1428,7 @@ def _table_elements(
             rows, True, [[r] for r in range(len(rows))], _label_rows(rows, spans) - {0}
         )
     else:
-        paired = _form_rows(own, getattr(row_marks, "second", ()))
+        paired = _form_rows(own, spans, getattr(row_marks, "second", ()))
         grouped = _grouped(
             [with_empty_cells_marked(paired.get(r, row)) for r, row in enumerate(own)],
             False,

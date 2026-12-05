@@ -930,6 +930,105 @@ def test_label_ending_with_a_colon_is_not_doubled() -> None:
     assert texts == ["Date: 11/09/2020 | Serial number: D7A1", "Structure: 1.3"]
 
 
+def _cells_html(*rows: Sequence[str]) -> str:
+    cells = ("".join(c if c.startswith("<td") else f"<td>{c}</td>" for c in row) for row in rows)
+    return "<table>" + "".join(f"<tr>{row}</tr>" for row in cells) + "</table>"
+
+
+@pytest.mark.parametrize(
+    ("rows", "second", "wrong"),
+    [
+        # Kayıt tablosunun devamı (başlık önceki sayfada): ikinci okuma da hücre hücre yazar;
+        # bitişik iki hücre çift kanıtı değildir ("Enzyme: 15" sürenin değeri).
+        (
+            [["Pre-wash", "40", "Enzyme", "15"], ["Main wash", "60", "Detergent", "30"]],
+            [["Pre-wash", "40", "Enzyme", "15"], ["Main wash", "60", "Detergent", "30"]],
+            "Detergent: 30",
+        ),
+        # Satırın tamamını tek hücreye yazan ikinci okuma da kanıt değildir.
+        (
+            [["Shell", "Knit", "Navy", "2"], ["Lining", "Woven", "Black", "4"]],
+            [["Shell Knit Navy 2"], ["Lining Woven Black 4"]],
+            "Navy: 2",
+        ),
+        # Doldurulmuş form satırının altındaki boş kayıt formunun başlığı.
+        (
+            [
+                ["Department", "Sewing", "Supervisor", "Ayse Kaya"],
+                ["Date", "Time", "Operator Name", "Remarks"],
+                ["", "", "", ""],
+            ],
+            [
+                ["Department", "Sewing", "Supervisor", "Ayse Kaya"],
+                ["Date", "Time", "Operator Name", "Remarks"],
+            ],
+            "Date: Time",
+        ),
+        # Birimli etiket: doğrulayıcı ilk hücrenin birimini satırın bütün değerlerine sayar.
+        (
+            [
+                ["Fabric Width (mm)", "56", "Panel Length (cm)", "40"],
+                ["Fabric", "Knit", "Season", "FW27"],
+            ],
+            [["Fabric Width (mm) 56"], ["Panel Length (cm) 40"], ["Fabric Knit"], ["Season FW27"]],
+            "(mm): 56",
+        ),
+        # Alt satıra inen birleşik hücre: ikinci satırın hücreleri bir yer kayar.
+        (
+            [
+                [
+                    '<td rowspan="2">Colorway</td>',
+                    "Navy",
+                    '<td rowspan="2">Weight</td>',
+                    "180 gsm",
+                    "Season",
+                    "FW27",
+                ],
+                ["White", "200 gsm", "Gender", "Mens"],
+            ],
+            [
+                ["Colorway", "Navy"],
+                ["White 200 gsm"],
+                ["Weight", "180 gsm"],
+                ["Season", "FW27"],
+                ["Gender", "Mens"],
+            ],
+            "White: 200 gsm",
+        ),
+        # Yan yana birleşik hücre: ikinci okuma çifti kurmuyorsa çift yok.
+        (
+            [
+                ['<td colspan="2">Gender</td>', "Mens", "Division", "Apparel", "Region"],
+                ["Season", "Fall", "Fabric", "Knit", "Fit", "Slim"],
+            ],
+            [
+                ["Gender", "Mens", "Division", "Apparel", "Region"],
+                ["Season", "Fall", "Fabric", "Knit", "Fit", "Slim"],
+            ],
+            "Mens: Division",
+        ),
+        # Yalnız noktalamadan oluşan değer etiketin kendisiyle doğrulanmaz.
+        (
+            [["Size Range", "-", "Season", "FW27"], ["Gender", "Mens", "Division", "Apparel"]],
+            [
+                ["Size Range", "XS-XXL"],
+                ["Season", "FW27"],
+                ["Gender", "Mens"],
+                ["Division", "Apparel"],
+            ],
+            "Size Range: -",
+        ),
+    ],
+)
+def test_form_pair_needs_the_second_reading_to_pair_it_too(
+    rows: list[list[str]], second: list[list[str]], wrong: str
+) -> None:
+    # Koruma (0050 düzeltme turu): incelemede yanlış etikete bağlanan satırlar.
+    texts = _form_texts(_cells_html(*rows), *second)
+
+    assert not any(wrong in text for text in texts)
+
+
 def test_form_table_whose_first_value_is_a_number_is_not_a_header_table() -> None:
     form = (
         "<table><tr><td>Style #</td><td>6013448</td><td>Product Family</td><td>Fleece</td></tr>"
