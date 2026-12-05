@@ -69,8 +69,7 @@ def test_copied_rules_match_the_measured_code_on_every_recorded_block(result: Pa
     data, _ = _recorded(result)
 
     for _, label, content in _block_texts(data):
-        # Ölçüm kopyası her "$"ı siler; kod yalnız LaTeX sınırlayıcısını ("A.$." Ş okuması kalır).
-        assert page_reader.canonical(content).replace("$", "") == ocr_truth.canonical(content)
+        assert page_reader.canonical(content) == ocr_truth.canonical(content)
         assert page_reader.value_tokens(content) == ocr_score.value_tokens(content)
         if label == "table":
             # Yer tutucu boş hücreler (rowspan, colspan) sayıma girmez; dolu hücreler aynı.
@@ -161,30 +160,39 @@ def test_latex_symbols_become_plain_text(text: str, expected: str) -> None:
     assert page_reader.canonical(text) == expected
 
 
+def test_currency_dollar_stays_out_of_comparison_and_marks() -> None:
+    # Koruma (0048, geri alınan deneme): işaret "$"sız parçadır; "$"lı ve "$"sız geçiş aynı sayılır.
+    assert page_reader.count_mismatches("Fee $16.00 per unit.", "Fee $10.00 per unit.") == ["16.00"]
+    assert page_reader.count_mismatches("Min: $5.00", "Min: 5.00 Max: $5.00") == ["5.00"]
+
+
 @pytest.mark.parametrize(
-    ("text", "expected"),
+    ("source", "second", "sentence", "quote"),
     [
-        ("<td>$0.01-$5000.00</td>", "<td>$0.01-$5000.00</td>"),  # para birimi (QM s.15)
-        ("Expense Offset ($)", "Expense Offset ($)"),
-        ("| >>$5000.00", "| >>$5000.00"),
-        ("$ \\frac{1}{2} $", "1/2"),
-        ("$$ x^{2} $$", "x^{2}"),
-        ("10mm $ \\rightarrow $11mm", "10mm → 11mm"),  # kapanışa rakam bitişik
-        ("For $ \\frac{900}{43m} $", "For 900/43m"),  # sınırlayıcının önündeki boşluk kalır
-        ("APR 23 $ ^{RD} $,2025", "APR 23 RD ,2025"),
-        ("$ \\pm $4% ve $5", "± 4% ve $5"),
-        ("$ eşsiz", "$ eşsiz"),  # kapanışsız "$" olduğu gibi kalır
+        # 0048 açık 1: işaret "$16.00" olunca "$"sız cümle gizlenmiyordu.
+        ("Monthly fee $16.00 per unit.", "Monthly fee $10.00 per unit.", "Ücret 16.00.", "16.00"),
+        # 0048 açık 2: gösterilen ">$5000.00", işaret ">5000.00" olunca gizlenmiyordu (QM s.15).
+        # Alıntı gösterilen değerin kendisi ("*").
+        ("Expense Offset: >$5000.00", "Expense Offset: >>$5000.00", "Eşik {}.", "*"),
     ],
 )
-def test_only_latex_dollar_delimiters_drop(text: str, expected: str) -> None:
-    assert page_reader.canonical(text) == expected
+def test_currency_value_marked_by_the_second_reading_is_hidden(
+    source: str, second: str, sentence: str, quote: str
+) -> None:
+    from visual_agent.domain.answer import ModelItem, PromptSource, Quote
+    from visual_agent.verification.answer import verify_item
 
+    shown = page_reader.canonical(source)
+    marks = tuple(page_reader.count_mismatches(shown, page_reader.canonical(second)))
+    if quote == "*":
+        quote = shown.rsplit(": ", 1)[1]
+    item = ModelItem(text=sentence.format(quote), quotes=(Quote(source_no=1, text=quote),))
 
-def test_dollar_written_by_one_reading_only_is_marked() -> None:
-    # "$" değerin anlamını değiştirir (para birimi); okumalar ayrışırsa değer gizlenir.
-    assert page_reader.count_mismatches("$5000.00", "5000.00") == ["$5000.00"]
-    assert page_reader.count_mismatches("5000.00", "$5000.00") == ["5000.00"]
-    assert page_reader.count_mismatches("$0.01-$5000.00", "$0.01-$5000.00") == []
+    check = verify_item(item, {1: PromptSource(number=1, text=shown, ocr_uncertain=marks)}, "tr")
+
+    assert marks
+    assert not check.ok
+    assert any(problem.startswith("OCR değeri belirsiz") for problem in check.problems)
 
 
 @pytest.mark.parametrize(
