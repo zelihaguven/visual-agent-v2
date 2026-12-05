@@ -2848,38 +2848,40 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - **Ölçüm:** okuma seti dal koduyla paket verisinde aynı (313 değer `--taban ~/va-olcum/okuma-taban-20261204.json`: değişen 0; B2 hedef doğru 54, gösterilen yanlış 2, gerileme 0). Beklenen: veritabanı yeniden işlenmeden değişmez. Etki yeniden işlemeden sonra ölçülür.
 - Yeniden işleme, yeniden okuma, bulut çağrısı yok.
 
-<a id="karar-0049"></a>
+<a id="karar-0048"></a>
 
-### 0049: Form tablosunda iki okumanın onayladığı "etiket: değer" çiftleri (2026-12-05, Mac, `form-satiri`; kural 8)
+### 0048: Para birimi "$" denemesi geri alındı; iki kural 1 açığı koruma testi (2026-12-05, Mac, `dolar-isareti`)
 
-- **Sorun (sayım, kod yok):** okuyucu tablolarının okunduğu gibi yazılan satırları ölçüm kopyasının ana dal koşusundan döküldü (`_table_elements` sarılarak; betikler repo dışında). 996 satır (Windows dökümü 968; tanımlar birebir değil):
+- **Sorun:** `page_reader._QUOTES` her "$" işaretini siliyor; `canonical` okuyucu parçasının gösterilen metnine de uygulandığı için para birimi kayboluyor (QM s.15: "0.00", "0.01-5000.00", başlık "Expense Offset ()"). Açık notlarda "Kural 1 şüphesi (a)".
+- **Deneme:** yalnız okuyucunun LaTeX sınırlayıcısı ("$ \\frac{1}{2} $", "$$ … $$") silinecek, para birimi kalacaktı. Sınırlayıcı önce bir işarete dönüp LaTeX düzenlerinden sonra silinmeliydi; erken silinince "For $ \\frac{900}{43m} $" "For900/43m" oluyordu (önbellekte 7 metin). Önbellekteki 2.825 okuma kaydında 9.264 "$" 81 metinde; para birimi yalnız QM s.15'te.
+- **Açık 1 (inceleme, KRİTİK):** "$" karşılaştırmaya girince işaret "$16.00" oldu. Cümle ve alıntı "$"sız "16.00" yazınca doğrulayıcı (`_ocr_problems`, `contains_token`) işareti bulamadı; ikinci okumanın yakaladığı yanlış değer doğrulanmış gösterildi. Aynı kökten: "$"lı ve "$"sız geçişler ayrı sayılınca sayım farkı kayboldu ("Min: $5.00" ile "Min: 5.00 Max: $5.00"; YÜKSEK). Düzeltme turu: karşılaştırma ve işaret "$"ı yine yok saydı, yalnız gösterilen metin "$" taşıdı.
+- **Açık 2 (ölçüm, düzeltme turundan sonra):** "$" sayının ortasında kalınca ("&gt;$5000.00", "0.01-$5000.00") gösterilen metin "$"lı, işaret "$"sız oldu (">5000.00"); işaret cümlenin ">$5000.00"ında bulunmadı. B2'de gösterilen yanlış 2 → 3 (QM15-21: anahtar ">>$5000.00", okunan ">$5000.00", ikinci okuma ">>$5000.00"; ana dalda işaretli ve gizli).
+- **Karar:** CLAUDE.md "tek düzeltme turu": ikinci açıkta değişiklik geri alındı. Kod ana dalla aynı; iki açık koruma testi (`test_currency_value_marked_by_the_second_reading_is_hidden`, `test_currency_dollar_keeps_the_count_difference`): ana dalda geçiyor; ilk deneme sürümünde (dalın ilk işlemesi) ve düzeltme turunda düşüyor (düzeltme turu işlenmedi, inceleme ve ölçüm sırasında yeniden kurularak denendi). Kural sürümü değişmedi.
+- **Yeniden denemek için:** "$" gösterilecekse işaret parçası ile gösterilen metin aynı yazımı taşımalı ve doğrulayıcı cümledeki "$"lı ve "$"sız yazımı aynı saymalı (`verification/text.normalize` ya da `contains_token`); bu doğrulamada bir değişikliktir (kural 1, ekip onayı). Okuyucu parçasında para birimi "$" bugün gösterilmez (metin katmanlı sayfada ve Excel'de gösterilir); değer sayı olarak doğrudur.
+- Yeniden işleme, yeniden okuma, bulut çağrısı yok.
+
+<a id="karar-0050"></a>
+
+### 0050: Form satırlarında "etiket: değer" denemesi geri alındı; dört kural 1 açığı koruma testi (2026-12-05, Mac, `form-satiri`; kural 8)
+
+- **Sorun (sayım, kod yok):** okuyucu tablolarının okunduğu gibi yazılan satırları ölçüm kopyasının ana dal koşusundan döküldü (betikler repo dışında). 996 satır (Windows dökümü 968; tanımlar birebir değil):
   - form değil 556 (sayfa üst bandı, boş form başlığı, liste, matris; 20 belge);
   - tek hücre 160;
   - form biçiminde 280:
-    - **iki okuma aynı çifti veriyor 215 (19 belge): tek neden başlıksız yolda eşleme adımı olmaması**;
-    - çift kurulamıyor 43 (tek sayıda hücre ya da etiket yerinde rakam: okuyucu hücre düşürmüş ya da birleştirmiş; 18 belge);
+    - **iki okuma aynı çifti veriyor 215 (19 belge): başlıksız yolda eşleme adımı yok**;
+    - çift kurulamıyor 43 (tek sayıda hücre ya da etiket yerinde rakam; 18 belge);
     - ikinci okuma yok 15;
-    - ikinci okuma çifti doğrulamıyor 7 (ör. "Graphic Fit Block Reference | 1363217").
-- **Değişiklik:** başlıksız tabloda (`_table_elements`, `_form_rows`) form satırı "etiket: değer" hücreleriyle yazılır.
-  - *Form şartı:* en az iki dolu satır çift sayıda hücreyle en az iki "etiket | değer" yeri taşır. Etiket hücresinde harf var, rakam yok. Tabloda hiçbir etiket iki kez ya da bir değer hücresinde geçmez.
-  - *Çift şartı (düzeltme turundan sonra):* satır yalnız bütün dolu çiftleri ikinci okumada da **çift olarak** yazılıyorsa eşlenir: ya bir hücrenin tamamı etiket ve değer ("Style # 6013448"), ya da satırın dolu hücreleri yalnız bu ikisi ("Sample Status | Fit Approved"). Bitişik iki hücre ya da uzun bir hücrenin parçası kanıt değildir. Karşılaştırma sözcük sınırıyla yapılır: "4" ile "45" eşleşmez. Yalnız noktalamadan oluşan değer ("-") çift kurmaz.
-  - *Değeri boş etiket* boş hücresiyle kalır ("Supplier Request Round | (boş) | Material Description: …"). Öbür satırlar bugünkü gibi kalır.
-  - *Dökümde elenen yanlış bağlar:* ilk taslak "iki hücre yan yana ve ikinci okumada da yan yana" diyordu. Bu, RL s.35'in yan yana iki listesini ("New Vendor: Shrinkage management concerns"), RL s.94/174/175'teki boş formların başlık satırlarını ("Date: Time") ve Lacoste s.56'nın kod tablosunu eşliyordu. İkinci okumanın onayı yalnız bitişikliği kanıtlar, etiket-değer ilişkisini kanıtlamaz; form şartı bunun için.
-  - *Tek sayıdaki satırı tamamlamak ve ayracı aşmak da elendi:* ikinci okuma "Template Name | Chart Size Range Apparel" yazarken boş hücresi düşmüş birinci okuma "Template Name: Chart Size Range" diye eşlenirdi.
-- **İnceleme (ilk sürüm), kural 1 açıkları; tek düzeltme turu yapıldı:**
-  - *KRİTİK, birimli etiket:* doğrulayıcı satırın ilk hücresindeki birimi devrik tablo sayıp satırın bütün değerlerine uygular (`verification.answer._row_measures`). "Width (mm): 56 | Length (cm): 40" satırında "Uzunluk 40 mm" geçerdi. Düzeltme: parantezli etiket çift kurmaz. Doğrulayıcıdaki davranış başlıklı tablolarda da var (önceden var olan açık; açık notlar).
-  - *YÜKSEK, kayıt tablosu:* başlığı önceki sayfada kalan yıkama ya da malzeme tablosunun devamı da form biçimine uyuyor; ikinci okuma onu da hücre hücre yazdığı için "Enzyme: 15" (süre) eşlenirdi. Düzeltme: çift kanıtı yukarıdaki gibi daraltıldı. Bu, bilinen sınır (1)'i ve boş kayıt formunun başlığını da kapatır.
-  - *YÜKSEK, alt satıra inen birleşik hücre:* alttaki satırın hücreleri bir yer kayar ("White | 200 gsm" → "White: 200 gsm"). Düzeltme: böyle hücresi olan tablo form sayılmaz. Yan yana birleşik hücre boş hücreyle yerini korur, kalır.
-  - *ORTA:* yalnız noktalamadan oluşan değer etiketin kendisiyle doğrulanıyordu; kapandı. Yan yana birleşik hücrenin kaydırması çift kanıtıyla kapandı.
-  - Yedi vaka koruma testi (`test_form_pair_needs_the_second_reading_to_pair_it_too`): ilk sürümde yedisi de düşüyor, düzeltilmiş sürümde geçiyor.
-- **Bilinen sınırlar:**
-  - (1) İkinci okuma bir satırı yanlış ikiliye bölerse (ör. boş formun başlığını "Date | Time" iki hücreli satır yazarsa) çift kurulur; iki okumanın aynı yanlışı yapması gerekir, dökümde görülmedi.
-  - (2) İki hücreli anahtar-değer tabloları eşlenmez (iki liste yan yana ile ayırt edilemiyor).
-  - (3) İkinci okuması olmayan tablo, başlığı sonradan bulunan tablonun başlık öncesi satırları ve alt satıra inen birleşik hücreli form eşlenmez.
-- **Bir giren bir çıkar (CLAUDE.md "Kural değişiklikleri"):** çift kurmak yeni bir okuma yoludur (tablo başlığı yolu sayılır) ve gösterilmiş bir yanlış değeri kapatmaz; istisnaya girmez. Çıkarılacak kural önerilmedi. **Ekip kararı:** bir kural çıkarılarak mı girecek, yoksa kural 8 açığı (sütun adı) için istisna mı sayılacak. Karar verilene kadar PR birleştirilmez.
-- **Kural sürümü:** PDF ve Office 34 → 35, `_CHANGED_PAGE_KINDS[34]` bütün türler (form tablosu okuyucudan geçen her sayfada ve metinli sayfadaki gömülü görselde); görsel 24 → 25.
-- **Ölçüm (ölçüm kopyasında önbellekten yeniden işleyerek; bulut kapalı, önbellekte olmayan 27 okuyucu sayfası atlandı; taban aynı koşulla ana dal):**
-  - Etiket kazanan satır **203** (18 belge: 17 föyün kapak ve ölçü tablosu formu, RL s.85'teki barkod raporu). Okuyucu tablo satırlarında ":" taşıyan 1.531 → 1.728. Metni değişen başka parça yok; işareti değişen parça 0.
-  - B2 aynı: hedef doğru 54, gösterilen yanlış 2, koruma ihlali 0, gerileme 0. 313 değer: değişen 0.
-  - Yanlış etikete bağlanan satır: 40 satırlık örnekte (rastgele, 19 sayfa) sayfa görüntüsüyle **0**.
+    - ikinci okuma çifti doğrulamıyor 7.
+- **Deneme:** başlıksız tabloda form satırı "etiket: değer" hücreleriyle yazılacaktı (`_form_rows`). Form şartı: en az iki satır çift sayıda hücreyle en az iki "etiket | değer" yeri taşır; etikette harf var, rakam yok; hiçbir etiket iki kez ya da bir değer hücresinde geçmez. Çift şartı: ikinci okuma çifti de yazıyor.
+  - *Ölçüm (ilk sürüm; ölçüm kopyasında önbellekten, bulut kapalı):* 203 satır etiket aldı (18 belge: 17 föyün kapak ve ölçü formu, RL s.85). B2 ve 313 değer tabanla aynı (hedef doğru 54, gösterilen yanlış 2, koruma 0, gerileme 0; 313 değişen 0); işareti değişen parça 0; 40 satırlık örnekte sayfa görüntüsüyle yanlış bağ 0.
+- **Açıklar (inceleme, ilk sürüm):**
+  - *KRİTİK, birimli etiket:* doğrulayıcı satırın ilk hücresindeki parantezli birimi devrik tablo sayıp satırın bütün değerlerine uygular (`verification.answer._row_measures`). "Width (mm): 56 | Length (cm): 40" satırında "40 mm" cümlesi geçerdi.
+  - *YÜKSEK, kayıt tablosu:* başlığı önceki sayfada kalan yıkama ya da malzeme tablosunun devamı form biçimine uyuyor; ikinci okumanın bitişik hücreleri "onaylıyordu" ("Detergent: 30", süre).
+  - *YÜKSEK, alt satıra inen birleşik hücre:* alttaki satırın hücreleri bir yer kayıyordu ("White: 200 gsm").
+  - *ORTA:* yalnız noktalamadan oluşan değer etiketin kendisiyle doğrulanıyordu.
+  - *Düzeltme turu:* parantezli etiket çift kurmaz; çift kanıtı ikinci okumada hücrenin tamamı ya da satırın yalnız bu iki hücresi; alt satıra inen hücreli tablo form değil; boş anahtar çift kurmaz. 161 satır etiket aldı (ilkinin alt kümesi, metin aynı); B2 ve 313 yine aynı.
+- **Açık 2 (ikinci inceleme, düzeltme turundan sonra), KRİTİK:** birim değerin içinde ("Torque: 25 (Nm) | Speed: 1500") ya da tam genişlikli parantezle ("Width（mm）: 56 | Length: 40"; doğrulayıcı NFKC ile okur, etiket denetimi okumaz) ilk hücredeyse aynı yayılma sürüyor: "Speed is 1500 Nm", "The length is 40 mm" doğrulanmış gösterilir. Ana dalın biçiminde ("Torque | 25 (Nm) | Speed | 1500") ikisi de reddediliyor. Bağımsız olarak yeniden üretildi. Ayrıca ORTA: değerde iki ":" varsa ("100: White: 690") varyant kuralı susuyor.
+- **Karar:** CLAUDE.md "tek düzeltme turu": ikinci açıkta deneme geri alındı. Kod ana dalla aynı; kural sürümü değişmedi. Koruma testleri `test_form_pair_needs_the_second_reading_to_pair_it_too` (7 vaka; ilk sürümde düşüyor) ve `test_unit_of_one_form_cell_does_not_pass_for_the_other_values` (2 vaka; ilk sürümde ve düzeltme turunda düşüyor); ana dalda geçiyor.
+- **Kök neden ve yeniden denemek için:** asıl açık doğrulayıcıda: `_row_measures` satırın ilk hücresinin birimini bütün etiketli hücrelere sayıyor (devrik tablo için). Okumada çift kurmak bunu her form satırına yayar. Yeniden deneme önce bu davranışı daraltmalı (devrik tabloyu ayırt etmek; doğrulama değişikliği, kural 1, ekip onayı), sonra form eşlemesi; çift kanıtı düzeltme turundaki gibi dar kalmalı. "Bir giren bir çıkar": çift kurmak yeni bir okuma yolu, gösterilmiş bir yanlışı kapatmıyor; yeniden denemede çıkarılacak kural ya da istisna kararı da ekipte.
 - Yeniden işleme (gerçek veride), yeniden okuma, bulut çağrısı yok.
+

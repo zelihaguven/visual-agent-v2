@@ -160,6 +160,45 @@ def test_latex_symbols_become_plain_text(text: str, expected: str) -> None:
     assert page_reader.canonical(text) == expected
 
 
+def test_currency_dollar_keeps_the_count_difference() -> None:
+    # Koruma (0048, geri alınan deneme): "$"lı ve "$"sız geçiş aynı değer sayılır; işaretin
+    # "$" taşıyıp taşımaması serbest (cümle tarafı aşağıdaki testte).
+    def marked(first: str, second: str) -> list[str]:
+        return [mark.lstrip("$") for mark in page_reader.count_mismatches(first, second)]
+
+    assert marked("Fee $16.00 per unit.", "Fee $10.00 per unit.") == ["16.00"]
+    assert marked("Min: $5.00", "Min: 5.00 Max: $5.00") == ["5.00"]
+
+
+@pytest.mark.parametrize(
+    ("source", "second", "sentence", "quote"),
+    [
+        # 0048 açık 1: işaret "$16.00" olunca "$"sız cümle gizlenmiyordu.
+        ("Monthly fee $16.00 per unit.", "Monthly fee $10.00 per unit.", "Ücret 16.00.", "16.00"),
+        # 0048 açık 2: gösterilen ">$5000.00", işaret ">5000.00" olunca gizlenmiyordu (QM s.15).
+        # Alıntı gösterilen değerin kendisi ("*").
+        ("Expense Offset: >$5000.00", "Expense Offset: >>$5000.00", "Eşik {}.", "*"),
+    ],
+)
+def test_currency_value_marked_by_the_second_reading_is_hidden(
+    source: str, second: str, sentence: str, quote: str
+) -> None:
+    from visual_agent.domain.answer import ModelItem, PromptSource, Quote
+    from visual_agent.verification.answer import verify_item
+
+    shown = page_reader.canonical(source)
+    marks = tuple(page_reader.count_mismatches(shown, page_reader.canonical(second)))
+    if quote == "*":
+        quote = shown.rsplit(": ", 1)[1]
+    item = ModelItem(text=sentence.format(quote), quotes=(Quote(source_no=1, text=quote),))
+
+    check = verify_item(item, {1: PromptSource(number=1, text=shown, ocr_uncertain=marks)}, "tr")
+
+    assert marks
+    assert not check.ok
+    assert any(problem.startswith("OCR değeri belirsiz") for problem in check.problems)
+
+
 @pytest.mark.parametrize(
     ("primary", "second", "expected"),
     [
@@ -845,91 +884,6 @@ def _form_texts(html: str, *second: Sequence[str]) -> list[str]:
     return [row.text for row in rows]
 
 
-def _form_html(*rows: Sequence[str]) -> str:
-    cells = ("".join(f"<td>{cell}</td>" for cell in row) for row in rows)
-    return "<table>" + "".join(f"<tr>{row}</tr>" for row in cells) + "</table>"
-
-
-def test_form_rows_get_label_value_pairs_when_both_readings_agree() -> None:
-    # Kural 8: satır sütun adını taşır. İkinci okuma çiftleri ayrı satıra ya da hücreye yazar.
-    texts = _form_texts(
-        COVER_FORM,
-        ["Sample Status", "Fit Approved, Hold Sampling"],
-        ["Supplier Request Round"],
-        ["Regional Fit", "US"],
-        ["Main Material # KNT-222888"],
-        ["Material Description", "PacMan - Fleece - Solid"],
-        ["Created By", "Christianah Owolabi"],
-        ["Modified By", "Eunbi Kim"],
-    )
-
-    assert texts == [
-        "Sample Status: Fit Approved, Hold Sampling | Main Material #: KNT-222888"
-        " | Modified By: Eunbi Kim",
-        # Değeri boş etiketin yeri korunur: sonraki çift onun değeri sanılmaz.
-        "Supplier Request Round | (boş) | Material Description: PacMan - Fleece - Solid",
-        "Regional Fit: US | Created By: Christianah Owolabi",
-    ]
-
-
-def test_form_row_stays_as_read_when_the_second_reading_pairs_it_otherwise() -> None:
-    form = _form_html(
-        ["Season", "FW27", "Fabrication", "Knit"], ["Gender", "Mens", "Division", "Apparel"]
-    )
-
-    texts = _form_texts(form, ["Season FW27"], ["Fabrication Knit"], ["Gender Apparel"])
-
-    assert texts == ["Season: FW27 | Fabrication: Knit", "Gender | Mens | Division | Apparel"]
-
-
-@pytest.mark.parametrize(
-    "rows",
-    [
-        # İki liste yan yana (RL s.35): iki hücreli satır çift sayılmaz.
-        [["New Vendor", "Shrinkage concerns"], ["New Factory", "Testing risks"]],
-        # Matris: etiket bir değer hücresinde de geçiyor.
-        [["High", "low", "medium", "high"], ["Medium", "low", "medium", "medium"]],
-        # Boş formun başlık satırı: tek satır.
-        [["Date", "Time", "Operator Name", "Remarks"], ["", "", "", ""]],
-        # Tek sayıda hücre: hücre düşmüş olabilir.
-        [["Template Name", "Chart Size Range", "Apparel"], ["Base Size", "LG", "Fit"]],
-    ],
-)
-def test_tables_that_are_not_forms_stay_as_read(rows: list[list[str]]) -> None:
-    second = [" ".join(row) for row in rows]
-
-    texts = _form_texts(_form_html(*rows), *([cell] for cell in second))
-
-    assert not any(": " in text for text in texts)
-
-
-def test_second_reading_cell_border_is_not_crossed() -> None:
-    # Birinci okuma boş hücreyi düşürmüş; ikinci okuma etiketi ayrı hücreye yazmış.
-    form = _form_html(
-        ["Template Name", "Chart Size Range", "Fit Type", "Fitted"],
-        ["Base Size", "LG", "Tolerance", "Knit"],
-    )
-    second = [
-        ["Template Name", "Chart Size Range Apparel", "Fit Type Fitted"],
-        ["Base Size LG", "Tolerance Knit"],
-    ]
-
-    texts = _form_texts(form, *second)
-
-    assert texts[0] == "Template Name | Chart Size Range | Fit Type | Fitted"
-    assert texts[1] == "Base Size: LG | Tolerance: Knit"
-
-
-def test_label_ending_with_a_colon_is_not_doubled() -> None:
-    form = _form_html(
-        ["Date:", "11/09/2020", "Serial number:", "D7A1"], ["Structure", "1.3", "", ""]
-    )
-
-    texts = _form_texts(form, ["Date: 11/09/2020", "Serial number: D7A1"], ["Structure 1.3"])
-
-    assert texts == ["Date: 11/09/2020 | Serial number: D7A1", "Structure: 1.3"]
-
-
 def _cells_html(*rows: Sequence[str]) -> str:
     cells = ("".join(c if c.startswith("<td") else f"<td>{c}</td>" for c in row) for row in rows)
     return "<table>" + "".join(f"<tr>{row}</tr>" for row in cells) + "</table>"
@@ -1023,10 +977,45 @@ def _cells_html(*rows: Sequence[str]) -> str:
 def test_form_pair_needs_the_second_reading_to_pair_it_too(
     rows: list[list[str]], second: list[list[str]], wrong: str
 ) -> None:
-    # Koruma (0050 düzeltme turu): incelemede yanlış etikete bağlanan satırlar.
+    # Koruma (0050, geri alınan deneme): ilk sürümde yanlış etikete bağlanan satırlar.
     texts = _form_texts(_cells_html(*rows), *second)
 
     assert not any(wrong in text for text in texts)
+
+
+@pytest.mark.parametrize(
+    ("rows", "sentence", "quote"),
+    [
+        # Değerdeki parantezli birim: satırın ilk hücresi "Torque: 25 (Nm)" olunca doğrulayıcı
+        # birimi satırın bütün değerlerine sayar (`_row_measures`).
+        (
+            [["Torque", "25 (Nm)", "Speed", "1500"], ["Material", "Steel", "Finish", "Zinc"]],
+            "Speed is 1500 Nm.",
+            "1500",
+        ),
+        # Tam genişlikli parantez: doğrulayıcı NFKC ile "(mm)" okur.
+        (
+            [["Width（mm）", "56", "Length", "40"], ["Fabric", "Knit", "Season", "FW27"]],
+            "The length is 40 mm.",
+            "40",
+        ),
+    ],
+)
+def test_unit_of_one_form_cell_does_not_pass_for_the_other_values(
+    rows: list[list[str]], sentence: str, quote: str
+) -> None:
+    # Koruma (0050, düzeltme turundan sonra ikinci incelemenin iki açığı): ikinci okuma çiftleri
+    # ayrı satırlara yazsa da satırın ilk hücresindeki birim öbür değerin birimi sayılmaz.
+    from visual_agent.domain.answer import ModelItem, PromptSource
+    from visual_agent.domain.answer import Quote as AnswerQuote
+    from visual_agent.verification.answer import verify_item
+
+    second = [pair for row in rows for pair in (row[:2], row[2:])]
+    text = _form_texts(_cells_html(*rows), *second)[0]
+    source = PromptSource(number=1, text=text, is_table_row=True, from_ocr=True, language="en")
+    item = ModelItem(text=sentence, quotes=(AnswerQuote(source_no=1, text=quote),))
+
+    assert not verify_item(item, {1: source}, "en").ok
 
 
 def test_form_table_whose_first_value_is_a_number_is_not_a_header_table() -> None:
