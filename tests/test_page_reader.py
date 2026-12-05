@@ -160,6 +160,45 @@ def test_latex_symbols_become_plain_text(text: str, expected: str) -> None:
     assert page_reader.canonical(text) == expected
 
 
+def test_currency_dollar_keeps_the_count_difference() -> None:
+    # Koruma (0048, geri alınan deneme): "$"lı ve "$"sız geçiş aynı değer sayılır; işaretin
+    # "$" taşıyıp taşımaması serbest (cümle tarafı aşağıdaki testte).
+    def marked(first: str, second: str) -> list[str]:
+        return [mark.lstrip("$") for mark in page_reader.count_mismatches(first, second)]
+
+    assert marked("Fee $16.00 per unit.", "Fee $10.00 per unit.") == ["16.00"]
+    assert marked("Min: $5.00", "Min: 5.00 Max: $5.00") == ["5.00"]
+
+
+@pytest.mark.parametrize(
+    ("source", "second", "sentence", "quote"),
+    [
+        # 0048 açık 1: işaret "$16.00" olunca "$"sız cümle gizlenmiyordu.
+        ("Monthly fee $16.00 per unit.", "Monthly fee $10.00 per unit.", "Ücret 16.00.", "16.00"),
+        # 0048 açık 2: gösterilen ">$5000.00", işaret ">5000.00" olunca gizlenmiyordu (QM s.15).
+        # Alıntı gösterilen değerin kendisi ("*").
+        ("Expense Offset: >$5000.00", "Expense Offset: >>$5000.00", "Eşik {}.", "*"),
+    ],
+)
+def test_currency_value_marked_by_the_second_reading_is_hidden(
+    source: str, second: str, sentence: str, quote: str
+) -> None:
+    from visual_agent.domain.answer import ModelItem, PromptSource, Quote
+    from visual_agent.verification.answer import verify_item
+
+    shown = page_reader.canonical(source)
+    marks = tuple(page_reader.count_mismatches(shown, page_reader.canonical(second)))
+    if quote == "*":
+        quote = shown.rsplit(": ", 1)[1]
+    item = ModelItem(text=sentence.format(quote), quotes=(Quote(source_no=1, text=quote),))
+
+    check = verify_item(item, {1: PromptSource(number=1, text=shown, ocr_uncertain=marks)}, "tr")
+
+    assert marks
+    assert not check.ok
+    assert any(problem.startswith("OCR değeri belirsiz") for problem in check.problems)
+
+
 @pytest.mark.parametrize(
     ("primary", "second", "expected"),
     [
