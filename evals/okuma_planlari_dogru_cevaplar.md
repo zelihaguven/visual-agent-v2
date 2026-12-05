@@ -108,18 +108,18 @@ hiç okunmuyor.
 | B-13-3 | 13 | K | Suggestion#3 panel width | 74mm (64mm 3S, kenar 5; until FW26) |
 | B-13-4 | 13 | K | Suggestion#4 panel width | 82mm (72mm 3S, kenar 5) |
 | B-13-5 | 13 | K | Suggestion#5 panel width | 102mm (72mm 3S, kenar 15) |
-| B-13-6 | 13 | K | birim notu | measurement unit … is "mm" |
+| B-13-6 | 13 | K | birim notu | The measurement unit for 3S width, space, and distance from stripe edge to panel seam is "mm" |
 | B-15-1 | 15 | K | omuz, kalıp, öne | 2 Stripes +1 Space toward front |
 | B-15-2 | 15 | K | omuz, kalıp, arkaya | 1 Stripe +1 Space toward back from HPS |
 | B-15-3 | 15 | K | düz serili, önde | 2 Stripes are visible on front |
-| B-15-4 | 15 | K | not | 72 mm or 64mm width small size risk |
+| B-15-4 | 15 | K | not | may not be suitable for small size garment if bold 3S width is 72 mm or 64mm |
 | B-15-5 | 15 | K | geçerlilik | BU Sportwear until FW26 |
 | B-16-1 | 16 | K | başlık | 3S ON SHOULDER & SLEEVE (RAGLAN SLEEVE REFERENCE) |
 | B-16-2 | 16 | K | raglan, kalıp, öne | 2 Stripes +2 Spaces toward front |
 | B-16-3 | 16 | K | raglan, kalıp, arkaya | 1 Stripe toward back from HPS |
 | B-16-4 | 16 | K | not | notch on HPS |
-| B-21-1 | 21 | Y | Reinforcement riski | 18 mm/16 mm single stripe width bubbling/puckering |
-| B-21-2 | 21 | Y | Trims selection (azaltma) | tapes or elastics → upfront alignment with CCDA |
+| B-21-1 | 21 | Y | Reinforcement riski | 18 mm/16 mm single stripe width with bubbling/puckering |
+| B-21-2 | 21 | Y | Trims selection (azaltma) | tapes or elastics; Tier 1 should have upfront alignment with CCDA |
 | B-21-3 | 21 | Y | Color Block riski | color migration |
 | B-21-4 | 21 | Y | Insert Block Panel azaltma | best fit insert panel width to avoid 4 stripes optic |
 | B-26-1 | 26 | Y | Version | 1 |

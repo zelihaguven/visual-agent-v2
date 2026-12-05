@@ -2898,3 +2898,29 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - **Kök neden ve yeniden denemek için:** asıl açık doğrulayıcıda: `_row_measures` satırın ilk hücresinin birimini bütün etiketli hücrelere sayıyor (devrik tablo için). Okumada çift kurmak bunu her form satırına yayar. Yeniden deneme önce bu davranışı daraltmalı (devrik tabloyu ayırt etmek; doğrulama değişikliği, kural 1, ekip onayı), sonra form eşlemesi; çift kanıtı düzeltme turundaki gibi dar kalmalı. "Bir giren bir çıkar": çift kurmak yeni bir okuma yolu, gösterilmiş bir yanlışı kapatmıyor; yeniden denemede çıkarılacak kural ya da istisna kararı da ekipte.
 - Yeniden işleme (gerçek veride), yeniden okuma, bulut çağrısı yok.
 
+<a id="karar-0051"></a>
+
+### 0051: Okuma setinin 13 yazım farkı: 11'i anahtarda, 2'si puanlayıcıda (2026-12-05, Mac, `anahtar-yazim`; ürün sahibi kararı)
+
+- **Sorun:** `evals/okuma_puan.py`'nin "okunamayan" saydığı 49 değerin B grubu (görselli sayfa dökümü; `~/va-denetim/mac2/anahtar-13.md`): 13 maddede okunan değer kaynakla aynı, anahtar başka yazmış. Değer farkı 0 (sayfa görüntüsüyle ve QM'de metin katmanıyla denetlendi).
+- **Anahtarda (11 madde; değer aynı, yazım kaynaktaki gibi):**
+
+  | Kimlik | S. | Eski | Yeni | Gerekçe |
+  |---|---|---|---|---|
+  | B-13-6 | Bold 13 | `measurement unit … is "mm"` | `The measurement unit for 3S width, space, and distance from stripe edge to panel seam is "mm"` | "…" 13 sözcüğü atlıyordu |
+  | B-15-4 | Bold 15 | `72 mm or 64mm width small size risk` | `may not be suitable for small size garment if bold 3S width is 72 mm or 64mm` | özet, sözcük sırası kaynakta yok; "risk" kaynağın sözüyle |
+  | B-21-1 | Bold 21 | `18 mm/16 mm single stripe width bubbling/puckering` | `… single stripe width with bubbling/puckering` | "with" eksikti |
+  | B-21-2 | Bold 21 | `tapes or elastics → upfront alignment with CCDA` | `tapes or elastics; Tier 1 should have upfront alignment with CCDA` | "→" araya giren 9 sözcüğü atlıyordu; iki parça (kaynağın " ,Tier" yazımı okumada ", Tier") |
+  | QM2-27-4 | QM 27 | `1" round label or 1"x2" rectangular sticker` | `1" round label or 1"x 2" rectangular sticker` | kaynakta "x" ile "2" arasında boşluk |
+  | QM2-27-5 | QM 27 | `1/2" x 3/4"` | `½" x ¾"` | kaynak kesir glifi (NFKC "1⁄2", "/" değil) |
+  | QM2-39-6 | QM 39 | `moved: UA Materials Manual 19.4 and Appendix D` | `moved: Refer to UA Materials Manual 19.4 and Appendix D` | "Refer to" eksikti |
+  | QM2-39-7 | QM 39 | `moved: UA Materials Manual Section 19.5 and Appendix E` | `moved: Refer to UA Materials Manual Section 19.5 and Appendix E` | "Refer to" eksikti |
+  | B2-9-6 | Bold 9 | `Any visual aspect outside of these guidelines should be discussed and agreed between Tier 1 and BU` | `Any visual aspect outside of these guidelines, should be discussed and agreed between Tier 1 and BU` | virgül eksikti (kaynak " ,should", okuma ", should"); bulunamazsa iki parça |
+  | B2-11-2 | Bold 11 | `Light-color stripes applied on top of dark color material → risk of see-through effect` | `Light-color stripes applied on top of dark color material, there's a risk of see-through effect` | "→" ", there's a" yerine |
+  | B2-23-4 | Bold 23 | `roller and puller wide enough to cover all three stripes` | `roller and puller should be wide enough to cover all three stripes` | "should be" eksikti |
+
+- **Puanlayıcıda (2 madde: B2-22-2 Bold s.22 `Grain, Bias, Straight, Selvage (iki kenarda)`, F2-7-6 Föy 6026412 s.7 `1/4" 2N 401 (üst ve alt), …`):** anahtarın Türkçe notu bir parçanın sonunda kalıyordu; `_readings` notu yalnız bütün değerden düşürüyordu. Artık son okuma olarak parçaların sonundaki **rakamsız** not da düşer; rakamlı not değerin kendisidir, düşmez ("YOUTH (56mm)", "XS-XXL(4)", "KNIT 1 (K1)"; incelemede bulundu). Not düşünce yalnız sayı kalan parça varsa bu okuma denenmez: ilk denemede QM2-22-3 (`401 (On-Field), 201 (IOF)`) çıplak "401" ve "201" ile bulunuyordu; not sayının ne olduğunu söylüyor (bu madde değişmedi). Birim testi: `test_note_parts_and_marks` (4 yeni vaka).
+- **Ölçüm (paket 20261204b verisi, ölçüm kopyası; yeniden işleme yok):** 313 değerde değişen tam bu 13 madde, hepsi okunamayan → gösterilen. Set 1: gösterilen 124 → 128, okunamayan 16 → 12. Set 2: gösterilen 125 → 134, okunamayan 33 → 24. Gizli aynı (10 ve 5). B2 aynı (hedef doğru 54, gösterilen yanlış 2, koruma 0, gerileme 0).
+- **Yeni taban:** `~/va-olcum/okuma-taban-20261205.json` (313 değer) ve `~/va-olcum/b2-taban-20261205.json` (B2); repo dışında. Anahtarın sha256'sı açık notlarda.
+- Yeniden işleme, yeniden okuma, bulut çağrısı yok.
+

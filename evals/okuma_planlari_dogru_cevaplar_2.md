@@ -54,8 +54,8 @@ birden çok görsel kutusu olan sayfalar (21, 27) K, diğerleri M. Metin katman�
 | QM2-27-1 | 27 | K | polybag IRREGULAR çıkartması kaldırıldı | Effective October 2020 |
 | QM2-27-2 | 27 | K | eski uygulama koli çıkartması ölçüsü | 2" x 4" rectangular sticker |
 | QM2-27-3 | 27 | K | çıkartma kırmızı zemin rengi | Pantone color 199C |
-| QM2-27-4 | 27 | K | ayakkabı ambalaj çıkartması ölçüsü | 1" round label or 1"x2" rectangular sticker |
-| QM2-27-5 | 27 | K | "IRR" işaret ölçüsü (metin) | 1/2" x 3/4" |
+| QM2-27-4 | 27 | K | ayakkabı ambalaj çıkartması ölçüsü | 1" round label or 1"x 2" rectangular sticker |
+| QM2-27-5 | 27 | K | "IRR" işaret ölçüsü (metin) | ½" x ¾" |
 | QM2-27-6 | 27 | K | şekil içi açıklama kutusu | Mark shoe with the letter "IRR" here. Dimensions should be 1/2 in. x 3/4 in |
 | QM2-27-7 | 27 | K | şekil başlıkları | Figure 5-2: Irregular Sticker Example; Figure 5-3: Irregular Footwear Marking |
 | QM2-27-8 | 27 | K | Note | Slides will not use this stamp |
@@ -71,8 +71,8 @@ birden çok görsel kutusu olan sayfalar (21, 27) K, diğerleri M. Metin katman�
 | QM2-39-3 | 39 | M | NOCSAE AQL satırı Date / Page# / Section | 12/15/15 / 17 / 5.7 |
 | QM2-39-4 | 39 | M | Version 3.0 tarihi | 09/30/16 |
 | QM2-39-5 | 39 | M | Section 9.3 (Page# 45) | Footwear FFC/ESC/FSH forms RETIRED; Section15.0 and Appendix O |
-| QM2-39-6 | 39 | M | Section 9.7 (Page# 48), MSQR | moved: UA Materials Manual 19.4 and Appendix D |
-| QM2-39-7 | 39 | M | Section 9.8 (Page# 49), Mill Issue | moved: UA Materials Manual Section 19.5 and Appendix E |
+| QM2-39-6 | 39 | M | Section 9.7 (Page# 48), MSQR | moved: Refer to UA Materials Manual 19.4 and Appendix D |
+| QM2-39-7 | 39 | M | Section 9.8 (Page# 49), Mill Issue | moved: Refer to UA Materials Manual Section 19.5 and Appendix E |
 | QM2-41-1 | 41 | M | Version 5. Date / Page# / Section | 07/01/2018 / 6 / 1 |
 | QM2-41-2 | 41 | M | Section 3.1 (Page# 9) ürünler | belts, bags, shoes, apparel |
 | QM2-41-3 | 41 | M | Section 3.2 (Page# 9) CFA süresi | 90 days post initial placement of purchase orders |
@@ -107,9 +107,9 @@ eşi, 27 Q&A sayfası olduğu için alınmadı.
 | B2-9-3 | 9 | K | alıntı üst satırı | STANDARD 28 |
 | B2-9-4 | 9 | K | alıntı | "QUALITY IS WHAT TOOK ADIDAS TO THE TOP. AND ONLY QUALITY GUARANTEES OUR SUCCESS" |
 | B2-9-5 | 9 | K | qualified 3S tanımı | meet the required measurements, clean appearance, free from bubbling, puckering, broken stitches |
-| B2-9-6 | 9 | K | yıldızlı dipnot | Any visual aspect outside of these guidelines should be discussed and agreed between Tier 1 and BU |
+| B2-9-6 | 9 | K | yıldızlı dipnot | Any visual aspect outside of these guidelines, should be discussed and agreed between Tier 1 and BU |
 | B2-11-1 | 11 | M | alt başlık | GENERAL WORKMANSHIP – NO SEE-THROUGH EFFECT |
-| B2-11-2 | 11 | M | risk koşulu | Light-color stripes applied on top of dark color material → risk of see-through effect |
+| B2-11-2 | 11 | M | risk koşulu | Light-color stripes applied on top of dark color material, there's a risk of see-through effect |
 | B2-11-3 | 11 | M | If NO see-through effect | No overlap seam allowance needed |
 | B2-11-4 | 11 | M | If found see-through effect | Make 3S seam allowance overlapped balance at both sides |
 | B2-11-5 | 11 | M | tüketim notu | higher fabric consumption; define based on product value; visual/appearance alignment with CCDA |
@@ -136,7 +136,7 @@ eşi, 27 Q&A sayfası olduğu için alınmadı.
 | B2-23-1 | 23 | Y | panel başlıkları | NEEDLE PLATE & GAUGES, FOLDERS, PRESSER FOOT, TENSION ROLLER, 3S PIPING FEEDER, EXTENSION BED |
 | B2-23-2 | 23 | Y | FOLDERS | Short folder & same folder direction for all 3 pieces |
 | B2-23-3 | 23 | Y | PRESSER FOOT | monitor the condition, thickness, and flatness of plastic plates |
-| B2-23-4 | 23 | Y | TENSION ROLLER | roller and puller wide enough to cover all three stripes |
+| B2-23-4 | 23 | Y | TENSION ROLLER | roller and puller should be wide enough to cover all three stripes |
 | B2-23-5 | 23 | Y | 3S PIPING FEEDER | piping feeder device with auto-release |
 | B2-23-6 | 23 | Y | makine ayar kontrol listesi | part of changeover process, corrective action and daily maintenance |
 | B2-25-1 | 25 | Y | marj etiketleri (soldan sağa) | 0< margin < 1mm; margin = 1mm; 1mm < margin < 2mm; margin = 2mm |
