@@ -17,7 +17,8 @@
 
 - **Güvence:** gösterilen her sayı, kod ve teknik ad cümlenin kendi alıntısında birebir geçer; tutmayan cümle
   gizlenir. Taramadan ya da görselden okunan değer iki okumada aynıdır ("Taramadan okundu" rozeti); değilse
-  gizlenir ([0011](kararlar.md#karar-0011), [0035](kararlar.md#karar-0035)). Föy kesirleri iki okumada
+  gizlenir ([0011](kararlar.md#karar-0011), [0035](kararlar.md#karar-0035)); taranmış belgede ölçülen yanlış
+  gösterim oranı %2,9 ([0027](kararlar.md#karar-0027); o günün okuma kurallarıyla, sonradan yeniden ölçülmedi). Föy kesirleri iki okumada
   uyuşmazsa üçüncü okuma yapılır; ikinci okumayla birebir aynıysa gösterilir.
 - **Güvence değil:** cümlenin, sorunun kastettiği satırı ya da anlamı seçtiği. Rozet "değer kaynakta yazıyor"
   der, "cevap doğru" demez. Doğrulama yalnız kodla yapılır; LLM hakem yok.
@@ -33,19 +34,24 @@
 - **13 arayüz sorusu, üçer koşu:** 8'i üç koşuda da doğru gösterildi; 1mm–2mm sorusu üç koşunun birinde
   (model iki sayfanın alıntısını birleştiriyor); 4'ü gizli. İlk doğrulanmış cümle medyan 2,40 sn; çeviri
   düşmesi 0/39.
-- **Doğrulanmış yanlış 0** (39 cevap, taban 80 soru, kapanış 12 soru). Yalnız o koşularda ölçülen sorular
+- **Doğrulanmış yanlış 0** (39 cevap, taban 80 soru, kapanışın 12 sorusu). Yalnız o koşularda ölçülen sorular
   için söylenir; ölçüm setleri kural 1 açıklarının çoğunu görmez.
 - Maliyet: yeniden işleme 0,044 $, cevap seti 0,027 $, kapanış 0,004 $.
 
-## Kapanış testi (2026-12-06, 12 soru)
+## Kapanış testi (2026-12-06, elle 11 soru ve F13448 SL095 sorusu)
 
-Doğru 6 (numune durumu, AB025 MD 14 3/4, MUSTERI_KODU 19, İngilizce beden aralığı, hafta numarası, "Bu belge
+Ürün sahibinin isteğiyle Claude sordu. Doğru 6 (numune durumu, AB025 MD 14 3/4, MUSTERI_KODU 19, İngilizce beden aralığı, hafta numarası, "Bu belge
 zaten var" uyarısı), gizli 3 (gövde kumaşı, ön ağ, Türkçe beden aralığı), bulunamadı 3 (Challenger Train Pant
-bedenleri, SL100 Forearm, F13448 SL095), **yanlış 0**. Ayrıntı açık notlarda, "Elle kapanış testi".
+bedenleri, SL100 Forearm, F13448 SL095), **yanlış 0**. İngilizce beden aralığı sorusu ilk denemede netleştirme
+istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayrıntı açık notlarda, "Elle kapanış testi".
 
 ## Bilinen kural 1 açıkları (kayıtlı olanların tamamı)
 
 *Anlam (doğrulamanın güvencesi dışında):*
+- Şablon satırı: cümle önekli etiketi adıyla anıp yine de "beden aralığı" derse geçer: "Beden aralığı (Chart
+  Size Range) XS-5XL'dir." ölçümde gösterildi (#2375). Kural E öbür biçimleri gizliyor ([0032](kararlar.md#karar-0032)).
+- Notu okunmayan 4 fark tablosu ([0029](kararlar.md#karar-0029)): fark değeri ölçü diye gösterilebilir; bugün
+  bu satırların kesirleri çoğunlukla belirsiz işaretli olduğu için gizli.
 - RL Level 4 "%100": s.18'in kapsama cümlesi seçilirse "%100" doğrulanmış gösterilir (doğrusu %95, s.25);
   testte xfail.
 - RL Level 4 "en az %95" (günlük 2727): VQA Master'ın yenileme koşulu (s.19) asgari performans diye
@@ -68,7 +74,9 @@ bedenleri, SL100 Forearm, F13448 SL095), **yanlış 0**. Ayrıntı açık notlar
 
 *Sayısız ya da biçim:*
 - Para birimi "$" okuyucu parçasında siliniyor (sayı doğru; [0048](kararlar.md#karar-0048)).
-- Bold s.11: birincil okuma kaynaktaki sözcükleri "düzeltiyor" ("applicated" → "applied"); sayı yok.
+- Bold s.11: birincil okuma kaynaktaki sözcükleri "düzeltiyor" ("applicated" → "applied"); sayı yok. Lacoste
+  s.5'te "Hosiery" "Hosiety" okundu.
+- Seste boşlukla gruplanmış binlik ("1 500") "bir beş yüz" okunuyor (yüklü belgelerde bu yazım 0).
 - Aralık tiresi ("–") parçada boşluksuz "-" (Lacoste); rakam aynı, eksi gibi okunabilir.
 - Kural 8: tablo satırlarının %23,8'i sütun adı taşımıyor; Lacoste satırlarının çoğu test adını taşımıyor.
 
@@ -77,7 +85,7 @@ bedenleri, SL100 Forearm, F13448 SL095), **yanlış 0**. Ayrıntı açık notlar
 - Yeni doğrulama kuralı ancak eski bir kuralın yerine ya da birleştirilmesiyle girer (bir giren bir çıkar).
 - Oturum başına en çok bir yeniden işleme; kural değişiklikleri önce önbellekten ölçülür.
 - Ölçüm üç sette: okuma (B2 + 313; her kural değişikliğinde, ücretsiz), cevap (taban 7 ve 11 + 13 arayüz sorusu;
-  oturumda bir kez), kapanış (elle 12 soru; sürüm sonunda). Koşulmayan öbür setler 4 Aralık'ta silindi ([0043](kararlar.md#karar-0043)).
+  oturumda bir kez), kapanış (elle 11 soru; sürüm sonunda; V1'de F13448 SL095 sorusu eklendi). Koşulmayan öbür setler 4 Aralık'ta silindi ([0043](kararlar.md#karar-0043)).
 - Depo herkese açık kalır; gerçek belgeler, okuma önbelleği ve gizli setler repoya girmez.
 - K4 kapandı (iki başlık yolu kalktı, iki yol gerekçesiyle kaldı); K3 kapandı (üç denemede tutmadı, geri
   alındı, [0040](kararlar.md#karar-0040); 4 Aralık'ta "yapılmayacak" diye kapandı). K2 kapandı (2026-12-04,
@@ -108,13 +116,14 @@ bedenleri, SL100 Forearm, F13448 SL095), **yanlış 0**. Ayrıntı açık notlar
 | 4 | Beden açığı 3 ("Bel 40 ve 42") | Denenen kural aynı yapıdaki doğru cümleyi de gizledi ([0046](kararlar.md#karar-0046)) |
 | 5 | "…" ile birleştirilmiş alıntı ve 0052'nin öbür üç açığı | Ana dalda da var; ayrı iş ([0052](kararlar.md#karar-0052), [0053](kararlar.md#karar-0053)) |
 | 6 | Bold s.11 sözcük düzeltmeleri | Okuyucu istemi değişikliği ister (ekip onayı) |
-| 7 | Okuyucunun düşürdüğü sütunları ikinci okumadan tamamlamak (kalite el kitabı s.25) | Ana okumanın yapısını değiştirir; ayrı tasarım ve ölçüm ister |
-| 8 | Grafik ve şekil içeriği okuma (değer–etiket bağı) | Ayrı tasarım; bugün şekil metni düz metin |
-| 9 | Sesli modda gerçek konuşmacı, gürültü, söz kesme | Gerçek kullanım olmadan ölçülemez |
-| 10 | Görsel gösterme (cevapta şekil) | İlk sürüm kapsamı yalnız yazılı cevap |
-| 11 | Belge sürüm yönetimi | Ayrı tasarım; gerçek kullanımda görülürse |
-| 12 | Okuma önbelleğinin sınırlanması | Disk büyümesi küçük; canlı belge sayısıyla bakılacak |
-| 13 | Qwen3-VL için yedek ZDR okuyucu | Devre açılmadı; seçenekler açık notlarda |
+| 7 | Şablon satırını adıyla anan cümle (#2375) ve notu okunmayan fark tabloları (0029) | Kök neden sıralama ve okuma; denenen düzeltme netleştirmeye yol açtı ([0032](kararlar.md#karar-0032)) |
+| 8 | Okuyucunun düşürdüğü sütunları ikinci okumadan tamamlamak (kalite el kitabı s.25) | Ana okumanın yapısını değiştirir; ayrı tasarım ve ölçüm ister |
+| 9 | Grafik ve şekil içeriği okuma (değer–etiket bağı) | Ayrı tasarım; bugün şekil metni düz metin |
+| 10 | Sesli modda gerçek konuşmacı, gürültü, söz kesme | Gerçek kullanım olmadan ölçülemez |
+| 11 | Görsel gösterme (cevapta şekil) | İlk sürüm kapsamı yalnız yazılı cevap |
+| 12 | Belge sürüm yönetimi | Ayrı tasarım; gerçek kullanımda görülürse |
+| 13 | Okuma önbelleğinin sınırlanması | Disk büyümesi küçük; canlı belge sayısıyla bakılacak |
+| 14 | Qwen3-VL için yedek ZDR okuyucu | Devre açılmadı; seçenekler açık notlarda |
 
 ## Ekibe devredilenler ([0036](kararlar.md#karar-0036))
 
