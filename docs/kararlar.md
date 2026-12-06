@@ -2960,6 +2960,6 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 
 - **Sorun:** [0052](#karar-0052)'de ikinci inceleme dört kural 1 açığı buldu; dördü ana dalda da vardı. CLAUDE.md'nin "tek düzeltme turu" maddesi ikinci açıkta geri almayı söylüyordu; geri alma, dalın kapattığı vakaları yeniden açacaktı. Ürün sahibi o gün istisnayla birleştirdi.
 - **Karar:** CLAUDE.md "Kural değişiklikleri" > "Tek düzeltme turu" maddesine eklendi: "Bu kural değişikliğin açtığı açıklar içindir; incelemenin bulduğu, ana dalda da var olan açıklar açık notlara yazılır ve geri almaya gerekçe olmaz."
-- **Sınır:** değişikliğin açtığı ikinci açıkta geri alma aynen geçerli. Değişiklik ana daldaki bir açığın görülme yolunu genişletiyorsa (açığı daha kolay tetikliyorsa) açık değişikliğin açtığı sayılır. Ana dalda da olan açık, değişikliğin "doğrulanmış yanlış 0" iddiasının dışında kalır; raporda ayrıca yazılır.
+- **Sınır:** değişikliğin açtığı ikinci açıkta geri alma aynen geçerli. Öneri (inceleme, ürün sahibi kararı değil; CLAUDE.md'de yok): değişiklik ana daldaki bir açığın görülme yolunu genişletiyorsa açık değişikliğin açtığı sayılsın. Ana dalda da olan açık, değişikliğin "doğrulanmış yanlış 0" iddiasının dışında kalır; raporda ayrıca yazılır.
 - Kod değişmedi.
 

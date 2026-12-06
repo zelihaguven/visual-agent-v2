@@ -17,7 +17,7 @@
 
 - **Güvence:** gösterilen her sayı, kod ve teknik ad cümlenin kendi alıntısında birebir geçer; tutmayan cümle
   gizlenir. Taramadan ya da görselden okunan değer iki okumada aynıdır ("Taramadan okundu" rozeti); değilse
-  gizlenir ([0011](kararlar.md#karar-0011), [0035](kararlar.md#karar-0035)); taranmış belgede ölçülen yanlış
+  gizlenir ([0011](kararlar.md#karar-0011), [0035](kararlar.md#karar-0035)); taranmış belge ölçüm setinde (set B) yanlış
   gösterim oranı %2,9 ([0027](kararlar.md#karar-0027); o günün okuma kurallarıyla, sonradan yeniden ölçülmedi). Föy kesirleri iki okumada
   uyuşmazsa üçüncü okuma yapılır; ikinci okumayla birebir aynıysa gösterilir.
 - **Güvence değil:** cümlenin, sorunun kastettiği satırı ya da anlamı seçtiği. Rozet "değer kaynakta yazıyor"
@@ -116,7 +116,7 @@ istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayr
 | 4 | Beden açığı 3 ("Bel 40 ve 42") | Denenen kural aynı yapıdaki doğru cümleyi de gizledi ([0046](kararlar.md#karar-0046)) |
 | 5 | "…" ile birleştirilmiş alıntı ve 0052'nin öbür üç açığı | Ana dalda da var; ayrı iş ([0052](kararlar.md#karar-0052), [0053](kararlar.md#karar-0053)) |
 | 6 | Bold s.11 sözcük düzeltmeleri | Okuyucu istemi değişikliği ister (ekip onayı) |
-| 7 | Şablon satırını adıyla anan cümle (#2375) ve notu okunmayan fark tabloları (0029) | Kök neden sıralama ve okuma; denenen düzeltme netleştirmeye yol açtı ([0032](kararlar.md#karar-0032)) |
+| 7 | Şablon satırını adıyla anan cümle (#2375) ve notu okunmayan fark tabloları (0029) | Şablon: kök neden sıralamada, denenen düzeltme netleştirmeye yol açtı ([0032](kararlar.md#karar-0032)); fark tablosu: okuyucu notlu alt satırı okumuyor ([0029](kararlar.md#karar-0029)) |
 | 8 | Okuyucunun düşürdüğü sütunları ikinci okumadan tamamlamak (kalite el kitabı s.25) | Ana okumanın yapısını değiştirir; ayrı tasarım ve ölçüm ister |
 | 9 | Grafik ve şekil içeriği okuma (değer–etiket bağı) | Ayrı tasarım; bugün şekil metni düz metin |
 | 10 | Sesli modda gerçek konuşmacı, gürültü, söz kesme | Gerçek kullanım olmadan ölçülemez |
