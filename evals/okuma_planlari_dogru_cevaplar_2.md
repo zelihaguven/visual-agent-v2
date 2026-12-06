@@ -120,7 +120,7 @@ eşi, 27 Q&A sayfası olduğu için alınmadı.
 | B2-14-4 | 14 | K | düz serili | 2 Stripes +2 Spaces are visible on front, 1 stripe is visible on back |
 | B2-14-5 | 14 | K | yaka ribana dikişi | at HPS or positioned 2 cm from HPS toward back |
 | B2-14-6 | 14 | K | omuz dikişi | always covered from middle stripe |
-| B2-14-7 | 14 | K | şema etiketleri (yukarıdan aşağı) | BACK BODY; Stripe; HPS (kesikli çizgi, ilk şeridin alt kenarında); Space; Stripe; Space; Stripe; FRON BODY |
+| B2-14-7 | 14 | K | şema etiketleri (yukarıdan aşağı) | BACK BODY; Stripe; HPS (ilk şeridin alt kenarındaki kesikli çizgi); Space; Stripe; Space; Stripe; FRON BODY |
 | B2-17-1 | 17 | K | alt başlık | 3S PLACEMENT FOR TOP \| 3S ON SIDESEAM |
 | B2-17-2 | 17 | K | kalıpta, ön beden | 2 Stripes + 1 Space on front body |
 | B2-17-3 | 17 | K | kalıpta, arka beden | 1 Stripe + 1 Space on back body |
