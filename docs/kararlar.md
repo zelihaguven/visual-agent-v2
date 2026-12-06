@@ -2925,6 +2925,13 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - **Ölçüm (paket 20261204b verisi, ölçüm kopyası; yeniden işleme yok):** 313 değerde değişen tam bu 13 madde, hepsi okunamayan → gösterilen. Set 1: gösterilen 124 → 128, okunamayan 16 → 12. Set 2: gösterilen 125 → 134, okunamayan 33 → 24. Gizli aynı (10 ve 5). B2 aynı (hedef doğru 54, gösterilen yanlış 2, koruma 0, gerileme 0).
 - **Yeni taban:** `~/va-olcum/okuma-taban-20261205.json` (313 değer) ve `~/va-olcum/b2-taban-20261205.json` (B2); repo dışında. Anahtarın sha256'sı açık notlarda.
 - Yeniden işleme, yeniden okuma, bulut çağrısı yok.
+- **Ek (oturum 4, 2026-12-06, ürün sahibi talimatı): B2-14-7 (Bold s.14, şema etiketleri).**
+
+  | Kimlik | S. | Eski | Yeni | Gerekçe |
+  |---|---|---|---|---|
+  | B2-14-7 | Bold 14 | `… HPS (kesikli çizgi, ilk şeridin alt kenarında); …` | `… HPS (ilk şeridin alt kenarındaki kesikli çizgi); …` | puanlayıcı değeri ", " yerlerinden de parçalar; notun içindeki virgül kaynakta olmayan "ilk şeridin alt kenarında)" parçasını çıkarıyordu. Değer ve not aynı |
+
+  Ölçüm (oturum 3'ün yeniden işlenmiş verisi, `--taban ~/va-olcum/okuma-isleme-20261205.json`): değişen yalnız B2-14-7, okunamayan → gösterilen; set 2 gösterilen 140 → 141, okunamayan 18 → 17. Yeni taban `~/va-olcum/okuma-kapanis-20261206.json`. Anahtarın sha256'sı açık notlarda.
 
 <a id="karar-0052"></a>
 
@@ -2946,4 +2953,13 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - **Bilinen sınır:** ilk sütunun başlığında birim yazan tablo ("Ölçü (cm): Göğüs | S: 50") artık devrik sayılmaz; "S beden göğüs 50 cm" gizlenir. Günlükte ve indekste bu biçim 0. Gerekirse ürün sahibi karar verir.
 - **0050 için:** doğrulayıcı tarafı kapandı. Form satırı eşlemesini yeniden denemek ayrı iş (yeni okuma yolu, "bir giren bir çıkar", ekip kararı).
 - Yeniden işleme, yeniden okuma, bulut çağrısı yok; kural sürümü değişmedi (doğrulama).
+
+<a id="karar-0053"></a>
+
+### 0053: Tek düzeltme turu yalnız değişikliğin açtığı açıklar içindir (2026-12-06, Mac; ürün sahibi kararı)
+
+- **Sorun:** [0052](#karar-0052)'de ikinci inceleme dört kural 1 açığı buldu; dördü ana dalda da vardı. CLAUDE.md'nin "tek düzeltme turu" maddesi ikinci açıkta geri almayı söylüyordu; geri alma, dalın kapattığı vakaları yeniden açacaktı. Ürün sahibi o gün istisnayla birleştirdi.
+- **Karar:** CLAUDE.md "Kural değişiklikleri" > "Tek düzeltme turu" maddesine eklendi: "Bu kural değişikliğin açtığı açıklar içindir; incelemenin bulduğu, ana dalda da var olan açıklar açık notlara yazılır ve geri almaya gerekçe olmaz."
+- **Sınır:** değişikliğin açtığı ikinci açıkta geri alma aynen geçerli. Ana dalda da olan açık, değişikliğin "doğrulanmış yanlış 0" iddiasının dışında kalır; raporda ayrıca yazılır.
+- Kod değişmedi.
 
