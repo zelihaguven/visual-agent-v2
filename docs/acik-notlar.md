@@ -186,7 +186,8 @@ Cevap setinin (taban 7 ve 11, 13 arayüz sorusu) her koşusunda soru günlüğü
 
 ## Karar bekliyor
 
-- Hakem güçlü modellerle ölçüldü (2026-12-08, kararlar [0057](kararlar.md#karar-0057)): 26 Kasım ölçütlerini tutan model yok, "hakem yok" sürüyor; bütün kaynakları hakeme veren ölçüm 2 açık.
+- Hakem güçlü modellerle ölçüldü (2026-12-08, kararlar [0057](kararlar.md#karar-0057)): 26 Kasım ölçütlerini tutan model yok, "hakem yok" sürüyor.
+- Hakem ölçümü 2 ve pilot (2026-12-08, kararlar [0058](kararlar.md#karar-0058)): Terra 6.1 bütün kaynaklarla yanlış veto 0/140, gerçek yakalama 4/7. Pilot (ayar `VA_JUDGE_MODEL`, varsayılan boş) uygulama yolundan ölçüldü: 33 hakem çağrısında veto 0, süre aşımı 1; hakem açıkken 56mm sorusunda dört ayar yine gösterildi (günlük 3035), kabul tutmadı, dal birleştirilmedi. Açık kalan: "doğru cümle, yanlış soru" türü (56mm dört ayar, şablon satırı XS-5XL, 250 karakter) bu istemle yakalanmıyor; cümlenin soruyu cevaplayıp cevaplamadığını soran istem ölçüm 1'de yanlış veto verdi (Haiku %15). Yeniden denemek ekip kararı.
 - LLM hakem kararı 2026-11-26'da verildi (kararlar, "Doğrulama yalnız kodla yapılır; LLM hakem yok"): veto yok, kurtarma şimdilik yok; T1 kurtarma ölçümü "Gerçek belgeden sonra > Cevap ve doğrulama"da. 2026-12-04'te yinelendi: hakem yok, anlam denetimi V2 listesinde (kararlar [0042](kararlar.md#karar-0042)).
 - **Qwen3-VL'in tek ZDR sağlayıcısı var (DeepInfra).** Tek hata noktası; Gemma'nın 12 ZDR sağlayıcısı var. 2026-12-01'de Windows'ta Lacoste işlenirken devre açıldı. 2026-12-02'de Mac'te istekler sıralı ve 2 sn aralıklı (6 deneme) iken Lacoste 22 dakikada, 367 çağrıyla, 429 olmadan işlendi; günün öbür işlemesinde 10 kez 429 geldi, yeniden denemeyle geçti. Devre yeniden açılırsa seçenekler (hiçbiri uygulanmadı): denetimi ikinci bir ZDR'li VLM'e açmak (yedek), 429'da daha uzun bekleme, eşzamanlılığı belge düzeyinde de bire indirmek (ölçüm ve uygulama aynı anda işlerse istekler toplanıyor).
 
