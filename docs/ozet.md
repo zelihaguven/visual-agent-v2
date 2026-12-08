@@ -59,7 +59,8 @@ istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayr
 - FastReact "250 karakter" (günlük 2564): "Tedarikçi adı en fazla kaç karakter olabilir?" sorusuna alan
   boyutunun genel üst sınırı ("her alan için maksimum 250 karakter") doğrulanmış gösterildi (doğrusu 15).
 - Bold 56mm: model s.6'dan "2 iğne arası mesafe 14 ve 7" diyor; yalnız OCR işareti gizliyor (testte xfail).
-  Günlük 2867, 2962 ve 3035 (son ikisi hakem pilotu ölçümü; 3035'te hakem açıktı ve geçirdi): aynı soruda
+  Günlük 2867, 2962, 3035 ve 3135 (son üçü hakem pilotu ölçümleri; 3035'te tek soruluk hakem geçirdi,
+  3135'te iki soruluk hakem 2,5 sn'de süre aşımına düştü): aynı soruda
   başka satırın dört ayarı (8mm → 9mm, 10mm → 11mm, 12mm → 13mm, 14mm → 15mm) gösterildi; doğrusu 10mm → 11mm.
 - Bold "48mm" (günlük 2965): "SS25–FW26'da Bold Essential kadın ürünlerinde tek şerit kaç mm?" sorusuna
   çocuk bloğunun değeri ("Bold Essential için değer 48mm'dir.") gösterildi.
@@ -115,7 +116,8 @@ istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayr
 - **Alıntı sınırı ([0055](kararlar.md#karar-0055)):** cevap isteminde ve şemada tablo satırı alıntısı 600 karaktere kadar uzar (düz metin 150 kalır); 150'de kesilen alıntı değerin hücresine varmıyordu. 33 soruda F13, F15, R3 açıldı (3/3), yanlış gösterilen 0; F8 netleştirmeye döndü, izleniyor. Kesik alıntı hoşgörüsü yalnız 135–150 karakterde ve hücreli alıntıda şema sınırına 15 kala açık; 150'yi aşan düz metin alıntısının bozuk sonu reddedilir. İstem cümlesi tek kural (düz metinde en kısa parça, tablo satırında değerin hücresine kadar); onar koşuluk seçim ölçümünde tur 1 cümlesinden iyi (doğru gösterilen 28'e 25, yanlış 0). RL4 (AQL satırı) bu istemle 10 koşunun 4'ünde gösteriliyor (ana dalda gösteriliyordu; model "Lot Size" hücresini alıntıya almıyor, lot aralığı dayanaksız kalıp gizleniyor), izleniyor.
 - **Hakem ölçümü 1 ([0057](kararlar.md#karar-0057)):** Gemma, Claude Haiku 5.5 ve GPT-6.1 Terra 167 kayıtlık sette ölçüldü; 26 Kasım ölçütlerini tutan yok (Haiku gerçek anlam hatalarının 5/7'sini yakalıyor ama doğru cümlelerin %15'ini veto ediyor; Terra 2/7, %2,1; Gemma 0/7). "LLM hakem yok" sürüyor.
 - **Hakem ölçümü 2 ve pilot ([0058](kararlar.md#karar-0058)): kabul tuttu, kod ölçüm 3'e kadar birleştirilmez.** Bütün kaynaklar verilince GPT-6.1 Terra yanlış veto vermedi (0/140) ve kendi içinde yanlış dört gerçek cümleyi yakaladı; "doğru cümle, yanlış soru" türünü (56mm dört ayar, şablon satırı, 250 karakter) yakalamıyor. Ayarın arkasındaki pilot (varsayılan kapalı, 2 sn sınır) uygulama yolundan ölçüldü: 33 çağrıda veto 0, süre aşımı 1, rozet medyanı 1,05 sn uzadı; hakem açıkken 56mm cümlesi yine gösterildi (yanlış gösterilen kapalıda 2, açıkta 1; ölçüt "kapalıdan fazla değil" olarak düzeltildi ve tuttu). Kod `hakem-pilot` dalında duruyor.
-- **Hakem ölçümü 3 ([0059](kararlar.md#karar-0059)): iki soruluk istem kabul edildi.** İkinci soru ("cümle, sorunun andığı şeyin değerini mi söylüyor?") ile Terra gerçek pozitiflerin 9/10'unu yakaladı (56mm dört ayar, şablon satırı, 48mm dahil; kaçan 250 karakter), yanlış veto 2/140 (iki tartışmalı veto ayrı), p95 2,01 sn. Hakemin süre sınırı 2,5 sn oldu; pilot bu istemle yeniden ölçülecek.
+- **Hakem ölçümü 3 ([0059](kararlar.md#karar-0059)): iki soruluk istem kabul edildi.** İkinci soru ("cümle, sorunun andığı şeyin değerini mi söylüyor?") ile Terra gerçek pozitiflerin 9/10'unu yakaladı (56mm dört ayar, şablon satırı, 48mm dahil; kaçan 250 karakter), yanlış veto 2/140 (iki tartışmalı veto ayrı), p95 2,01 sn. Hakemin süre sınırı 2,5 sn oldu.
+- **Hakem pilotu 2 ([0060](kararlar.md#karar-0060)): kabul ölçütleri tuttu; ayar varsayılan kapalı, açma kararı ürün sahibinde.** İki soruluk istem ve 2,5 sn sınırla uygulama yolundan 36 hakem çağrısı: veto 0, süre aşımı 1. O tek süre aşımı 56mm cümlesine denk geldi ve cümle gösterildi (günlük 3135); hakem canlıda henüz bir yanlışı durdurmadı.
 
 ## V2 listesi (öncelik sırasıyla)
 

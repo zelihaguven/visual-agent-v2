@@ -3160,3 +3160,27 @@ Açık kalanlar (koruma testi ya da not olarak duruyor; ikinci düzeltme turu ya
 - Hakemin süre sınırı 2,5 sn (önceki karar 2 sn, [0058](#karar-0058)).
 - 2564 bilinen kural 1 riski olarak kalır.
 - Pilot iki soruluk istemle ve 2,5 sn sınırla yeniden ölçülür (`hakem-pilot` dalı); bu kayıt pilottan önce birleşir.
+
+<a id="karar-0060"></a>
+
+### 0060: Hakem pilotu 2 (iki soruluk istem, 2,5 sn): kabul ölçütleri tuttu, hakem yine hiçbir cümleyi veto etmedi; ayar varsayılan kapalı, açma kararı ürün sahibinde (2026-12-08, Windows, `hakem-pilot`; ürün sahibinin isteği)
+
+**Değişen.** `generation/prompts/judge_v1.md` ölçüm 3'ün istemi ([0059](#karar-0059), aynı metin); hakemin süre sınırı 2,5 sn. Başka kod değişmedi; hakemin kodu ve davranışı [0058](#karar-0058)'deki gibi. Veto sorun türünün adı aynı kaldı ("hakem: değer başka şeyin değeri"); ikinci sorunun vetosu da bu adla yazılır, gerekçe günlükte.
+
+**Ölçüm (uygulama yolundan, yalnız hakem açık; 33 taban sorusu birer, 13 arayüz sorusu üçer kez, her biri yeni sohbette; günlük 3080–3151). Kapalı taban 0058'deki koşu (2934–3007), yeniden koşulmadı.**
+
+  | | Hakem kapalı (0058) | Hakem açık, pilot 1 (0058) | Hakem açık, pilot 2 |
+  |---|---|---|---|
+  | Doğru gösterilen soru (33 taban + 13 arayüz) | 11 + 7 = 18 | 10 + 7 = 17 | 10 + 9 = 19 |
+  | Yanlış gösterilen | 2 (2962, 2965) | 1 (3035) | 1 (3135) |
+  | Hakem çağrısı / veto / süre aşımı / hata | yok | 33 / 0 / 1 / 0 | 36 / 0 / 1 / 0 |
+  | İlk "Doğrulandı" rozeti, medyan / p95 (sn) | 3,10 / 6,43 (35 cevap) | 4,15 / 4,55 (33 cevap) | 4,01 / 6,73 (36 cevap) |
+  | Cevap başına maliyet | 0,00031 $ | 0,00099 $ | 0,00102 $ |
+
+- **Gösterilen yanlış, günlük 3135** (arayüz B2, 56mm, 2. koşu): "2 iğne arası mesafe (2-needle distance) seçenekleri 8mm → 9mm, 10mm → 11mm, 12mm → 13mm ve 14mm → 15mm"; doğrusu 10mm → 11mm. Hakem bu cümlede 2,51 sn'de süre aşımına düştü; karar gereği cümle hakemsiz gösterildi. Aynı cümleyi hakem ölçüm 3'te 3/3 veto etmişti (2867, 2962).
+- **Veto 0.** Hakemin baktığı öbür 35 cümlenin hepsi doğruydu ve geçti; yanlış veto 0. Aynı sorunun öbür koşularında (3107, 3134, 3136) cümle hakeme gelmeden gizlendi ya da "bulunamadı" çıktı. Yani bu koşu hakemin canlıda bir yanlışı durdurduğunu göstermedi.
+- Kapalıya göre soru farkları (RL4 2/3, B7 2/3 doğru gösterildi; F1 netleştirme) cevap modelinin koşudan koşuya değişmesi; hakemin etkisi değil.
+- Hakem çağrısı medyan 1,35 sn, p95 2,24 sn; 36 çağrının 3'ü 2 sn'yi, 1'i 2,5 sn'yi aştı. Çağrı başına 0,0015 $.
+- **Kabul ölçütleri:** (1) açıkken yanlış gösterilen ≤ kapalının yanlış gösterileni (2): tuttu (1); hedef 0 tutmadı. (2) Yanlış veto, gösterilen doğru cümlelerin ≤ %5'i: tuttu (veto 0). (3) Doğru gösterilen soru en çok 1 düşer: tuttu (18 → 19). (4) Rozet p95 en çok 2,5 sn uzar: tuttu (6,43 → 6,73; medyan 0,91 sn uzadı). (5) Süre aşımı oranı: 1/36 (%2,8); o tek aşım gösterilen yanlışa denk geldi.
+- **Sonuç:** dal birleşmeye hazır; `VA_JUDGE_MODEL` varsayılan boş, hakem kapalı. Açma kararı ürün sahibinde; açılırsa CLAUDE.md'deki "LLM hakem yok" cümlesi değişir. Açılana kadar "Doğrulama yalnız kodla yapılır" sürüyor.
+- Maliyet: 0,073 $ (72 cevap, 36 hakem çağrısı). Yeniden işleme ve yeniden okuma yok. Testler 2431 geçti, 17 xfail.
