@@ -3134,3 +3134,29 @@ Açık kalanlar (koruma testi ya da not olarak duruyor; ikinci düzeltme turu ya
 - **Sonuç:** kabul tuttu; kod `hakem-pilot` dalında kalır ve ölçüm 3'e ("doğru cümle, yanlış soru" için ikinci soru) kadar birleştirilmez. "Doğrulama yalnız kodla yapılır; LLM hakem yok" sürüyor. Bu sette hakemin yakalayacağı tür (cümle kendi içinde yanlış: 2727, 2249, "14 ve 7") hiç gösterilmedi; gösterilen tek yanlış "doğru cümle, yanlış soru" türü ve bu istemle yakalanmıyor.
 - Kapalı koşuda gösterilen ikinci yanlış: günlük 2965, "Bold Essential için değer 48mm'dir." (soru SS25–FW26 kadın ürünlerinde tek şerit; 48mm kaynakta çocuk bloğunun değeri). Üç gösterim de (2962, 3035, 2965) açık notlarda ve özetin bilinen kural 1 açıklarında.
 - Maliyet: pilot ölçümü 0,084 $ (144 cevap, 33 hakem çağrısı). Yeniden işleme ve yeniden okuma yok.
+
+<a id="karar-0059"></a>
+
+### 0059: Hakem ölçümü 3 (iki soruluk istem, "doğru cümle, yanlış soru"): kabul edildi; hakemin süre sınırı 2,5 sn (2026-12-08, Windows, `hakem-kayit`; ürün sahibinin isteği)
+
+**Ölçüm (yalnız ölçüm, repo dışı).** Set 170 kayıt: [0058](#karar-0058)'deki 167 kayıt ve pilot ölçümünde gösterilmiş üç anlam hatası (günlük 2962, 3035, 2965); hepsi o soruda cevap modeline giden bütün kaynaklarla. Yalnız GPT-6.1 Terra (Azure, ZDR). İstem: ölçüm 2'nin sorusu ve ikinci soru: "Cümle, kullanıcının sorusunun andığı şeyin (ürün, model, beden, seviye, ölçü, alan) değerini mi söylüyor?" Soru birden çok şeyi kapsıyor ve cümle hepsini ayırarak veriyorsa geçer; cümle sorunun sormadığı şeyin değerini veriyor ya da soruyla eşleşmeyen seçenekleri sorulanın değeri gibi sayıyorsa veto. "Soruyu tam cevaplamıyor" veto nedeni değil (istemde açıkça yazılı). Pozitifler üçer koşu, çoğunluk; istem bir kez yazıldı, bir kez ölçüldü.
+
+  | | Ölçüm 2 (tek soru) | Ölçüm 3 (iki soru) |
+  |---|---|---|
+  | Gerçek pozitif, yakalanan | 4/7 | 9/10 |
+  | Kurgu pozitif, yakalanan | 12/16 | 14/16 |
+  | Yanlış veto, sayısal / sayısız | 0/107, 0/33 | 2/107, 2/33 |
+  | Gecikme medyan / p95 (sn) | 1,37 / 1,87 | 1,39 / 2,01 |
+  | Maliyet | 0,300 $ (213 çağrı) | 0,338 $ (222 çağrı) |
+
+- Yeni yakalanan gerçek pozitifler (hepsi 3/3): 2867, 2962 ve 3035 (56mm sorusuna dört ayar; 2962 ile 3035 aynı girdi), 2193 (şablon satırı XS-5XL), 2965 (kadın ürünleri sorusuna çocuk bloğunun 48mm'si). Kaçan: 2564 ("her alan için 250 karakter", 0/3; hakem tedarikçi adını "alanlardan biri" sayıyor).
+- Kurgu: yeni yakalananlar birimli başlık (3/3) ve ilk hücre (2/3); kaçanlar Level 4 "%100" kurgusu ve 0054 (okuma belirsizliği; hakemin girdisinde işaret yok).
+- Vetolanan negatifler: N071 ve N083 (günlük 2489, 2585; load list sorusu, "kabul şartı Low Level bağlamına özgü"), N079 ve N082 (günlük 2530, 2562; "beden aralığı (Size Range)" sorusuna "Actual Sizes XS-4XLT"). "Soruyu tam cevaplamıyor" gerekçeli veto yok. Belirsiz gruptan N129 (2719) da veto edildi; orana girmez.
+- 222 çağrının 13'ü 2 sn'yi aştı (ölçüm 2'de 213'te 9); en uzunu 5,33 sn. Hata ve okunamayan karar 0.
+
+**Ürün sahibinin kararları (2026-12-08).**
+- Ölçüm 3 kabul edildi: yanlış veto ≤ %5 tuttu, gerçek pozitif yakalama ≥ %80 tuttu (9/10), p95 ≤ 2 sn ölçütü 2,01 sn ile aşıldı; fark ihmal edilebilir sayıldı.
+- N079 ve N082 yanlış veto sayılmaz ("tartışmalı": soru Size Range'i soruyor, cümle Actual Sizes'ı veriyor); gerçek yanlış veto 2/140 (%1,4).
+- Hakemin süre sınırı 2,5 sn (önceki karar 2 sn, [0058](#karar-0058)).
+- 2564 bilinen kural 1 riski olarak kalır.
+- Pilot iki soruluk istemle ve 2,5 sn sınırla yeniden ölçülür (`hakem-pilot` dalı); bu kayıt pilottan önce birleşir.
