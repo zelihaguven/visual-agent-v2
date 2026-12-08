@@ -92,7 +92,7 @@ istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayr
   [0041](kararlar.md#karar-0041)): bağ denetimleri tek "hücre bağı" denetimi; günlükteki 370 cevapta davranış farkı 0.
 - 56mm riski K2 ile kapanmadı: modelin hatası bağ değil anlam hatası (dil farkı); alıntı birebir, sayılar alıntıda.
 - **4 Aralık denetimi ([0042](kararlar.md#karar-0042)):** kural 1'in yeni metni ve kural 8 (bağlamı sistem
-  getirir) CLAUDE.md'de. OCR işaretinin kapsamı gevşetilmez (0054 ile yalnız komşu sayısal hücre için daraltıldı); Kural B ve başlık yoluna dokunulmaz; Marker elendi
+  getirir) CLAUDE.md'de. OCR işaretinin kapsamı gevşetilmez (0054 denemesi geri alındı); Kural B ve başlık yoluna dokunulmaz; Marker elendi
   (doğruluk kaybı); LLM hakem yok (V2 listesi); kapsam dışı sorulara özel yanıt yok (ekibin işi). Eski pilotun
   kopyası (`v1/`, 572 dosya) ve `main`'e birleşmiş uzak dallar silindi.
 - **Tur 3 kapanışı ([0044](kararlar.md#karar-0044)):** kopya mantık PR'ı birleştirilmedi (rapor ile dal tutmadı, satır azaltmıyor); kalan iki iş yapılmayacak. Karma kesirde sıkılaştırma yok (yalnız tam kısmı söyleyen gösterilmiş cümle 0; bilinen açık). Çeviri yarışında hedef dil anahtarı taşımayan cevabın kazanabilmesi tur 4'te kapandı.
@@ -105,7 +105,7 @@ istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayr
 - **Okuma setinin anahtarı ([0051](kararlar.md#karar-0051)):** 13 maddede anahtar okunan değerden başka yazıyordu (değer aynı); 11 madde kaynaktaki yazıma çevrildi, 2 madde için puanlayıcı parçadaki notu da düşürüyor. 313 değerde gösterilen 249 → 262; yeni taban bu ölçüm.
 - **Satırın ilk hücresindeki birim (kural 1, [0052](kararlar.md#karar-0052)):** ilk hücrenin birimi satırın bütün değerlerine artık yalnız ilk hücre rakamsız bir satır adıysa (devrik tablo, "Tork (Nm)") sayılıyor; "Torque: 25 (Nm) | Speed: 1500" satırında "1500 Nm" düz alıntıyla geçmiyor; "…" ile birleştirilmiş alıntıda ve üç başka yolda ana daldaki gibi geçiyor (ikinci inceleme). Günlük tekrarında gösterilen 360 / 360, yeni gizlenen 0, açılan 0; indekste değişen satır 1.
 - **Tek düzeltme turu ([0053](kararlar.md#karar-0053)):** yalnız değişikliğin açtığı açıklar için; incelemenin bulduğu, ana dalda da olan açıklar açık notlara yazılır, geri almaya gerekçe olmaz. Değişiklik ana daldaki bir açığın görülme yolunu genişletiyorsa açığı değişiklik açmış sayılır (onay 2026-12-08).
-- **Belirsiz işaret hücre düzeyinde (kural 1, [0054](kararlar.md#karar-0054)):** taranmış tablo satırında komşu sayısal hücrenin (ör. tolerans) belirsiz işareti cümleyi artık tek başına gizletmiyor; değerin hücresi, etiketi, satır adı ya da metin komşu belirsizse gizleme sürüyor (0021 yeni kanıtla daraltıldı; K3 kapalı). Günlük tekrarında açılan 27, yeni gizlenen 0; açılan 5 hücre sayfa görüntüsüyle birebir. 33 soruda F3–F5 açıldı, yanlış gösterilen 0.
+- **Belirsiz işaret hücre düzeyinde (kural 1, [0054](kararlar.md#karar-0054)): geri alındı.** Komşu sayısal hücrenin (ör. tolerans) işaretini muaf tutan değişiklik ölçümde temizdi (F3–F5 açıldı, görüntüyle yanlış açılan 0) ama iki incelemede kural 1 açığı verdi; kod geri alındı, incelemelerin girdileri 45 koruma testi. F3–F7 gizli kalıyor.
 
 ## V2 listesi (öncelik sırasıyla)
 
