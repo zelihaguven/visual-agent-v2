@@ -3094,7 +3094,7 @@ Açık kalanlar (koruma testi ya da not olarak duruyor; ikinci düzeltme turu ya
 
 <a id="karar-0058"></a>
 
-### 0058: Hakem ölçümü 2 ve pilot (Terra 6.1, ayarın arkasında, varsayılan kapalı): kabul ölçütü tutmadı, birleştirilmedi (2026-12-08, Windows, `hakem-pilot`; ürün sahibinin isteği)
+### 0058: Hakem ölçümü 2 ve pilot (Terra 6.1, ayarın arkasında, varsayılan kapalı): kabul tuttu (ölçüt 1 düzeltildi), kod ölçüm 3'e kadar birleştirilmez (2026-12-08, Windows, `hakem-kayit`; ürün sahibinin isteği)
 
 **Ölçüm 2 (bütün kaynaklarla; yalnız ölçüm, repo dışı).** [0057](#karar-0057)'deki 167 kayıt. Hakemin girdisi: soru, cümle, o soruda cevap modeline giden bütün kaynaklar (ortalama 7; belge adı ve bölümüyle), alıntılanan kaynaklar işaretli. Tek soruluk istem: "cümledeki her değer, cümlenin andığı şeyin değeri mi?"; cümlenin soruyu cevaplayıp cevaplamadığı sorulmaz. Pozitifler üçer koşu, çoğunluk.
 
@@ -3112,24 +3112,25 @@ Açık kalanlar (koruma testi ya da not olarak duruyor; ikinci düzeltme turu ya
 
 **Ürün sahibinin kararları (2026-12-08).** Hakem ölçüm 2'deki biçimiyle pilota girer: `openai/gpt-6.1-terra`, yalnız ZDR sağlayıcı (Azure), aynı istem ve girdi. Rozet ve ses hakemi en çok 2 sn bekler; cevap metni bugünkü gibi akar. Maliyet kabul (cevap başına ≈0,0016 $). Hakem süresinde cevap vermez ya da hata verirse cümle bugünkü gibi gösterilir, durum günlüğe yazılır. Hakem yeni bir denetim katmanı; "bir giren bir çıkar" için ürün sahibi istisnası. Kural E'ye bu turda dokunulmaz.
 
-**Pilotun kodu (bu dalda; ana dala girmedi).**
+**Pilotun kodu (`hakem-pilot` dalında; ana dala girmedi).**
 - Ayar `VA_JUDGE_MODEL` (varsayılan boş: hakem yok, hiçbir istek gitmez), `VA_JUDGE_PROVIDERS` (varsayılan `azure`); süre sınırı 2 sn. Çağrı mevcut yardımcı model istemcisiyle (`JsonModel`); yeni dosya yalnız istem (`generation/prompts/judge_v1.md`, ölçüm 2'deki metin).
 - Hakem yalnız doğrulayıcıdan geçen cümlelere bakar; cümleler paralel sorulur. Akışta `item_verified` (rozet ve ses) hakemin kararını bekler, sıra korunur. Veto: cümle gizlenir, sorun türü "hakem: değer başka şeyin değeri" (gerekçe ve hakemin gösterdiği kaynak no günlükte). Süre aşımı ve hata: cümle bugünkü gibi gösterilir. Uzlaşma yolunda (netleştirme adayları aynı cevabı veriyorsa) veto netleştirme sorusunu bırakır. Günlükte cümle başına karar, gerekçe, süre, maliyet (`diagnosis.judge`); maliyet `cost_usd`'ye eklenir.
 - **İnceleme:** bu dalın açtığı kural 1 açığı 0. Üç düz hata bir turda düzeltildi: (1) hakemin yakalanmayan istisnası soruyu düşürüyordu, artık "hata"; (2) istemci kopunca hakem çağrıları sürüp olay ve ses üretiyordu, artık iptal; (3) aynı cümle başka alıntıyla yinelenince veto delinebiliyordu, artık cümle başına tek karar. Denetim sayısı +1 (hakem), çıkan 0 (ürün sahibi istisnası). Testler 2431 geçti, 17 xfail.
 - **Bilinen farklar (hakem açıkken):** hakem beklenirken cevap sağlayıcısı düşerse hiçbir cümle açılmadığı için yedek sağlayıcıya geçilir (kapalıyken kısmi cevap kalırdı); sıfırlanan denemenin ve süresi aşan çağrının maliyeti kayda girmez (`cost_usd` eksik kalabilir).
 
-**Pilot ölçümü (uygulama yolundan; 33 taban sorusu birer, 13 arayüz sorusu üçer kez; her soru yeni sohbette; günlük 2936–3007 kapalı, 3008–3079 açık).**
+**Pilot ölçümü (uygulama yolundan; 33 taban sorusu birer, 13 arayüz sorusu üçer kez; her soru yeni sohbette; günlük 2934–3007 kapalı, 3008–3079 açık).**
 
   | | Hakem kapalı | Hakem açık |
   |---|---|---|
   | Doğru gösterilen soru (33 taban + 13 arayüz) | 11 + 7 = 18 | 10 + 7 = 17 |
-  | Yanlış gösterilen | 2 (B2 56mm dört ayar; B5 "48mm") | 1 (B2 56mm dört ayar) |
+  | Yanlış gösterilen | 2 (2962: B2 56mm dört ayar; 2965: B5 "48mm") | 1 (3035: B2 56mm dört ayar) |
   | Hakem çağrısı / veto / süre aşımı / hata | yok | 33 / 0 / 1 / 0 |
   | İlk "Doğrulandı" rozeti, medyan / p95 (sn) | 3,10 / 6,43 (35 cevap) | 4,15 / 4,55 (33 cevap) |
   | Cevap başına maliyet | 0,00031 $ | 0,00099 $ |
 
 - Hakem hiçbir cümleyi veto etmedi; açık ile kapalı arasındaki soru farkları cevap modelinin koşudan koşuya değişmesi (F1, F9, R6, B5, B7), hakemin etkisi değil. Hakem çağrısı medyan 1,34 sn, p95 1,75 sn; çağrı başına 0,0013 $.
 - Açıkken gösterilen yanlış: günlük 3035, "2 iğne arası mesafe ayarları 8mm → 9mm, 10mm → 11mm, 12mm → 13mm veya 14mm → 15mm" (56mm sorusu, doğrusu 10mm → 11mm). Hakem "geçti" dedi: değerler kaynakta gerçekten o satırın değerleri. Ölçüm 2'de kaçan 2867 ile aynı tür.
-- **Kabul ölçütleri:** (1) hakem açıkken yanlış gösterilen 0: **tutmadı** (1). (2) Veto edilen doğru cümle ≤ %5: tuttu (0 veto). (3) Doğru gösterilen soru en çok 1 düşer: tuttu (18 → 17). (4) Rozet p95 en çok 2 sn uzar: tuttu (6,43 → 4,55; medyan 1,05 sn uzadı).
-- **Sonuç:** kabul tutmadı; dal birleştirilmedi. "Doğrulama yalnız kodla yapılır; LLM hakem yok" sürüyor. Bu sette hakemin yakalayacağı tür (cümle kendi içinde yanlış: 2727, 2249, "14 ve 7") hiç gösterilmedi; gösterilen tek yanlış "doğru cümle, yanlış soru" türü ve bu istemle yakalanmıyor.
+- **Kabul ölçütleri:** (1) hakem açıkken yanlış gösterilen kapalıdan fazla değil: tuttu (2 → 1). Ölçüt ilk yazımında "hakem açıkken yanlış gösterilen 0" idi ve o haliyle tutmuyordu (1); ürün sahibi ölçütü düzeltti (2026-12-08): kastedilen kapalıya göre artmamasıydı. 2 → 1 farkı hakemin işi değil (veto 0); 2965 açık koşuda "bulunamadı" çıktı. (2) Veto edilen doğru cümle ≤ %5: tuttu (0 veto). (3) Doğru gösterilen soru en çok 1 düşer: tuttu (18 → 17). (4) Rozet p95 en çok 2 sn uzar: tuttu (6,43 → 4,55; medyan 1,05 sn uzadı).
+- **Sonuç:** kabul tuttu; kod `hakem-pilot` dalında kalır ve ölçüm 3'e ("doğru cümle, yanlış soru" için ikinci soru) kadar birleştirilmez. "Doğrulama yalnız kodla yapılır; LLM hakem yok" sürüyor. Bu sette hakemin yakalayacağı tür (cümle kendi içinde yanlış: 2727, 2249, "14 ve 7") hiç gösterilmedi; gösterilen tek yanlış "doğru cümle, yanlış soru" türü ve bu istemle yakalanmıyor.
+- Kapalı koşuda gösterilen ikinci yanlış: günlük 2965, "Bold Essential için değer 48mm'dir." (soru SS25–FW26 kadın ürünlerinde tek şerit; 48mm kaynakta çocuk bloğunun değeri). Üç gösterim de (2962, 3035, 2965) açık notlarda ve özetin bilinen kural 1 açıklarında.
 - Maliyet: pilot ölçümü 0,084 $ (144 cevap, 33 hakem çağrısı). Yeniden işleme ve yeniden okuma yok.
