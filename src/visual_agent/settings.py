@@ -68,9 +68,9 @@ class Settings(BaseSettings):
     soffice_timeout_seconds: float = Field(default=DEFAULT_SOFFICE_TIMEOUT_SECONDS, gt=0)
     helper_model: str = "google/gemma-4-26b-a4b-it"
     helper_providers: tuple[str, ...] = ("parasail", "venice", "nextbit")
-    # Hakem (pilot, kararlar 0058): doğrulanmış cümlenin değeri andığı şeyin değeri mi? Boşsa
-    # hakem kapalıdır ve hiçbir istek gitmez. Ölçülen model: openai/gpt-6.1-terra (Azure, ZDR).
-    judge_model: str = ""
+    # Hakem (kararlar 0058-0061): doğrulanmış cümlenin değeri, cümlenin ve sorunun andığı şeyin
+    # değeri mi? Boş verilirse hakem kapalıdır ve hiçbir istek gitmez. Yalnız ZDR sağlayıcı.
+    judge_model: str = "openai/gpt-6.1-terra"
     judge_providers: tuple[str, ...] = ("azure",)
     stt_model: str = "elevenlabs/scribe-v2"
     stt_language: str = "tr"

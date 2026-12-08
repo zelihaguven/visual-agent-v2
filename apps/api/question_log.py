@@ -32,7 +32,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from visual_agent.catalog.repository import SqliteDatabase
-from visual_agent.domain.result import JUDGE_VETO, Answered, AskOutcome, Clarify
+from visual_agent.domain.result import JUDGE_PREFIX, Answered, AskOutcome, Clarify
 from visual_agent.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -82,10 +82,10 @@ _SOURCE_NUMBER = re.compile(r"\[\d+\]")
 
 
 def problem_kind(problem: str) -> str:
-    """Tanının yalnız türü: cevaptaki sayı, kod ya da alıntı `problems` sütununa girmez. Hakem
-    vetosunun türü kendi adıdır (iki noktalı); gerekçesi girmez."""
-    if problem.startswith(JUDGE_VETO):
-        return JUDGE_VETO
+    """Tanının yalnız türü: cevaptaki sayı, kod ya da alıntı `problems` sütununa girmez. Hakemin
+    türü iki parçalıdır ("hakem: süre aşımı"); gerekçesi girmez."""
+    if problem.startswith(JUDGE_PREFIX):
+        return ":".join(problem.split(":", 2)[:2]).strip()
     return _SOURCE_NUMBER.sub("[n]", problem.split(":", 1)[0]).strip()
 
 

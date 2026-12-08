@@ -3,6 +3,7 @@ import json
 import time
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field, replace
+from typing import Literal
 
 import httpx
 import pytest
@@ -1673,8 +1674,8 @@ def test_button_strips_both_queries_but_not_the_model_question_or_the_log() -> N
     )
 
 
-# --- hakem (pilot, kararlar 0058) ----------------------------------------------------------------
-# Sahte hakemle: veto gizler, geçer gösterir, süre aşımı ve hata cümleyi olduğu gibi bırakır;
+# --- hakem (kararlar 0058-0061) ------------------------------------------------------------------
+# Sahte hakemle: veto, süre aşımı ve hata gizler, geçer gösterir;
 # gizlenen cümleye ve hakem kapalıyken istek gitmez; cümleler paralel sorulur, sıra korunur.
 
 TWO_ITEMS = {
@@ -1693,6 +1694,7 @@ TWO_ITEMS = {
 @dataclass
 class FakeJudge:
     vetoes: tuple[str, ...] = ()
+    silent: dict[str, Literal["süre aşımı", "hata"]] = field(default_factory=dict)
     delays: dict[str, float] = field(default_factory=dict)
     asked: list[str] = field(default_factory=list)
     running: int = 0
@@ -1704,6 +1706,8 @@ class FakeJudge:
         self.most_running = max(self.most_running, self.running)
         await asyncio.sleep(self.delays.get(item.text, 0.0))
         self.running -= 1
+        if item.text in self.silent:
+            return Judgement(text=item.text, status=self.silent[item.text])
         if item.text in self.vetoes:
             return Judgement(
                 text=item.text,
@@ -1725,7 +1729,9 @@ def test_judge_veto_hides_the_sentence_and_is_logged() -> None:
     assert outcome.result.status is VerificationStatus.FAILED
     item = outcome.result.items[0]
     assert not item.verified and item.notice
-    assert item.problems == ("hakem: değer başka şeyin değeri: L bedenin değeri (kaynak 1)",)
+    assert item.problems == (
+        "hakem: değer sorulan şeyin değeri değil: L bedenin değeri (kaynak 1)",
+    )
     assert item.citations[0].doc_id == "a"
     assert [(j.status, j.reason, j.source_no) for j in outcome.judgements] == [
         ("veto", "L bedenin değeri", 1)
@@ -1760,7 +1766,7 @@ def _real_judge(
     return make_judge(client, "istem", limit), requests
 
 
-def test_judge_timeout_shows_the_sentence_and_is_logged() -> None:
+def test_judge_timeout_hides_the_sentence_and_is_logged() -> None:
     async def slow(request: httpx.Request) -> httpx.Response:
         await asyncio.sleep(0.5)
         return httpx.Response(200, json={})
@@ -1771,8 +1777,9 @@ def test_judge_timeout_shows_the_sentence_and_is_logged() -> None:
     outcome = ask(deps, "İç paça kaç?")
 
     assert isinstance(outcome.result, Answered)
-    assert outcome.result.status is VerificationStatus.VERIFIED
-    assert outcome.result.items[0].verified and not outcome.result.items[0].problems
+    assert outcome.result.status is VerificationStatus.FAILED
+    item = outcome.result.items[0]
+    assert not item.verified and item.problems == ("hakem: süre aşımı",)
     assert [j.status for j in outcome.judgements] == ["süre aşımı"]
     assert len(requests) == 1
 
@@ -1788,7 +1795,7 @@ def test_judge_timeout_shows_the_sentence_and_is_logged() -> None:
         httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}], "usage": [1]}),
     ],
 )
-def test_judge_error_shows_the_sentence_and_is_logged(response: httpx.Response) -> None:
+def test_judge_error_hides_the_sentence_and_is_logged(response: httpx.Response) -> None:
     async def broken(request: httpx.Request) -> httpx.Response:
         return response
 
@@ -1798,7 +1805,8 @@ def test_judge_error_shows_the_sentence_and_is_logged(response: httpx.Response) 
     outcome = ask(deps, "İç paça kaç?")
 
     assert isinstance(outcome.result, Answered)
-    assert outcome.result.items[0].verified
+    item = outcome.result.items[0]
+    assert not item.verified and item.problems[0].startswith("hakem: hata: ")
     assert [j.status for j in outcome.judgements] == ["hata"]
 
 
@@ -1826,7 +1834,7 @@ def test_judge_request_carries_question_sentence_marked_quotes_and_all_sources()
     )
     assert isinstance(outcome.result, Answered)
     assert outcome.result.items[0].problems == (
-        "hakem: değer başka şeyin değeri: başka satır (kaynak 2)",
+        "hakem: değer sorulan şeyin değeri değil: başka satır (kaynak 2)",
     )
     assert outcome.judgements[0].cost_usd == 0.0016
 
@@ -1878,6 +1886,25 @@ def test_streamed_veto_never_reveals_the_sentence() -> None:
     hidden = next(e for e in events if e["type"] == "item_unverified")
     assert hidden["index"] == 0 and hidden["source_numbers"] == [1]
     assert [item.verified for item in outcome.result.items] == [False, True]
+    assert outcome.result.status is VerificationStatus.FAILED
+
+
+@pytest.mark.parametrize("status", ["süre aşımı", "hata"])
+def test_streamed_sentence_the_judge_did_not_answer_is_never_revealed(
+    status: Literal["süre aşımı", "hata"],
+) -> None:
+    # Kararlar 0061: hakem cevap vermezse cümle akışta da açılmaz (rozet ve ses bu olaya bağlı).
+    judge = FakeJudge(silent={"M beden 76,5.": status}, delays={"M beden 76,5.": 0.02})
+    deps = replace(make_deps(FakeClient(TWO_ITEMS)), judge=judge)
+
+    outcome, events = _with_events(deps, "İç paça kaç?")
+
+    assert isinstance(outcome, AskOutcome) and isinstance(outcome.result, Answered)
+    kinds = [(e["type"], e["index"]) for e in events if str(e["type"]).startswith("item_v")]
+    assert kinds == [("item_verified", 1)]
+    assert next(e for e in events if e["type"] == "item_unverified")["index"] == 0
+    assert [item.verified for item in outcome.result.items] == [False, True]
+    assert outcome.result.items[0].problems == (f"hakem: {status}",)
     assert outcome.result.status is VerificationStatus.FAILED
 
 

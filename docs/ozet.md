@@ -20,8 +20,11 @@
   gizlenir ([0011](kararlar.md#karar-0011), [0035](kararlar.md#karar-0035)); taranmış belge ölçüm setinde (set B) yanlış
   gösterim oranı %2,9 ([0027](kararlar.md#karar-0027); o günün okuma kurallarıyla, sonradan yeniden ölçülmedi). Föy kesirleri iki okumada
   uyuşmazsa üçüncü okuma yapılır; ikinci okumayla birebir aynıysa gösterilir.
-- **Güvence değil:** cümlenin, sorunun kastettiği satırı ya da anlamı seçtiği. Rozet "değer kaynakta yazıyor"
-  der, "cevap doğru" demez. Doğrulama yalnız kodla yapılır; LLM hakem yok.
+- **Hakem ([0061](kararlar.md#karar-0061)):** ikinci bir model (GPT-6.1 Terra, Azure, ZDR) bütün kaynaklara bakarak değerin,
+  cümlenin andığı ve sorunun sorduğu şeyin değeri olduğunu denetler. Hakem cevap vermezse (süre aşımı, hata)
+  cümle gösterilmez.
+- **Güvence değil:** cümlenin, sorunun kastettiği satırı ya da anlamı seçtiği; hakemin yanılmaması. Rozet
+  "değer kaynakta yazıyor ve hakem itiraz etmedi" der, "cevap doğru" demez.
 - Emin olunamayan değer gösterilmez: gizli ve "bulunamadı" bu sürümde kabul edilen sonuçlardır.
 
 ## Son ölçümler (5–6 Aralık, oturum 3 ve 4)
@@ -99,7 +102,7 @@ istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayr
 - 56mm riski K2 ile kapanmadı: modelin hatası bağ değil anlam hatası (dil farkı); alıntı birebir, sayılar alıntıda.
 - **4 Aralık denetimi ([0042](kararlar.md#karar-0042)):** kural 1'in yeni metni ve kural 8 (bağlamı sistem
   getirir) CLAUDE.md'de. OCR işaretinin kapsamı gevşetilmez (0054 denemesi geri alındı); Kural B ve başlık yoluna dokunulmaz; Marker elendi
-  (doğruluk kaybı); LLM hakem yok (V2 listesi); kapsam dışı sorulara özel yanıt yok (ekibin işi). Eski pilotun
+  (doğruluk kaybı); LLM hakem yok (V2 listesi; 2026-12-08'de değişti, [0061](kararlar.md#karar-0061)); kapsam dışı sorulara özel yanıt yok (ekibin işi). Eski pilotun
   kopyası (`v1/`, 572 dosya) ve `main`'e birleşmiş uzak dallar silindi.
 - **Tur 3 kapanışı ([0044](kararlar.md#karar-0044)):** kopya mantık PR'ı birleştirilmedi (rapor ile dal tutmadı, satır azaltmıyor); kalan iki iş yapılmayacak. Karma kesirde sıkılaştırma yok (yalnız tam kısmı söyleyen gösterilmiş cümle 0; bilinen açık). Çeviri yarışında hedef dil anahtarı taşımayan cevabın kazanabilmesi tur 4'te kapandı.
 - **Tur 5, alıntı denetimi ([0045](kararlar.md#karar-0045)):** alıntı, baştaki ondalık ayraç, boşluklu eksi ya da kesir çizgisiyle bağlı sayının ortasından başlayamaz; kesik alıntı kuyruğunda onlar, yüz, bin de sayı sözcüğüdür. Günlük tekrarında değişen cümle 0. Canlı ölçüm (13 soru birer kez, main): çeviri düşmesi 0, doğrulanmış yanlış 0.
@@ -118,6 +121,7 @@ istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayr
 - **Hakem ölçümü 2 ve pilot ([0058](kararlar.md#karar-0058)): kabul tuttu, kod ölçüm 3'e kadar birleştirilmez.** Bütün kaynaklar verilince GPT-6.1 Terra yanlış veto vermedi (0/140) ve kendi içinde yanlış dört gerçek cümleyi yakaladı; "doğru cümle, yanlış soru" türünü (56mm dört ayar, şablon satırı, 250 karakter) yakalamıyor. Ayarın arkasındaki pilot (varsayılan kapalı, 2 sn sınır) uygulama yolundan ölçüldü: 33 çağrıda veto 0, süre aşımı 1, rozet medyanı 1,05 sn uzadı; hakem açıkken 56mm cümlesi yine gösterildi (yanlış gösterilen kapalıda 2, açıkta 1; ölçüt "kapalıdan fazla değil" olarak düzeltildi ve tuttu). Kod `hakem-pilot` dalında duruyor.
 - **Hakem ölçümü 3 ([0059](kararlar.md#karar-0059)): iki soruluk istem kabul edildi.** İkinci soru ("cümle, sorunun andığı şeyin değerini mi söylüyor?") ile Terra gerçek pozitiflerin 9/10'unu yakaladı (56mm dört ayar, şablon satırı, 48mm dahil; kaçan 250 karakter), yanlış veto 2/140 (iki tartışmalı veto ayrı), p95 2,01 sn. Hakemin süre sınırı 2,5 sn oldu.
 - **Hakem pilotu 2 ([0060](kararlar.md#karar-0060)): kabul ölçütleri tuttu; ayar varsayılan kapalı, açma kararı ürün sahibinde.** İki soruluk istem ve 2,5 sn sınırla uygulama yolundan 36 hakem çağrısı: veto 0, süre aşımı 1. O tek süre aşımı 56mm cümlesine denk geldi ve cümle gösterildi (günlük 3135); hakem canlıda henüz bir yanlışı durdurmadı.
+- **Hakem açıldı ([0061](kararlar.md#karar-0061)).** Varsayılan `openai/gpt-6.1-terra` (Azure, ZDR); süre aşımı (2,5 sn) ve hatada cümle gizlenir. 13 arayüz sorusu üçer kez: yanlış gösterilen 0, doğru gösterilen 8 soru, veto 1 (56mm dört ayar, günlük 3174; doğru veto), süre aşımı 0. Yan etkiler: hakem sağlayıcısı çökerse değer gösterilmez; cevap seti ölçümlerinin önbelleği hakem çağrılarını içermiyor (karar bekliyor).
 
 ## V2 listesi (öncelik sırasıyla)
 

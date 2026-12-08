@@ -33,7 +33,7 @@ MIN_SHARED_QUOTE_WORDS = 3
 Cite = Callable[[Hit], Citation]
 LanguageOf = Callable[[str], str]
 Approve = Callable[[Sequence[ModelItem], Sequence[Hit]], Awaitable[bool]]
-"""Hakem (açıksa): ortak cevabın cümleleri ve dayandığı parçalar; veto varsa False."""
+"""Hakem (açıksa): ortak cevabın cümleleri ve dayandığı parçalar; biri geçmediyse False."""
 
 
 def candidate_documents(hits: Sequence[Hit], option_numbers: Sequence[int]) -> list[str]:
@@ -167,5 +167,5 @@ async def agreed_answer(
         parsed = parse_answer(stream.content, stream.finish)
         assert not isinstance(parsed, ParseFailure)
         if not await approve(parsed.items, first):
-            return None, stream.cost_usd  # hakem veto etti: netleştirme sorusu kalır
+            return None, stream.cost_usd  # hakem geçirmedi: netleştirme sorusu kalır
     return shared, stream.cost_usd

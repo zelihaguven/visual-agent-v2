@@ -177,7 +177,7 @@ class StreamAssembler:
     """Metin hemen akar; öğeler sırayla ve yalnız doğrulandıktan sonra açılır.
 
     Hakem açıksa (judging) doğrulanan cümle hakemin kararını da bekler: çağrılar cümle kapanır
-    kapanmaz paralel başlar, açılış sırası korunur. Veto edilen cümle gizlenir."""
+    kapanmaz paralel başlar, açılış sırası korunur. Hakemin geçirmediği cümle gizlenir."""
 
     def __init__(
         self,
@@ -273,7 +273,7 @@ class StreamAssembler:
                 judgement = self._judging(item)
                 if not judgement.done():
                     return
-                passed = not judgement.result().vetoed
+                passed = not judgement.result().hides
             if item is not None and check is not None and passed and self._repeats(item):
                 # Son cevapta da bir kez gösterilir (steps._without_repeats); akışta tekrar
                 # ekrandan kalkar, seslendirilmez.

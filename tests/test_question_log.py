@@ -701,8 +701,14 @@ def test_judge_decisions_are_written_to_the_diagnosis_per_sentence() -> None:
             "cost_usd": 0.0016,
         }
     ]
-    assert record.problems == ("hakem: değer başka şeyin değeri",)
-    assert record.problem_details == ("hakem: değer başka şeyin değeri: L'nin değeri (kaynak 1)",)
+    assert record.problems == ("hakem: değer sorulan şeyin değeri değil",)
+    assert record.problem_details == (
+        "hakem: değer sorulan şeyin değeri değil: L'nin değeri (kaynak 1)",
+    )
+    assert question_log.problem_kinds(("hakem: süre aşımı", "hakem: hata: ReadTimeout")) == (
+        "hakem: süre aşımı",
+        "hakem: hata",
+    )
     assert record.cost_usd == pytest.approx(0.0026)
     assert (
         "judge"
