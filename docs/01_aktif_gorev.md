@@ -15,9 +15,14 @@ Mac'te tek oturum: hakemli cevap seti tabanını kurmak, iki okuma denemesini ya
 - Önce/sonra karşılaştırması yazılır: 33 V2 sorusu 8 Aralık tabanına göre (doğru gösterilen 9, yanlış 0), 13 arayüz sorusu `hakem-ac` ölçümüne göre (doğru gösterilen 8, yanlış 0) ([00](00_durum.md), "Son ölçüm").
 - Adım 2 ve 3'ün her biri kendi dalında; inceleme ikinci kez kural 1 açığı bulursa değişiklik geri alınır, açıklar koruma testi kalır ([02](02_calisma_kurallari.md), "Kural değişiklikleri").
 - Windows paketi üretilir; adı ve sha256'sı 00'a yazılır.
-- **Sınırlar** (ürün sahibinin 2026-12-08 Mac planı): bulut toplam ≤ 1,50 $; yeniden işleme 0,50 $'ı aşarsa dur. Cevap istemi ve hakem istemi değişmez. Mac'te dal birleştirilebilir ([02](02_calisma_kurallari.md), "Çalışma biçimi").
+- **Sınırlar** (ürün sahibinin 2026-12-08 Mac planı): bulut toplam ≤ 1,50 $; yeniden işleme 0,50 $'ı aşarsa dur. Cevap istemi ve hakem istemi değişmez.
+- **Bütçe, adım 5'ten önce** (ürün sahibi, 2026-12-08): kalan bütçe ve adım 5'in tahmini yazılır. Yetmiyorsa yalnız 13 arayüz sorusu üç yerine bir kez koşulur; başka kırpma yok. Taban 7 ve 11 adım 5'te `--offline` koşulmaz (yeniden işlemeden sonra parçalar değişir, önbellek yeni parçaları ölçemez). Yine yetmiyorsa dur ve sor.
+- **Birleştirme** (ürün sahibi, 2026-12-08): Mac'te adım 2 ve 3'ün dalları, code-reviewer'da Critical/Required kalmadıysa ve dalın kabul ölçütü tuttuysa birleştirilir ([02](02_calisma_kurallari.md), "Çalışma biçimi").
+- **Adım 2 ve 3 bağımsız:** iki dal da `main`'den açılır, üst üste kurulmaz. Her dal ölçüm kopyasında tek başına ölçülür (B2 + 313 değer); yalnız kabulü tutan dal birleşir. Biri düşerse öbürü sürer; yeniden işleme yalnız birleşen dalın belgelerinde koşar. İkisi de düşerse adım 4 ve 6 atlanır, adım 5 hakemli tabanın kaydı olarak yine koşar.
+- **Adım 5'te gösterilen yanlış çıkarsa:** `data/` yedeği geri yüklenir, iki dal da geri alınır, vaka koruma testi olarak kalır, Windows paketi üretilmez (eski paket geçerli kalır). Hangi dalın açtığı canlıda değil ölçüm kopyasında, önbellekten aranır; önbellekten ayrıştırılamıyorsa yeniden işleme yapılır ve ürün sahibine haber verilir.
 - Okuma değişiklikleri önce ölçüm kopyasında, önbellekten, bulut kapalı ölçülür (B2 + 313 değer); gerçek yeniden işleme yalnız 4. adımda.
 - Adım 2 kabul: F3–F5 açılır, açılan her değer sayfa görüntüsüyle doğru; B2'de gösterilen yanlış artmaz; 313 değerde değişen her değer listelenir.
+- Adım 3 örneği: kod değişmeden önce, sabit tohumla, en az üç belgeden ve yalnız eşlemenin değiştirdiği satırlardan seçilir; bu satırlar 40'tan azsa hepsine bakılır ve sayı rapora yazılır.
 - Adım 3 kabul: 40 satırlık örnekte yanlış bağ 0 (sayfa görüntüsüyle); B2 ve 313 değer gerilemez; F1, F2, F16 için doğru satırın parçası ne taşıyor (önce/sonra) yazılır.
 - Adım 5 kabul: yanlış gösterilen 0; doğru gösterilen gerilemez.
 
@@ -29,7 +34,8 @@ Mac'te tek oturum: hakemli cevap seti tabanını kurmak, iki okuma denemesini ya
 - Adım 3: `docs/kararlar/parcalama-ve-donusturme.md` (0050), `docs/kararlar/dogrulama.md` (0052)
 - Adım 5: `docs/acik-notlar.md`, "Gerçek belgelerde izlenecekler"
 - Adım 6: `docs/acik-notlar.md`, "Windows'a veri gönderme"
-- Repo dışı: okuma tabanları `~/va-olcum/okuma-kapanis-20261206.json` ve `~/va-olcum/b2-taban-20261205.json` (Mac); 13 arayüz sorusu `data/gercek-belgeler/`; 33 soruluk taban Windows'ta `~/va-denetim/v2/taban-20261208.json` (Mac'e taşınması gerekir; yeri repoda yazılı değildi)
+- Repo dışı: okuma tabanları `~/va-olcum/okuma-kapanis-20261206.json` ve `~/va-olcum/b2-taban-20261205.json` (Mac); 13 arayüz sorusu `data/gercek-belgeler/`; 33 soruluk taban Windows'ta `~/va-denetim/v2/taban-20261208.json` ve `taban-20261208.duzeltme.md`. İkisini Mac oturumundan önce ürün sahibi taşır; Mac'teki yeri aynı yol, `~/va-denetim/v2/`. Dosya yoksa adım 5'te 33 soru yine ölçülür, rapora "önce/sonra yok" yazılır ve bitti ölçütü tutmamış sayılır
+- Terimler: [sozluk.md](sozluk.md) ("taban" ile "Taban 7 / Taban 11" ayrımı)
 
 ## Okunmayacaklar
 
