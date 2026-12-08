@@ -121,7 +121,8 @@ istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayr
 - **Hakem ölçümü 2 ve pilot ([0058](kararlar.md#karar-0058)): kabul tuttu, kod ölçüm 3'e kadar birleştirilmez.** Bütün kaynaklar verilince GPT-6.1 Terra yanlış veto vermedi (0/140) ve kendi içinde yanlış dört gerçek cümleyi yakaladı; "doğru cümle, yanlış soru" türünü (56mm dört ayar, şablon satırı, 250 karakter) yakalamıyor. Ayarın arkasındaki pilot (varsayılan kapalı, 2 sn sınır) uygulama yolundan ölçüldü: 33 çağrıda veto 0, süre aşımı 1, rozet medyanı 1,05 sn uzadı; hakem açıkken 56mm cümlesi yine gösterildi (yanlış gösterilen kapalıda 2, açıkta 1; ölçüt "kapalıdan fazla değil" olarak düzeltildi ve tuttu). Kod `hakem-pilot` dalında duruyor.
 - **Hakem ölçümü 3 ([0059](kararlar.md#karar-0059)): iki soruluk istem kabul edildi.** İkinci soru ("cümle, sorunun andığı şeyin değerini mi söylüyor?") ile Terra gerçek pozitiflerin 9/10'unu yakaladı (56mm dört ayar, şablon satırı, 48mm dahil; kaçan 250 karakter), yanlış veto 2/140 (iki tartışmalı veto ayrı), p95 2,01 sn. Hakemin süre sınırı 2,5 sn oldu.
 - **Hakem pilotu 2 ([0060](kararlar.md#karar-0060)): kabul ölçütleri tuttu; ayar varsayılan kapalı, açma kararı ürün sahibinde.** İki soruluk istem ve 2,5 sn sınırla uygulama yolundan 36 hakem çağrısı: veto 0, süre aşımı 1. O tek süre aşımı 56mm cümlesine denk geldi ve cümle gösterildi (günlük 3135); hakem canlıda henüz bir yanlışı durdurmadı.
-- **Hakem açıldı ([0061](kararlar.md#karar-0061)).** Varsayılan `openai/gpt-6.1-terra` (Azure, ZDR); süre aşımı (2,5 sn) ve hatada cümle gizlenir. 13 arayüz sorusu üçer kez: yanlış gösterilen 0, doğru gösterilen 8 soru, veto 1 (56mm dört ayar, günlük 3174; doğru veto), süre aşımı 0. Yan etkiler: hakem sağlayıcısı çökerse değer gösterilmez; cevap seti ölçümlerinin önbelleği hakem çağrılarını içermiyor (karar bekliyor).
+- **Hakem açıldı ([0061](kararlar.md#karar-0061)).** Varsayılan `openai/gpt-6.1-terra` (Azure, ZDR); süre aşımı (2,5 sn) ve hatada cümle gizlenir. 13 arayüz sorusu üçer kez: yanlış gösterilen 0, doğru gösterilen 8 soru, veto 1 (56mm dört ayar, günlük 3174; doğru veto), süre aşımı 0. Yan etkiler: hakem sağlayıcısı çökerse değer gösterilmez; cevap seti ölçümlerinin önbelleği hakem çağrılarını içermiyor.
+- **Hakemli cevap seti ve Kural E ([0062](kararlar.md#karar-0062)).** Cevap seti hakemli ölçülür; hakem cevabı önbelleğe girer, çevrimdışı koşuda eksikse açık hata. Taban 7 ve 11'in yenilenmesi Mac'te yapılacak (Windows'ta çalışma klasörü yok). Kural E ölçümü: hakem 7 vakanın 6'sını yakaladı (kaçan 2598), gerçek yanlış veto 0; Kural E çıkarılamaz.
 
 ## V2 listesi (öncelik sırasıyla)
 
@@ -146,6 +147,8 @@ istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayr
 
 - Sunucu ve dağıtım; giriş, departman bazlı yetki.
 - Tablet: dokunma, ekran boyutu, Safari.
+- Hakem sağlayıcısı çökerse sistem değer göstermez, yalnız kaynak; acil durumda `VA_JUDGE_MODEL` boş verilir
+  ([0061](kararlar.md#karar-0061)).
 - Windows ve sunucuda okuma hızı (PaddleOCR işlemcide sayfa başına dakikalar) ve okuyucuya verilen görüntüyü
   küçültme denemesi ([0024](kararlar.md#karar-0024)); bugün taramalar Mac'te okunup paketle taşınıyor.
 - Kapsam dışı sorulara özel yanıt ([0042](kararlar.md#karar-0042)).

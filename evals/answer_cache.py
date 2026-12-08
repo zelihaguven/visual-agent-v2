@@ -10,11 +10,13 @@ import gzip
 import hashlib
 import json
 import zlib
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
+
+from visual_agent.domain.result import Judgement
 
 _CACHED_PATH_SUFFIX = "/chat/completions"
 _OK = 200
@@ -165,6 +167,28 @@ def _read_entry(path: Path, request: httpx.Request) -> tuple[httpx.Response, Usa
 
 class OfflineMiss(httpx.ConnectError):
     """Çevrimdışı değerlendirmede önbellekte olmayan model isteği gönderilmez."""
+
+
+JUDGE_LIMIT_SECONDS = 30.0
+"""Ölçümde hakemin süre sınırı. Hakem cevabı da önbelleğe girer (anahtar istek gövdesi: model,
+istem, soru, cümle, kaynaklar); süresi aşan çağrı önbelleğe yazılmadığı için uygulamanın 2,5 sn
+sınırıyla yenileme koşusu ile önbellekten koşu ayrışırdı. Ölçüm hakemin kararını ölçer, süresini
+değil."""
+
+
+class JudgeNotCached(RuntimeError):
+    """Çevrimdışı koşuda hakem cevabı önbellekte yok; cümle sessizce "hakem: hata" sayılmaz."""
+
+
+def require_cached_judge(question_id: str, judgements: Sequence[Judgement]) -> None:
+    missing = [
+        j.text for j in judgements if j.status == "hata" and j.reason == OfflineMiss.__name__
+    ]
+    if missing:
+        raise JudgeNotCached(
+            f"hakem önbellekte yok (soru {question_id}, {len(missing)} cümle); "
+            "önbelleği çevrimiçi bir koşuyla yenileyin"
+        )
 
 
 class CachingTransport(httpx.AsyncBaseTransport):

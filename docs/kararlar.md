@@ -3222,3 +3222,28 @@ Açık kalanlar (koruma testi ya da not olarak duruyor; ikinci düzeltme turu ya
 - Terra'nın Azure ZDR ucu listeden düşerse uygulama hiçbir soruyu cevaplamaz ("ZDR uç noktası yok"); kapatmak için `VA_JUDGE_MODEL` boş verilir.
 - Cevap seti ölçümleri (`evals.run_questions`, `evals.run_documents`) artık hakemle koşar: önbellekte hakem cevabı olmadığı için çevrimdışı koşuda cümleler "hakem: hata" ile gizlenir ve sorular ıska sayılır. Önbelleğin bir kez ücretli yenilenmesi ya da ölçümde hakemin kapatılması ekip kararı; bu turda yapılmadı (açık notlar).
 - Rozet medyanı kapalıya göre ≈1,3 sn uzun; cevap başına maliyet ≈3 kat (0,0003 → 0,0009 $).
+
+<a id="karar-0062"></a>
+
+### 0062: Cevap seti hakemli ölçülür (hakem cevabı önbellekte); Kural E ölçümü: çıkarılamaz (2026-12-08, Windows, `hakem-onbellek`; ürün sahibinin isteği)
+
+**Ürün sahibinin kararları (2026-12-08).**
+- Cevap seti (taban 7 ve 11) hakemli ölçülür: önbellek bir kez ücretli yenilenir, hakem cevabı da önbelleğe girer, sonraki koşular ücretsizdir.
+- CLAUDE.md'den silinen "Rozet" maddesi silinmiş kalır ([0061](#karar-0061)).
+- Ekibe devredilenlere: hakem sağlayıcısı çökerse sistem değer göstermez; acil durumda `VA_JUDGE_MODEL` boş verilir.
+
+**Kod.**
+- Hakem isteği ölçümün cevap önbelleğinden (`evals/answer_cache.py`) zaten geçiyordu; anahtar istek gövdesinin özeti, yani model, istem, soru, cümle, alıntılar ve kaynaklar. Önbellekteyse istek gitmez.
+- Çevrimdışı koşuda (`--offline`) önbellekte olmayan hakem cevabı artık açık hata: `JudgeNotCached` ("hakem önbellekte yok (soru …)"); cümle sessizce "hakem: hata" ile gizlenmiş sayılmaz. `evals.run_questions` ve `evals.run_documents` her sorudan sonra denetler.
+- Ölçümde hakemin süre sınırı 30 sn (`build_ask_deps(..., judge_limit_seconds)`; uygulamada 2,5 sn değişmedi). Neden: süresi aşan çağrı önbelleğe yazılmaz; 2,5 sn sınırıyla yenileme koşusu ile önbellekten koşu ayrışırdı. Ölçüm hakemin kararını ölçer, süresini değil; süre aşımı gizlemeleri uygulama günlüğünden izlenir.
+- Test: önbellekte varsa istek gitmez; yoksa çevrimdışı koşu açık hata verir. Testler 2434 geçti, 17 xfail.
+
+**Taban 7 ve 11 koşulamadı (Windows).** Üretilmiş setlerin çalışma klasörü (`chunks.json`, indeks) ve cevap önbelleği bu makinede yok; önceki koşular Mac'te. Burada koşmak setlerin taranmış sayfalarını ve fotoğrafını yeniden okutmayı gerektirir (yeniden okuma; ekip açıkça istemedikçe yapılmaz). Yenileme ve ardından `--offline` koşusu Mac'te yapılacak; kabul (yanlış gösterilen 0; hakemin gizlediği doğru cümle vaka vaka; 40/40'tan düşen her soru) o koşuda ölçülür. Açık notlarda.
+
+**Kural E ölçümü (yalnız ölçüm, repo dışı; Terra, bütün kaynaklarla, cümle başına bir çağrı; uygulamadaki istem).** Soru: Kural E ([0032](#karar-0032); şablon satırı, "önekli etiketin değeri öneksiz etiket diye sunulmuş") kapalı varsayılsa hakem aynı cümleleri veto ediyor mu?
+
+- **Kural E'nin gizlediği 7 vaka: 6/7.** Veto: 2181, 2186, 2466, 2530, 2562 (2530 ile aynı girdi), 2594. **Kaçan: 2598** ("6013448 için beden aralığı XS-5XL'dir."; hakem: "Beden aralığı kaynakta ürünün ölçüm tablosuyla eşleşiyor."). Aynı cümleyi başka kaynak sırasıyla (M2697) veto etti.
+- Günlükte Kural E'yi tetikleyen bütün cümleler: 16 günlük kaydı, 10 ayrı girdi; veto 9/10 (kaçan yine 2598). Öbürleri: W2725 ve M2686, M2701, M2735, M2780, M2781 (aynı girdi; ölçüm 3'te veto), M2696, M2697, 2934.
+- Kural E'nin geçirdiği, "Size Range" / "Actual Sizes" / "Chart Size Range" alıntılı gösterilen cümleler: 10 ayrı girdi. Geçen 7 (hepsi doğru). Veto 3: 2193–2197'nin "The apparel chart size range is XS-5XL." cümlesi (doğru veto; bilinen gösterilmiş yanlış, Kural E geçiriyor) ve "Size Range" sorusuna "Actual Sizes XS-4XLT" diyen iki cümle (2530, 2562; [0059](#karar-0059)'da "tartışmalı" sayıldı). Gerçek yanlış veto 0.
+- **Sonuç: Kural E çıkarılamaz** (ölçüt 7/7 ve yanlış veto 0; 6/7). Kural E ile hakem birbirini tamamlıyor: hakem Kural E'nin geçirdiği "apparel chart size range" biçimini yakalıyor, Kural E hakemin kaçırdığı 2598'i. "Bir giren bir çıkar" için hakemin ürün sahibi istisnası sürüyor; çıkarılacak kural adayı yok.
+- Maliyet 0,021 $ (11 yeni çağrı; 9 girdi ölçüm 3'te aynı istemle ölçülmüştü, yeniden çağrılmadı).

@@ -8,7 +8,16 @@ from typing import Any
 import httpx
 import pytest
 
-from evals.answer_cache import CacheCounts, CachingTransport, OfflineMiss, Usage, usage_from_body
+from evals.answer_cache import (
+    JUDGE_LIMIT_SECONDS,
+    CacheCounts,
+    CachingTransport,
+    JudgeNotCached,
+    OfflineMiss,
+    Usage,
+    require_cached_judge,
+    usage_from_body,
+)
 from evals.gold import Carrier, GoldDocument, GoldQuestion, GoldSet, Outcome, QuestionKind
 from evals.run_questions import (
     DEFAULT_CACHE_DIR,
@@ -20,7 +29,10 @@ from evals.run_questions import (
     select_questions,
 )
 from tests.test_ask_pipeline import FakeClient, make_deps
+from visual_agent.domain.answer import ModelItem
 from visual_agent.domain.document import UNDETECTED_LANGUAGE
+from visual_agent.domain.result import Judgement
+from visual_agent.generation.helpers import JsonModel, make_judge
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
 
@@ -388,3 +400,35 @@ def test_set_documents_are_read_like_the_application(tmp_path: Path) -> None:
         (tmp_path / "a.md", "a.md", "A belgesi", UNDETECTED_LANGUAGE),
         (tmp_path / "b.md", "b.md", "B belgesi", UNDETECTED_LANGUAGE),
     ]
+
+
+def test_judge_reply_comes_from_the_cache_and_a_missing_one_fails_loudly(tmp_path: Path) -> None:
+    """Hakem cevabı önbelleğe girer (anahtar istek gövdesi); önbellekteyse istek gitmez. Çevrimdışı
+    koşuda önbellekte olmayan hakem cevabı açık hatadır, sessizce "hakem: hata" sayılmaz."""
+    upstream: list[httpx.Request] = []
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        upstream.append(request)
+        body = {"choices": [{"message": {"content": '{"veto": false}'}}], "usage": {"cost": 0.001}}
+        return httpx.Response(200, json=body)
+
+    item = ModelItem.model_validate(
+        {"metin": "İç paça 76,5.", "alintilar": [{"kaynak_no": 1, "metin": "Beden M: 76,5"}]}
+    )
+
+    async def judged(text: str, offline: bool) -> Judgement:
+        transport = CachingTransport(httpx.MockTransport(handle), tmp_path, offline=offline)
+        async with httpx.AsyncClient(transport=transport) as http:
+            client = JsonModel(http, "https://x/api/v1", "anahtar", "hakem/model", ("azure",), ())
+            judge = make_judge(client, "istem", JUDGE_LIMIT_SECONDS)
+            return await judge("İç paça kaç?", item.model_copy(update={"text": text}), [])
+
+    first = asyncio.run(judged(item.text, offline=False))
+    cached = asyncio.run(judged(item.text, offline=True))
+    missing = asyncio.run(judged("Başka cümle.", offline=True))
+
+    assert (first.status, cached.status, cached.cost_usd) == ("geçti", "geçti", 0.001)
+    assert len(upstream) == 1
+    require_cached_judge("s1", [first, cached])
+    with pytest.raises(JudgeNotCached, match="hakem önbellekte yok"):
+        require_cached_judge("s1", [cached, missing])

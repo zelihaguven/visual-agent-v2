@@ -47,7 +47,11 @@ def helper_model(
 
 
 def judge_for(
-    http: httpx.AsyncClient, settings: Settings, api_key: str, index: dict[str, ZdrEntry]
+    http: httpx.AsyncClient,
+    settings: Settings,
+    api_key: str,
+    index: dict[str, ZdrEntry],
+    limit_seconds: float = JUDGE_LIMIT_SECONDS,
 ) -> Judge | None:
     """Hakem ayarlıysa istemcisi (yalnız ZDR sağlayıcılarla); ayar boşsa None."""
     model = settings.judge_model.strip()
@@ -56,7 +60,7 @@ def judge_for(
     providers, ignored = select_providers(model, settings.judge_providers, index)
     url = str(settings.openrouter_url).rstrip("/")
     client = JsonModel(http, url, api_key, model, providers, ignored)
-    return make_judge(client, load_judge_prompt(), JUDGE_LIMIT_SECONDS)
+    return make_judge(client, load_judge_prompt(), limit_seconds)
 
 
 async def build_ask_deps(
@@ -66,6 +70,7 @@ async def build_ask_deps(
     catalog: DocumentCatalog,
     identifiers: IdentifierIndex,
     retriever: Retriever,
+    judge_limit_seconds: float = JUDGE_LIMIT_SECONDS,
 ) -> AskDeps:
     """Yalnız veri saklamayan (ZDR) sağlayıcılarla cevap ve yardımcı model istemcileri.
 
@@ -104,5 +109,5 @@ async def build_ask_deps(
         translation_limit_seconds=settings.translation_limit_seconds,
         rewrite_limit_seconds=settings.rewrite_limit_seconds,
         intent_limit_seconds=settings.intent_limit_seconds,
-        judge=judge_for(http, settings, api_key, index),
+        judge=judge_for(http, settings, api_key, index, judge_limit_seconds),
     )
