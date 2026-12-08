@@ -15,6 +15,11 @@ Mac'te tek oturum: hakemli cevap seti tabanını kurmak, iki okuma denemesini ya
 - Önce/sonra karşılaştırması yazılır: 33 V2 sorusu 8 Aralık tabanına göre (doğru gösterilen 9, yanlış 0), 13 arayüz sorusu `hakem-ac` ölçümüne göre (doğru gösterilen 8, yanlış 0) ([00](00_durum.md), "Son ölçüm").
 - Adım 2 ve 3'ün her biri kendi dalında; inceleme ikinci kez kural 1 açığı bulursa değişiklik geri alınır, açıklar koruma testi kalır ([02](02_calisma_kurallari.md), "Kural değişiklikleri").
 - Windows paketi üretilir; adı ve sha256'sı 00'a yazılır.
+- **Sınırlar** (ürün sahibinin 2026-12-08 Mac planı): bulut toplam ≤ 1,50 $; yeniden işleme 0,50 $'ı aşarsa dur. Cevap istemi ve hakem istemi değişmez. Mac'te dal birleştirilebilir ([02](02_calisma_kurallari.md), "Çalışma biçimi").
+- Okuma değişiklikleri önce ölçüm kopyasında, önbellekten, bulut kapalı ölçülür (B2 + 313 değer); gerçek yeniden işleme yalnız 4. adımda.
+- Adım 2 kabul: F3–F5 açılır, açılan her değer sayfa görüntüsüyle doğru; B2'de gösterilen yanlış artmaz; 313 değerde değişen her değer listelenir.
+- Adım 3 kabul: 40 satırlık örnekte yanlış bağ 0 (sayfa görüntüsüyle); B2 ve 313 değer gerilemez; F1, F2, F16 için doğru satırın parçası ne taşıyor (önce/sonra) yazılır.
+- Adım 5 kabul: yanlış gösterilen 0; doğru gösterilen gerilemez.
 
 ## Girdiler
 
@@ -34,12 +39,17 @@ Mac'te tek oturum: hakemli cevap seti tabanını kurmak, iki okuma denemesini ya
 
 ## Adımlar
 
-1. **Hakemli taban 7 ve 11:** bir kez çevrimiçi (önbellek hakem cevaplarıyla yenilenir; tahmini 0,15–0,25 $), sonra bir kez `--offline` ([0062](kararlar/olcum.md#karar-0062)).
+Ayrıntıların kaynağı: ürün sahibinin 2026-12-08 Mac planı.
+
+1. **Hakemli taban 7 ve 11:** bir kez çevrimiçi (önbellek hakem cevaplarıyla yenilenir; tahmini 0,15–0,25 $), sonra bir kez `--offline` ([0062](kararlar/olcum.md#karar-0062)). Ölçümde hakem 30 sn sınırla önbellekten çalışır; her koşuda 2,5 sn'yi aşan hakem çağrısı sayısı ayrıca yazılır (uygulamada gizlenirdi).
 2. **Belirsiz işaretin okumada hücreye bağlanması** (dal `isaret-hucre-okuma`): 0054'ün kalan yolu; doğrulayıcıda yeniden denenmez ([0054](kararlar/dogrulama.md#karar-0054)).
-3. **Form satırları** (dal `form-satiri-2`): 0050'nin tek yeniden denemesi ([0050](kararlar/parcalama-ve-donusturme.md#karar-0050)).
-4. **Tek yeniden işleme:** oturumun sonunda, yalnız kural sürümü değişen belgelerde; önce okuma setiyle önbellekten ölçülür ([02](02_calisma_kurallari.md), "Harcama ve yeniden işleme").
-5. **Değerlendirme, hakem açık** (önce 33 soruluk taban dosyası Windows'tan Mac'e taşınır): B2, 313 değer, taban 7 ve 11, 33 V2 sorusu birer kez, 13 arayüz sorusu üçer kez; önce/sonra yukarıdaki tabanlara göre.
-6. **Windows paketi** ([açık notlar](acik-notlar.md), "Windows'a veri gönderme").
+   - Okuma, tablo satırı parçasında belirsiz sözcüğü hücresiyle yazar (biçimi Claude Code seçer, gerekçesini yazar; kural sürümü artar).
+   - Doğrulayıcı yalnız değerin hücresi ya da onun etiketi / satır adı belirsizse gizler; hücre bilgisi yoksa bugünkü gibi davranır.
+   - Koruma: 0054'teki 45 vaka ve xfail'ler; DE141 ("3 3/4", görüntüde "¾") gizli kalır.
+3. **Form satırları** (dal `form-satiri-2`): 0050'nin tek yeniden denemesi ([0050](kararlar/parcalama-ve-donusturme.md#karar-0050)). Oturum 2'deki yaklaşım (iki okumada aynı çifti veren satırlara etiket-değer eşlemesi), tek deneme; 0050'nin koruma testleri değişmeden geçer.
+4. **Tek yeniden işleme:** oturumun sonunda, yalnız kural sürümü değişen belgelerde; önce okuma setiyle önbellekten ölçülür ([02](02_calisma_kurallari.md), "Harcama ve yeniden işleme"). Önce `data/` yedeği alınır; süre, belge sayısı, bulut isteği ve maliyet yazılır; "Eski kural" 0 olmalı.
+5. **Değerlendirme, hakem açık** (önce 33 soruluk taban dosyası Windows'tan Mac'e taşınır): B2, 313 değer, taban 7 ve 11, 33 V2 sorusu birer kez, 13 arayüz sorusu üçer kez; önce/sonra yukarıdaki tabanlara göre. Yanlış gösterilen her cevap tek satır yazılır.
+6. **Windows paketi** ([açık notlar](acik-notlar.md), "Windows'a veri gönderme"): yeni paket, sha256 ve açık notlar güncellenir; eski paket geçersiz.
 
 ## Kontrol
 

@@ -25,7 +25,7 @@ Bugüne kadar alınmış kararlar konusuna göre ayrı dosyalarda. Bir görevde 
 **Bir şeyi önermeden önce kapanmış mı diye ara:**
 
 ```
-grep -rniE "yapılmayacak|geri alındı|geri çekildi|elendi|çıkarıldı|reddedildi" docs/kararlar docs/_archive docs/acik-notlar.md
+grep -rniE "yapılmayacak|geri alındı|geri çekildi|elendi|çıkarıldı|reddedildi|kapandı|denenmez|kullanılmıyor|eklenmedi|kaldırıldı" docs/kararlar docs/_archive docs/acik-notlar.md
 ```
 
 Konuya daraltmak için komutun sonuna `| grep -iF '<sözcük>' | cut -c1-240` ekle (ör. `'reranker'`, `'"$"'`).

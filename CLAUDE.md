@@ -28,7 +28,7 @@ Burada birer satır; tam metin, güvencenin sınırı ve "senin için anlamı" [
 1. Önce [docs/00_durum.md](docs/00_durum.md), sonra [docs/01_aktif_gorev.md](docs/01_aktif_gorev.md). Başka belgeyi yalnız aşağıdaki tablo gösteriyorsa aç; bir görevde bütün karar dosyalarını okuma.
 2. Kod, kural, ölçüm, PR ya da rapor işine başlamadan önce [docs/02_calisma_kurallari.md](docs/02_calisma_kurallari.md).
 3. Bir şeyi önermeden önce kapanmış mı diye ara (yeni kanıt yoksa önerilmez; 02, "Kapanan karar"):
-   `grep -rniE "yapılmayacak|geri alındı|geri çekildi|elendi|çıkarıldı|reddedildi" docs/kararlar docs/_archive docs/acik-notlar.md | grep -iF '<konu>' | cut -c1-240`
+   `grep -rniE "yapılmayacak|geri alındı|geri çekildi|elendi|çıkarıldı|reddedildi|kapandı|denenmez|kullanılmıyor|eklenmedi|kaldırıldı" docs/kararlar docs/_archive docs/acik-notlar.md | grep -iF '<konu>' | cut -c1-240`
    Çıktı yalnız başlığı verir; koşul için o kararın bölümünü aç, dosyanın bütününü değil.
 4. Büyük işlerde ve "Önce ekibe sor" listesindeki işlerde plan 01'e yazılır ve tek onay beklenir; küçük düzeltmelerde onay beklenmez.
 5. Görev bitince 01'in sonucu 00'a tek satır geçer, 01 şablona döner. Durum yalnız 00'da tutulur; karar değişince ilgili `docs/kararlar/<konu>.md` ve 00 aynı PR'da güncellenir.

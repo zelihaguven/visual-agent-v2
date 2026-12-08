@@ -24,7 +24,7 @@ Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında
 ## V2 sırası
 
 1. **Mac oturumu** (hakemli taban, iki okuma denemesi, tek yeniden işleme, değerlendirme, Windows paketi): [01_aktif_gorev.md](01_aktif_gorev.md).
-2. **Başlık onayı:** V2 sonuna ertelendi, tek soru B2 (ürün sahibi, 2026-12-08).
+2. **Başlık onayı:** V2 sonuna ertelendi, tek soru B2 (danışman önerisi, ürün sahibi kabulü, 2026-12-08).
 3. **V2 listesinin kalanı, olduğu sırayla** (numaralar [V1 özeti](_archive/v1-ozet.md), "V2 listesi"):
    - 2: Kural 8'in kalanı. Form satırları Mac oturumunun 3. adımında; satırlara sütun adı kalır ([0050](kararlar/parcalama-ve-donusturme.md#karar-0050)).
    - 3: Para birimi "$"ın okuyucu parçasında kalması; deneme geri alındı, yeniden deneme koşulu kararda ([0048](kararlar/parcalama-ve-donusturme.md#karar-0048)).
@@ -49,8 +49,8 @@ Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında
 2. Tolerans denetimi silinsin mi ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
 3. Ses yüklemesi 1 MB üstünde geçici dosyaya düşebilir; yükleme bellekte mi tutulsun ([açık notlar](acik-notlar.md), "Uygulama").
 4. Koruma testi olmayan geri alınmış kararlar: 0020, 0030, 0032, 0034 ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
-5. Ölçümde hakemin süre sınırı 30 sn kalsın mı ([0062](kararlar/olcum.md#karar-0062)).
-6. Büyüklük hedefini (~10 bin token) tutmayan karar dosyaları daha da bölünsün mü: okuma-ocr, dogrulama, surec-ve-turlar, olcum, parcalama-ve-donusturme, dogrulama-niteleyici, cevap-modeli ([kararlar dizini](kararlar/CONTEXT.md)).
+
+Kapanan (2026-12-08): karar dosyaları daha da bölünsün mü (okuma-ocr, dogrulama, surec-ve-turlar, olcum, parcalama-ve-donusturme, dogrulama-niteleyici ve cevap-modeli ~10 bin token hedefini tutmuyor): şimdilik hayır (ürün sahibi, 2026-12-08). Ölçümde hakemin süre sınırı: 30 sn kalır ([0062](kararlar/olcum.md#karar-0062)).
 
 ## Açık kural 1 riskleri
 
