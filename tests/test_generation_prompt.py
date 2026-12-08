@@ -121,4 +121,5 @@ def test_table_row_quote_may_run_to_the_value_cell_beyond_the_plain_text_limit()
 
     assert limit == 600
     assert f"en fazla {limit} karakter" in prompt
-    assert "Düz metinde en fazla 150 karakter" in prompt
+    assert "Düz metinde: cümlenin dayandığı en kısa kaynak parçası, en fazla 150 karakter" in prompt
+    assert prompt.count("en kısa kaynak parçası") == 1

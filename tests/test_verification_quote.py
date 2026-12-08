@@ -233,7 +233,10 @@ CUT_SOURCE = (
     " belirtilen değerlere göre seçilmeli ve her vardiya başında kontrol edilmelidir ve kayıt"
     " tutulur."
 )
-CUT_HEAD = CUT_SOURCE.removesuffix(" kayıt tutulur.")
+# Kesik alıntı hoşgörüsü yalnız 135-150 karakterde açıktır (kararlar 0055); baş, kuyruğuyla
+# birlikte o aralıkta kalacak yerden başlar.
+CUT_LONG_HEAD = CUT_SOURCE.removesuffix(" kayıt tutulur.")
+CUT_HEAD = CUT_LONG_HEAD.removeprefix("Dikiş makinesi ayarlarında kullanılacak iğne ")
 
 
 def test_cut_quote_cannot_add_a_number_in_its_unchecked_tail() -> None:
@@ -399,10 +402,10 @@ WORD_SOURCE = (
     " sonuçları üretim alanındaki vardiya amiri tarafından günde iki kez - gerekirse daha sık"
     " kontrol edilir ve bakım formuna işlenir."
 )
-WORD_HEAD = WORD_SOURCE[: WORD_SOURCE.index(" kez - ")]
-DASH_HEAD = WORD_SOURCE[: WORD_SOURCE.index(" kontrol")]
-BAR_SOURCE = "Hat A|Hat B: " + WORD_SOURCE
-BAR_HEAD = "Hat A|Hat B: " + WORD_HEAD + " kez"
+WORD_HEAD = WORD_SOURCE[: WORD_SOURCE.index(" kez - ")].removeprefix("Makinenin yağ ")
+DASH_HEAD = WORD_SOURCE[WORD_SOURCE.index("bakım") : WORD_SOURCE.index(" kontrol")]
+BAR_SOURCE = "Hat A|Hat B: " + WORD_SOURCE[WORD_SOURCE.index("gerginliği") :]
+BAR_HEAD = BAR_SOURCE[: BAR_SOURCE.index(" kez - ")] + " kez"
 PATHS = (
     "üretim/planlama/haftalık/çizelge/arşivi",
     "üretim/kalite/kontrol/haftalık/ölçüm/raporları",
@@ -504,7 +507,7 @@ def test_skipped_cells_returns_the_whole_cells_or_nothing(
 # geçer; açık kalanı (boşlukla uzatılmış alıntı) xfail'dir ve kapanınca kendiliğinden kırılır.
 
 _KNOWN_GAP_HEAD = (
-    "Makine her vardiya başında temizlenir ve yağ seviyesi kontrol edilir, ardından deneme "
+    "Vardiya başında temizlenir ve yağ seviyesi kontrol edilir, ardından deneme "
     "dikişi atılır ve sonuç forma yazılır, form amire teslim ed"
 )
 
@@ -528,14 +531,14 @@ def test_quote_cannot_start_inside_a_leading_decimal_a_spaced_minus_or_a_fractio
 @pytest.mark.xfail(strict=True, reason="açık: kesik alıntı kapısı alıntının ham uzunluğuna bakıyor")
 def test_quote_padded_with_spaces_is_not_a_cut_quote() -> None:
     """Kaynakta yalnız "Dikiş" var; boşlukla 135 karaktere uzatılan alıntının sonu uydurma."""
-    padded = "Dikiş" + " " * 140 + "yapılmaz"
+    padded = "Dikiş" + " " * 125 + "yapılmaz"
     assert not quote_matches(padded, "Dikiş iki iğne ile atılır.", "tr")
 
 
 @pytest.mark.parametrize("tail", [" yirmi kez", " yüz kez", " twenty times"])
 def test_cut_quote_tail_cannot_carry_a_number_word_above_twelve(tail: str) -> None:
     """Kuyruktaki "on iki" gibi "yirmi", "yüz", "twenty" de sayı sözcüğüdür."""
-    assert len(_KNOWN_GAP_HEAD) >= 135
+    assert 135 <= len(_KNOWN_GAP_HEAD + tail) <= 150
     assert not quote_matches(_KNOWN_GAP_HEAD + tail, _KNOWN_GAP_HEAD + "ilir.", "tr")
 
 
@@ -555,7 +558,8 @@ def test_word_that_only_contains_a_number_word_does_not_block_a_cut_quote(tail: 
 
 
 def test_large_number_word_in_the_matched_head_does_not_block_a_cut_quote() -> None:
-    head = "Kumaş yüz yüze katlanır ve bin dikişte bir kontrol edilir; " + _KNOWN_GAP_HEAD
+    head = "Kumaş yüz yüze katlanır ve bin dikişte bir kontrol edilir; " + _KNOWN_GAP_HEAD[53:]
+    assert 135 <= len(head + " kex") <= 150
     assert quote_matches(head + " kex", head + "ilir.", "tr")
 
 
@@ -709,8 +713,10 @@ def test_uncut_row_quote_cannot_stop_inside_a_fraction_or_change_a_cell(end: str
     assert not quote_matches(quote, LONG_ROW, "en")
 
 
-@pytest.mark.xfail(strict=True, reason="açık: düz metinde 150'yi aşan alıntının kuyruğu hoşgörülür")
-def test_plain_quote_beyond_the_prompt_limit_is_not_a_cut_quote() -> None:
-    """Şema düz metinde de 600'e izin verir; 150 sınırı yalnız istemde (kararlar 0055)."""
-    assert len(CUT_HEAD) > 150
-    assert not quote_matches(CUT_HEAD + " rpm", CUT_SOURCE, "tr")
+@pytest.mark.parametrize("tail", [" rpm", " kayıt tutx", " edilmeli"])
+def test_plain_quote_beyond_the_prompt_limit_is_not_a_cut_quote(tail: str) -> None:
+    """Düz metinde 150'yi aşan alıntıyı kesen bir sınır yoktur; sonu kaynakta yazmıyorsa
+    reddedilir (kararlar 0055). Birebir geçen uzun alıntı kabul edilir."""
+    assert len(CUT_LONG_HEAD) > 150
+    assert quote_matches(CUT_LONG_HEAD, CUT_SOURCE, "tr")
+    assert not quote_matches(CUT_LONG_HEAD + tail, CUT_SOURCE, "tr")

@@ -9,7 +9,7 @@ KURALLAR
    - Kaynaklar soruyla kısmen ilgiliyse sadece kaynakta yazan kısmı cevapla, eksik kısmı "kaynaklarda yok" diye belirt.
 
 2. Önce alıntı
-   - "cevap" bir listedir; her öğe bir cümle ya da bir adımdır. Her öğede ÖNCE "alintilar": o cümlenin dayandığı 1-2 kaynak parçası (her biri kendi kaynak numarasıyla), kaynaktaki dilinde ve KELİMESİ KELİMESİNE (cümlenin dayandığı en kısa kaynak parçası; çevirme, kısaltma, düzeltme. Düz metinde en fazla 150 karakter. Hücreleri " | " ile ayrılan tablo satırında alıntıyı satırın başından cümledeki değerin hücresine kadar yaz, hücreyi ortasından kesme; gerekirse satırın tamamı, en fazla 600 karakter) ; SONRA "metin": cümlenin kendisi.
+   - "cevap" bir listedir; her öğe bir cümle ya da bir adımdır. Her öğede ÖNCE "alintilar": o cümlenin dayandığı 1-2 kaynak parçası (her biri kendi kaynak numarasıyla), kaynaktaki dilinde ve KELİMESİ KELİMESİNE (çevirme, kısaltma, düzeltme. Düz metinde: cümlenin dayandığı en kısa kaynak parçası, en fazla 150 karakter. Hücreleri " | " ile ayrılan tablo satırında: satırın başından cümledeki değerin hücresine kadar, hücreyi ortasından kesmeden, en fazla 600 karakter) ; SONRA "metin": cümlenin kendisi.
    - Her cümle kendi alıntısına dayanmalı: Cümledeki her sayı, kod ve teknik ad o öğenin alıntılarında geçmeli.
    - Adımları ayrı öğeler olarak sırala; adım numarası yazma, sıra öğe sırasıdır.
 

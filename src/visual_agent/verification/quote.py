@@ -151,14 +151,13 @@ def _written_tail(quote: str, normalized_words: list[str], head_count: int) -> s
 
 
 def _at_limit(quote: str) -> bool:
-    """Alıntı kesilebildiği uzunlukta mı.
-
-    Hücreli alıntıyı 150 ile şema sınırı arasında kesen bir sınır yoktur (kararlar 0055); o
-    aralıkta sonu bozuk alıntı hoşgörülmez.
-    """
+    """Alıntı kesilebildiği uzunlukta mı: düz metinde istemin sınırına, hücreli alıntıda ayrıca
+    şemanın sınırına dayanmışsa. İkisinin arasında alıntıyı kesen bir sınır yoktur (kararlar
+    0055); orada sonu bozuk alıntı hoşgörülmez."""
     length = len(quote)
-    uncut_row = _CELL_SEPARATOR in quote and QUOTE_LIMIT < length < ROW_QUOTE_LIMIT - _CUT_MARGIN
-    return length >= QUOTE_LIMIT - _CUT_MARGIN and not uncut_row
+    if length > QUOTE_LIMIT:
+        return _CELL_SEPARATOR in quote and length >= ROW_QUOTE_LIMIT - _CUT_MARGIN
+    return length >= QUOTE_LIMIT - _CUT_MARGIN
 
 
 def _cut_prefix_matches(quote: str, normalized_source: str, form: Form, language: str) -> bool:
