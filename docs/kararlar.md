@@ -2963,3 +2963,29 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - **Sınır:** değişikliğin açtığı ikinci açıkta geri alma aynen geçerli. İncelemenin önerisi ürün sahibince onaylandı (2026-12-08) ve CLAUDE.md'nin aynı maddesine eklendi: "Değişiklik ana daldaki bir açığın görülme yolunu genişletiyorsa, açığı değişiklik açmış sayılır." Ana dalda da olan açık, değişikliğin "doğrulanmış yanlış 0" iddiasının dışında kalır; raporda ayrıca yazılır.
 - Kod değişmedi.
 
+
+<a id="karar-0055"></a>
+
+### 0055: Tablo satırı alıntısı 600 karaktere kadar uzar; cevap istemi ve şema değişti (2026-12-08, Windows, `alinti-siniri`; ürün sahibi onayı)
+
+- **Sorun (gerçek tanı):** V2 taban koşusunda (günlük 2709, 2714, 2716, 2722) model doğru değeri söyledi ama alıntı şemadaki 150 karakterde kesildi; değerin ya da varyantın hücresi alıntıya girmedi ("cümlede kendi alıntısında olmayan sayı", "alıntı birebir değil": "4XL: 3"te kesik, "varyant hücresi alıntıda değil"). Gerçek belgelerdeki 4.295 tablo satırının %42'si 150 karakterden uzun (ortanca 117, %95'lik 323, %99'luk 779, en uzun 1.766).
+- **Değişiklik (istem ve şema; doğrulayıcı değişmedi):** `answer_v1.md` 2. kural: düz metinde en fazla 150 karakter kalır; hücreleri " | " ile ayrılan tablo satırında alıntı satırın başından cümledeki değerin hücresine kadar yazılır, hücre ortasından kesilmez, gerekirse satırın tamamı, en fazla 600 karakter. `answer_v1.schema.json`: alıntı `maxLength` 150 → 600.
+- **Neden 600, neden düz metin 150 kaldı:** hedef satırlarda değerin hücresi 135–451. karakterde bitiyor; 600 satırların %98,3'ünün tamamını kapsar. Daha uzun satırda (RL AQL tabloları, 1.100+) alıntı değerin hücresinde biter. Cevap çıktı sınırı (1.200 belirteç) değişmedi; iki tam satır alıntısı sığar. Düz metinde kesilen alıntı vakası yok ve kısa alıntı ilk doğrulanmış cümlenin süresini korur.
+- **Doğrulayıcı gözden geçirildi, dokunulmadı:** kesik alıntı hoşgörüsü (`quote._at_limit`, 135 karakter ve üstü) uzunluğa bakar; şemanın 600'de keseceği alıntı da bu yoldan geçer (yeni test). Hoşgörüyü yalnız sınıra dayanan alıntıya daraltmak denendi; mevcut 18 test 150'den uzun kesik alıntı kurduğu için geri alındı. Bilinen sonuç: 135 karakterden uzun alıntı artık daha sık olacak (bu koşuda 38 alıntının 17'si 150'den uzun, en uzunu 344, 600'e dayanan 0); hoşgörünün türü aynı, görülme sıklığı artar. `test_quote_padded_with_spaces_is_not_a_cut_quote` açığı (xfail) aynı duruyor.
+- **Günlük tekrarı:** doğrulayıcı değişmediği için aynı (751 cevap, 841 cümle; gösterilen 578 / 578, açılan 0, yeni gizlenen 0).
+- **Canlı (33 soru, hedefler ve F1 üçer koşu; günlük 2779–2824, 0,013 $):** yanlış gösterilen 0.
+
+  | Hedef | Taban | Bu dal (3 koşu) |
+  |---|---|---|
+  | F13 TT-100157, 001 kodu | gizli | 3/3 gösterildi ("Black"; alıntı 339 karakter) |
+  | F15 6028355 Tall inseam MD | gizli | 3/3 gösterildi (34) |
+  | R3 RL 501+ Measurement numune | gizli | 3/3 gösterildi (32; alıntı 344 karakter) |
+  | F8 6029278 beyaz gövde kumaşı | gizli | 0/3: üçünde seçeneksiz netleştirme ("Hangi gövde kumaşı?") |
+  | B1 dikiş payı | gizli | 0/3: "alıntılar farklı kaynaklardan birleştirilmiş" (alıntı sınırıyla ilgisi yok) |
+  | F1 6013448 beden aralığı (D6 bekçisi) | gizli | 1 seçeneksiz netleştirme, 2 gizli (ham değer "XS-5XL", şablon satırı; Kural E tuttu) |
+
+- **Kabul ölçütü tutmayan yer:** tabanda gösterilen 9 sorudan ikisi bu koşuda gizlendi. F14 (looper): model bu kez "140.0000 m" yazdı ("kaynakta yazmayan birim"). F18 (Chest Width LG): model "LG: 25" yerine satırı baştan alıntıladı, tolerans hücresinin belirsiz işareti gizledi. İkisi aynı gün eski istemle ([0054](#karar-0054) koşusu, 2759 ve 2763) de gizlendi; taban tek koşuydu. F18 türü gizleme uzun alıntıyla artar ve 0054 ile kapanır: bu dalın F3–F6 cevapları (2784–2787) 0054 doğrulayıcısıyla gösterilir.
+- **Süre ve maliyet (günlükten):** ilk doğrulanmış cümle ortancası taban 2,72 sn (9 cevap), bu dal 2,17 sn (16 cevap); cevap başına ortalama maliyet 0,000294 $ → 0,000289 $.
+- **Açık kalan:** F8'de netleştirme (taban 1 koşuda gizli, burada 3/3 netleştirme): istem değişikliğinin yan etkisi olabilir, tek soruda görüldü; izlenecek.
+- **Testler:** `test_table_row_quote_may_run_to_the_value_cell_beyond_the_plain_text_limit` (şema sınırı ve istemdeki sayılar birlikte), `test_long_row_quote_matches_and_may_be_cut_at_the_schema_limit`.
+- Yeniden işleme, yeniden okuma yok; kural sürümü değişmedi.

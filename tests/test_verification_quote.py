@@ -670,3 +670,15 @@ def test_trailing_slash_is_open_only_near_the_length_limit(length: int, expected
 )
 def test_only_a_slash_between_digits_ties_a_fraction(source: str, quote: str) -> None:
     assert quote_matches(quote, source, "tr")
+
+
+def test_long_row_quote_matches_and_may_be_cut_at_the_schema_limit() -> None:
+    """Tablo satırı alıntısı 600 karaktere kadar uzar (kararlar 0055); şema sınırında kesilen
+    alıntı 150'de kesilen gibi kesrin çizgisinde bitebilir."""
+    row = " | ".join(f"Beden {size}: {size} 1/2" for size in range(30, 90))
+    assert quote_matches(row[:300].rpartition(" | ")[0], row, "tr")
+    cut = row[:600]
+    while not cut.endswith("1/"):
+        cut = cut[:-1]
+    assert not contains_whole(row, cut)
+    assert quote_matches(cut, row, "tr")
