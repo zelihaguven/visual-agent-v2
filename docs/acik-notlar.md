@@ -15,7 +15,7 @@ Sonraya bırakılan konular; en üstte "Nerede kaldık" (son durum), en sonda ve
 - **Mac oturumu 4 (2026-12-06): ana plan 5. ve 6. adım bitti; V1 kapandı.**
   - **Kapanış testi** (12 soru; "Elle kapanış testi" tablosu): doğru 6, gizli 3, bulunamadı 3, **yanlış 0**. Ürün sahibinin isteğiyle Claude sordu (günlük 2683–2696, 0,004 $).
   - **B2-14-7:** anahtarın Türkçe notu virgülsüz yazıldı ([0051](kararlar.md#karar-0051) eki); 313 değerde değişen yalnız bu madde, gösterilen 272 → 273.
-  - **CLAUDE.md:** "tek düzeltme turu" yalnız değişikliğin açtığı açıklar için ([0053](kararlar.md#karar-0053)).
+  - **CLAUDE.md:** "tek düzeltme turu" yalnız değişikliğin açtığı açıklar için ([0053](kararlar.md#karar-0053)); ana daldaki bir açığın görülme yolunu genişleten değişiklik açığı açmış sayılır (onay 2026-12-08).
   - **Windows paketi** `~/va-veri-20261205.zip` (aşağıda "Windows veri paketi"); `va-veri-20261204b.zip` geçersiz.
   - Sürüm özeti `ozet.md`'de (V1'in son durumu, bilinen kural 1 açıkları, V2 listesi, ekibe devredilenler).
 - **Mac oturumu 3 (2026-12-05): ana plan 3. ve 4. adım bitti.**

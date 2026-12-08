@@ -62,7 +62,7 @@ Repo sade kalmalı. Daha önce "overengineered" bulundu; bunu tekrarlama.
 - **İstisna: gösterilmiş yanlış değer.** Canlıda ya da ölçümde gösterilmiş yanlış değeri kapatan sıkılaştırma hemen girer (kural 1 önceliklidir); çıkarılacak kural aynı raporda aday olarak yazılır.
 - **Gevşetme yalnız gerçek tanıyla.** Muafiyet ya da gevşetme yalnız soru günlüğündeki gerçek tanıya (`problem_details`) dayanır; yeniden kurguya ya da tahmine dayanmaz.
 - **Birleştirme ve kaldırma.** Kaldırılan ya da birleştirilen kuralın mevcut testleri değiştirilmeden geçmeli. Eski kuralları tek adla çağıran sarmalayıcı birleştirme sayılmaz: denetim sayısı ve satır sayısı düşmeli. Gizleme gerekçesi günlükte ayırt edilebilir kalmalı.
-- **Tek düzeltme turu.** İnceleme bir değişiklikte kural 1 açığı bulursa bir kez düzeltilir. İkinci açıkta değişiklik geri alınır, açıklar koruma testi olarak kalır, karar kararlar.md'ye yazılır. Bu kural değişikliğin açtığı açıklar içindir; incelemenin bulduğu, ana dalda da var olan açıklar açık notlara yazılır ve geri almaya gerekçe olmaz.
+- **Tek düzeltme turu.** İnceleme bir değişiklikte kural 1 açığı bulursa bir kez düzeltilir. İkinci açıkta değişiklik geri alınır, açıklar koruma testi olarak kalır, karar kararlar.md'ye yazılır. Bu kural değişikliğin açtığı açıklar içindir; incelemenin bulduğu, ana dalda da var olan açıklar açık notlara yazılır ve geri almaya gerekçe olmaz. Değişiklik ana daldaki bir açığın görülme yolunu genişletiyorsa, açığı değişiklik açmış sayılır.
 - **Kapanan karar.** kararlar.md'de "yapılmayacak", "geri çekildi" ya da "elendi" yazan bir şeyi yeniden önermek için yeni kanıt gerekir: yeni ölçüm, yeni belge türü ya da değişen gereksinim.
 
 ## Ölçüm

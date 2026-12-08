@@ -104,7 +104,7 @@ istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayr
 - **Form satırlarında etiket (kural 8, [0050](kararlar.md#karar-0050)):** föylerin kapak formu gibi tablolarda "etiket: değer" eşlemesi denendi (203 satır, ölçüm aynı); doğrulayıcı satırın ilk hücresindeki birimi bütün satıra saydığı için yanlış birim doğrulanmış gösterilebiliyordu. Geri alındı; açıklar koruma testi. Satırlar okunduğu gibi kalıyor.
 - **Okuma setinin anahtarı ([0051](kararlar.md#karar-0051)):** 13 maddede anahtar okunan değerden başka yazıyordu (değer aynı); 11 madde kaynaktaki yazıma çevrildi, 2 madde için puanlayıcı parçadaki notu da düşürüyor. 313 değerde gösterilen 249 → 262; yeni taban bu ölçüm.
 - **Satırın ilk hücresindeki birim (kural 1, [0052](kararlar.md#karar-0052)):** ilk hücrenin birimi satırın bütün değerlerine artık yalnız ilk hücre rakamsız bir satır adıysa (devrik tablo, "Tork (Nm)") sayılıyor; "Torque: 25 (Nm) | Speed: 1500" satırında "1500 Nm" düz alıntıyla geçmiyor; "…" ile birleştirilmiş alıntıda ve üç başka yolda ana daldaki gibi geçiyor (ikinci inceleme). Günlük tekrarında gösterilen 360 / 360, yeni gizlenen 0, açılan 0; indekste değişen satır 1.
-- **Tek düzeltme turu ([0053](kararlar.md#karar-0053)):** yalnız değişikliğin açtığı açıklar için; incelemenin bulduğu, ana dalda da olan açıklar açık notlara yazılır, geri almaya gerekçe olmaz.
+- **Tek düzeltme turu ([0053](kararlar.md#karar-0053)):** yalnız değişikliğin açtığı açıklar için; incelemenin bulduğu, ana dalda da olan açıklar açık notlara yazılır, geri almaya gerekçe olmaz. Değişiklik ana daldaki bir açığın görülme yolunu genişletiyorsa açığı değişiklik açmış sayılır (onay 2026-12-08).
 
 ## V2 listesi (öncelik sırasıyla)
 
