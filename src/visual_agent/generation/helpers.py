@@ -1,13 +1,15 @@
 """Yardımcı model çağrıları: kısa, JSON dönen istekler (ZDR zorunlu) ve onları kullanan işler.
 
-Sorgu çevirisi, takip sorusunu tamamlama, niyet sınıflandırma ve belge konu adı. Cevap modeli
+Sorgu çevirisi, takip sorusunu tamamlama, niyet sınıflandırma, belge konu adı ve hakem. Cevap modeli
 buradan geçmez (`openrouter.py`).
 """
 
 import asyncio
 import base64
 import json
+import logging
 import re
+import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -15,7 +17,11 @@ from typing import Any, Literal, cast, get_args
 
 import httpx
 
+from visual_agent.domain.answer import ModelItem
+from visual_agent.domain.result import Hit, Judgement
 from visual_agent.generation.openrouter import ZERO_RETENTION
+
+logger = logging.getLogger(__name__)
 
 # --- json_model --------------------------------------------------------------------------------
 # Kısa, JSON dönen yardımcı model çağrıları. ZDR her çağrıda zorunludur.
@@ -50,7 +56,9 @@ class JsonModel:
             constraints["ignore"] = list(self.ignored_providers)
         return constraints
 
-    async def _content(self, messages: list[dict[str, Any]], max_tokens: int, **extra: Any) -> str:
+    async def _body(
+        self, messages: list[dict[str, Any]], max_tokens: int, **extra: Any
+    ) -> dict[str, Any]:
         response = await self.http.post(
             f"{self.base_url}/chat/completions",
             headers={"Authorization": f"Bearer {self.api_key}"},
@@ -65,19 +73,33 @@ class JsonModel:
             },
         )
         response.raise_for_status()
-        body = response.json()
+        body: dict[str, Any] = response.json()
         used = HELPER_PROVIDERS.get()
         if used is not None and body.get("provider"):
             used.append(str(body["provider"]))
+        return body
+
+    async def _content(self, messages: list[dict[str, Any]], max_tokens: int, **extra: Any) -> str:
+        body = await self._body(messages, max_tokens, **extra)
         return str(body["choices"][0]["message"]["content"] or "")
 
     async def complete(self, system: str, user: str, max_tokens: int) -> dict[str, Any]:
         """Modelin döndürdüğü JSON nesnesi; nesne yoksa boş sözlük."""
+        return (await self.complete_with_cost(system, user, max_tokens))[0]
+
+    async def complete_with_cost(
+        self, system: str, user: str, max_tokens: int, **extra: Any
+    ) -> tuple[dict[str, Any], float]:
+        """`complete` ve çağrının maliyeti (USD). Sağlayıcı maliyeti yalnız istenince bildirir
+        (`usage={"include": True}`); istenmediyse 0. İstek gövdesi `complete` ile aynı kalır:
+        ölçüm önbelleği gövdeye göre anahtarlanır."""
         messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-        content = await self._content(messages, max_tokens, response_format={"type": "json_object"})
-        match = _OBJECT_RE.search(content)
+        body = await self._body(
+            messages, max_tokens, response_format={"type": "json_object"}, **extra
+        )
+        match = _OBJECT_RE.search(str(body["choices"][0]["message"]["content"] or ""))
         parsed: dict[str, Any] = json.loads(match.group(0)) if match else {}
-        return parsed
+        return parsed, float((body.get("usage") or {}).get("cost") or 0.0)
 
     async def read_image(self, prompt: str, png: bytes, max_tokens: int) -> str:
         """Görüntü okuması (sayfa okuyucusunun ikinci okuması): modelin düz metni. Çıktı biçimi
@@ -263,6 +285,72 @@ def make_rewriter(client: JsonModel) -> Rewriter:
         return _parse_rewrite(await client.complete(_REWRITE_PROMPT, user, _REWRITE_MAX_TOKENS))
 
     return rewrite
+
+
+# --- judge -------------------------------------------------------------------------------------
+# Hakem (pilot, kararlar 0058): doğrulayıcıdan geçen cümlenin değeri, cümlenin andığı şeyin değeri
+# mi? Girdi ölçüm 2'deki gibi: soru, cümle, alıntılar ve cevap modeline giden bütün kaynaklar.
+# Hakem yalnız gizler; süresinde cevap vermezse ya da hata verirse cümle hakemsiz gösterilir.
+
+Judge = Callable[[str, ModelItem, Sequence[Hit]], Awaitable[Judgement]]
+
+_JUDGE_MAX_TOKENS = 160
+_JUDGE_REASON_CHARS = 300
+
+
+def judge_message(question: str, item: ModelItem, hits: Sequence[Hit]) -> str:
+    cited = {quote.source_no for quote in item.quotes}
+    lines = [f"Soru: {question}", f"Cümle: {item.text}", "Cümlenin alıntıları:"]
+    lines += [f"- (kaynak {quote.source_no}) {quote.text}" for quote in item.quotes]
+    lines.append("Kaynak parçaları:")
+    for number, hit in enumerate(hits, start=1):
+        section = f" | Bölüm: {hit.chunk.section}" if hit.chunk.section else ""
+        mark = " | ALINTILANAN" if number in cited else ""
+        lines += [f"[{number}] Belge: {hit.chunk.title}{section}{mark}", hit.chunk.text]
+    return "\n".join(lines)
+
+
+def make_judge(client: JsonModel, prompt: str, limit_seconds: float) -> Judge:
+    async def judge(question: str, item: ModelItem, hits: Sequence[Hit]) -> Judgement:
+        started = time.perf_counter()
+
+        def judgement(status: str, **fields: object) -> Judgement:
+            return Judgement.model_validate(
+                {
+                    "text": item.text,
+                    "status": status,
+                    "seconds": time.perf_counter() - started,
+                    **fields,
+                }
+            )
+
+        try:
+            payload, cost = await asyncio.wait_for(
+                client.complete_with_cost(
+                    prompt,
+                    judge_message(question, item, hits),
+                    _JUDGE_MAX_TOKENS,
+                    usage={"include": True},
+                ),
+                limit_seconds,
+            )
+        except TimeoutError:
+            return judgement("süre aşımı")
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
+            logger.warning("Hakem cevap vermedi: %r", error)
+            return judgement("hata", reason=type(error).__name__)
+        veto = payload.get("veto")
+        if not isinstance(veto, bool):
+            return judgement("hata", reason="karar okunamadı", cost_usd=cost)
+        source_no = payload.get("dogru_kaynak")
+        return judgement(
+            "veto" if veto else "geçti",
+            reason=str(payload.get("gerekce") or "")[:_JUDGE_REASON_CHARS],
+            source_no=source_no if isinstance(source_no, int) and source_no > 0 else None,
+            cost_usd=cost,
+        )
+
+    return judge
 
 
 # --- topic -------------------------------------------------------------------------------------

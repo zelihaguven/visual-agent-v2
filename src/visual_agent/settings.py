@@ -12,6 +12,7 @@ DEFAULT_TRANSLATION_LIMIT_SECONDS = 2.5
 DEFAULT_REWRITE_LIMIT_SECONDS = 4.0
 DEFAULT_INTENT_LIMIT_SECONDS = 1.5
 DEFAULT_ANSWER_STALL_SECONDS = 10.0
+JUDGE_LIMIT_SECONDS = 2.0
 DEFAULT_SOFFICE_TIMEOUT_SECONDS = 180.0
 
 
@@ -67,6 +68,10 @@ class Settings(BaseSettings):
     soffice_timeout_seconds: float = Field(default=DEFAULT_SOFFICE_TIMEOUT_SECONDS, gt=0)
     helper_model: str = "google/gemma-4-26b-a4b-it"
     helper_providers: tuple[str, ...] = ("parasail", "venice", "nextbit")
+    # Hakem (pilot, kararlar 0058): doğrulanmış cümlenin değeri andığı şeyin değeri mi? Boşsa
+    # hakem kapalıdır ve hiçbir istek gitmez. Ölçülen model: openai/gpt-6.1-terra (Azure, ZDR).
+    judge_model: str = ""
+    judge_providers: tuple[str, ...] = ("azure",)
     stt_model: str = "elevenlabs/scribe-v2"
     stt_language: str = "tr"
     tts_model: str = "google/gemini-3.8-flash-lite-tts"

@@ -5,7 +5,7 @@ import logging
 import re
 import time
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 import httpx
 
@@ -23,6 +23,7 @@ from visual_agent.domain.answer import (
 from visual_agent.domain.document import Chunk, ChunkKind
 from visual_agent.domain.messages import Message, hidden_notice, localized
 from visual_agent.domain.result import (
+    JUDGE_VETO,
     Answered,
     AnsweredItem,
     AskResult,
@@ -31,8 +32,10 @@ from visual_agent.domain.result import (
     ClarifyChoice,
     Failed,
     Hit,
+    Judgement,
     NotFound,
 )
+from visual_agent.generation.helpers import Judge
 from visual_agent.generation.openrouter import AttemptRecord, ServiceUnavailable, StreamCallbacks
 from visual_agent.generation.sources import (
     ParseFailure,
@@ -62,6 +65,27 @@ _MAX_CLARIFY_DOCUMENTS = 4
 
 Translation = tuple[str, bool, str | None]
 """BM25 sorgusu, çevirinin denenip denenmediği ve düştüyse nedeni (`_translation_error`)."""
+
+
+@dataclass
+class JudgeRun:
+    """Bir cevabın hakem çağrıları: cümle başına tek çağrı, cümle hazır olur olmaz başlar; akış
+    ve doğrulama adımı aynı kararı kullanır."""
+
+    judge: Judge
+    question: str
+    hits: Sequence[Hit]
+    tasks: dict[ModelItem, "asyncio.Task[Judgement]"] = field(default_factory=dict)
+
+    def start(self, item: ModelItem) -> "asyncio.Task[Judgement]":
+        if item not in self.tasks:
+            call = self.judge(self.question, item, self.hits)
+            self.tasks[item] = asyncio.ensure_future(call)
+        return self.tasks[item]
+
+    def judgements(self) -> tuple[Judgement, ...]:
+        done = (task for task in self.tasks.values() if task.done() and not task.cancelled())
+        return tuple(task.result() for task in done)
 
 
 @dataclass(frozen=True)
@@ -99,6 +123,8 @@ class AskState:
     provider_attempts: int = 0
     provider_seconds: float = 0.0
     provider_errors: tuple[tuple[str, str], ...] = ()
+    judge_runs: tuple[JudgeRun, ...] = ()
+    """Hakem açıksa bu sorunun hakem çağrıları; ilki modele giden kaynaklarla."""
 
     @property
     def question(self) -> str:
@@ -420,6 +446,7 @@ def _stream_callbacks(
         state.request.on_event,
         *user_text(state),
         document_labels=document_labels(state.hits, deps),
+        judging=state.judge_runs[0].start if state.judge_runs else None,
     )
     return assembler, StreamCallbacks(
         on_delta=assembler.feed, may_retry=assembler.may_retry, on_reset=assembler.reset
@@ -451,6 +478,8 @@ def _with_attempts(state: AskState, attempts: Sequence[AttemptRecord]) -> AskSta
 
 async def generate(state: AskState, deps: AskDeps) -> AskState:
     state = replace(state, model_question=state.question)
+    if deps.judge is not None:
+        state = replace(state, judge_runs=(JudgeRun(deps.judge, state.question, state.hits),))
     citations = tuple(_citation(hit) for hit in state.hits)
     messages = [
         {"role": "system", "content": deps.system_prompt},
@@ -471,6 +500,8 @@ async def generate(state: AskState, deps: AskDeps) -> AskState:
                 reason=localized(Message.SERVICE_DOWN, state.language), citations=citations
             ),
         )
+    if assembler is not None:
+        await assembler.settle()
     current = replace(
         _with_attempts(state, stream.attempts),
         cost_usd=stream.cost_usd,
@@ -570,6 +601,26 @@ def _without_repeats(items: Iterable[AnsweredItem]) -> tuple[AnsweredItem, ...]:
     return tuple(kept)
 
 
+def _veto(check: ItemCheck, judgement: Judgement) -> ItemCheck:
+    source = f" (kaynak {judgement.source_no})" if judgement.source_no else ""
+    problem = f"{JUDGE_VETO}: {judgement.reason}{source}"
+    return check.model_copy(update={"ok": False, "problems": (problem,), "quote": None})
+
+
+async def _judged(
+    run: JudgeRun, items: Sequence[ModelItem], checks: Sequence[ItemCheck]
+) -> tuple[ItemCheck, ...]:
+    """Doğrulayıcıdan geçen cümleler hakeme paralel gider; gizlenen cümleye istek gitmez. Veto
+    edilen cümle gizlenir; süre aşımı ve hatada cümle olduğu gibi kalır."""
+    shown = [index for index, check in enumerate(checks) if check.ok]
+    judgements = await asyncio.gather(*(run.start(items[index]) for index in shown))
+    judged = list(checks)
+    for index, judgement in zip(shown, judgements, strict=True):
+        if judgement.vetoed:
+            judged[index] = _veto(checks[index], judgement)
+    return tuple(judged)
+
+
 async def verify(state: AskState, deps: AskDeps) -> AskState:
     assert state.answer is not None
     answer = state.answer
@@ -588,6 +639,14 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
             candidate_documents(state.hits, verification.clarify_options), state, deps
         )
         asked, previous = user_text(state)
+        runs: list[JudgeRun] = []
+
+        async def approve(items: Sequence[ModelItem], hits: Sequence[Hit]) -> bool:
+            assert deps.judge is not None
+            runs.append(JudgeRun(deps.judge, state.question, hits))
+            judgements = await asyncio.gather(*(runs[-1].start(item) for item in items))
+            return not any(judgement.vetoed for judgement in judgements)
+
         agreed, cost = await agreed_answer(
             state.question,
             state.language,
@@ -597,9 +656,15 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
             _citation,
             asked=asked,
             previous=previous,
+            approve=approve if deps.judge is not None else None,
         )
         result = agreed or _clarification(answer, documents, state, deps)
-        return replace(state, result=result, cost_usd=state.cost_usd + cost)
+        return replace(
+            state,
+            result=result,
+            cost_usd=state.cost_usd + cost,
+            judge_runs=(*state.judge_runs, *runs),
+        )
     if answer.kind is not AnswerKind.ANSWER:
         citations = tuple(_citation(hit) for hit in state.hits)
         failed = Failed(reason=localized(Message.MODEL_FAILED, state.language), citations=citations)
@@ -608,14 +673,17 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
     if checks and all(ABSENCE_CLAIM in check.problems for check in checks):
         # Cevabın tamamı "belgede yok" diyor: bu iddia yalnız "bulunamadı" olarak verilir.
         return replace(state, result=NotFound())
+    if state.judge_runs:
+        checks = await _judged(state.judge_runs[0], answer.items, checks)
+    vetoes = tuple(p for check in checks for p in check.problems if p.startswith(JUDGE_VETO))
     items = _without_repeats(
         _answered_item(item, check, state.hits, sources, state.language)
-        for item, check in zip(answer.items, verification.items, strict=True)
+        for item, check in zip(answer.items, checks, strict=True)
     )
     result = Answered(
-        status=verification.status,
+        status=VerificationStatus.FAILED if vetoes else verification.status,
         items=items,
         has_conflict=answer.has_conflict,
-        problems=verification.problems,
+        problems=(*verification.problems, *vetoes),
     )
     return replace(state, result=result)

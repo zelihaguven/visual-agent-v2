@@ -67,11 +67,12 @@ async def answer_question(request: AskRequest, deps: AskDeps) -> AskOutcome:
     final = replace(state, result=with_related_headings(result, state.hits, state.language))
     timings = _split_translation(timings, final.translate_seconds)
     assert final.result is not None
+    judgements = tuple(j for run in final.judge_runs for j in run.judgements())
     return AskOutcome(
         result=final.result,
         hits=final.hits,
         timings=timings,
-        cost_usd=final.cost_usd,
+        cost_usd=final.cost_usd + sum(judgement.cost_usd for judgement in judgements),
         provider=final.provider,
         first_verified_seconds=final.first_verified_seconds,
         provider_attempts=final.provider_attempts,
@@ -90,6 +91,7 @@ async def answer_question(request: AskRequest, deps: AskDeps) -> AskOutcome:
         ranking_query=final.ranking_query,
         model_question=final.model_question,
         raw_output=final.raw_output,
+        judgements=judgements,
     )
 
 

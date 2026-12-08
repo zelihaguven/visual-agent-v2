@@ -9,6 +9,7 @@ import pytest
 from tests.test_ask_pipeline import FakeRetriever, make_deps
 from visual_agent.ask.clients import build_ask_deps
 from visual_agent.ask.deps import AskDeps
+from visual_agent.domain.answer import ModelItem
 from visual_agent.generation.openrouter import ServiceUnavailable
 from visual_agent.settings import Settings
 
@@ -114,3 +115,48 @@ def test_ask_deps_wire_every_client() -> None:
     assert deps.system_prompt
     assert [body["model"] for body in bodies] == [helper, helper, helper]
     assert all(body["provider"]["only"] == ["venice"] for body in bodies)  # type: ignore[index]
+
+
+def test_judge_is_built_only_when_its_model_is_set() -> None:
+    # Hakem ayarı boşken (varsayılan) hakem yoktur: hiçbir hakem isteği gidemez. Ayarlıyken
+    # yalnız ayardaki ZDR sağlayıcıyla kurulur; ZDR ucu yoksa uygulama açılmaz.
+    judge_model = "openai/gpt-6.1-terra"
+    zdr = {
+        "data": [
+            *ZDR["data"],
+            {"model_id": judge_model, "tag": "azure", "safety_retention": False},
+            {"model_id": judge_model, "tag": "openai", "safety_retention": True},
+        ]
+    }
+    bodies: list[dict[str, object]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return httpx.Response(200, json=zdr)
+        bodies.append(json.loads(request.content))
+        content = '{"veto": false, "gerekce": "", "dogru_kaynak": null}'
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]})
+
+    base = make_deps(None)  # type: ignore[arg-type]
+
+    async def run(settings: Settings) -> AskDeps:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as http:
+            deps = await build_ask_deps(
+                http, settings, "anahtar", base.catalog, base.identifiers, FakeRetriever()
+            )
+            if deps.judge is not None:
+                item = ModelItem.model_validate({"metin": "76,5", "kod_kaynak_no": 1})
+                assert (await deps.judge("soru", item, [])).status == "geçti"
+            return deps
+
+    assert Settings(_env_file=None).judge_model == ""
+    assert asyncio.run(run(_settings())).judge is None
+    assert asyncio.run(run(_settings().model_copy(update={"judge_model": "  "}))).judge is None
+    assert bodies == []
+
+    asyncio.run(run(_settings().model_copy(update={"judge_model": judge_model})))
+
+    assert [body["model"] for body in bodies] == [judge_model]
+    assert bodies[0]["provider"]["only"] == ["azure"]  # type: ignore[index]
+    with pytest.raises(ServiceUnavailable):
+        asyncio.run(run(_settings().model_copy(update={"judge_model": "yok/model"})))

@@ -8,7 +8,7 @@ from visual_agent.ask.streaming import EventSink
 from visual_agent.catalog.identifiers import IdentifierIndex
 from visual_agent.catalog.memory import DocumentCatalog
 from visual_agent.domain.result import ConversationContext, Hit
-from visual_agent.generation.helpers import IntentClassifier, Rewriter, Translator
+from visual_agent.generation.helpers import IntentClassifier, Judge, Rewriter, Translator
 from visual_agent.generation.openrouter import StreamCallbacks, StreamResult
 from visual_agent.settings import (
     DEFAULT_INTENT_LIMIT_SECONDS,
@@ -58,3 +58,5 @@ class AskDeps:
     rewrite_limit_seconds: float = DEFAULT_REWRITE_LIMIT_SECONDS
     intent_classifier: IntentClassifier | None = None
     intent_limit_seconds: float = DEFAULT_INTENT_LIMIT_SECONDS
+    judge: Judge | None = None
+    """Hakem (pilot); None ise kapalıdır ve hiçbir hakem isteği gitmez."""

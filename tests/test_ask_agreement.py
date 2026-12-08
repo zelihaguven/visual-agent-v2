@@ -6,8 +6,9 @@ from dataclasses import dataclass, field, replace
 
 from tests.test_ask_pipeline import FakeRetriever, ask, chunk, make_deps
 from visual_agent.catalog.identifiers import build_identifier_index
+from visual_agent.domain.answer import ModelItem
 from visual_agent.domain.document import Chunk, ChunkKind, DocumentMeta
-from visual_agent.domain.result import Answered, Clarify
+from visual_agent.domain.result import Answered, Clarify, Hit, Judgement
 from visual_agent.generation.openrouter import ServiceUnavailable, StreamCallbacks, StreamResult
 
 SHARED = "Right click on the order and select Change delivery date."
@@ -211,3 +212,29 @@ def test_agreed_template_range_is_not_shown_as_the_size_range() -> None:
     outcome = ask(deps, "Beden aralığı nedir?")
 
     assert isinstance(outcome.result, Clarify)
+
+
+def test_judge_veto_on_the_agreed_answer_keeps_the_clarification() -> None:
+    """Hakem açıksa ortak cevabın cümleleri de hakemden geçer (kararlar 0058): veto edilen ortak
+    cevap gösterilmez, netleştirme sorusu kalır; geçen cevap bugünkü gibi gösterilir."""
+    asked: list[tuple[str, int]] = []
+
+    def judge(status: str):  # type: ignore[no-untyped-def]
+        async def call(question: str, item: ModelItem, hits: Sequence[Hit]) -> Judgement:
+            asked.append((item.text, len(hits)))
+            return Judgement(text=item.text, status=status)
+
+        return call
+
+    def run(status: str):  # type: ignore[no-untyped-def]
+        client = SequenceClient([CLARIFY, _answer(SHARED)])
+        deps = make_deps(client, FakeRetriever(hits=TWO_SAME))  # type: ignore[arg-type]
+        return ask(replace(deps, judge=judge(status)), "Teslim tarihini nasıl değiştiririm?")
+
+    vetoed, passed = run("veto"), run("geçti")
+
+    assert isinstance(vetoed.result, Clarify)
+    assert [j.status for j in vetoed.judgements] == ["veto"]
+    assert isinstance(passed.result, Answered) and passed.result.items[0].verified
+    # Hakem ortak cevabı, cevabın üretildiği ilk belgenin parçalarıyla görür.
+    assert asked == [("Siparişe sağ tıklayıp Change delivery date seçilir.", 1)] * 2
