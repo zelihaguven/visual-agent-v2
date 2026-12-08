@@ -14,7 +14,7 @@ Write the review in Turkish.
 
 ## Before reviewing
 
-1. Read `CLAUDE.md` and `docs/kararlar.md` (if present). They define the task rules and past decisions.
+1. Read `CLAUDE.md` and `docs/02_calisma_kurallari.md` (the task rules). For past decisions read only the `docs/kararlar/<konu>.md` files of the modules the diff touches; `CLAUDE.md` ("Yönlendirme") and `docs/kararlar/CONTEXT.md` map modules to files. Do not read all of `docs/kararlar/` or `docs/_archive/`.
 2. Find the task description (PR description, the branch's commit messages, or what the user gave you).
 3. Get the diff against main: `git diff main...HEAD` (or the branch/PR the user names).
 4. Review the tests first: they reveal intent and coverage.
@@ -65,7 +65,7 @@ Treat a violation of these as at least Required, and as Critical when it can sho
 - **No silent re-indexing / chunking change:** if the change requires re-processing documents, is that stated, and was it approved?
 - **Cloud:** only chunks go to the cloud, only to ZDR providers.
 - **Prompt changes, new models, new dependencies, new components:** flag them; they need team approval.
-- **No flip-flopping:** if the change re-adds something `docs/kararlar.md` says was removed, is there new evidence?
+- **No flip-flopping:** if the change re-adds something `docs/kararlar/` says was removed, is there new evidence? Search with the grep command in `docs/kararlar/CONTEXT.md` instead of reading every file.
 - **No bloat:** new files, duplicated functions, dead code, one-off scripts committed to the repo, unused imports. Report the net line change (added / removed) and any new dependencies.
 
 ## Severity labels

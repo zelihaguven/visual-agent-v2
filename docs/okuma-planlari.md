@@ -314,7 +314,7 @@ parçasında var ve orada belirsiz işaretli değil), **gizli** (var ama her ge�
 etiket bağını ölçmez (o B2'de); bir değer sayfada başka satırda işaretsiz geçiyorsa "gösterilen" sayılır.
 
 **29 Kasım elle puanlamasıyla karşılaştırma (tutmadı; ürün sahibi aracı yine de yeni taban kabul etti, kararlar
-[0039](kararlar.md#karar-0039)).** Aynı veride (`data-yedek-20261202`) set toplamları:
+[0039](kararlar/olcum.md#karar-0039)).** Aynı veride (`data-yedek-20261202`) set toplamları:
 
 | | Gösterilen (elle / araç) | Gizli (elle / araç) | Okunamayan (elle / araç) |
 |---|---|---|---|

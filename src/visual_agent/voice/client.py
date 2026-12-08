@@ -1,4 +1,5 @@
-"""OpenRouter konuşma uçları. Ses yalnız bellekte tutulur, ZDR her çağrıda zorunludur."""
+"""OpenRouter konuşma uçları. Uygulama sesi diske yazmaz; 1 MB üstü yüklemeyi Starlette geçici
+dosyada tutabilir. ZDR her çağrıda zorunludur."""
 
 import base64
 import io
