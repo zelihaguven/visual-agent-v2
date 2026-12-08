@@ -9,7 +9,7 @@ sorusu kalır.
 """
 
 import logging
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 
 from visual_agent.ask.deps import AskDeps
 from visual_agent.domain.answer import AnswerKind, ModelItem, VerificationStatus
@@ -32,6 +32,8 @@ MIN_SHARED_QUOTE_WORDS = 3
 
 Cite = Callable[[Hit], Citation]
 LanguageOf = Callable[[str], str]
+Approve = Callable[[Sequence[ModelItem], Sequence[Hit]], Awaitable[bool]]
+"""Hakem (açıksa): ortak cevabın cümleleri ve dayandığı parçalar; veto varsa False."""
 
 
 def candidate_documents(hits: Sequence[Hit], option_numbers: Sequence[int]) -> list[str]:
@@ -131,6 +133,7 @@ async def agreed_answer(
     cite: Cite,
     asked: str = "",
     previous: str = "",
+    approve: Approve | None = None,
 ) -> tuple[Answered | None, float]:
     """Aday belgeler aynı cevabı veriyorsa cevap ve ek isteğin maliyeti; vermiyorsa None."""
     if len(documents) < 2:
@@ -160,4 +163,9 @@ async def agreed_answer(
         previous,
         deps.identifiers.document_labels(hit.chunk for hit in first),
     )
+    if shared is not None and approve is not None:
+        parsed = parse_answer(stream.content, stream.finish)
+        assert not isinstance(parsed, ParseFailure)
+        if not await approve(parsed.items, first):
+            return None, stream.cost_usd  # hakem veto etti: netleştirme sorusu kalır
     return shared, stream.cost_usd

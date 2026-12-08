@@ -1,5 +1,7 @@
 """Bir sorunun olası sonuçları: her çıkış kendi tipindedir."""
 
+from typing import Literal
+
 from pydantic import Field
 
 from visual_agent.domain.answer import VerificationStatus
@@ -97,6 +99,26 @@ class SmallTalk(FrozenModel):
 AskResult = Answered | Clarify | NotFound | Failed | Inventory | SmallTalk
 
 
+JUDGE_VETO = "hakem: değer başka şeyin değeri"
+"""Hakemin gizlediği cümlenin sorun türü; ardından gerekçe ve hakemin gösterdiği kaynak."""
+
+
+class Judgement(FrozenModel):
+    """Hakemin bir cümle için kararı ve çağrının kaydı (soru günlüğüne girer)."""
+
+    text: str
+    status: Literal["geçti", "veto", "süre aşımı", "hata"]
+    reason: str = ""
+    source_no: int | None = None
+    """Hakemin gösterdiği, andığı şeyin doğru değerinin yazdığı kaynak."""
+    seconds: float = 0.0
+    cost_usd: float = 0.0
+
+    @property
+    def vetoed(self) -> bool:
+        return self.status == "veto"
+
+
 class AskOutcome(FrozenModel):
     result: AskResult
     hits: tuple[Hit, ...] = ()
@@ -128,3 +150,5 @@ class AskOutcome(FrozenModel):
     """Belge düğmesinde öbekleri çıkarılmış sıralama sorguları (yoğun, BM25)."""
     model_question: str | None = None
     raw_output: str | None = None
+    judgements: tuple[Judgement, ...] = ()
+    """Hakem açıksa cümle başına karar, gerekçe, süre, maliyet."""

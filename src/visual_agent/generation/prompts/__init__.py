@@ -1,4 +1,4 @@
-"""Cevap modelinin tek prompt ve şema dosyası."""
+"""Cevap modelinin tek prompt ve şema dosyası; hakemin istemi."""
 
 import json
 from importlib.resources import files
@@ -9,6 +9,10 @@ _PACKAGE = files(__name__)
 
 def load_answer_prompt() -> str:
     return _PACKAGE.joinpath("answer_v1.md").read_text(encoding="utf-8")
+
+
+def load_judge_prompt() -> str:
+    return _PACKAGE.joinpath("judge_v1.md").read_text(encoding="utf-8")
 
 
 def load_answer_schema() -> dict[str, Any]:

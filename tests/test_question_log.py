@@ -3,7 +3,7 @@ import hashlib
 import json
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
@@ -29,13 +29,15 @@ from tests.test_ask_pipeline import (
     make_deps,
 )
 from visual_agent.ask.deps import AskRequest
-from visual_agent.domain.answer import VerificationStatus
+from visual_agent.domain.answer import ModelItem, VerificationStatus
 from visual_agent.domain.document import SourceLocation
 from visual_agent.domain.result import (
     Answered,
     AnsweredItem,
     AskOutcome,
     Citation,
+    Hit,
+    Judgement,
     NotFound,
 )
 from visual_agent.settings import Settings
@@ -671,3 +673,45 @@ def test_older_log_table_gains_the_new_columns(tmp_path: Path) -> None:
     )
     assert oldest.provider_errors == ()
     assert oldest.problem_details == ()
+
+
+def test_judge_decisions_are_written_to_the_diagnosis_per_sentence() -> None:
+    async def judge(question: str, item: ModelItem, hits: Sequence[Hit]) -> Judgement:
+        return Judgement(
+            text=item.text,
+            status="veto",
+            reason="L'nin değeri",
+            source_no=1,
+            seconds=1.4,
+            cost_usd=0.0016,
+        )
+
+    deps = replace(make_deps(FakeClient(answer_payload("İç paça 76,5."))), judge=judge)
+    outcome = ask(deps, "iç paça nedir")
+
+    record = record_for("iç paça nedir", "text", "answered", outcome, 1.0, None)
+
+    assert record.diagnosis["judge"] == [
+        {
+            "text": "İç paça 76,5.",
+            "status": "veto",
+            "reason": "L'nin değeri",
+            "source_no": 1,
+            "seconds": 1.4,
+            "cost_usd": 0.0016,
+        }
+    ]
+    assert record.problems == ("hakem: değer başka şeyin değeri",)
+    assert record.problem_details == ("hakem: değer başka şeyin değeri: L'nin değeri (kaynak 1)",)
+    assert record.cost_usd == pytest.approx(0.0026)
+    assert (
+        "judge"
+        not in record_for(
+            "s",
+            "text",
+            "answered",
+            ask(make_deps(FakeClient(answer_payload("İç paça 76,5."))), "s"),
+            1.0,
+            None,
+        ).diagnosis
+    )

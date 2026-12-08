@@ -1,7 +1,9 @@
 """Model akışını güvenli olaylara çevirir: değerler doğrulanana kadar ekrana çıkmaz."""
 
+import asyncio
 import json
 import re
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
@@ -9,6 +11,7 @@ from pydantic import ValidationError
 
 from visual_agent.domain.answer import ItemCheck, ModelItem, PromptSource
 from visual_agent.domain.messages import Message, hidden_notice, localized
+from visual_agent.domain.result import Judgement
 from visual_agent.verification.answer import code_source_number, verify_item
 from visual_agent.verification.qualifier import DocumentLabels, build_qualifiers
 from visual_agent.verification.text import (
@@ -20,6 +23,8 @@ from visual_agent.verification.text import (
 
 Event = dict[str, object]
 EventSink = Callable[[Event], None]
+Judging = Callable[[ModelItem], "asyncio.Task[Judgement]"]
+"""Cümlenin hakem çağrısı; aynı cümle için aynı görevi döndürür (`steps.JudgeRun.start`)."""
 
 _HIDDEN = "▒▒▒"
 _ANSWER_KEY = '"cevap"'
@@ -169,7 +174,10 @@ def _complete_words(text: str, is_open: bool) -> str:
 
 
 class StreamAssembler:
-    """Metin hemen akar; öğeler sırayla ve yalnız doğrulandıktan sonra açılır."""
+    """Metin hemen akar; öğeler sırayla ve yalnız doğrulandıktan sonra açılır.
+
+    Hakem açıksa (judging) doğrulanan cümle hakemin kararını da bekler: çağrılar cümle kapanır
+    kapanmaz paralel başlar, açılış sırası korunur. Veto edilen cümle gizlenir."""
 
     def __init__(
         self,
@@ -179,7 +187,10 @@ class StreamAssembler:
         asked: str = "",
         previous: str = "",
         document_labels: DocumentLabels | None = None,
+        judging: Judging | None = None,
     ) -> None:
+        self._judging = judging
+        self._clock = (0.0, time.perf_counter())
         self._sources = sources
         self._qualifiers = build_qualifiers(sources, asked, previous, document_labels)
         self._language = language
@@ -195,6 +206,7 @@ class StreamAssembler:
         self.verified: list[tuple[ModelItem, ItemCheck]] = []
 
     def feed(self, content: str, seconds: float) -> None:
+        self._clock = (seconds, time.perf_counter())
         self._stream_text(content)
         self._check_closed_items(content)
         self._reveal(seconds)
@@ -228,16 +240,45 @@ class StreamAssembler:
                 else None
             )
             self._checked.append((item, check))
+            if self._judging is not None and item is not None and check is not None and check.ok:
+                self._judging(item).add_done_callback(self._judged)
+
+    def _judged(self, task: "asyncio.Task[Judgement]") -> None:
+        """Hakem akış sürerken ya da bittikten sonra cevap verir; süre son parçadan sayılır."""
+        if not task.cancelled():
+            seconds, at = self._clock
+            self._reveal(seconds + time.perf_counter() - at)
+
+    async def settle(self) -> None:
+        """Akış bitti: bekleyen hakem kararları gelir (her biri kendi süre sınırıyla) ve kalan
+        cümleler açılır."""
+        if self._judging is None:
+            return
+        pending = [
+            self._judging(item)
+            for item, check in self._checked
+            if item is not None and check is not None and check.ok
+        ]
+        if pending:
+            await asyncio.gather(*pending)
+            seconds, at = self._clock
+            self._reveal(seconds + time.perf_counter() - at)
 
     def _reveal(self, seconds: float) -> None:
         while self._cursor < len(self._checked):
             index = self._cursor
             item, check = self._checked[index]
-            if item is not None and check is not None and check.ok and self._repeats(item):
+            passed = item is not None and check is not None and check.ok
+            if self._judging is not None and item is not None and passed:
+                judgement = self._judging(item)
+                if not judgement.done():
+                    return
+                passed = not judgement.result().vetoed
+            if item is not None and check is not None and passed and self._repeats(item):
                 # Son cevapta da bir kez gösterilir (steps._without_repeats); akışta tekrar
                 # ekrandan kalkar, seslendirilmez.
                 self._emit({"type": "item_repeat", "index": index})
-            elif item is not None and check is not None and check.ok:
+            elif item is not None and check is not None and passed:
                 self._said.add(normalize(item.text))
                 self.verified.append((item, check))
                 if self.first_verified_seconds is None:

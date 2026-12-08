@@ -32,7 +32,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from visual_agent.catalog.repository import SqliteDatabase
-from visual_agent.domain.result import Answered, AskOutcome, Clarify
+from visual_agent.domain.result import JUDGE_VETO, Answered, AskOutcome, Clarify
 from visual_agent.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -82,7 +82,10 @@ _SOURCE_NUMBER = re.compile(r"\[\d+\]")
 
 
 def problem_kind(problem: str) -> str:
-    """Tanının yalnız türü: cevaptaki sayı, kod ya da alıntı `problems` sütununa girmez."""
+    """Tanının yalnız türü: cevaptaki sayı, kod ya da alıntı `problems` sütununa girmez. Hakem
+    vetosunun türü kendi adıdır (iki noktalı); gerekçesi girmez."""
+    if problem.startswith(JUDGE_VETO):
+        return JUDGE_VETO
     return _SOURCE_NUMBER.sub("[n]", problem.split(":", 1)[0]).strip()
 
 
@@ -189,6 +192,8 @@ def _diagnosis(
         ],
         "raw_output": outcome.raw_output,
     }
+    if outcome.judgements:
+        found["judge"] = [judgement.model_dump() for judgement in outcome.judgements]
     if outcome.ranking_query is not None:
         found["ranking_query"] = list(outcome.ranking_query)
     if isinstance(outcome.result, Clarify):

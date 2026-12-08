@@ -9,7 +9,9 @@ from visual_agent.catalog.identifiers import IdentifierIndex
 from visual_agent.catalog.memory import DocumentCatalog
 from visual_agent.generation.helpers import (
     JsonModel,
+    Judge,
     make_intent_classifier,
+    make_judge,
     make_rewriter,
     make_translator,
 )
@@ -20,8 +22,12 @@ from visual_agent.generation.openrouter import (
     fetch_zdr_index,
     select_providers,
 )
-from visual_agent.generation.prompts import load_answer_prompt, load_answer_schema
-from visual_agent.settings import Settings
+from visual_agent.generation.prompts import (
+    load_answer_prompt,
+    load_answer_schema,
+    load_judge_prompt,
+)
+from visual_agent.settings import JUDGE_LIMIT_SECONDS, Settings
 
 
 def translation_rivals(helper: JsonModel) -> list[JsonModel]:
@@ -38,6 +44,19 @@ def helper_model(
     providers, ignored = select_providers(settings.helper_model, settings.helper_providers, index)
     url = str(settings.openrouter_url).rstrip("/")
     return JsonModel(http, url, api_key, settings.helper_model, providers, ignored)
+
+
+def judge_for(
+    http: httpx.AsyncClient, settings: Settings, api_key: str, index: dict[str, ZdrEntry]
+) -> Judge | None:
+    """Hakem ayarlıysa istemcisi (yalnız ZDR sağlayıcılarla); ayar boşsa None."""
+    model = settings.judge_model.strip()
+    if not model:
+        return None
+    providers, ignored = select_providers(model, settings.judge_providers, index)
+    url = str(settings.openrouter_url).rstrip("/")
+    client = JsonModel(http, url, api_key, model, providers, ignored)
+    return make_judge(client, load_judge_prompt(), JUDGE_LIMIT_SECONDS)
 
 
 async def build_ask_deps(
@@ -85,4 +104,5 @@ async def build_ask_deps(
         translation_limit_seconds=settings.translation_limit_seconds,
         rewrite_limit_seconds=settings.rewrite_limit_seconds,
         intent_limit_seconds=settings.intent_limit_seconds,
+        judge=judge_for(http, settings, api_key, index),
     )
