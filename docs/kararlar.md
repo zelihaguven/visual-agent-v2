@@ -2964,6 +2964,35 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - Kod değişmedi.
 
 
+<a id="karar-0054"></a>
+
+### 0054: Belirsiz işaret hücre düzeyinde: denendi, iki incelemede kural 1 açığı verdi, geri alındı (2026-12-08, Windows, `isaret-hucre`; kural 1; [0021](#karar-0021) yeni kanıtla açılmıştı)
+
+- **Sorun (gerçek tanı, duruyor):** V2 taban koşusunda (2026-12-08, günlük 2704–2708) 6026417 föyünün beş ölçü sorusu `OCR değeri belirsiz: ['-1', '-1 1/4']` ile gizlendi. Belirsiz okunan, satırın eksi tolerans hücresi (görüntüde "-1/4", indekste "-1 1/4"); sorulan beden hücresi kesin. Model satırı baştan alıntıladığı için tolerans hücresi alıntıya giriyor.
+- **Denenen kural (ürün sahibi, V2 turu 1):** cümle yalnız (a) belirsiz sözcük cümlede geçiyorsa ya da (b) cümlenin değerini taşıyan hücre, o hücrenin etiketi ya da satır adı belirsizse gizlenir; değeri taşıyan hücre belirlenemiyorsa eskisi gibi gizlenir. Uygulama `_ocr_problems` içinde tek muafiyetti (komşu sayısal hücre).
+- **İlk sürümün ölçümü:** günlük tekrarı (751 cevap, 841 cümle) gösterilen 578 → 605, açılan 27, yeni gizlenen 0. Canlı 33 soru (günlük 2735–2778, 0,013 $): yanlış gösterilen 0; F3, F4, F5 3/3 açıldı, F6 0/3 (150 karakterlik alıntı değerin hücresine varmıyor), F7 0/3 (değerin kendisi belirsiz, doğru gizli).
+- **Görüntü denetimi (açılan 27 cümle, 5 ayrı hücre; sayfa 3 kat büyütmeyle çizildi, hücre gözle okundu):**
+
+  | Günlük | Değer | Sayfa | Görüntüde |
+  |---|---|---|---|
+  | 2173, 2180, 2261, 2685, 2698, 2704, 2738–2740, 2784 | RS005 Front Rise MD: 12 1/4 | 6026417 s.11 | 12 ¼ |
+  | 2257, 2705, 2741–2743, 2785 | IO055 Inseam - Shorts MD: 7 | 6026417 s.11 | 7 |
+  | 2262, 2706, 2744–2746, 2786 | WA025 Waist Width XL: 18 1/2 | 6026417 s.11 | 18 ½ |
+  | 2707, 2787 | LG130 Leg Opening 3XL: 15 1/2 | 6026417 s.11 | 15 ½ |
+  | 2718, 2762, 2804 | BL005 Front Length SM: 24 1/2 | 6026411 s.16 (fark tablosu, taban beden sütunu) | 24 ½ |
+
+  Yanlış açılan 0. Aynı sayfada gizli kalan: DE141 Bottom Hem Height, indekste "3 3/4", görüntüde "¾" ("3" belirsiz işaretli; 2708, 2750, 2751): işaret burada yanlış değeri tutuyor. 0021'deki ret gerekçesi (10 hücrede 1 yanlış) bu 5 hücrede görülmedi; yani ölçümler temizdi, değişikliği düşüren ölçüm değil inceleme oldu.
+- **Birinci inceleme: 7 yol, 22 girdi** (hepsi çalıştırıldı; ana dal gizliyor, ilk sürüm gösteriyordu): belirsiz değer yazıyla ("beş") ya da ekli etiketle söyleniyor; belirsiz toleransın değeri işaretsiz, boşluklu ya da ± ile yazılıyor; satır adı hücre ortasından ya da başlık yolu atılarak alıntılanıyor; çok satırlı kaynakta iki satır tek hücreye birleşiyor; değerin kendi başlık yolundaki belirsiz sözcük alıntıda atılıyor; sorudaki sayı tireli, bitişik, yazıyla ya da binlik ayraçsız; belirsiz hücrenin değerinin bir kısmı söyleniyor.
+- **Tek düzeltme turu:** muafiyet yeniden yazıldı (alıntı hücresi kaynak satırının bütün hücresine eşlenir; değeri taşıyan hücrenin adı cümlede anılır; taşınan değerler çıkarılınca cümlede işaretli hücrenin hiçbir sayısı kalmaz; tek satırlık tablo satırı, kod kaynağı yok). 22 girdi kapandı; tekrar 578 → 601 (açılan 23, yeni gizlenen 0; hücre adını anmayan çıplak "12 1/4" cümleleri gizli kaldı).
+- **İkinci inceleme: yeni açık.** Kesin hücre belirsiz hücreyle aynı rakamı taşıyınca belirsiz değer cümlede kalıyor: satır `Model: A | Min Sıcaklık: -20 | Max Sıcaklık: 20`, belirsiz `-20`, cümle "Max Sıcaklık 20, en düşük −20 derece." gösterildi (116 denemede 8 girdi; "eksi 5", "±2", aralığın alt ucu). Ayrıca satırı seçen sayısal hücre ilk hücre değilse ve soru onu birebir yazmıyorsa komşu sayılıyordu (`Lot Size: 3,201-10,000` belirsiz, soru "5000 adetlik lot"; AQL tablolarının olağan sorusu).
+- **Karar:** CLAUDE.md "tek düzeltme turu" gereği kod geri alındı; `_ocr_problems` ana daldaki hâlinde. İki incelemenin girdileri koruma testi olarak kaldı (`tests/test_verification_answer.py` sonu: 45 vaka gizli kalmalı; hedef vaka 2704 xfail strict). Denetim ve kural yolu sayısı değişmedi.
+- **Yol kapandı (ürün sahibi kararı, 2026-12-08, V2 turu 2):** doğrulayıcı düzeyinde üç deneme tutmadı ([0021](#karar-0021) ve bu kararın iki sürümü); muafiyet cümlenin yazımından çıkarılamıyor, aynı değerin kaç ayrı yazımla söylenebildiği sınırsız. Doğrulayıcıda yeniden denenmez.
+- **Sonraki yol okuma tarafında:** belirsiz işaret parçada hücreye bağlı taşınır (bugün parça düzeyinde sözcük listesi). Yeniden işleme ister; form satırlarıyla aynı yeniden işlemede, Mac'te yapılır.
+- **Ölçülmüş kazanç (o iş için kanıt):** hücre düzeyinde işaretle F3–F5 3/3 açıldı; görüntü denetiminde açılan 5 hücrenin 5'i doğru. İşaretin gerekli olduğu yer de ölçüldü: DE141'de işaret yanlış değeri tutuyor (indekste "3 3/4", görüntüde "¾").
+- 45 koruma vakası ve hedef vakanın xfail'i kalır; hücreye bağlı işaret geldiğinde xfail geçmeli, koruma vakaları gizli kalmalı.
+- Yeniden işleme, yeniden okuma yok.
+
+
 <a id="karar-0055"></a>
 
 ### 0055: Tablo satırı alıntısı 600 karaktere kadar uzar; cevap istemi ve şema değişti (2026-12-08, Windows, `alinti-siniri`; ürün sahibi onayı)
@@ -2984,7 +3013,7 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
   | B1 dikiş payı | gizli | 0/3: "alıntılar farklı kaynaklardan birleştirilmiş" (alıntı sınırıyla ilgisi yok) |
   | F1 6013448 beden aralığı (D6 bekçisi) | gizli | 1 seçeneksiz netleştirme, 2 gizli (ham değer "XS-5XL", şablon satırı; Kural E tuttu) |
 
-- **Kabul ölçütü tutmayan yer:** tabanda gösterilen 9 sorudan ikisi bu koşuda gizlendi. F14 (looper): model bu kez "140.0000 m" yazdı ("kaynakta yazmayan birim"). F18 (Chest Width LG): model "LG: 25" yerine satırı baştan alıntıladı, tolerans hücresinin belirsiz işareti gizledi. İkisi aynı gün eski istemle ([0054](#karar-0054) koşusu, 2759 ve 2763) de gizlendi; taban tek koşuydu. F18 türü gizleme uzun alıntıyla artar ve 0054 ile kapanır: bu dalın F3–F6 cevapları (2784–2787) 0054 doğrulayıcısıyla gösterilir.
+- **Kabul ölçütü tutmayan yer:** tabanda gösterilen 9 sorudan ikisi bu koşuda gizlendi. F14 (looper): model bu kez "140.0000 m" yazdı ("kaynakta yazmayan birim"). F18 (Chest Width LG): model "LG: 25" yerine satırı baştan alıntıladı, tolerans hücresinin belirsiz işareti gizledi. İkisi aynı gün eski istemle ([0054](#karar-0054) koşusu, 2759 ve 2763) de gizlendi; taban tek koşuydu. F18 türü gizleme uzun alıntıyla artar; 0054 denemesi bunu açıyordu (bu dalın F3–F6 cevapları, 2784–2787, o doğrulayıcıyla gösteriliyordu) ama geri alındı, yol okuma tarafında.
 - **Süre ve maliyet (günlükten):** ilk doğrulanmış cümle ortancası taban 2,72 sn (9 cevap), bu dal 2,17 sn (16 cevap); cevap başına ortalama maliyet 0,000294 $ → 0,000289 $.
 - **Açık kalan:** F8'de netleştirme (taban 1 koşuda gizli, burada 3/3 netleştirme): istem değişikliğinin yan etkisi olabilir, tek soruda görüldü; izlenecek.
 - **Testler:** `test_table_row_quote_may_run_to_the_value_cell_beyond_the_plain_text_limit` (şema sınırı ve istemdeki sayılar birlikte), `test_long_row_quote_matches_and_may_be_cut_at_the_schema_limit`.

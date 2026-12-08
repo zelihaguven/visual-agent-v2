@@ -2056,3 +2056,212 @@ def test_clarify_question_is_kept_only_with_values_the_user_said(
     expected = question if kept else localized(Message.SAFE_CLARIFY, "tr")
 
     assert safe_clarify_question(question, asked, "tr") == expected
+
+
+# --- Belirsiz işaret hücre düzeyinde (0054): denendi, iki incelemede kural 1 açığı verdi,
+# geri alındı. Hedef vaka xfail; incelemelerin girdileri koruma testi. ---
+
+OCR_PROBLEM = "OCR değeri belirsiz"
+RISE_ROW = (
+    "Sort Order: 2240 | Dim: RS005 | Description: Front Rise from Top Edge - Straight | "
+    "Tol (-): -1 1/4 | Tol (+): 1/4 | XS: 11 1/2 | SM: 11 7/8 | MD: 12 1/4 | LG: 12 5/8"
+)
+RISE_QUOTE = RISE_ROW.partition(" | Dim: RS005 | ")[2]
+HEM_ROW = "Dim: DE141 | Description: Bottom Hem Height | Tol (-): -1 1/8 | XS: 3 3/4 | MD: 3 3/4"
+SQL_ROW = "Tablo: SIPARIS_KALEM | Kolon: DEPO_KODU | Tip: VARCHAR | Uzunluk: 59"
+PLAN_ROW = "Lot Size: 91 | Sample Size: 5 | Accept: 0"
+PATH_ROW = "Lot Size: 3,201-10,000 | A > AQL 2.5 > Acc: 8 | A > AQL 2.5 > Rej: 9"
+
+
+def _ocr_hidden(
+    text: str,
+    row: str,
+    uncertain: tuple[str, ...],
+    quote: str | None = None,
+    table: bool = True,
+    asked: str = "",
+) -> bool:
+    """Cümle belirsiz işaret yüzünden gizleniyor mu (başka denetimlerden bağımsız)."""
+    source = PromptSource(
+        number=1, text=row, ocr_uncertain=uncertain, from_ocr=True, is_table_row=table
+    )
+    sources = {1: source}
+    check = verify_item(
+        item(text, quote=quote or row), sources, "tr", build_qualifiers(sources, asked)
+    )
+    return any(OCR_PROBLEM in problem for problem in check.problems)
+
+
+@pytest.mark.xfail(strict=True, reason="0054 geri alındı: komşu hücrenin işareti de gizler")
+def test_uncertain_tolerance_cell_does_not_hide_the_certain_size_value() -> None:
+    """Günlük 2704 (2026-12-08): `OCR değeri belirsiz: ['-1', '-1 1/4']`; değer hücresi kesin."""
+    asked = "6026417 şortta MD bedende ön ağ kaç?"
+
+    assert not _ocr_hidden(
+        "MD bedende ön ağ 12 1/4", RISE_ROW, ("-1", "-1 1/4"), RISE_QUOTE, asked=asked
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "row", "uncertain", "quote"),
+    [
+        # Değerin kendi hücresi belirsiz (günlük 2708: "3" hem toleransta hem değerde).
+        ("Bottom Hem Height MD 3 3/4.", HEM_ROW, ("-1", "-1 1/8", "3"), None),
+        # Değer hücresinin etiketi (sütun adı) belirsiz.
+        ("MD bedende ön ağ 12 1/4", RISE_ROW, ("MD",), RISE_QUOTE),
+        # Satır adı belirsiz: metin hücresi ve satırın ilk hücresi.
+        ("MD bedende ön ağ 12 1/4", RISE_ROW, ("Rise",), RISE_QUOTE),
+        ("MD bedende ön ağ 12 1/4", RISE_ROW, ("2240",), None),
+        ("Sample size 5.", PLAN_ROW, ("91",), None),
+        # Belirsiz sözcük cümlede: toleransın kendisi ya da tam kısmı söyleniyor.
+        ("MD ön ağ 12 1/4, eksi tolerans -1 1/4.", RISE_ROW, ("-1", "-1 1/4"), RISE_QUOTE),
+        ("MD ön ağ 12 1/4, tolerans -1.", RISE_ROW, ("-1 1/4",), RISE_QUOTE),
+        # Cümle belirsiz hücrenin etiketini anıyor.
+        ("MD ön ağ 12 1/4, Tol (-) ayrı sütunda.", RISE_ROW, ("-1 1/4",), RISE_QUOTE),
+        # Belirsiz hücrenin bütün sayıları cümlede: değeri o hücre de taşıyor olabilir.
+        ("XS ve SM ön ağ 11 1/2 ve 11 7/8", RISE_ROW, ("11 1/2",), RISE_QUOTE),
+        ("MD bedende ön ağ 12 1/4", RISE_ROW, ("1/4",), RISE_QUOTE),
+        # Belirsiz komşu metin hücresi (0021'in vakası): yalnız sayısal hücre komşu sayılır.
+        ("DEPO_KODU uzunluğu 59'dur.", SQL_ROW, ("VARCHAR",), None),
+        # Başlık yolundaki belirsiz sözcük değerin kendi etiketinde (K3 kapalı, 0042).
+        ("AQL 2.5 için Acc 8.", PATH_ROW, ("2.5", "AQL"), None),
+        # Değeri taşıyan hücre belirlenemiyor: cümlede sayı yok.
+        ("Ön ağ ölçüsü tabloda verilmiş.", RISE_ROW, ("-1 1/4",), RISE_QUOTE),
+    ],
+)
+def test_uncertain_mark_on_the_value_its_label_or_the_row_name_still_hides(
+    text: str, row: str, uncertain: tuple[str, ...], quote: str | None
+) -> None:
+    assert _ocr_hidden(text, row, uncertain, quote)
+
+
+def test_uncertain_cell_holding_a_number_from_the_question_still_hides() -> None:
+    """Soru satırı belirsiz hücrenin sayısıyla seçiyor ("lot 91"): hücre komşu değil."""
+    row = "Plan: Normal | Lot Size: 91 | Sample Size: 5"
+
+    assert _ocr_hidden("Sample size 5.", row, ("91",), asked="Lot 91 için sample size?")
+
+
+def test_uncertain_bystander_outside_a_table_row_still_hides() -> None:
+    assert _ocr_hidden("MD bedende ön ağ 12 1/4", RISE_ROW, ("-1 1/4",), RISE_QUOTE, table=False)
+
+
+# --- İncelemelerin (2026-12-08) 0054'te bulduğu açıklar: her girdi ana dalda belirsiz işaretle
+# gizli; muafiyetin ilk ya da ikinci sürümü gösteriyordu. Yeniden denenirse hepsi gizli kalmalı.
+_STOCK_ROW = "Ürün: Vida | Kutu: 12 | Toplam: 40"
+_SAMPLE_ROW = "Lot Size: 500 | Sample Size: 5 | Accept: 0"
+_TWO_PLANS = PLAN_ROW + "\nLot Size: 150 | Sample Size: 8 | Accept: 1"
+_UNIT_ROW = "Ürün: Pantolon | Ölçü (cm) > M: 40 | Ölçü (cm) > L: 42"
+_LOT_ROW = "Plan: Normal | Lot Size: 91 | Sample Size: 5"
+_RISE_MARKS = ("-1", "-1 1/4")
+_MD = "MD ön ağ kaç?"
+
+
+@pytest.mark.parametrize(
+    ("text", "row", "uncertain", "quote", "asked"),
+    [
+        # K1: belirsiz değer yazıyla ya da ekli etiketle söyleniyor.
+        ("Numune sayısı beş, kabul 0.", _SAMPLE_ROW, ("5",), None, ""),
+        ("Kutuda oniki adet var, toplam 40.", _STOCK_ROW, ("12",), None, ""),
+        # K2: belirsiz toleransın değeri işaretsiz, boşluklu ya da ± ile yazılıyor.
+        ("MD bedende ön ağ 12 1/4, eksi tolerans 1 1/4.", RISE_ROW, _RISE_MARKS, RISE_QUOTE, _MD),
+        ("MD bedende ön ağ 12 1/4, tolerans - 1 1/4.", RISE_ROW, _RISE_MARKS, RISE_QUOTE, _MD),
+        ("MD bedende ön ağ 12 1/4 (±1 1/4).", RISE_ROW, _RISE_MARKS, RISE_QUOTE, _MD),
+        ("Eksi tolerans 1/4.", RISE_ROW, _RISE_MARKS, "Tol (-): -1 1/4 | Tol (+): 1/4", ""),
+        # K3: satır adı hücre ortasından, vurgu işaretsiz ya da başlık yolu atılarak alıntılanmış.
+        ("Numune sayısı 5.", PLAN_ROW, ("91",), "Size: 91 | Sample Size: 5", ""),
+        ("Numune sayısı 5.", "**Lot Size**: 91 | Sample Size: 5", ("91",), "Lot Size: 91", ""),
+        ("Accept 0.", "Plan A > " + PLAN_ROW, ("91",), "Lot Size: 91 | Accept: 0", ""),
+        # K4: çok satırlı kaynakta iki satır tek hücreye birleşiyor.
+        ("Sample Size 8.", _TWO_PLANS, ("150",), "Accept: 0\nLot Size: 150 | Sample Size: 8", ""),
+        ("Sample Size 8.", _TWO_PLANS, ("150",), "Accept: 0 Lot Size: 150 | Sample Size: 8", ""),
+        # K5: değerin kendi başlık yolundaki belirsiz sözcük alıntıda atılmış.
+        ("M beden 40.", _UNIT_ROW, ("cm",), "M: 40 | Ölçü (cm) > L: 42", ""),
+        # K6: sorudaki sayı tireli, bitişik, yazıyla, eksili ya da binlik ayraçsız.
+        ("Sample Size 5.", _LOT_ROW, ("91",), None, "Lot size - 91 için sample size?"),
+        ("Sample Size 5.", _LOT_ROW, ("91",), None, "Lot-91 için sample size?"),
+        ("Sample Size 5.", _LOT_ROW, ("91",), None, "lot91 sample size?"),
+        ("Sample Size 5.", "Lot: 12 | Sample Size: 5", ("12",), None, "On iki numaralı lot?"),
+        ("Süre 30.", "Model: A | Sıcaklık: -5 | Süre: 30", ("-5",), None, "Sıcaklık -5 için süre?"),
+        (
+            "Sample 200.",
+            "Level: II | Lot Size: 3,201-10,000 | Sample: 200",
+            ("3,201-10,000",),
+            None,
+            "3201-10000 lot?",
+        ),
+        # K7: belirsiz hücrenin değerinin bir kısmı söyleniyor.
+        (
+            "Hız 1500, basıncın alt sınırı 10.",
+            "Model: A | Basınç: 10-14 | Hız: 1500",
+            ("10-14",),
+            None,
+            "",
+        ),
+        (
+            "Hız 1500, ön ağ yaklaşık 12.",
+            "Model: A | Ön Ağ Boyu: 12 1/4 | Hız: 1500",
+            ("12 1/4",),
+            None,
+            "",
+        ),
+        # Taşıyan hücrenin adı cümlede yok: hangi hücrenin değeri olduğu belirlenemez.
+        ("Numune sayısı 5.", _LOT_ROW, ("91",), None, ""),
+    ],
+)
+def test_review_inputs_stay_hidden_by_the_uncertain_mark(
+    text: str, row: str, uncertain: tuple[str, ...], quote: str | None, asked: str
+) -> None:
+    assert _ocr_hidden(text, row, uncertain, quote, asked=asked)
+
+
+def test_uncertain_code_source_still_hides_a_sentence_with_a_certain_row_value() -> None:
+    row = PromptSource(number=1, text=_SAMPLE_ROW, from_ocr=True, is_table_row=True)
+    code = PromptSource(
+        number=2, text="SET LIMIT 5", ocr_uncertain=("5",), from_ocr=True, is_code=True
+    )
+    sources = {1: row, 2: code}
+    answer = ModelItem(
+        text="Accept 0; limit beş.",
+        quotes=(Quote(source_no=1, text="Sample Size: 5 | Accept: 0"),),
+        code_source_no=2,
+    )
+
+    check = verify_item(answer, sources, "tr", build_qualifiers(sources, ""))
+
+    assert any(problem.startswith("OCR değeri belirsiz") for problem in check.problems)
+
+
+@pytest.mark.parametrize(
+    ("text", "row", "uncertain"),
+    [
+        # İkinci inceleme: kesin hücre belirsiz hücreyle aynı rakamı taşıyor; belirsiz değer
+        # işaretiyle, sözle ya da ± ile cümlede kalıyor.
+        (
+            "Max Sıcaklık 20, en düşük −20 derece.",
+            "Model: A | Min Sıcaklık: -20 | Max Sıcaklık: 20",
+            ("-20",),
+        ),
+        (
+            "Max Sıcaklık 20, en düşük eksi 20.",
+            "Model: A | Min Sıcaklık: -20 | Max Sıcaklık: 20",
+            ("-20",),
+        ),
+        ("Max 5, en az eksi 5.", "Model: A | Min: -5 | Max: 5", ("-5",)),
+        ("Adet 2 (±2).", "Model: A | Sapma: -2 | Adet: 2", ("-2",)),
+        ("Hız 10, basıncın alt sınırı 10.", "Model: A | Basınç: 10-14 | Hız: 10", ("10-14",)),
+        ("Adet 12, ön ağ yaklaşık 12.", "Model: A | Ön Ağ Boyu: 12 1/4 | Adet: 12", ("12 1/4",)),
+        ("MD 1/4, pay da 1/4.", "Model: A | Dikiş: 1 1/4 | MD: 1/4", ("1 1/4",)),
+    ],
+)
+def test_second_review_inputs_stay_hidden_by_the_uncertain_mark(
+    text: str, row: str, uncertain: tuple[str, ...]
+) -> None:
+    assert _ocr_hidden(text, row, uncertain)
+
+
+def test_row_selected_by_an_uncertain_range_stays_hidden() -> None:
+    """Soru satırı belirsiz aralığın içindeki bir sayıyla seçiyor; aralığın uçları soruda yok."""
+    row = "Level: II | Lot Size: 3,201-10,000 | Sample: 200"
+
+    assert _ocr_hidden("Sample 200.", row, ("3,201-10,000",), asked="5000 adetlik lot için sample?")
