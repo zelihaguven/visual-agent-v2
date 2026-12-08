@@ -163,6 +163,39 @@ def _columns(line: str) -> list[_Column]:
     return [_column(label, value) for label, value in labeled_cells(line, last=True) if value]
 
 
+def numeric_cell(cell: str) -> tuple[str, str] | None:
+    """Tek bir "etiket: sayı" hücresinin etiketi ve değeri ("Tol (-): -1 1/4"); değilse None."""
+    cells = labeled_cells(cell, last=True)
+    if len(cells) != 1 or _CELL_SEPARATOR in cell:
+        return None
+    label, value = cells[0]
+    numeric = numbers_in(value) and _value_kind(_norm(value)) == _SAME_VALUE
+    return (label, value) if numeric else None
+
+
+def is_bystander(cell: str, sentence: str, asked: str) -> bool:
+    """Cümlenin değerini taşımayan sayısal hücre: sayıları cümlede tam geçmiyor, soruda hiç
+    geçmiyor ve etiketi (başlık yolunun son katı dahil) cümlede anılmıyor. Belirsiz işareti
+    cümleyi tek başına gizletmez (kararlar 0054); belirlenemeyen hücre komşu sayılmaz."""
+    found = numeric_cell(cell)
+    if found is None:
+        return False
+    label, value = found
+    names = _column(label, value).parts | {_norm(label.rpartition(" > ")[2])}
+    text = _norm(sentence)
+    return (
+        not numbers_in(value) <= numbers_in(sentence)
+        and not numbers_in(value) & numbers_in(asked)
+        and not any(_mentions(text, name) for name in names)
+    )
+
+
+def carries_value(cell: str, sentence: str) -> bool:
+    """Sayısal hücrenin değeri cümlede yazılı: cümlenin değerini taşıyan hücre."""
+    found = numeric_cell(cell)
+    return found is not None and numbers_in(found[1]) <= numbers_in(sentence)
+
+
 DocumentLabels = Mapping[str, Mapping[str, frozenset[str]]]
 """{belge adı: {etiket: değerler}}: belgenin bütün tablo satırlarının etiket–değer çiftleri."""
 

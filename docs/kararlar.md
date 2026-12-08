@@ -2963,3 +2963,30 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - **Sınır:** değişikliğin açtığı ikinci açıkta geri alma aynen geçerli. İncelemenin önerisi ürün sahibince onaylandı (2026-12-08) ve CLAUDE.md'nin aynı maddesine eklendi: "Değişiklik ana daldaki bir açığın görülme yolunu genişletiyorsa, açığı değişiklik açmış sayılır." Ana dalda da olan açık, değişikliğin "doğrulanmış yanlış 0" iddiasının dışında kalır; raporda ayrıca yazılır.
 - Kod değişmedi.
 
+
+<a id="karar-0054"></a>
+
+### 0054: Belirsiz işaret hücre düzeyinde: komşu sayısal hücrenin işareti tek başına gizletmez (2026-12-08, Windows, `isaret-hucre`; kural 1, ürün sahibi kararı; [0021](#karar-0021) yeni kanıtla açıldı)
+
+- **Sorun (gerçek tanı):** V2 taban koşusunda (2026-12-08, günlük 2704–2708) 6026417 föyünün beş ölçü sorusu `OCR değeri belirsiz: ['-1', '-1 1/4']` ile gizlendi. Belirsiz okunan, satırın eksi tolerans hücresi (görüntüde "-1/4", indekste "-1 1/4"); sorulan beden hücresi kesin. Model satırı baştan alıntıladığı için tolerans hücresi alıntıya giriyor.
+- **Kural (ürün sahibi, V2 turu 1):** cümle yalnız (a) belirsiz sözcük cümlede geçiyorsa ya da (b) cümlenin değerini taşıyan hücre, o hücrenin etiketi ya da satır adı belirsizse gizlenir. Değeri taşıyan hücre belirlenemiyorsa eskisi gibi gizlenir.
+- **Uygulama (yeni denetim yok; `_ocr_problems` içinde tek muafiyet, `_only_bystanders_marked`):** bugünkü gizleme adayları aynı (belirsiz sözcük cümlede ya da alıntıda). Aday yalnız şu durumda düşer: belirsiz sözcük cümlede geçmiyor; geçtiği her alıntı hücresi tablo satırının **komşu sayısal hücresi** (`qualifier.is_bystander`: tek "etiket: sayı", sayıları cümlede tam geçmiyor, bu turun ve önceki turun sorusunda hiç geçmiyor, etiketi ve başlık yolunun son katı cümlede anılmıyor, satırın ilk hücresi değil); ve alıntıda cümlenin değerini taşıyan, işaretsiz bir sayısal hücre var (`carries_value`). Kural yalnız gevşetir: ana dalda gösterilen hiçbir cümle gizlenmez.
+- **Ürün sahibinin kuralından dar kalan yer (bilerek):** yalnız *sayısal* hücre komşu sayılır ve değeri taşıyan hücre de sayısal olmalıdır. Belirsiz komşusu metin ya da etiketsiz hücre olan cümle ("Tip: VARCHAR" yanında "Uzunluk: 59"; 0021'in A5 vakası) gizli kalır. Neden: 0021'de görüntüyle yanlış çıkan tek hücre serbest metin hücresiydi ("PacMan Fleece -2 x 2 Rib"); 0021 yeniden düşünme koşulunu "yalnız kısa sayısal hücreler" diye yazmıştı. Genişletmek ayrı karar.
+- **K3 kapalı kalır ([0042](#karar-0042)):** başlık yolundaki belirsiz sözcük ("AQL", "2.5", "II") değerin kendi etiketindedir; RL Acc 8 / 12 (2720, 2721) gizli kalır (test).
+- **Günlük tekrarı (kayma düzeltmeli, 751 cevap, 841 cümle; bugünkü koşular dahil):** gösterilen 578 → 605, gizlenen 263 → 236; açılan 27, yeni gizlenen 0. Değişiklikten önceki günlükte (684 cevap, 770 cümle): 554 → 566, açılan 12, yeni gizlenen 0.
+- **Görüntü denetimi (açılan her cümle; 5 ayrı hücre, 27 cümle):** sayfa 3 kat büyütmeyle çizildi, hücre gözle okundu.
+
+  | Günlük | Değer | Sayfa | Görüntüde |
+  |---|---|---|---|
+  | 2173, 2180, 2261, 2685, 2698, 2704, 2738–2740, 2784 | RS005 Front Rise MD: 12 1/4 | 6026417 s.11 | 12 ¼ |
+  | 2257, 2705, 2741–2743, 2785 | IO055 Inseam - Shorts MD: 7 | 6026417 s.11 | 7 |
+  | 2262, 2706, 2744–2746, 2786 | WA025 Waist Width XL: 18 1/2 | 6026417 s.11 | 18 ½ |
+  | 2707, 2787 | LG130 Leg Opening 3XL: 15 1/2 | 6026417 s.11 | 15 ½ |
+  | 2718, 2762, 2804 | BL005 Front Length SM: 24 1/2 | 6026411 s.16 (fark tablosu, taban beden sütunu) | 24 ½ |
+
+  Yanlış açılan 0. Aynı sayfada gizli kalan: DE141 Bottom Hem Height, indekste "3 3/4", görüntüde "¾" ("3" belirsiz işaretli; 2708, 2750, 2751). İşaret burada yanlış değeri tutuyor.
+- **Canlı (33 soru, hedefler üçer koşu; günlük 2735–2778, 0,013 $):** yanlış gösterilen 0. F3 (ön ağ), F4 (inseam), F5 (bel) 3/3 açıldı. F6 (paça ağzı 3XL) 0/3: şemadaki 150 karakter alıntıyı "XL: 13"te kesiyor, değeri taşıyan hücre alıntıda yok ([0055](#karar-0055) ile açılıyor: 2787 tekrarında gösterilir). F7 (paça kıvırma) 0/3: değerin kendisi belirsiz, doğru gizli. Tabanda gösterilen 9 sorudan F14 ve F18 bu koşuda gizlendi: model bu kez başka alıntı seçti; iki cevap ana dalda da gizlenir (tekrarda yeni gizlenen 0).
+- **Bilinen sınırlar:** (1) Kesir sayıları tek tek sayıldığı için ("1/2" → 1 ve 2) soruda "1" ya da "2" geçen cümlede kesirli komşu hücre komşu sayılmaz (F18, "Chest Width 1''": gizli kalır; gizleme yönü). (2) İşaretlenmemiş okuma hatası bu kuralla da görünmez; komşu hücrenin işareti artık onu tesadüfen gizlemez. Görüntü denetimi yalnız günlükte açılan 5 hücreyi kapsar.
+- **Bir giren bir çıkar:** yeni denetim girmedi, var olan denetime bir muafiyet yolu eklendi (denetim sayısı aynı). Çıkarılacak aday: `ask/agreement.py` içindeki ayrı belirsiz sözcük taraması (benzer bir tarama; birleştirilip birleştirilemeyeceği incelenmedi).
+- **Testler:** `tests/test_verification_answer.py` sonu (18 vaka): tolerans işareti kesin bedeni gizletmez; değerin hücresi, etiketi, satır adı, ilk hücre, metin komşu, başlık yolu, tablo dışı, sorudaki sayı ve değeri belirlenemeyen cümle gizli kalır.
+- Yeniden işleme, yeniden okuma yok; kural sürümü değişmedi (doğrulama sorgu anında).

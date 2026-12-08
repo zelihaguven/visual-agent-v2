@@ -2056,3 +2056,114 @@ def test_clarify_question_is_kept_only_with_values_the_user_said(
     expected = question if kept else localized(Message.SAFE_CLARIFY, "tr")
 
     assert safe_clarify_question(question, asked, "tr") == expected
+
+
+# --- Belirsiz işaret hücre düzeyinde: komşu sayısal hücrenin işareti gizletmez (0054) ---
+
+OCR_PROBLEM = "OCR değeri belirsiz"
+RISE_ROW = (
+    "Sort Order: 2240 | Dim: RS005 | Description: Front Rise from Top Edge - Straight | "
+    "Tol (-): -1 1/4 | Tol (+): 1/4 | XS: 11 1/2 | SM: 11 7/8 | MD: 12 1/4 | LG: 12 5/8"
+)
+RISE_QUOTE = RISE_ROW.partition(" | Dim: RS005 | ")[2]
+HEM_ROW = "Dim: DE141 | Description: Bottom Hem Height | Tol (-): -1 1/8 | XS: 3 3/4 | MD: 3 3/4"
+SQL_ROW = "Tablo: SIPARIS_KALEM | Kolon: DEPO_KODU | Tip: VARCHAR | Uzunluk: 59"
+PLAN_ROW = "Lot Size: 91 | Sample Size: 5 | Accept: 0"
+PATH_ROW = "Lot Size: 3,201-10,000 | A > AQL 2.5 > Acc: 8 | A > AQL 2.5 > Rej: 9"
+
+
+def _ocr_hidden(
+    text: str,
+    row: str,
+    uncertain: tuple[str, ...],
+    quote: str | None = None,
+    table: bool = True,
+    asked: str = "",
+) -> bool:
+    """Cümle belirsiz işaret yüzünden gizleniyor mu (başka denetimlerden bağımsız)."""
+    source = PromptSource(
+        number=1, text=row, ocr_uncertain=uncertain, from_ocr=True, is_table_row=table
+    )
+    sources = {1: source}
+    check = verify_item(
+        item(text, quote=quote or row), sources, "tr", build_qualifiers(sources, asked)
+    )
+    return any(OCR_PROBLEM in problem for problem in check.problems)
+
+
+def test_uncertain_tolerance_cell_does_not_hide_the_certain_size_value() -> None:
+    """Günlük 2704 (2026-12-08): `OCR değeri belirsiz: ['-1', '-1 1/4']`; değer hücresi kesin."""
+    asked = "6026417 şortta MD bedende ön ağ kaç?"
+
+    assert not _ocr_hidden(
+        "MD bedende ön ağ 12 1/4", RISE_ROW, ("-1", "-1 1/4"), RISE_QUOTE, asked=asked
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "row", "uncertain", "quote"),
+    [
+        # Değerin kendi hücresi belirsiz (günlük 2708: "3" hem toleransta hem değerde).
+        ("Bottom Hem Height MD 3 3/4.", HEM_ROW, ("-1", "-1 1/8", "3"), None),
+        # Değer hücresinin etiketi (sütun adı) belirsiz.
+        ("MD bedende ön ağ 12 1/4", RISE_ROW, ("MD",), RISE_QUOTE),
+        # Satır adı belirsiz: metin hücresi ve satırın ilk hücresi.
+        ("MD bedende ön ağ 12 1/4", RISE_ROW, ("Rise",), RISE_QUOTE),
+        ("MD bedende ön ağ 12 1/4", RISE_ROW, ("2240",), None),
+        ("Sample size 5.", PLAN_ROW, ("91",), None),
+        # Belirsiz sözcük cümlede: toleransın kendisi ya da tam kısmı söyleniyor.
+        ("MD ön ağ 12 1/4, eksi tolerans -1 1/4.", RISE_ROW, ("-1", "-1 1/4"), RISE_QUOTE),
+        ("MD ön ağ 12 1/4, tolerans -1.", RISE_ROW, ("-1 1/4",), RISE_QUOTE),
+        # Cümle belirsiz hücrenin etiketini anıyor.
+        ("MD ön ağ 12 1/4, Tol (-) ayrı sütunda.", RISE_ROW, ("-1 1/4",), RISE_QUOTE),
+        # Belirsiz hücrenin bütün sayıları cümlede: değeri o hücre de taşıyor olabilir.
+        ("XS ve SM ön ağ 11 1/2 ve 11 7/8", RISE_ROW, ("11 1/2",), RISE_QUOTE),
+        ("MD bedende ön ağ 12 1/4", RISE_ROW, ("1/4",), RISE_QUOTE),
+        # Belirsiz komşu metin hücresi (0021'in vakası): yalnız sayısal hücre komşu sayılır.
+        ("DEPO_KODU uzunluğu 59'dur.", SQL_ROW, ("VARCHAR",), None),
+        # Başlık yolundaki belirsiz sözcük değerin kendi etiketinde (K3 kapalı, 0042).
+        ("AQL 2.5 için Acc 8.", PATH_ROW, ("2.5", "AQL"), None),
+        # Değeri taşıyan hücre belirlenemiyor: cümlede sayı yok.
+        ("Ön ağ ölçüsü tabloda verilmiş.", RISE_ROW, ("-1 1/4",), RISE_QUOTE),
+    ],
+)
+def test_uncertain_mark_on_the_value_its_label_or_the_row_name_still_hides(
+    text: str, row: str, uncertain: tuple[str, ...], quote: str | None
+) -> None:
+    assert _ocr_hidden(text, row, uncertain, quote)
+
+
+def test_uncertain_cell_holding_a_number_from_the_question_still_hides() -> None:
+    """Soru satırı belirsiz hücrenin sayısıyla seçiyor ("lot 91"): hücre komşu değil."""
+    row = "Plan: Normal | Lot Size: 91 | Sample Size: 5"
+
+    assert _ocr_hidden("Sample size 5.", row, ("91",), asked="Lot 91 için sample size?")
+    assert not _ocr_hidden("Sample size 5.", row, ("91",), asked="Sample size kaç?")
+
+
+def test_uncertain_bystander_outside_a_table_row_still_hides() -> None:
+    assert _ocr_hidden("MD bedende ön ağ 12 1/4", RISE_ROW, ("-1 1/4",), RISE_QUOTE, table=False)
+
+
+def test_uncertain_bystander_in_a_second_quote_of_the_same_row_does_not_hide() -> None:
+    source = PromptSource(
+        number=1, text=RISE_ROW, ocr_uncertain=("-1 1/4",), from_ocr=True, is_table_row=True
+    )
+    answer_item = ModelItem(
+        text="LG bedende ön ağ 12 5/8",
+        quotes=(
+            Quote(
+                source_no=1,
+                text="Description: Front Rise from Top Edge - Straight | Tol (-): -1 1/4",
+            ),
+            Quote(source_no=1, text="MD: 12 1/4 | LG: 12 5/8"),
+        ),
+    )
+
+    check = verify_item(answer_item, {1: source}, "tr")
+
+    assert not any(OCR_PROBLEM in problem for problem in check.problems)
+
+
+def test_uncertain_mark_on_another_size_does_not_hide_the_asked_size() -> None:
+    assert not _ocr_hidden("SM bedende ön ağ 11 7/8", RISE_ROW, ("11 1/2",), RISE_QUOTE)

@@ -19,13 +19,16 @@ from visual_agent.verification.qualifier import (
     Qualifiers,
     QuotedParts,
     build_qualifiers,
+    carries_value,
     cell_bond_problems,
+    is_bystander,
     quoted_parts,
 )
 from visual_agent.verification.quote import (
     contains_whole,
     labeled_cells,
     quote_matches,
+    quote_pieces,
     skipped_cells,
 )
 from visual_agent.verification.text import (
@@ -124,20 +127,53 @@ def code_source_number(item: ModelItem, sources: Sources) -> int | None:
     return None
 
 
-def _ocr_problems(item: ModelItem, sources: Sources) -> list[str]:
+def _only_bystanders_marked(
+    item: ModelItem, sources: Sources, uncertain: list[str], asked: str
+) -> bool:
+    """Belirsiz sözcüklerin hepsi alıntının komşu sayısal hücrelerinde mi (`is_bystander`) ve
+    cümlenin değerini taşıyan kesin bir sayısal hücre alıntıda var mı. Tablo satırı olmayan
+    kaynakta, satırın ilk hücresinde (satır adı), etiketsiz ya da metin hücresinde belirsiz sözcük
+    varsa ya da değeri taşıyan hücre belirlenemiyorsa False: cümle eskisi gibi gizlenir."""
+    marks = [normalize(token) for token in uncertain]
+    carried = False
+    for quote in item.quotes:
+        source = sources.get(quote.source_no)
+        if source is None:
+            return False
+        firsts = {
+            normalize(_CELL_SPLIT.split(line.strip())[0]) for line in source.text.splitlines()
+        }
+        for piece in quote_pieces(quote.text) or [quote.text]:
+            for cell in _CELL_SPLIT.split(piece.strip()):
+                text = normalize(cell)
+                if any(contains_token(text, mark) for mark in marks):
+                    named = not source.is_table_row or text in firsts
+                    if named or not is_bystander(cell, item.text, asked):
+                        return False
+                elif source.is_table_row and carries_value(cell, item.text):
+                    carried = True
+    return carried
+
+
+def _ocr_problems(item: ModelItem, sources: Sources, asked: str = "") -> list[str]:
     """Belirsiz okunan değer ne alıntıda ne cümlede geçebilir: satırın bağlamından ya da
     başlıktan gelen kod alıntılanmadan cümleye yazılabiliyor (satır bağlamı ve bölüm adı
-    cümlenin teknik adlarına izin verir)."""
+    cümlenin teknik adlarına izin verir). Tek muafiyet: belirsiz sözcük cümlede geçmiyor ve
+    yalnız alıntının komşu sayısal hücrelerinde (`_only_bystanders_marked`; kararlar 0054)."""
     numbers = [quote.source_no for quote in item.quotes]
     if item.code_source_no is not None:
         numbers.append(item.code_source_no)
     tokens = {
         token for number in numbers if number in sources for token in sources[number].ocr_uncertain
     }
-    texts = [normalize(text) for text in (item.text, *(quote.text for quote in item.quotes))]
+    sentence = normalize(item.text)
+    texts = [sentence, *(normalize(quote.text) for quote in item.quotes)]
     uncertain = sorted(
         token for token in tokens if any(contains_token(text, normalize(token)) for text in texts)
     )
+    said = any(contains_token(sentence, normalize(token)) for token in uncertain)
+    if uncertain and not said and _only_bystanders_marked(item, sources, uncertain, asked):
+        return []
     return [f"OCR değeri belirsiz: {uncertain}"] if uncertain else []
 
 
@@ -392,8 +428,8 @@ def verify_item(
     if item.code_source_no is not None and code_source is None:
         problems.append(f"kod kaynağı [{item.code_source_no}] geçersiz")
     evidence = _evidence(item, sources, code_source)
-    problems += _ocr_problems(item, sources)
     user = f"{qualifiers.asked} {qualifiers.previous}"
+    problems += _ocr_problems(item, sources, user)
     problems += _token_problems(item, evidence, sources, language, user)
     problems += _tolerance_problems(item.text, " ".join(text for text, _ in evidence))
     problems += _absence_problems(item, language)
