@@ -3038,3 +3038,15 @@ Açık kalanlar (koruma testi ya da not olarak duruyor; ikinci düzeltme turu ya
 - **Canlı (13 arayüz sorusu birer, F13 / F15 / R3 üçer koşu; RL6 ile R3 aynı soru, R3'ün ilk koşusu RL6 sayıldı; günlük 2825–2846):** yanlış gösterilen 0. F13 3/3 (Black), F15 3/3 (34), R3 3/3 (32). 13 sorudan doğru gösterilen 8 (RL1, RL2, RL4, RL5, RL6, B3, B5, B6); gizli 3 (RL3, B1, B4; tur 1'de de gizli); bulunamadı 2 (B2: tur 1'de de; B7: yeni). RL4'ün ilk denemesi (2828) sağlayıcı zaman aşımıydı (iki sağlayıcı ilk belirteci süresinde göndermedi; cevap üretilmedi, maliyet 0), bir kez yinelendi (2846).
 - **Gerileme: B7 (çapraz kesim önerisi, düz metin).** Aynı sekiz kaynakla model 3 koşunun 2'sinde "bulunamadı" dedi (2836, 2848; 2847 doğru). Aynı gün karşılaştırma: ana dal istemi 3/3 doğru (2849–2851), tur 1 istemi 3/3 doğru (2852–2854). Karşı yönde RL4 (AQL satırı, Sample Pull 315): yeni cümleyle 3/3 gösterildi (2846, 2862, 2863), tur 1 cümlesiyle 1/3 (2856 ve 2861 gizli: model "Lot Size" hücresini alıntıya almadı; 2860 gösterildi); ana dalda önceki dört koşuda gösteriliyordu. Yani tur 1 cümlesi RL4'ü, yeni cümle B7'yi düşürüyor; üçer koşu, küçük örnek. İstem üçüncü kez değiştirilmedi (CLAUDE.md: istemi değiştirip yeniden ölçme); karar ürün sahibinde.
 - **Maliyet:** tur 2 canlı toplamı 0,0117 $ (39 cevap; karşılaştırma koşuları dahil).
+- **İstem yazımı seçimi (2026-12-08, ürün sahibinin kuralı; her koşu yeni sohbet; günlük 2864–2933, 0,0218 $):** (a) tur 1 cümlesi, (b) tek kurallı cümle; doğrulayıcı ikisinde de bu dalın ucu.
+
+  | Soru (koşu) | (a) doğru gösterilen / gizli / bulunamadı / yanlış | (b) doğru gösterilen / gizli / bulunamadı / yanlış |
+  |---|---|---|
+  | B7 çapraz kesim (10) | 9 / 0 / 1 / 0 | 9 / 0 / 1 / 0 |
+  | RL4 Sample Pull 315 (10) | 1 / 9 / 0 / 0 | 4 / 6 / 0 / 0 |
+  | R3 (5) | 5 / 0 / 0 / 0 | 5 / 0 / 0 / 0 |
+  | F13 (5) | 5 / 0 / 0 / 0 | 5 / 0 / 0 / 0 |
+  | F15 (5) | 5 / 0 / 0 / 0 | 5 / 0 / 0 / 0 |
+  | Toplam (35) | 25 / 9 / 1 / 0 | 28 / 6 / 1 / 0 |
+
+  Kural: yanlış gösterilen yazım elenir; kalanlarda doğru gösterileni çok olan girer. **(b) girdi** (dalda zaten oydu; doğrulayıcı değişmedi, günlük tekrarı ana dalla aynı). Üçer koşuda görülen B7 farkı (1/3'e 3/3) onar koşuda yok: iki yazımda da 9/10. RL4 iki yazımda da çoğunlukla gizli, gerekçe hep aynı: model satırı "Lot Size: 10,001-35,000" hücresinden değil değerin hücresinden alıntılıyor, cümledeki lot aralığı dayanaksız kalıyor ("cümlede kendi alıntısında olmayan sayı"); ana dalda önceki dört koşuda gösteriliyordu, 13 soruluk sette izlenecek. (b) ile cevaplar kısalıyor ("315", "32", "MD bedende 34"); ilk doğrulanmış cümle ortancası (a) 2,48 sn (25 cevap), (b) 3,08 sn (28 cevap); cevap başına maliyet 0,00031 $, aynı.
