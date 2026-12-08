@@ -14,6 +14,7 @@ from collections.abc import Callable, Sequence
 from visual_agent.verification.text import (
     CUT_CITATION_RE,
     MINUS_SIGNS,
+    MIXED_RE,
     identifiers_in,
     markdown_plain_form,
     quote_form,
@@ -86,14 +87,20 @@ def _cuts_number(text: str, boundary: int) -> bool:
 def contains_whole(haystack: str, needle: str, cut_end: bool = False) -> bool:
     """Metinde geçer, ama bir sayının ortasından başlamaz ya da bitmez ("4", "74" içinde yok).
 
+    Karma kesir ("14 3/4") tek sayıdır: alıntı tam kısmında bitemez, kesrinden başlayamaz.
+
     cut_end: alıntı uzunluk sınırında kesilmiş; sonunda kalan kesir çizgisi ("… XL: 16 1/")
     sayıyı bölmüş sayılmaz. Çizgiden önceki rakamlar kaynakta birebir yazar.
     """
     open_end = cut_end and needle.endswith("/")
+    mixed = [match.span() for match in MIXED_RE.finditer(haystack)]
+
+    def cuts(boundary: int) -> bool:
+        return _cuts_number(haystack, boundary) or any(a < boundary < b for a, b in mixed)
+
     start = haystack.find(needle)
     while start >= 0:
-        end = start + len(needle)
-        if not _cuts_number(haystack, start) and (open_end or not _cuts_number(haystack, end)):
+        if not cuts(start) and (open_end or not cuts(start + len(needle))):
             return True
         start = haystack.find(needle, start + 1)
     return False

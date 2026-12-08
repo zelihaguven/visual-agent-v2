@@ -1004,3 +1004,67 @@ def test_value_of_another_cell_is_still_matched_with_its_unit() -> None:
     sources = _sources("Parça: Kapak | Boy: 30 cm | En: 30 mm", language="tr")
     check = _check("En 30 cm.", "Boy: 30 cm | En: 30 mm", sources)
     assert check.problems
+
+
+# --- Karma kesir tek değerdir (kararlar 0056). Günlük 2718, 2762, 2804: "SM 24 1/2" cümlesi,
+# XS hücresinin "24"ü cümlede geçiyor sayıldığı için "varyantı yok: xs" ile gizleniyordu. ---
+
+MIXED_SIZES = (
+    "Dim: BL005 | Description: Front Length from HPS | Tol (-): -3/8 | Tol (+): 3/8"
+    " | XS: 24 | SM: 24 1/2 | MD: 25 1/8 | LG: 25 3/4"
+)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["BL005 Front Length from HPS SM beden ölçüsü 24 1/2.", "SM beden ölçüsü 24 ½."],
+)
+def test_mixed_fraction_of_the_named_size_is_not_read_as_its_neighbours_value(text: str) -> None:
+    check = _check(text, MIXED_SIZES, _sources(MIXED_SIZES), asked="BL005 SM beden ölçüsü kaç?")
+
+    assert check.ok, check.problems
+
+
+@pytest.mark.parametrize(
+    ("text", "quote"),
+    [
+        ("SM beden ölçüsü 24.", MIXED_SIZES),  # tam kısım tek başına: XS'in değeri
+        ("SM beden ölçüsü 24.", "XS: 24 | SM: 24"),  # alıntı karma kesri bölüyor
+        ("XS beden ölçüsü 24 1/2.", MIXED_SIZES),  # SM'in değeri XS diye
+        ("MD beden ölçüsü 25.", MIXED_SIZES),  # "25 1/8"in tam kısmı
+        ("MD beden ölçüsü 1/8.", MIXED_SIZES),  # yalnız kesir
+        ("LG beden ölçüsü 25 1/8.", MIXED_SIZES),  # MD'nin değeri LG diye
+        ("SM beden ölçüsü 24 1/8.", MIXED_SIZES),  # iki hücreden derlenmiş değer
+        ("SM beden ölçüsü 24 1/2 cm.", MIXED_SIZES),  # kaynakta yazmayan birim
+        ("Ölçü 24 1/2.", MIXED_SIZES),  # beden söylenmemiş
+    ],
+)
+def test_mixed_fraction_parts_do_not_back_a_sentence(text: str, quote: str) -> None:
+    check = _check(text, quote, _sources(MIXED_SIZES), asked="BL005 beden ölçüsü kaç?")
+
+    assert not check.ok
+
+
+def test_whole_part_alone_is_not_backed_by_a_mixed_fraction() -> None:
+    """Kararlar 0044'teki açık: kaynak "14 3/4" iken "14" doğrulanıyordu."""
+    sources = _sources("Dim: AB025 | Description: Across Shoulder | MD: 14 3/4")
+
+    assert not _check(
+        "AB025 MD 14.", "Dim: AB025 | Description: Across Shoulder | MD: 14 3/4", sources
+    ).ok
+    assert _check(
+        "AB025 MD 14 3/4.", "Dim: AB025 | Description: Across Shoulder | MD: 14 3/4", sources
+    ).ok
+
+
+def test_mixed_fraction_cut_at_the_limit_backs_nothing() -> None:
+    """Sınırda "… XL: 16 1/" diye kesilen alıntı kabul edilir ama 16'yı dayanak yapmaz."""
+    row = "Dim: AB025 | Description: Across Shoulder" + (
+        " | Tol (-): -3/8 | Tol (+): 3/8 | XXS: 13 1/4 | XS: 13 3/4 | SM: 14 1/4 | LG: 15 1/2"
+        " | XL: 16 1/2 | 2XL: 17 1/2"
+    )
+    cut = row[: row.index("XL: 16 1/2") + len("XL: 16 1/")]
+    assert 135 <= len(cut) <= 150
+
+    assert not _check("AB025 XL 16.", cut, _sources(row)).ok
+    assert _check("AB025 LG 15 1/2.", cut, _sources(row)).ok

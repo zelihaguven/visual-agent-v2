@@ -720,3 +720,23 @@ def test_plain_quote_beyond_the_prompt_limit_is_not_a_cut_quote(tail: str) -> No
     assert len(CUT_LONG_HEAD) > 150
     assert quote_matches(CUT_LONG_HEAD, CUT_SOURCE, "tr")
     assert not quote_matches(CUT_LONG_HEAD + tail, CUT_SOURCE, "tr")
+
+
+# --- Karma kesir tek sayıdır (kararlar 0056): alıntı onu bölemez ---
+
+MIXED_ROW = "Dim: AB025 | XS: 13 3/4 | SM: 14 1/4 | MD: 14 3/4 | LG: 15"
+
+
+@pytest.mark.parametrize(
+    "quote",
+    ["Dim: AB025 | XS: 13", "MD: 14", "3/4 | LG: 15", "4 | LG: 15", "SM: 14 1/4 | MD: 14"],
+)
+def test_quote_cannot_split_a_mixed_fraction(quote: str) -> None:
+    """ "MD: 14 3/4" kaynağından "MD: 14" alıntısı 14'ü dayanak yapardı (kararlar 0044)."""
+    assert not quote_matches(quote, MIXED_ROW, "en")
+    assert not contains_whole(MIXED_ROW, quote)
+
+
+@pytest.mark.parametrize("quote", ["MD: 14 3/4", "XS: 13 3/4 | SM: 14 1/4", "LG: 15", MIXED_ROW])
+def test_quote_with_whole_mixed_fractions_still_matches(quote: str) -> None:
+    assert quote_matches(quote, MIXED_ROW, "en")

@@ -341,3 +341,35 @@ def test_non_breaking_hyphen_needs_no_table_entry() -> None:
     """Tur 5: U+2011 tablodan çıktı; NFKC onu U+2010'a, tablo da kısa tireye indirir."""
     assert canon_chars("PNT\u20111162 \u20115") == canon_chars("PNT\u20101162 \u20105")
     assert canon_chars("PNT\u20111162 \u20115") == "PNT-1162 -5"
+
+
+# --- Karma kesir tek değerdir (kararlar 0056) ---
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("XS: 24 | SM: 24 1/2", {"24", "24 1/2"}),
+        ("MD: 14  3/4", {"14 3/4"}),  # boşluk sayısı yazım farkıdır
+        ("MD: 14 ¾", {"14 3/4"}),
+        ("Tol (-): -1 1/4", {"-1 1/4"}),  # eksi işareti değerin parçası
+        ("13 3/4-14 3/4", {"13 3/4", "14 3/4"}),  # aralık çizgisi işaret değildir
+        ("Tol: 3/8", {"3", "8"}),  # yalın kesir eskisi gibi okunur
+        ("Rev 3 12/2026", {"3", "12", "2026"}),  # paydası iki haneden uzun: tarih, kesir değil
+        ("1,5 1/2", {"1.5", "1", "2"}),  # ondalık sayı karma kesrin tam kısmı olmaz
+        ("14 3/4,5", {"14", "3", "4.5"}),
+        ("Adet 24\n1/2 inç", {"24", "1", "2"}),  # satır sonu karma kesri bölmez mi: böler
+    ],
+)
+def test_mixed_fraction_is_read_as_one_value(text: str, expected: set[str]) -> None:
+    assert numbers_in(text) == expected
+
+
+def test_mixed_fraction_cut_at_its_slash_gives_no_value() -> None:
+    """Sınırda kesilen alıntının sonu ("… XL: 16 1/") okunmamış bir karma kesirdir; "16" ya da
+    "1" diye dayanak olmaz. Öndeki hücreler okunur."""
+    assert numbers_in("LG: 15 1/2 | XL: 16 1/") == {"15 1/2"}
+
+
+def test_mixed_fraction_carries_its_unit_whole() -> None:
+    assert measures_in("Boy 24 1/2 cm", "tr") == {("24 1/2", "cm")}

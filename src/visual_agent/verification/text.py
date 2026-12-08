@@ -12,9 +12,14 @@ from visual_agent.domain.result import MAX_QUESTION_CHARS
 # (possessive) eşleşme geri çekilmez; sayının yalnız başı ayrı bir değer olarak yakalanamaz.
 NUMBER = r"\d++(?:[.,]\d++)*+"
 MINUS_SIGNS = "-−–"
-_SIGNED_NUMBER_RE = re.compile(rf"(?:(?<![\w.,])[{MINUS_SIGNS}](?=\d))?{NUMBER}")
+# Boşlukla yazılmış karma kesir ("14 3/4") tek değerdir; tam kısmı ve kesri ayrı sayı sayılmaz.
+_MIXED = r"\d++[^\S\n]++\d{1,2}/\d{1,2}(?![\d/]|[.,]\d)"
+MIXED_RE = re.compile(rf"(?<![\d.,/]){_MIXED}")
+_OPEN_MIXED_END_RE = re.compile(r"(?<![\d.,/])\d++[^\S\n]++\d{1,2}/\s*$")
+_VALUE = rf"(?:{_MIXED}|{NUMBER})"
+_SIGNED_NUMBER_RE = re.compile(rf"(?:(?<![\w.,])[{MINUS_SIGNS}](?=\d))?{_VALUE}")
 _AMBIGUOUS_GROUPING_RE = re.compile(r"[1-9]\d{0,2}[.,]\d{3}")
-TOLERANCE_RE = re.compile(rf"({NUMBER})\s*\(\s*±\s*({NUMBER})\s*\)")
+TOLERANCE_RE = re.compile(rf"({_VALUE})\s*\(\s*±\s*({NUMBER})\s*\)")
 CITATION_RE = re.compile(r"\[(\d+)\]")
 _ANY_CITATION_RE = re.compile(r"\[\d+(?:\s*[,;–-]\s*\d+)*\]")
 CUT_CITATION_RE = re.compile(r"\s*\[\d*$")
@@ -95,7 +100,7 @@ UNITS: dict[str, tuple[str, str]] = {
     "tl": ("tl", "lira"),
 }
 UNIT_PATTERN = "|".join(sorted((re.escape(unit) for unit in UNITS), key=len, reverse=True))
-_MEASURE_RE = re.compile(rf"(?<![\w.,])({NUMBER})\s?({UNIT_PATTERN})(?!\w)", re.IGNORECASE)
+_MEASURE_RE = re.compile(rf"(?<![\w.,])({_VALUE})\s?({UNIT_PATTERN})(?!\w)", re.IGNORECASE)
 _HEADER_UNIT_RE = re.compile(rf"[(\[]\s*({UNIT_PATTERN})\s*[)\]]", re.IGNORECASE)
 _IDENTIFIER_SEPARATOR_RE = re.compile(r"[-_\s]+")
 
@@ -123,7 +128,7 @@ _TURKISH_TENS = {"on": 10, "on bir": 11, "on iki": 12}
 # Ardından rakam gelen "on" sayı değildir: Türkçe cümledeki İngilizce alıntı ("blocking on 3
 # stripes").
 _TURKISH_TENS_RE = re.compile(r"(?<!\w)([oO]n(?:\s+(?:bir|iki))?)(?!\w)(?!\s+\d)(?:\s+(\w+))?")
-_FOLLOWED_NUMBER_RE = re.compile(rf"(?<![\w.,])({NUMBER})\s+(\w+)")
+_FOLLOWED_NUMBER_RE = re.compile(rf"(?<![\w.,])({_VALUE})\s+(\w+)")
 
 
 def word_number_spans(text: str, language: str) -> list[tuple[int, int]]:
@@ -227,10 +232,12 @@ def canonical_number(raw: str) -> str:
 
     "40,0" ile "40" aynıdır. "1.000" ve "1.500" binlik de olabilir, bu yüzden "1" ya da "1,5"
     ile eşleşmez. Birden çok ayraçlı sayı ("1.234,50", "12.05.2024") da yazıldığı gibi kalır.
-    Eksi işareti değerin parçasıdır.
+    Eksi işareti değerin parçasıdır. Karma kesir ("14  3/4") tek boşlukla yazılır.
     """
     sign = "-" if raw[:1] in MINUS_SIGNS else ""
     digits = raw.lstrip(MINUS_SIGNS)
+    if MIXED_RE.fullmatch(digits):
+        return sign + " ".join(digits.split())
     if _AMBIGUOUS_GROUPING_RE.fullmatch(digits) or len(re.findall("[.,]", digits)) > 1:
         return sign + digits
     value = digits.replace(",", ".")
@@ -248,8 +255,10 @@ def model_numbers(text: str) -> set[str]:
 
 
 def numbers_in(text: str) -> set[str]:
-    """Değer sayıları: atıf, liste numarası ve kod içindeki rakamlar hariç."""
+    """Değer sayıları: atıf, liste numarası ve kod içindeki rakamlar hariç. Sonda kesir
+    çizgisinde kesilmiş karma kesir ("… XL: 16 1/") değer vermez: tamamı okunmamıştır."""
     cleaned = strip_citations(_LINE_BREAK_RE.sub("\n", canon_chars(text)))
+    cleaned = _OPEN_MIXED_END_RE.sub("", cleaned)
     cleaned = _LEADING_DECIMAL_RE.sub(r"0.\1", cleaned)
     cleaned = _LETTER_PREFIXED_CODE_RE.sub(" ", _LIST_MARK_RE.sub("", cleaned))
     return {canonical_number(match.group(0)) for match in _SIGNED_NUMBER_RE.finditer(cleaned)}
