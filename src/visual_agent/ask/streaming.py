@@ -177,7 +177,7 @@ class StreamAssembler:
     """Metin hemen akar; öğeler sırayla ve yalnız doğrulandıktan sonra açılır.
 
     Hakem açıksa (judging) doğrulanan cümle hakemin kararını da bekler: çağrılar cümle kapanır
-    kapanmaz paralel başlar, açılış sırası korunur. Veto edilen cümle gizlenir."""
+    kapanmaz paralel başlar, açılış sırası korunur. Hakemin geçirmediği cümle gizlenir."""
 
     def __init__(
         self,

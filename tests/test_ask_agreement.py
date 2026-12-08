@@ -215,8 +215,8 @@ def test_agreed_template_range_is_not_shown_as_the_size_range() -> None:
 
 
 def test_judge_veto_on_the_agreed_answer_keeps_the_clarification() -> None:
-    """Hakem açıksa ortak cevabın cümleleri de hakemden geçer (kararlar 0058): veto edilen ortak
-    cevap gösterilmez, netleştirme sorusu kalır; geçen cevap bugünkü gibi gösterilir."""
+    """Ortak cevabın cümleleri de hakemden geçer (kararlar 0058, 0061): hakemin geçirmediği ortak
+    cevap (veto, süre aşımı, hata) gösterilmez, netleştirme sorusu kalır; geçen cevap gösterilir."""
     asked: list[tuple[str, int]] = []
 
     def judge(status: str):  # type: ignore[no-untyped-def]
@@ -235,6 +235,8 @@ def test_judge_veto_on_the_agreed_answer_keeps_the_clarification() -> None:
 
     assert isinstance(vetoed.result, Clarify)
     assert [j.status for j in vetoed.judgements] == ["veto"]
+    assert isinstance(run("süre aşımı").result, Clarify)
+    assert isinstance(run("hata").result, Clarify)
     assert isinstance(passed.result, Answered) and passed.result.items[0].verified
     # Hakem ortak cevabı, cevabın üretildiği ilk belgenin parçalarıyla görür.
-    assert asked == [("Siparişe sağ tıklayıp Change delivery date seçilir.", 1)] * 2
+    assert asked == [("Siparişe sağ tıklayıp Change delivery date seçilir.", 1)] * 4

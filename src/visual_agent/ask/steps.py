@@ -616,8 +616,9 @@ def _without_repeats(items: Iterable[AnsweredItem]) -> tuple[AnsweredItem, ...]:
 def _hidden_by_judge(check: ItemCheck, judgement: Judgement) -> ItemCheck:
     source = f" (kaynak {judgement.source_no})" if judgement.source_no else ""
     kind = JUDGE_VETO if judgement.status == "veto" else JUDGE_PREFIX + judgement.status
-    reason = f": {judgement.reason}{source}" if judgement.reason or source else ""
-    return check.model_copy(update={"ok": False, "problems": (kind + reason,)})
+    detail = f"{judgement.reason}{source}".strip()
+    problem = f"{kind}: {detail}" if detail else kind
+    return check.model_copy(update={"ok": False, "problems": (problem,)})
 
 
 async def _judged(
@@ -688,15 +689,15 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
         return replace(state, result=NotFound())
     if state.judge_runs:
         checks = await _judged(state.judge_runs[0], answer.items, checks)
-    vetoes = tuple(p for check in checks for p in check.problems if p.startswith(JUDGE_PREFIX))
+    by_judge = tuple(p for check in checks for p in check.problems if p.startswith(JUDGE_PREFIX))
     items = _without_repeats(
         _answered_item(item, check, state.hits, sources, state.language)
         for item, check in zip(answer.items, checks, strict=True)
     )
     result = Answered(
-        status=VerificationStatus.FAILED if vetoes else verification.status,
+        status=VerificationStatus.FAILED if by_judge else verification.status,
         items=items,
         has_conflict=answer.has_conflict,
-        problems=(*verification.problems, *vetoes),
+        problems=(*verification.problems, *by_judge),
     )
     return replace(state, result=result)

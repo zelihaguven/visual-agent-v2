@@ -3184,3 +3184,41 @@ Açık kalanlar (koruma testi ya da not olarak duruyor; ikinci düzeltme turu ya
 - **Kabul ölçütleri:** (1) açıkken yanlış gösterilen ≤ kapalının yanlış gösterileni (2): tuttu (1); hedef 0 tutmadı. (2) Yanlış veto, gösterilen doğru cümlelerin ≤ %5'i: tuttu (veto 0). (3) Doğru gösterilen soru en çok 1 düşer: tuttu (18 → 19). (4) Rozet p95 en çok 2,5 sn uzar: tuttu (6,43 → 6,73; medyan 0,91 sn uzadı). (5) Süre aşımı oranı: 1/36 (%2,8); o tek aşım gösterilen yanlışa denk geldi.
 - **Sonuç:** dal birleşmeye hazır; `VA_JUDGE_MODEL` varsayılan boş, hakem kapalı. Açma kararı ürün sahibinde; açılırsa CLAUDE.md'deki "LLM hakem yok" cümlesi değişir. Açılana kadar "Doğrulama yalnız kodla yapılır" sürüyor.
 - Maliyet: 0,073 $ (72 cevap, 36 hakem çağrısı). Yeniden işleme ve yeniden okuma yok. Testler 2431 geçti, 17 xfail.
+
+<a id="karar-0061"></a>
+
+### 0061: Hakem açıldı: varsayılan GPT-6.1 Terra; hakem cevap vermezse cümle gizlenir; "LLM hakem yok" kararı değişti (2026-12-08, Windows, `hakem-ac`; ürün sahibinin kararı)
+
+**Değişen karar.** 2026-11-26 ve [0042](#karar-0042)'deki "Doğrulama yalnız kodla yapılır; LLM hakem yok" kararı yeni kanıtla değişti: ölçüm 3 ([0059](#karar-0059): gerçek pozitiflerin 9/10'u, yanlış veto 2/140), pilot 2 ([0060](#karar-0060)) ve günlük 3135 (hakem süre aşımına düşünce yanlış cümle gösterildi).
+
+**Ürün sahibinin kararları (2026-12-08).**
+- Hakem açılır: `VA_JUDGE_MODEL` varsayılanı `openai/gpt-6.1-terra` (Azure, ZDR). Boş verilerek kapatılabilir; boşken hiçbir istek gitmez.
+- Süre aşımı (2,5 sn) ve hata: cümle gizlenir ([0058](#karar-0058)'deki "bugünkü gibi göster" kararı değişti; neden 3135). Sorun türleri "hakem: süre aşımı" ve "hakem: hata" gizleme sayılır. Bu bir sıkılaştırma.
+- Veto sorun türünün adı: "hakem: değer sorulan şeyin değeri değil" (eski kayıtlarda "hakem: değer başka şeyin değeri").
+- CLAUDE.md kural 1: "Güvence"ye hakem cümlesi, "Güvence değil"e hakemin yanılabileceği ve rozetin yeni sözü ("değer kaynakta yazıyor ve hakem itiraz etmedi") eklendi; "LLM hakem yok" cümlesi kalktı. Ayrı "Rozet" maddesi yeni cümleyle birleşti.
+- "Bir giren bir çıkar": hakem için ürün sahibi istisnası sürüyor (0058); çıkarılacak kural adayı Kural E (şablon satırı; hakem 2193 ve 2701'i yakalıyor), ayrıca değerlendirilecek.
+
+**Kod.** Gizleme kararı tek yerde (`Judgement.hides`: durum "geçti" değilse gizle); akış (rozet, ses), son cevap ve uzlaşma yolu aynı özelliği kullanır. Günlükte üç gerekçe ayrı tür: veto, "hakem: süre aşımı", "hakem: hata"; cümle başına karar `diagnosis.judge`'da. Denetim sayısı değişmedi. İnceleme: bu değişikliğin açtığı kural 1 açığı 0; eksik bulunan üç test (akışta süre aşımı ve hata, uzlaşmada süre aşımı ve hata) aynı turda eklendi. Testler 2433 geçti, 17 xfail.
+
+**Ölçüm (uygulama yolundan, varsayılan ayarla; 13 arayüz sorusu üçer kez, her biri yeni sohbette; günlük 3152–3190).**
+
+  | 13 arayüz sorusu | Hakem kapalı (0058) | Pilot 2 (0060) | Hakem açık (bu karar) |
+  |---|---|---|---|
+  | Doğru gösterilen soru | 7 | 9 | 8 |
+  | Yanlış gösterilen | 0 | 1 (3135) | 0 |
+  | Hakem çağrısı / veto / süre aşımı / hata | yok | 26 / 0 / 1 / 0 | 25 / 1 / 0 / 0 |
+  | İlk "Doğrulandı" rozeti, medyan / p95 (sn) | 3,07 / 4,83 | 3,95 / 6,73 | 4,32 / 5,73 |
+  | Cevap başına maliyet | 0,00028 $ | 0,00129 $ | 0,00092 $ |
+
+- **Veto, günlük 3174** (B2, 56mm, 2. koşu): "2 iğne arası mesafe (2-needle distance) ayarları 8mm → 9mm, 10mm → 11mm, 12mm → 13mm ve 14mm → 15mm şeklindedir." Gerekçe: "Diğer 3S genişliklerinin ayarları da 56 mm için verilmiş; 56 mm ayarı 10 mm → 11 mm'dir." (kaynak 3). Doğru veto: cümle yanlıştı (2867, 2962, 3035, 3135 ile aynı). Hakemin canlıda durdurduğu ilk yanlış.
+- Süre aşımı 0, hata 0; hakemin gizlediği doğru cümle 0. Hakem çağrısı medyan 1,30 sn, en uzunu 2,09 sn.
+- Pilot 2'ye göre fark: RL4 (315) bu kez üç koşuda da doğrulayıcının kuralıyla gizlendi ("cümlede kendi alıntısında olmayan sayı"), hakeme gitmedi; cevap modelinin koşudan koşuya değişmesi.
+- İlk soru (3152) uygulama açıldıktan hemen sonra soruldu ve rozeti 49,6 sn'de geldi (soğuk açılış); p95'e girmiyor, en büyük değer o.
+- **Kabul:** yanlış gösterilen 0: tuttu. Doğru gösterilen soru pilot 2'ye göre en çok 1 düşer: tuttu (9 → 8).
+- Maliyet 0,036 $ (39 cevap, 25 hakem çağrısı). Yeniden işleme ve yeniden okuma yok.
+
+**Bilinen yan etkiler.**
+- Hakem sağlayıcısı çökerse ya da yavaşlarsa sistem değer göstermez, yalnız kaynak: doğrulayıcıdan geçen her cümle "hakem: hata" ya da "hakem: süre aşımı" ile gizlenir. Pilot ölçümlerinde 2,5 sn'yi aşan çağrı 1/36 ve 0/25; günlükte bu iki türün sayısı izlenmeli.
+- Terra'nın Azure ZDR ucu listeden düşerse uygulama hiçbir soruyu cevaplamaz ("ZDR uç noktası yok"); kapatmak için `VA_JUDGE_MODEL` boş verilir.
+- Cevap seti ölçümleri (`evals.run_questions`, `evals.run_documents`) artık hakemle koşar: önbellekte hakem cevabı olmadığı için çevrimdışı koşuda cümleler "hakem: hata" ile gizlenir ve sorular ıska sayılır. Önbelleğin bir kez ücretli yenilenmesi ya da ölçümde hakemin kapatılması ekip kararı; bu turda yapılmadı (açık notlar).
+- Rozet medyanı kapalıya göre ≈1,3 sn uzun; cevap başına maliyet ≈3 kat (0,0003 → 0,0009 $).
