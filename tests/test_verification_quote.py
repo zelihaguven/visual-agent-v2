@@ -682,3 +682,35 @@ def test_long_row_quote_matches_and_may_be_cut_at_the_schema_limit() -> None:
         cut = cut[:-1]
     assert not contains_whole(row, cut)
     assert quote_matches(cut, row, "tr")
+
+
+LONG_ROW = (
+    "Style: 6028355 | Description: Tall Inseam Pant | POM: BW005 | Measurement: Inseam | "
+    "Tolerance (+): 1/2 | Tolerance (-): 1/2 | XS: 30 | SM: 31 | MD: 32 | LG: 33 1/2 | "
+    "XL: 34 3/4 | 2XL: 35 | Qty: 12 | Ratio: 3/4 | Speed: 1500 | Status: Approved | Trim: Nickel"
+)
+LONG_ROW_HEAD = LONG_ROW[: LONG_ROW.index(" | Status")]
+
+
+@pytest.mark.parametrize("tail", [" rpm", " %", " milyon", " buçuk", " eksi", " | Onay: Hayır"])
+def test_uncut_row_quote_cannot_end_in_text_the_source_does_not_have(tail: str) -> None:
+    """150 ile şema sınırı arasındaki hücreli alıntıyı kesen sınır yok: kuyruğu hoşgörülmez
+    (kararlar 0055, inceleme). Aynı kuyruk kaynakta yazmayan birimi ya da çarpanı taşırdı."""
+    assert 150 < len(LONG_ROW_HEAD + tail) < 585
+    assert quote_matches(LONG_ROW_HEAD, LONG_ROW, "en")
+    assert not quote_matches(LONG_ROW_HEAD + tail, LONG_ROW, "en")
+
+
+@pytest.mark.parametrize("end", ["XL: 34 3/", "Ratio: 3/", "Status: Rejected"])
+def test_uncut_row_quote_cannot_stop_inside_a_fraction_or_change_a_cell(end: str) -> None:
+    label = end.partition(":")[0]
+    quote = LONG_ROW[: LONG_ROW.index(label + ":")] + end
+    assert 150 < len(quote) < 585
+    assert not quote_matches(quote, LONG_ROW, "en")
+
+
+@pytest.mark.xfail(strict=True, reason="açık: düz metinde 150'yi aşan alıntının kuyruğu hoşgörülür")
+def test_plain_quote_beyond_the_prompt_limit_is_not_a_cut_quote() -> None:
+    """Şema düz metinde de 600'e izin verir; 150 sınırı yalnız istemde (kararlar 0055)."""
+    assert len(CUT_HEAD) > 150
+    assert not quote_matches(CUT_HEAD + " rpm", CUT_SOURCE, "tr")
