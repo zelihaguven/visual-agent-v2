@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-08 / `main` `3335ff1` üstünde `icm-belgeler` (bu dosyayı getiren PR).
+Son güncelleme: 2026-12-08 / `main` `3335ff1` üstünde `mac-plani-sorgu` (V2 bitiş çizgisi).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -23,17 +23,14 @@ Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında
 
 ## V2 sırası
 
-1. **Mac oturumu** (hakemli taban, iki okuma denemesi, tek yeniden işleme, değerlendirme, Windows paketi): [01_aktif_gorev.md](01_aktif_gorev.md).
-2. **Başlık onayı:** V2 sonuna ertelendi, tek soru B2 (danışman önerisi, ürün sahibi kabulü, 2026-12-08).
-3. **V2 listesinin kalanı, olduğu sırayla** (numaralar [V1 özeti](_archive/v1-ozet.md), "V2 listesi"):
-   - 2: Kural 8'in kalanı. Form satırları Mac oturumunun 3. adımında; satırlara sütun adı kalır ([0050](kararlar/parcalama-ve-donusturme.md#karar-0050)).
-   - 3: Para birimi "$"ın okuyucu parçasında kalması; deneme geri alındı, yeniden deneme koşulu kararda ([0048](kararlar/parcalama-ve-donusturme.md#karar-0048)).
-   - 4: Beden açığı 3, "Bel 40 ve 42" ([0046](kararlar/dogrulama.md#karar-0046)).
-   - 5: "…" ile birleştirilmiş alıntı ve 0052'nin öbür üç açığı ([0052](kararlar/dogrulama.md#karar-0052)).
-   - 6: Bold s.11 sözcük düzeltmeleri (okuyucu istemi; ekip onayı).
-   - 7: Notu okunmayan fark tabloları ([0029](kararlar/parcalama-ve-donusturme.md#karar-0029)). Şablon satırı (D6) ayrı iş değil: hakem ve Kural E birlikte kapatıyor ([0062](kararlar/olcum.md#karar-0062)).
-   - 8: Okuyucunun düşürdüğü sütunları ikinci okumadan tamamlamak.
-   - 9: Grafik ve şekil içeriği. 10: Sesli modda gerçek konuşmacı. 11: Görsel gösterme. 12: Belge sürüm yönetimi. 13: Okuma önbelleğinin sınırlanması. 14: Qwen3-VL için yedek ZDR okuyucu.
+V2 şu üçü bitince kapanır (ürün sahibi, 2026-12-08):
+
+1. **Mac oturumu** (hakemli taban, iki okuma denemesi, tek yeniden işleme, değerlendirme, başlık onayı, Windows paketi): [01_aktif_gorev.md](01_aktif_gorev.md). Başlık onayı ayrı madde değil, bu oturumun içinde (tek soru B2; danışman önerisi, ürün sahibi kabulü, 2026-12-08).
+2. **33 V2 sorusunun hakemli yeniden ölçümü:** sayı hedefi yok; gösterilen yanlış 0 şart; sonuç 8 Aralık tabanına göre önce/sonra olarak kayda geçer.
+3. **Elle kapanış seti:** soruları ürün sahibi kendisi sorar ([açık notlar](acik-notlar.md), "Elle kapanış testi").
+
+- **Mac oturumundan sonraki ilk iş:** 33 soruluk tabanda kayıp yeri "model alıntısı → doğrulama" olan 5 sorunun günlükteki gerçek tanısının tek sayfalık dökümü; kod yok. Sıra, liste numarasına göre değil cevapsız kalan soruların en büyük kümesine göre seçilir (ürün sahibi, 2026-12-08).
+- V2 listesinin kalanı (2–14) V2 dışı: [açık notlar](acik-notlar.md), "V2 dışı". Silinmedi.
 - Listenin 1. maddesi (anlam denetimi ve hakem) kapandı: hakem ölçüldü ve açıldı ([0057](kararlar/hakem.md#karar-0057)–[0061](kararlar/hakem.md#karar-0061), [0062](kararlar/olcum.md#karar-0062)); kalanı aşağıda izleme.
 
 ## İzleme

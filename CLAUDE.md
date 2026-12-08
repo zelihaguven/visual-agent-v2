@@ -58,6 +58,7 @@ Karar dosyaları `docs/kararlar/` altında; dizin [docs/kararlar/CONTEXT.md](doc
 | Kurulum, altyapı | `README.md`; `kararlar/altyapi.md` | |
 | Bir çalışma kuralının gerekçesi, tur kayıtları | `kararlar/surec-ve-turlar.md` | |
 | Ertelenen işler, bilinen sınırlar, veri paketi yordamı | `docs/acik-notlar.md`, yalnız ilgili bölüm | Bütün dosya |
+| Bir terimin anlamı, yeni terim | `docs/sozluk.md` | |
 | Numarasıyla anılan karar | `grep -rn 'id="karar-NNNN"' docs/kararlar` | |
 | Eski metin (yerini başka karar almış, eski oturum günlükleri, V1 özeti) | `docs/_archive/`, yalnız aramayla | Baştan sona |
 

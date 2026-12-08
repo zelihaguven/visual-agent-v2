@@ -6,6 +6,7 @@ Sonraya bırakılan konular; en sonda veri gönderme yordamı. Güncel durum [00
 - **Gerçek belgeden sonra:** üretilmiş belgelerde görüldü ya da ölçülemedi; gerçek belge ve gerçek kullanımla bakılacak.
 - **Uygulama:** uygulamanın çalışmasıyla ilgili konular (Office dönüştürme, çeviri süre sınırı, sistem metinlerinin dili, veri taşıma, açılış ekranı, belge grupları, süre sınırları). Sunucu ve dağıtım işleri ekibin işi değil (kararlar, [0036](kararlar/altyapi.md#karar-0036)).
 - **Yapılmayacaklar:** iç düzenleme ya da yeniden indeksleme isteyen, kullanıcıya etkisi olmayan işler ve ürün sahibinin kapattığı konular.
+- **V2 dışı:** V2 listesinin, V2 kapanınca açık kalan maddeleri.
 - **Ekibe devredildi:** ekibin cihazda ve sunucuda deneyeceği işler.
 - **Ürün sahibinin ses denemesi:** gerçek konuşmacıyla bakılacak ses konuları.
 - **Windows'a veri gönderme:** işlenmiş verinin Mac'ten Windows'a taşınma yordamı.
@@ -185,6 +186,19 @@ Karar bekleyenlerin listesi [00_durum.md](00_durum.md)'de. Bu bölümün 2026-12
 - GPT-OSS 120B ve GLM 5.3 Flash isteklerimize cevap vermedi; istemci uyumsuzluğu çözülürse hız için yeniden ölçülebilir.
 - İnceleme notu (main'de de var, yeniden üretilmedi): yedek sağlayıcıya geçişte ilk denemenin hâlâ hakemde olan cümlesi son denemede yalnız son doğrulamadan geçerse, iptal edilmekte olan hakem görevi beklenir ve soru hata ile düşebilir (`steps.py`, `JudgeRun.start`). Sonuç gösterim değil, çökme.
 - **Karar bekliyor, ses yüklemesi geçici dosyaya düşebilir (2026-12-08, ICM denetimi):** uygulama kodu sesi diske yazmıyor; ama ses `UploadFile` ile geliyor ve Starlette 1 MB'ı aşan yüklemeyi geçici dosyada tutuyor, sınırımız 5 MB (`apps/api/voice.py:35`, `:286`). README ve `voice/client.py` metni buna göre yumuşatıldı. Kod tarafı (yüklemeyi bellekte tutmak ya da sınırı 1 MB'a indirmek) ekip kararı.
+
+## V2 dışı
+
+V2 listesinin, V2 bitiş çizgisine girmeyen maddeleri (ürün sahibi, 2026-12-08; bitiş çizgisi [00_durum.md](00_durum.md), "V2 sırası"). Silinmedi; buradan iş seçmek ekip onayı ister. Numaralar [V1 özeti](_archive/v1-ozet.md), "V2 listesi".
+
+- 2: Kural 8'in kalanı. Form satırları Mac oturumunun 3. adımında; satırlara sütun adı kalır ([0050](kararlar/parcalama-ve-donusturme.md#karar-0050)).
+- 3: Para birimi "$"ın okuyucu parçasında kalması; deneme geri alındı, yeniden deneme koşulu kararda ([0048](kararlar/parcalama-ve-donusturme.md#karar-0048)).
+- 4: Beden açığı 3, "Bel 40 ve 42" ([0046](kararlar/dogrulama.md#karar-0046)).
+- 5: "…" ile birleştirilmiş alıntı ve 0052'nin öbür üç açığı ([0052](kararlar/dogrulama.md#karar-0052)).
+- 6: Bold s.11 sözcük düzeltmeleri (okuyucu istemi; ekip onayı).
+- 7: Notu okunmayan fark tabloları ([0029](kararlar/parcalama-ve-donusturme.md#karar-0029)). Şablon satırı (D6) ayrı iş değil: hakem ve Kural E birlikte kapatıyor ([0062](kararlar/olcum.md#karar-0062)).
+- 8: Okuyucunun düşürdüğü sütunları ikinci okumadan tamamlamak.
+- 9: Grafik ve şekil içeriği. 10: Sesli modda gerçek konuşmacı. 11: Görsel gösterme. 12: Belge sürüm yönetimi. 13: Okuma önbelleğinin sınırlanması. 14: Qwen3-VL için yedek ZDR okuyucu.
 
 ## Ekibe devredildi
 
