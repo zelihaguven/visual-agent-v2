@@ -56,6 +56,8 @@ istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayr
   testte xfail.
 - RL Level 4 "en az %95" (günlük 2727): VQA Master'ın yenileme koşulu (s.19) asgari performans diye
   gösterildi (doğrusu ≥97%, s.28).
+- FastReact "250 karakter" (günlük 2564): "Tedarikçi adı en fazla kaç karakter olabilir?" sorusuna alan
+  boyutunun genel üst sınırı ("her alan için maksimum 250 karakter") doğrulanmış gösterildi (doğrusu 15).
 - Bold 56mm: model s.6'dan "2 iğne arası mesafe 14 ve 7" diyor; yalnız OCR işareti gizliyor (testte xfail).
   Günlük 2867: aynı soruda başka satırın dört ayarı kısmen doğrulanmış gösterildi.
 
@@ -107,7 +109,8 @@ istedi, ikinci denemede doğru gösterildi; ilk deneme sayılırsa doğru 5. Ayr
 - **Tek düzeltme turu ([0053](kararlar.md#karar-0053)):** yalnız değişikliğin açtığı açıklar için; incelemenin bulduğu, ana dalda da olan açıklar açık notlara yazılır, geri almaya gerekçe olmaz. Değişiklik ana daldaki bir açığın görülme yolunu genişletiyorsa açığı değişiklik açmış sayılır (onay 2026-12-08).
 - **Belirsiz işaret hücre düzeyinde (kural 1, [0054](kararlar.md#karar-0054)): geri alındı.** Komşu sayısal hücrenin (ör. tolerans) işaretini muaf tutan değişiklik ölçümde temizdi (F3–F5 açıldı, görüntüyle yanlış açılan 0) ama iki incelemede kural 1 açığı verdi; kod geri alındı, incelemelerin girdileri 45 koruma testi. F3–F7 gizli kalıyor. Doğrulayıcı düzeyinde üç deneme tutmadı, bu yol kapandı; sonraki yol okuma tarafında (işaretin parçada hücreye bağlanması, form satırlarıyla aynı yeniden işlemede, Mac).
 - **Karma kesir tek değer ([0056](kararlar.md#karar-0056)): geri alındı.** "24 1/2"yi tek sayı okumak 2718 türü yanlış gizlemeyi açıyordu (tekrarda 3 cümle, yeni gizlenen 0) ama iki incelemede kural 1 açığı verdi; kod geri alındı, girdiler koruma testi, hedefler xfail.
-- **Alıntı sınırı ([0055](kararlar.md#karar-0055)):** cevap isteminde ve şemada tablo satırı alıntısı 600 karaktere kadar uzar (düz metin 150 kalır); 150'de kesilen alıntı değerin hücresine varmıyordu. 33 soruda F13, F15, R3 açıldı (3/3), yanlış gösterilen 0; F8 netleştirmeye döndü, izleniyor. Kesik alıntı hoşgörüsü yalnız 135–150 karakterde ve hücreli alıntıda şema sınırına 15 kala açık; 150'yi aşan düz metin alıntısının bozuk sonu reddedilir. İstem cümlesi tek kural (düz metinde en kısa parça, tablo satırında değerin hücresine kadar); onar koşuluk seçim ölçümünde tur 1 cümlesinden iyi (doğru gösterilen 28'e 25, yanlış 0). RL4 (AQL satırı) 4/10 gösteriliyor, izleniyor.
+- **Alıntı sınırı ([0055](kararlar.md#karar-0055)):** cevap isteminde ve şemada tablo satırı alıntısı 600 karaktere kadar uzar (düz metin 150 kalır); 150'de kesilen alıntı değerin hücresine varmıyordu. 33 soruda F13, F15, R3 açıldı (3/3), yanlış gösterilen 0; F8 netleştirmeye döndü, izleniyor. Kesik alıntı hoşgörüsü yalnız 135–150 karakterde ve hücreli alıntıda şema sınırına 15 kala açık; 150'yi aşan düz metin alıntısının bozuk sonu reddedilir. İstem cümlesi tek kural (düz metinde en kısa parça, tablo satırında değerin hücresine kadar); onar koşuluk seçim ölçümünde tur 1 cümlesinden iyi (doğru gösterilen 28'e 25, yanlış 0). RL4 (AQL satırı) bu istemle 10 koşunun 4'ünde gösteriliyor (ana dalda gösteriliyordu; model "Lot Size" hücresini alıntıya almıyor, lot aralığı dayanaksız kalıp gizleniyor), izleniyor.
+- **Hakem ölçümü 1 ([0057](kararlar.md#karar-0057)):** Gemma, Claude Haiku 5.5 ve GPT-6.1 Terra 167 kayıtlık sette ölçüldü; 26 Kasım ölçütlerini tutan yok (Haiku gerçek anlam hatalarının 5/7'sini yakalıyor ama doğru cümlelerin %15'ini veto ediyor; Terra 2/7, %2,1; Gemma 0/7). "LLM hakem yok" sürüyor; bütün kaynakları hakeme veren ölçüm 2 açık.
 
 ## V2 listesi (öncelik sırasıyla)
 

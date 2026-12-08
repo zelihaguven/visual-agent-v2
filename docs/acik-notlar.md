@@ -160,6 +160,7 @@ Sırayla; her adımın çıktısı kontrol edilir.
 
 Cevap setinin (taban 7 ve 11, 13 arayüz sorusu) her koşusunda soru günlüğünden aşağıdakiler de okunur:
 
+- **RL4 (RL Luxury, 10,001-35,000, AQL 0.65 numune sayısı, 315):** tek kurallı alıntı istemiyle (0055) 10 koşunun 4'ünde gösteriliyor, 6'sında gizli (günlük 2864–2933); ana dalda önceki koşularda gösteriliyordu. Neden: model "Lot Size: 10,001-35,000" hücresini alıntıya almıyor, cümledeki lot aralığı dayanaksız kalıyor ("cümlede kendi alıntısında olmayan sayı"). Yanlış gösterilen 0.
 - **İşleme ve ölçüm koşularında WARNING satırları da izlenir** (2026-12-01'de yalnız ERROR izlendi, 429'lar 1,5 saat geç fark edildi): `grep -E "WARNING|ERROR|429" <günlük>`.
 - **Çeviri düşmesi:** soru günlüğünde `translation_failed` sayısı (`select sum(translation_failed), count(*) from question_log where created_at >= '<başlangıç>'`). Nedeni 2026-12-03'ten beri `translation_error` sütununda (zaman aşımı ya da istisna sınıfı, kısa mesaj, sağlayıcı); hiçbir adıma yazılmayan bekleme `untimed_seconds`'ta (o güne kadar üç soruda 38–59 sn). S3'te 5 koşunun 4'ünde düştü (1,5 sn süre sınırı, "Uygulama").
 - **Gizlenen ölçü oranı:** cevaplanan sorularda "OCR değeri belirsiz" ile gizlenen cümle oranı (`problems like '%OCR değeri belirsiz%'`). Kesirler ikinci okumada onaylanmadığı için föy ölçü tablolarında yüksek (0030); gerçek taramalarda ölçülecek.
@@ -185,6 +186,7 @@ Cevap setinin (taban 7 ve 11, 13 arayüz sorusu) her koşusunda soru günlüğü
 
 ## Karar bekliyor
 
+- Hakem güçlü modellerle ölçüldü (2026-12-08, kararlar [0057](kararlar.md#karar-0057)): 26 Kasım ölçütlerini tutan model yok, "hakem yok" sürüyor; bütün kaynakları hakeme veren ölçüm 2 açık.
 - LLM hakem kararı 2026-11-26'da verildi (kararlar, "Doğrulama yalnız kodla yapılır; LLM hakem yok"): veto yok, kurtarma şimdilik yok; T1 kurtarma ölçümü "Gerçek belgeden sonra > Cevap ve doğrulama"da. 2026-12-04'te yinelendi: hakem yok, anlam denetimi V2 listesinde (kararlar [0042](kararlar.md#karar-0042)).
 - **Qwen3-VL'in tek ZDR sağlayıcısı var (DeepInfra).** Tek hata noktası; Gemma'nın 12 ZDR sağlayıcısı var. 2026-12-01'de Windows'ta Lacoste işlenirken devre açıldı. 2026-12-02'de Mac'te istekler sıralı ve 2 sn aralıklı (6 deneme) iken Lacoste 22 dakikada, 367 çağrıyla, 429 olmadan işlendi; günün öbür işlemesinde 10 kez 429 geldi, yeniden denemeyle geçti. Devre yeniden açılırsa seçenekler (hiçbiri uygulanmadı): denetimi ikinci bir ZDR'li VLM'e açmak (yedek), 429'da daha uzun bekleme, eşzamanlılığı belge düzeyinde de bire indirmek (ölçüm ve uygulama aynı anda işlerse istekler toplanıyor).
 
@@ -220,6 +222,7 @@ Cevap setinin (taban 7 ve 11, 13 arayüz sorusu) her koşusunda soru günlüğü
 
 ### Arama, kapsam ve soru dili
 
+- **Anlam hatası, kayıt 2564 (2026-12-02 ölçümü; 2026-12-08 hakem ölçümünün seti kurulurken görüldü):** "Tedarikçi adı en fazla kaç karakter olabilir?" sorusuna "Her alan için maksimum 250 karakter bulunmaktadır." doğrulanmış gösterildi (doğrusu 15: "Supplier names may be up to 15 characters long."). 250, alan boyutu ekranındaki genel üst sınır; alıntı kaynakta birebir. Aynı sorunun öbür koşularında "15 karakter" gösterildi. Kural yazılmadı (kural 1: anlam hatası); özetin bilinen risklerinde.
 - **Anlam hatası, kayıt 2727 (2026-12-04, canlı ölçüm):** "RL'de Level 4 bir fabrikada VQA performansı en az ne olmalı?" sorusuna "VQA performansı en az %95 olmalıdır." doğrulanmış gösterildi (doğru cümle ≥97% ile birlikte, çelişki işaretli). %95 VQA Master'ın otomatik yenileme koşulu (s.19); parça bugünkü kodda da kaynaklarda. Kural yazılmadı (kural 1: anlam hatası); özetin bilinen risklerinde.
 - **Reddedilen iki deneme (2026-12-04; kararlar, "Belge düğmesiyle seçilen belgede…"):** öbek kuralını adıyla ya da koduyla anılan belgeye genişletmek (13 soruda etkisiz, fark tablosu maruziyeti: 2258, 2259, 2724) ve adsız tablo satırının komşularını modele göndermek (ölçüt tutmadı, 2727). Dallar `origin`'de yalnız kayıt için: `arama-obek-20261204`, `baglam-komsu-satir-20261204`.
 - **S1 (2259, 2724) açık:** doğru satır "Sub Category | Global Football | Size Range | XS-XXL(4)" sütun adı taşımıyor; arama onu getirse de model "bulunamadı" diyor. Kural 8'in açık işi okumada: form satırlarının etiket-değer eşlemesi (aşağıdaki döküm).
