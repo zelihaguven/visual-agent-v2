@@ -27,7 +27,7 @@ Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında
 2. **Başlık onayı:** V2 sonuna ertelendi, tek soru B2 (ürün sahibi, 2026-12-08).
 3. **V2 listesinin kalanı, olduğu sırayla** (numaralar [V1 özeti](_archive/v1-ozet.md), "V2 listesi"):
    - 2: Kural 8'in kalanı. Form satırları Mac oturumunun 3. adımında; satırlara sütun adı kalır ([0050](kararlar/parcalama-ve-donusturme.md#karar-0050)).
-   - 3: Para birimi "$"ın okuyucu parçasında kalması ([0048](kararlar/parcalama-ve-donusturme.md#karar-0048)).
+   - 3: Para birimi "$"ın okuyucu parçasında kalması; deneme geri alındı, yeniden deneme koşulu kararda ([0048](kararlar/parcalama-ve-donusturme.md#karar-0048)).
    - 4: Beden açığı 3, "Bel 40 ve 42" ([0046](kararlar/dogrulama.md#karar-0046)).
    - 5: "…" ile birleştirilmiş alıntı ve 0052'nin öbür üç açığı ([0052](kararlar/dogrulama.md#karar-0052)).
    - 6: Bold s.11 sözcük düzeltmeleri (okuyucu istemi; ekip onayı).
@@ -44,6 +44,7 @@ Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında
 
 ## Karar bekleyenler
 
+0. Aktif görevin planı: oturum başında tek onay ([01](01_aktif_gorev.md)).
 1. Qwen3-VL'in tek ZDR sağlayıcısı var; devre yeniden açılırsa seçenekler ([açık notlar](acik-notlar.md), "Okuma ve taranmış sayfalar").
 2. Tolerans denetimi silinsin mi ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
 3. Ses yüklemesi 1 MB üstünde geçici dosyaya düşebilir; yükleme bellekte mi tutulsun ([açık notlar](acik-notlar.md), "Uygulama").

@@ -28,7 +28,7 @@ Bugüne kadar alınmış kararlar konusuna göre ayrı dosyalarda. Bir görevde 
 grep -rniE "yapılmayacak|geri alındı|geri çekildi|elendi|çıkarıldı|reddedildi" docs/kararlar docs/_archive docs/acik-notlar.md
 ```
 
-Konuya daraltmak için komutun sonuna `| grep -i <sözcük>` ekle (ör. `reranker`, `"\$"`).
+Konuya daraltmak için komutun sonuna `| grep -iF '<sözcük>' | cut -c1-240` ekle (ör. `'reranker'`, `'"$"'`).
 
 **Kural:** Burada "çıkarıldı", "eklenmedi" ya da "reddedildi" yazan bir şeyi yeniden önermek
 için yeni bir kanıt gerekir: yeni ölçüm, yeni belge türü ya da değişen gereksinim.
