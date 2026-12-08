@@ -99,8 +99,10 @@ class SmallTalk(FrozenModel):
 AskResult = Answered | Clarify | NotFound | Failed | Inventory | SmallTalk
 
 
-JUDGE_VETO = "hakem: değer başka şeyin değeri"
-"""Hakemin gizlediği cümlenin sorun türü; ardından gerekçe ve hakemin gösterdiği kaynak."""
+JUDGE_PREFIX = "hakem: "
+"""Hakemin gizlediği cümlenin sorunu bununla başlar: veto, "süre aşımı" ya da "hata"."""
+JUDGE_VETO = JUDGE_PREFIX + "değer sorulan şeyin değeri değil"
+"""Veto sorun türü; ardından gerekçe ve hakemin gösterdiği kaynak."""
 
 
 class Judgement(FrozenModel):
@@ -115,8 +117,9 @@ class Judgement(FrozenModel):
     cost_usd: float = 0.0
 
     @property
-    def vetoed(self) -> bool:
-        return self.status == "veto"
+    def hides(self) -> bool:
+        """Hakem geçirmediyse cümle gösterilmez: veto, süre aşımı ve hata (kararlar 0061)."""
+        return self.status != "geçti"
 
 
 class AskOutcome(FrozenModel):

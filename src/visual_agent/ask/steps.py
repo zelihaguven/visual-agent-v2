@@ -23,6 +23,7 @@ from visual_agent.domain.answer import (
 from visual_agent.domain.document import Chunk, ChunkKind
 from visual_agent.domain.messages import Message, hidden_notice, localized
 from visual_agent.domain.result import (
+    JUDGE_PREFIX,
     JUDGE_VETO,
     Answered,
     AnsweredItem,
@@ -612,23 +613,24 @@ def _without_repeats(items: Iterable[AnsweredItem]) -> tuple[AnsweredItem, ...]:
     return tuple(kept)
 
 
-def _veto(check: ItemCheck, judgement: Judgement) -> ItemCheck:
+def _hidden_by_judge(check: ItemCheck, judgement: Judgement) -> ItemCheck:
     source = f" (kaynak {judgement.source_no})" if judgement.source_no else ""
-    problem = f"{JUDGE_VETO}: {judgement.reason}{source}"
-    return check.model_copy(update={"ok": False, "problems": (problem,)})
+    kind = JUDGE_VETO if judgement.status == "veto" else JUDGE_PREFIX + judgement.status
+    reason = f": {judgement.reason}{source}" if judgement.reason or source else ""
+    return check.model_copy(update={"ok": False, "problems": (kind + reason,)})
 
 
 async def _judged(
     run: JudgeRun, items: Sequence[ModelItem], checks: Sequence[ItemCheck]
 ) -> tuple[ItemCheck, ...]:
-    """Doğrulayıcıdan geçen cümleler hakeme paralel gider; gizlenen cümleye istek gitmez. Veto
-    edilen cümle gizlenir; süre aşımı ve hatada cümle olduğu gibi kalır."""
+    """Doğrulayıcıdan geçen cümleler hakeme paralel gider; gizlenen cümleye istek gitmez. Hakemin
+    geçirmediği cümle gizlenir: veto, süre aşımı ve hata."""
     shown = [index for index, check in enumerate(checks) if check.ok]
     judgements = await asyncio.gather(*(run.start(items[index]) for index in shown))
     judged = list(checks)
     for index, judgement in zip(shown, judgements, strict=True):
-        if judgement.vetoed:
-            judged[index] = _veto(checks[index], judgement)
+        if judgement.hides:
+            judged[index] = _hidden_by_judge(checks[index], judgement)
     return tuple(judged)
 
 
@@ -656,7 +658,7 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
             assert deps.judge is not None
             runs.append(JudgeRun(deps.judge, state.question, hits))
             judgements = await asyncio.gather(*(runs[-1].start(item) for item in items))
-            return not any(judgement.vetoed for judgement in judgements)
+            return not any(judgement.hides for judgement in judgements)
 
         agreed, cost = await agreed_answer(
             state.question,
@@ -686,7 +688,7 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
         return replace(state, result=NotFound())
     if state.judge_runs:
         checks = await _judged(state.judge_runs[0], answer.items, checks)
-    vetoes = tuple(p for check in checks for p in check.problems if p.startswith(JUDGE_VETO))
+    vetoes = tuple(p for check in checks for p in check.problems if p.startswith(JUDGE_PREFIX))
     items = _without_repeats(
         _answered_item(item, check, state.hits, sources, state.language)
         for item, check in zip(answer.items, checks, strict=True)

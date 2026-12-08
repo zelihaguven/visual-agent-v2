@@ -30,6 +30,7 @@ def _settings(answer_model: str = ANSWER_MODEL) -> Settings:
         answer_providers=("deepinfra", "venice", "parasail"),
         helper_model=ANSWER_MODEL,
         helper_providers=("venice",),
+        judge_model="",
     )
 
 
@@ -92,6 +93,7 @@ def test_ask_deps_wire_every_client() -> None:
         answer_providers=("deepinfra",),
         helper_model=helper,
         helper_providers=("venice",),
+        judge_model="",
     )
     base = make_deps(None)  # type: ignore[arg-type]
     retriever = FakeRetriever()
@@ -118,8 +120,8 @@ def test_ask_deps_wire_every_client() -> None:
 
 
 def test_judge_is_built_only_when_its_model_is_set() -> None:
-    # Hakem ayarı boşken (varsayılan) hakem yoktur: hiçbir hakem isteği gidemez. Ayarlıyken
-    # yalnız ayardaki ZDR sağlayıcıyla kurulur; ZDR ucu yoksa uygulama açılmaz.
+    # Hakem ayarı boş verilince hakem yoktur: hiçbir hakem isteği gidemez. Ayarlıyken (varsayılan,
+    # kararlar 0061) yalnız ayardaki ZDR sağlayıcıyla kurulur; ZDR ucu yoksa uygulama açılmaz.
     judge_model = "openai/gpt-6.1-terra"
     zdr = {
         "data": [
@@ -149,7 +151,7 @@ def test_judge_is_built_only_when_its_model_is_set() -> None:
                 assert (await deps.judge("soru", item, [])).status == "geçti"
             return deps
 
-    assert Settings(_env_file=None).judge_model == ""
+    assert Settings(_env_file=None).judge_model == judge_model
     assert asyncio.run(run(_settings())).judge is None
     assert asyncio.run(run(_settings().model_copy(update={"judge_model": "  "}))).judge is None
     assert bodies == []

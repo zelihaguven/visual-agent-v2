@@ -1725,7 +1725,9 @@ def test_judge_veto_hides_the_sentence_and_is_logged() -> None:
     assert outcome.result.status is VerificationStatus.FAILED
     item = outcome.result.items[0]
     assert not item.verified and item.notice
-    assert item.problems == ("hakem: değer başka şeyin değeri: L bedenin değeri (kaynak 1)",)
+    assert item.problems == (
+        "hakem: değer sorulan şeyin değeri değil: L bedenin değeri (kaynak 1)",
+    )
     assert item.citations[0].doc_id == "a"
     assert [(j.status, j.reason, j.source_no) for j in outcome.judgements] == [
         ("veto", "L bedenin değeri", 1)
@@ -1760,7 +1762,7 @@ def _real_judge(
     return make_judge(client, "istem", limit), requests
 
 
-def test_judge_timeout_shows_the_sentence_and_is_logged() -> None:
+def test_judge_timeout_hides_the_sentence_and_is_logged() -> None:
     async def slow(request: httpx.Request) -> httpx.Response:
         await asyncio.sleep(0.5)
         return httpx.Response(200, json={})
@@ -1771,8 +1773,9 @@ def test_judge_timeout_shows_the_sentence_and_is_logged() -> None:
     outcome = ask(deps, "İç paça kaç?")
 
     assert isinstance(outcome.result, Answered)
-    assert outcome.result.status is VerificationStatus.VERIFIED
-    assert outcome.result.items[0].verified and not outcome.result.items[0].problems
+    assert outcome.result.status is VerificationStatus.FAILED
+    item = outcome.result.items[0]
+    assert not item.verified and item.problems == ("hakem: süre aşımı",)
     assert [j.status for j in outcome.judgements] == ["süre aşımı"]
     assert len(requests) == 1
 
@@ -1788,7 +1791,7 @@ def test_judge_timeout_shows_the_sentence_and_is_logged() -> None:
         httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}], "usage": [1]}),
     ],
 )
-def test_judge_error_shows_the_sentence_and_is_logged(response: httpx.Response) -> None:
+def test_judge_error_hides_the_sentence_and_is_logged(response: httpx.Response) -> None:
     async def broken(request: httpx.Request) -> httpx.Response:
         return response
 
@@ -1798,7 +1801,8 @@ def test_judge_error_shows_the_sentence_and_is_logged(response: httpx.Response) 
     outcome = ask(deps, "İç paça kaç?")
 
     assert isinstance(outcome.result, Answered)
-    assert outcome.result.items[0].verified
+    item = outcome.result.items[0]
+    assert not item.verified and item.problems[0].startswith("hakem: hata: ")
     assert [j.status for j in outcome.judgements] == ["hata"]
 
 
@@ -1826,7 +1830,7 @@ def test_judge_request_carries_question_sentence_marked_quotes_and_all_sources()
     )
     assert isinstance(outcome.result, Answered)
     assert outcome.result.items[0].problems == (
-        "hakem: değer başka şeyin değeri: başka satır (kaynak 2)",
+        "hakem: değer sorulan şeyin değeri değil: başka satır (kaynak 2)",
     )
     assert outcome.judgements[0].cost_usd == 0.0016
 
