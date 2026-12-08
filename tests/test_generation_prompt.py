@@ -110,3 +110,16 @@ def test_generated_document_name_never_collides_with_a_real_title() -> None:
     text = format_sources(hits)
 
     assert [text.count(f'belge="{name}"') for name in ("Föy", "Föy (2)", "Föy (3)")] == [1, 1, 1]
+
+
+def test_table_row_quote_may_run_to_the_value_cell_beyond_the_plain_text_limit() -> None:
+    """Günlük 2709, 2714, 2716, 2722 (2026-12-08): şemadaki 150 karakter alıntıyı değerin ya da
+    varyantın hücresinden önce kesiyordu. Şema sınırı ve istemdeki sayı birlikte değişir."""
+    quote = load_answer_schema()["properties"]["cevap"]["items"]["properties"]["alintilar"]
+    limit = quote["items"]["properties"]["metin"]["maxLength"]
+    prompt = load_answer_prompt()
+
+    assert limit == 600
+    assert f"en fazla {limit} karakter" in prompt
+    assert "Düz metinde: cümlenin dayandığı en kısa kaynak parçası, en fazla 150 karakter" in prompt
+    assert prompt.count("en kısa kaynak parçası") == 1

@@ -22,7 +22,9 @@ from visual_agent.verification.text import (
     word_numbers,
 )
 
+# Alıntının kesilebildiği iki uzunluk: düz metinde istemin sınırı, tablo satırında şemanın sınırı.
 QUOTE_LIMIT = 150
+ROW_QUOTE_LIMIT = 600
 # Kesik alıntının denetlenmeyen kuyruğunda aranan, `word_numbers` listesinde (1-12) olmayan sayı
 # sözcükleri: onlar, yüz, bin.
 _LARGE_NUMBER_WORD_RE = re.compile(
@@ -149,7 +151,13 @@ def _written_tail(quote: str, normalized_words: list[str], head_count: int) -> s
 
 
 def _at_limit(quote: str) -> bool:
-    return len(quote) >= QUOTE_LIMIT - _CUT_MARGIN
+    """Alıntı kesilebildiği uzunlukta mı: düz metinde istemin sınırına, hücreli alıntıda ayrıca
+    şemanın sınırına dayanmışsa. İkisinin arasında alıntıyı kesen bir sınır yoktur (kararlar
+    0055); orada sonu bozuk alıntı hoşgörülmez."""
+    length = len(quote)
+    if length > QUOTE_LIMIT:
+        return _CELL_SEPARATOR in quote and length >= ROW_QUOTE_LIMIT - _CUT_MARGIN
+    return length >= QUOTE_LIMIT - _CUT_MARGIN
 
 
 def _cut_prefix_matches(quote: str, normalized_source: str, form: Form, language: str) -> bool:

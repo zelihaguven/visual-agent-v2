@@ -2991,3 +2991,50 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - **Ölçülmüş kazanç (o iş için kanıt):** hücre düzeyinde işaretle F3–F5 3/3 açıldı; görüntü denetiminde açılan 5 hücrenin 5'i doğru. İşaretin gerekli olduğu yer de ölçüldü: DE141'de işaret yanlış değeri tutuyor (indekste "3 3/4", görüntüde "¾").
 - 45 koruma vakası ve hedef vakanın xfail'i kalır; hücreye bağlı işaret geldiğinde xfail geçmeli, koruma vakaları gizli kalmalı.
 - Yeniden işleme, yeniden okuma yok.
+
+
+<a id="karar-0055"></a>
+
+### 0055: Tablo satırı alıntısı 600 karaktere kadar uzar; cevap istemi ve şema değişti (2026-12-08, Windows, `alinti-siniri`; ürün sahibi onayı)
+
+- **Sorun (gerçek tanı):** V2 taban koşusunda (günlük 2709, 2714, 2716, 2722) model doğru değeri söyledi ama alıntı şemadaki 150 karakterde kesildi; değerin ya da varyantın hücresi alıntıya girmedi ("cümlede kendi alıntısında olmayan sayı", "alıntı birebir değil": "4XL: 3"te kesik, "varyant hücresi alıntıda değil"). Gerçek belgelerdeki 4.295 tablo satırının %42'si 150 karakterden uzun (ortanca 117, %95'lik 323, %99'luk 779, en uzun 1.766).
+- **Değişiklik (istem ve şema; doğrulayıcı değişmedi):** `answer_v1.md` 2. kural: düz metinde en fazla 150 karakter kalır; hücreleri " | " ile ayrılan tablo satırında alıntı satırın başından cümledeki değerin hücresine kadar yazılır, hücre ortasından kesilmez, gerekirse satırın tamamı, en fazla 600 karakter. `answer_v1.schema.json`: alıntı `maxLength` 150 → 600.
+- **Neden 600, neden düz metin 150 kaldı:** hedef satırlarda değerin hücresi 135–451. karakterde bitiyor; 600 satırların %98,3'ünün tamamını kapsar. Daha uzun satırda (RL AQL tabloları, 1.100+) alıntı değerin hücresinde biter. Cevap çıktı sınırı (1.200 belirteç) değişmedi; iki tam satır alıntısı sığar. Düz metinde kesilen alıntı vakası yok ve kısa alıntı ilk doğrulanmış cümlenin süresini korur.
+- **Doğrulayıcı gözden geçirildi, dokunulmadı:** kesik alıntı hoşgörüsü (`quote._at_limit`, 135 karakter ve üstü) uzunluğa bakar; şemanın 600'de keseceği alıntı da bu yoldan geçer (yeni test). Hoşgörüyü yalnız sınıra dayanan alıntıya daraltmak denendi; mevcut 18 test 150'den uzun kesik alıntı kurduğu için geri alındı. Bilinen sonuç: 135 karakterden uzun alıntı artık daha sık olacak (bu koşuda 38 alıntının 17'si 150'den uzun, en uzunu 344, 600'e dayanan 0); hoşgörünün türü aynı, görülme sıklığı artar. `test_quote_padded_with_spaces_is_not_a_cut_quote` açığı (xfail) aynı duruyor.
+- **Günlük tekrarı:** doğrulayıcı değişmediği için aynı (751 cevap, 841 cümle; gösterilen 578 / 578, açılan 0, yeni gizlenen 0).
+- **Canlı (33 soru, hedefler ve F1 üçer koşu; günlük 2779–2824, 0,013 $):** yanlış gösterilen 0.
+
+  | Hedef | Taban | Bu dal (3 koşu) |
+  |---|---|---|
+  | F13 TT-100157, 001 kodu | gizli | 3/3 gösterildi ("Black"; alıntı 339 karakter) |
+  | F15 6028355 Tall inseam MD | gizli | 3/3 gösterildi (34) |
+  | R3 RL 501+ Measurement numune | gizli | 3/3 gösterildi (32; alıntı 344 karakter) |
+  | F8 6029278 beyaz gövde kumaşı | gizli | 0/3: üçünde seçeneksiz netleştirme ("Hangi gövde kumaşı?") |
+  | B1 dikiş payı | gizli | 0/3: "alıntılar farklı kaynaklardan birleştirilmiş" (alıntı sınırıyla ilgisi yok) |
+  | F1 6013448 beden aralığı (D6 bekçisi) | gizli | 1 seçeneksiz netleştirme, 2 gizli (ham değer "XS-5XL", şablon satırı; Kural E tuttu) |
+
+- **Kabul ölçütü tutmayan yer:** tabanda gösterilen 9 sorudan ikisi bu koşuda gizlendi. F14 (looper): model bu kez "140.0000 m" yazdı ("kaynakta yazmayan birim"). F18 (Chest Width LG): model "LG: 25" yerine satırı baştan alıntıladı, tolerans hücresinin belirsiz işareti gizledi. İkisi aynı gün eski istemle ([0054](#karar-0054) koşusu, 2759 ve 2763) de gizlendi; taban tek koşuydu. F18 türü gizleme uzun alıntıyla artar; 0054 denemesi bunu açıyordu (bu dalın F3–F6 cevapları, 2784–2787, o doğrulayıcıyla gösteriliyordu) ama geri alındı, yol okuma tarafında.
+- **Süre ve maliyet (günlükten):** ilk doğrulanmış cümle ortancası taban 2,72 sn (9 cevap), bu dal 2,17 sn (16 cevap); cevap başına ortalama maliyet 0,000294 $ → 0,000289 $.
+- **Açık kalan:** F8'de netleştirme (taban 1 koşuda gizli, burada 3/3 netleştirme): istem değişikliğinin yan etkisi olabilir, tek soruda görüldü; izlenecek.
+- **Testler:** `test_table_row_quote_may_run_to_the_value_cell_beyond_the_plain_text_limit` (şema sınırı ve istemdeki sayılar birlikte), `test_long_row_quote_matches_and_may_be_cut_at_the_schema_limit`.
+- Yeniden işleme, yeniden okuma yok; kural sürümü değişmedi.
+
+**İnceleme ve tek düzeltme turu (2026-12-08).** İnceleme, değişmeyen doğrulayıcıda bu değişikliğin görülme yolunu genişlettiği bir kural 1 açığı buldu (0053'e göre değişikliğin açığı): kesik alıntı hoşgörüsü (135 karakter ve üstü, son 20 karakter denetlenmez) artık şemanın kesmediği 151–599 karakterlik tablo satırı alıntılarında da açıktı. Çalıştırılan girdiler: kaynakta yazmayan birim (`… Speed: 1500 rpm`), çarpan sözcüğü (`milyon`, `buçuk`, `eksi`), kesir çizgisinde biten hücre (`XL: 34 3/`), değiştirilmiş metin hücresi (`Status: Rejected`), uydurma hücre; hepsi doğrulanmış çıkıyordu. Düzeltme: `quote._at_limit` hücreli (" | " taşıyan) alıntıda 151–584 arasını kesik saymaz; hoşgörü yalnız 135–150 (ana daldaki davranış) ve şema sınırına 15 karakter kala (585+) açıktır. Mevcut testlerin hiçbiri değişmedi; incelemenin girdileri koruma testi oldu (9 vaka). Günlük tekrarında (841 cümle) açılan 0, yeni gizlenen 0; 33 soruluk koşunun alıntılarından hiçbiri bu hoşgörüye dayanmıyordu.
+
+Açık kalanlar (koruma testi ya da not olarak duruyor; ikinci düzeltme turu yapılmadı):
+
+- **Düz metinde 150'yi aşan alıntı:** tur 2'de kapandı (aşağıda).
+- **135–150 arası hoşgörü ana dalda da var** (aynı girdiler orada da geçer); şema artık 150'de kesmediği için gerekçesi zayıfladı. Kaldırmak eski günlük tekrarında doğru cümle gizler; karar ekibin.
+- **Anlam açığı genişledi (kural yazılmaz):** istemin tarif ettiği alıntı satırın başından değerin hücresine kadar bütün hücreleri taşır; varyant olmayan etiketli hücrelerde yanlış hücrenin sayısı da alıntıda geçer ("Bel genişliği 25", doğrusu 22; kurgu). Varyant sütunlarında hücre bağı tutuyor.
+- **Çıktı sınırı:** şemanın izin verdiği en büyük cevap (8 öğe × 2 alıntı × 600) 1200 belirteci aşar; aşılırsa cevap `MODEL_FAILED` olur, yanlış değer göstermez ama akışta gösterilmiş cümleler de düşer. 33 soruluk koşuda görülmedi (en uzun alıntı 344).
+- **İstem metni:** "en kısa kaynak parçası" ile "satırın başından değerin hücresine kadar" aynı cümledeydi; tur 2'de tek kurala indi (aşağıda).
+
+**Tur 2 (2026-12-08; ürün sahibi kararı): düz metin bandı ve istem cümlesi.**
+
+- **Doğrulayıcı:** `quote._at_limit` 150'yi aşan alıntıyı yalnız hücreliyse ve şema sınırına 15 karakter kala (585+) kesik sayar; düz metinde hoşgörü yalnız 135–150 (şemanın ana dalda kestiği yer). Düz metinde 150'yi aşan alıntı birebir geçiyorsa kabul edilir, sonu kaynakta yazmıyorsa reddedilir (`test_plain_quote_beyond_the_prompt_limit_is_not_a_cut_quote`, artık xfail değil).
+- **Testler:** kesik alıntı testlerinin 150'den uzun alıntıyla kurulu olanları (13 test, 42 vaka) kaynak metinleri değişmeden 135–150 bandına taşındı: alıntının başı kaynağın daha ilerisinden başlıyor (`CUT_HEAD`, `WORD_HEAD`, `DASH_HEAD`, `BAR_HEAD`, `_KNOWN_GAP_HEAD`). Taşınmasalardı olumsuz olanlar kuyruk yüzünden değil uzunluk yüzünden geçerdi. Boşlukla uzatılmış alıntı açığı (xfail) 135–150 bandında duruyor; testi banda taşındı (140 → 125 boşluk).
+- **Günlük tekrarı (751 cevap, 841 cümle; ana dal / bu dal):** gösterilen 578 / 578, sonuç ya da gerekçe farkı 0. Günlükte düz metin alıntısı 499, 150'den uzunu 0; 150'den uzun 17 alıntının hepsi tablo satırı.
+- **İstem:** 2. kuralın alıntı cümlesi tek kural: "Düz metinde: cümlenin dayandığı en kısa kaynak parçası, en fazla 150 karakter. Hücreleri " | " ile ayrılan tablo satırında: satırın başından cümledeki değerin hücresine kadar, hücreyi ortasından kesmeden, en fazla 600 karakter". "Gerekirse satırın tamamı" çıktı (değer son hücredeyse kural zaten satırın tamamını verir).
+- **Canlı (13 arayüz sorusu birer, F13 / F15 / R3 üçer koşu; RL6 ile R3 aynı soru, R3'ün ilk koşusu RL6 sayıldı; günlük 2825–2846):** yanlış gösterilen 0. F13 3/3 (Black), F15 3/3 (34), R3 3/3 (32). 13 sorudan doğru gösterilen 8 (RL1, RL2, RL4, RL5, RL6, B3, B5, B6); gizli 3 (RL3, B1, B4; tur 1'de de gizli); bulunamadı 2 (B2: tur 1'de de; B7: yeni). RL4'ün ilk denemesi (2828) sağlayıcı zaman aşımıydı (iki sağlayıcı ilk belirteci süresinde göndermedi; cevap üretilmedi, maliyet 0), bir kez yinelendi (2846).
+- **Gerileme: B7 (çapraz kesim önerisi, düz metin).** Aynı sekiz kaynakla model 3 koşunun 2'sinde "bulunamadı" dedi (2836, 2848; 2847 doğru). Aynı gün karşılaştırma: ana dal istemi 3/3 doğru (2849–2851), tur 1 istemi 3/3 doğru (2852–2854). Karşı yönde RL4 (AQL satırı, Sample Pull 315): yeni cümleyle 3/3 gösterildi (2846, 2862, 2863), tur 1 cümlesiyle 1/3 (2856 ve 2861 gizli: model "Lot Size" hücresini alıntıya almadı; 2860 gösterildi); ana dalda önceki dört koşuda gösteriliyordu. Yani tur 1 cümlesi RL4'ü, yeni cümle B7'yi düşürüyor; üçer koşu, küçük örnek. İstem üçüncü kez değiştirilmedi (CLAUDE.md: istemi değiştirip yeniden ölçme); karar ürün sahibinde.
+- **Maliyet:** tur 2 canlı toplamı 0,0117 $ (39 cevap; karşılaştırma koşuları dahil).

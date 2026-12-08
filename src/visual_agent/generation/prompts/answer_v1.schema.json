@@ -36,7 +36,7 @@
               "required": ["kaynak_no", "metin"],
               "properties": {
                 "kaynak_no": { "type": "integer" },
-                "metin": { "type": "string", "maxLength": 150 }
+                "metin": { "type": "string", "maxLength": 600 }
               }
             }
           },
