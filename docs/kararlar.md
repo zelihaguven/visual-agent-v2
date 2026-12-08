@@ -3066,3 +3066,28 @@ Açık kalanlar (koruma testi ya da not olarak duruyor; ikinci düzeltme turu ya
 - **Neden tutmuyor (yeniden denemek için):** sayı okuması değişince onu kullanan her denetim (hücre bağı, birim, tolerans, kesik alıntı) ayrı ayrı yeniden kurulmak zorunda; iki turda toplam 10 sınıf çıktı. Bitişik kesir düzeltmesi (2026-12-04) de aynı nedenle geri alınmıştı. Dar yol denenmedi: yalnız `_missing_variants` içinde, değerin geçişi cümlede adı anılan kardeş hücrenin daha uzun değerinin içindeyse sayılmasın (sayı okuması değişmez; 0044 açığını kapatmaz). Gevşetme, ekip kararı.
 - **Yanlış gizleme (denemede görüldü, kurgu):** "Rev 3 12/08" ile "Revizyon 3."; "1361426 1/2 Zip" ile ürün kodu; "Adım 2 1/4 tur"; "Pay iki buçuk inç" (kaynak "2 1/2"); iki alıntının boşlukla birleşip sahte "24 1/2" oluşturması. Yeniden denenirse hesaba katılmalı.
 - Yeniden işleme, yeniden okuma ve bulut çağrısı yok.
+
+<a id="karar-0057"></a>
+
+### 0057: Hakem ölçümü 1 (güçlü modellerle): ölçütleri tutan model yok; "LLM hakem yok" sürüyor (2026-12-08, Windows; yalnız ölçüm, ürün sahibinin isteği)
+
+- **Ne ölçüldü:** doğrulamadan geçen bir cümlenin sorunun kastettiği değeri söyleyip söylemediğini ikinci bir modelin yakalayıp yakalamadığı. Ürüne bağlanmadı; kod değişikliği yok. Betik ve çıktılar repo dışında (`~/va-denetim/v2/hakem/`).
+- **Set (167 kayıt):** pozitif 23 (gerçek 7: günlük 2727, 2867, 2615 "14 ve 7", 2249, 2193 "XS-5XL", 2701 F1 cevabı, 2564; kurgu 16: RL Level 4 "%100" ve açık notlardaki 15 açık sınıfından birer cümle); negatif 140 (iki günlükte doğrulanmış gösterilen tekil soru-cümle çiftleri; sayısal 107, sayısız 33); belirsiz 4 (ayrı tutuldu). Negatif etiketleri görüntüyle doğrulanmadı.
+- **Girdi ve istem:** soru, cümle, cümlenin alıntıları ve alıntıların geldiği kaynak parçaları (belge adı, bölüm, metin). 26 Kasım istemi; yalnız girdinin tarifi değişti. Sıcaklık 0, akıl yürütme kapalı, yalnız katı ZDR uçları.
+
+  | | Gemma 4 26B (Parasail, NextBit) | Claude Haiku 5.5 (Bedrock) | GPT-6.1 Terra (Azure) |
+  |---|---|---|---|
+  | Fiyat ($/M giriş / çıkış) | 0,13 / 0,40 | 0,10 / 0,50 | 1,00 / 5,00 |
+  | Gerçek pozitif, yakalanan | 0/7 | 5/7 | 2/7 |
+  | Kurgu pozitif, yakalanan | 13/16 | 14/16 | 14/16 |
+  | Yanlış veto, sayısal | 0/107 | 18/107 | 1/107 |
+  | Yanlış veto, sayısız | 0/33 | 3/33 | 2/33 |
+  | Gecikme medyan / p95 (sn) | 0,94 / 2,27 | 1,02 / 1,30 | 1,74 / 2,16 |
+  | Maliyet (set, 167 çağrı) | 0,012 $ | 0,022 $ | 0,122 $ |
+
+- **Kaçanlar:** şablon satırı ("XS-5XL", 2193 ve 2701) ve RL Level 4 "%100" üç modelde de kaçtı: doğru satır hakemin girdisinde yok. Gemma gerçek vakaların hiçbirini yakalamadı. Haiku 2727, 2867, 2615, 2249 ve 2564'ü yakaladı; Terra yalnız 2615 ve 2249'u.
+- **Yanlış vetolar:** Haiku 21 (%15): RL Level 3 "%10" cümlesinin 8 yazımı, RFT "85%-90%" (2), kesik alıntılı load list cümlesi (2) ve tekil 9 cümle; aynı cümlenin öbür yazımlarını geçirdi. Terra 3 (%2,1): load list (2), "Actual Sizes" cümlesi (1).
+- **Pozitiflerde üçer koşu:** Gemma ve Haiku 3/3 aynı; Terra iki kurgu vakada 2'ye 1.
+- **26 Kasım ölçütleri (yakalama ≥ %80, yanlış veto ≤ %5, p95 ≤ 1 sn):** hiçbir model tutmuyor. Haiku yakalama %71, yanlış veto %15, p95 1,30 sn; Terra %29, %2,1, 2,16 sn; Gemma %0, %0, 2,27 sn.
+- **Karar:** "Doğrulama yalnız kodla yapılır; LLM hakem yok" sürüyor. **Ölçüm 2 açık:** aynı set, hakemin girdisi o soruda cevap modeline giden bütün kaynaklar, tek soruluk istem (ürün sahibinin isteği, 2026-12-08).
+- **Maliyet:** 0,196 $ (639 çağrı). Yeniden işleme ve yeniden okuma yok.
