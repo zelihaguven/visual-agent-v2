@@ -2,13 +2,13 @@
 
 Önceden yüklenmiş belgelere yazarak ya da konuşarak soru sorulan, her cevabı kaynağıyla gösteren web aracı.
 
-Durum: belge yükleme, işleme, kaynaklı soru-cevap, sohbet bağlamı, ses ve web arayüzü çalışıyor (A0–A7). Giriş henüz yok.
+Durum: belge yükleme, işleme, kaynaklı soru-cevap, sohbet bağlamı, ses ve web arayüzü çalışıyor. Giriş, yetki, sunucu ve dağıtım ekibin işi ([0036](docs/kararlar/altyapi.md#karar-0036)). Güncel durum: [docs/00_durum.md](docs/00_durum.md).
 
-Mikrofon tarayıcıda yalnız `localhost` ya da HTTPS üzerinden açılır. Ağdaki tabletlerden kullanmak için uygulama HTTPS arkasında yayınlanmalıdır. Ses yalnız bellekte işlenir, diske yazılmaz; konuşma modelleri `VA_STT_MODEL`, `VA_TTS_MODEL` ve `VA_TTS_VOICE` ile değiştirilir.
+Mikrofon tarayıcıda yalnız `localhost` ya da HTTPS üzerinden açılır. Ağdaki tabletlerden kullanmak için uygulama HTTPS arkasında yayınlanmalıdır. Uygulama sesi diske yazmaz; 1 MB üstü yüklemeyi Starlette geçici dosyada tutabilir; konuşma modelleri `VA_STT_MODEL`, `VA_TTS_MODEL` ve `VA_TTS_VOICE` ile değiştirilir.
 
 ## Yerel kurulum
 
-Tek bilgisayarda, yönetici yetkisi olmadan çalışır. Her şey tek süreçtedir: API, belge işçisi ve arayüz aynı adresten açılır; veriler `data/` klasöründe kalır (SQLite dosyası, gömülü Qdrant, yüklenen belgeler). GPU gerekmez. Neden böyle kurulduğu: [0003](docs/kararlar.md#karar-0003).
+Tek bilgisayarda, yönetici yetkisi olmadan çalışır. Her şey tek süreçtedir: API, belge işçisi ve arayüz aynı adresten açılır; veriler `data/` klasöründe kalır (SQLite dosyası, gömülü Qdrant, yüklenen belgeler). GPU gerekmez. Neden böyle kurulduğu: [0003](docs/kararlar/altyapi.md#karar-0003).
 
 Gereken: Windows (ya da macOS/Linux), veri saklamayan uçlara erişimi olan bir OpenRouter anahtarı ve aşağıdaki araçlar. Hepsi kullanıcı klasörüne kurulur.
 
@@ -48,7 +48,7 @@ Uygulama araçları PATH'te ya da ayarla verilen yolda arar (`VA_TESSERACT_PATH`
 
 ### Taranmış sayfaların okuyucusu
 
-Tek OCR yapısı vardır: metin katmanı olmayan ya da zayıf metin katmanlı sayfalar (tarama, fotoğraf) ve metinli sayfadaki gömülü görseller PaddleOCR-VL ile okunur; ikinci okumayı veri saklamayan (ZDR) bulut modeli Qwen3-VL yapar, ona ulaşılamazsa Tesseract ([0035](docs/kararlar.md#karar-0035)). İki okumada uyuşmayan değer cevapta gizlenir, gösterilen değer "Taramadan okundu" rozetini taşır ([0011](docs/kararlar.md#karar-0011), [0028](docs/kararlar.md#karar-0028)). Okuyucu `.env` içindeki tek ayarla seçilir:
+Tek OCR yapısı vardır: metin katmanı olmayan ya da zayıf metin katmanlı sayfalar (tarama, fotoğraf) ve metinli sayfadaki gömülü görseller PaddleOCR-VL ile okunur; ikinci okumayı veri saklamayan (ZDR) bulut modeli Qwen3-VL yapar, ona ulaşılamazsa Tesseract ([0035](docs/kararlar/okuma-ocr.md#karar-0035)). İki okumada uyuşmayan değer cevapta gizlenir, gösterilen değer "Taramadan okundu" rozetini taşır ([0011](docs/kararlar/okuma-ocr.md#karar-0011), [0028](docs/kararlar/okuma-ocr.md#karar-0028)). Okuyucu `.env` içindeki tek ayarla seçilir:
 
 | `VA_PAGE_READER` | Nerede | Başlatma |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ Tek OCR yapısı vardır: metin katmanı olmayan ya da zayıf metin katmanlı sa
 | `mlx-vlm-server@http://localhost:8111/` | Apple Silicon | Ayrı pencerede `uvx --from "mlx-vlm>=0.3.11" mlx_vlm.server --host 127.0.0.1 --port 8111`. Model (3,6 GB) ilk sayfada iner. |
 | `llama-cpp-server@http://adres/` | İşlemcide ayrı sunucu | llama.cpp `llama-server`, PaddleOCR-VL-1.6 GGUF dosyalarıyla. Bu repoda denenmedi. |
 
-Ayar boşsa ya da okuyucuya ulaşılamıyorsa taranmış sayfası ya da gömülü görseli olan belge indekslenmez, listede "Okuyucu bekleniyor" olarak kalır; okuyucu çalışınca belgede "Yeniden işle"ye basılır. Bu sayfalar ve görseller başka yoldan okunmaz. Görselsiz metinli belgeler okuyucusuz işlenir. `local` kipi Windows'ta işlemcide ölçüldü: taranmış sayfa başına 50 sn ile 16 dk (2026-11-19, [0015](docs/kararlar.md#karar-0015)), gerçek belgelerde 2–12 dk (2026-12-01). Bu yüzden taranmış belgeler hızlı makinede (Mac) işlenir, işlenmiş veri paketle taşınır ([açık notlar](docs/acik-notlar.md), "Windows'a veri gönderme").
+Ayar boşsa ya da okuyucuya ulaşılamıyorsa taranmış sayfası ya da gömülü görseli olan belge indekslenmez, listede "Okuyucu bekleniyor" olarak kalır; okuyucu çalışınca belgede "Yeniden işle"ye basılır. Bu sayfalar ve görseller başka yoldan okunmaz. Görselsiz metinli belgeler okuyucusuz işlenir. `local` kipi Windows'ta işlemcide ölçüldü: taranmış sayfa başına 50 sn ile 16 dk (2026-11-19, [0015](docs/kararlar/okuma-ocr.md#karar-0015)), gerçek belgelerde 2–12 dk (2026-12-01). Bu yüzden taranmış belgeler hızlı makinede (Mac) işlenir, işlenmiş veri paketle taşınır ([açık notlar](docs/acik-notlar.md), "Windows'a veri gönderme").
 
 ### Güncelleme
 
@@ -105,9 +105,9 @@ uv run python -m evals.run_questions --set evals/output/set7 --work evals/output
 
 Ölçüm koşucuları `--work` altındaki parça önbelleğini kullanır, belgeyi yeniden işlemez (`evals/index_cache.py`); belge işleme kodu değiştiğinde ölçüm, çalışma klasörünün bir kopyasında yapılır (`chunks.json` ve `ingest.json` silinerek; ya da elle, yalnız kural sürümü eskiyen belgelerin parçaları yeniden üretilip `chunks.json`'a yazılarak).
 
-Model cevapları `evals/output/answer-cache` altında saklanır; aynı istek yeniden gönderilmez. Önbellekten gelen soruların süresi ve maliyeti rapora girmez, sayıları yazılır. Yeniden sormak için `--refresh-cache`. Uygulama bu önbelleği kullanmaz. Hakem cevabı da bu önbelleğe girer; `--offline` koşuda önbellekte olmayan hakem cevabı açık hatadır ("hakem önbellekte yok"), önbellek çevrimiçi bir koşuyla yenilenir ([0062](docs/kararlar.md#karar-0062)).
+Model cevapları `evals/output/answer-cache` altında saklanır; aynı istek yeniden gönderilmez. Önbellekten gelen soruların süresi ve maliyeti rapora girmez, sayıları yazılır. Yeniden sormak için `--refresh-cache`. Uygulama bu önbelleği kullanmaz. Hakem cevabı da bu önbelleğe girer; `--offline` koşuda önbellekte olmayan hakem cevabı açık hatadır ("hakem önbellekte yok"), önbellek çevrimiçi bir koşuyla yenilenir ([0062](docs/kararlar/olcum.md#karar-0062)).
 
-Ölçüm üç sete iner ([0039](docs/kararlar.md#karar-0039); CLAUDE.md "Ölçüm"): okuma seti (aşağıdaki iki puanlama komutu; her kural değişikliğinde, önbellekten, ücretsiz), cevap seti (taban 7 ve 11 `evals.run_questions` ile, 13 arayüz sorusu uygulamada; oturumda bir kez) ve kapanış seti (elle 11 soru; açık notlar). Okuma seti gerçek belgelerin işlenmiş verisine (`data/`) karşı puanlanır; model ya da bulut çağrısı yoktur, gizli set dosyaları repoya girmez:
+Ölçüm üç sete iner ([0039](docs/kararlar/olcum.md#karar-0039); docs/02_calisma_kurallari.md "Ölçüm"): okuma seti (aşağıdaki iki puanlama komutu; her kural değişikliğinde, önbellekten, ücretsiz), cevap seti (taban 7 ve 11 `evals.run_questions` ile, 13 arayüz sorusu uygulamada; oturumda bir kez) ve kapanış seti (elle 11 soru; açık notlar). Okuma seti gerçek belgelerin işlenmiş verisine (`data/`) karşı puanlanır; model ya da bulut çağrısı yoktur, gizli set dosyaları repoya girmez:
 
 ```bash
 uv run --no-sync python -m evals.b2_puan --cikti b2.json --taban b2-taban.json
@@ -136,10 +136,15 @@ Hepsi `uv run python -m` ile çalışır.
 | `apps/web` | Web arayüzü |
 | `src/visual_agent` | Çekirdek paket; katman sınırları testle korunur |
 | `evals` | Test belgesi üretimi ve ölçüm |
-| `docs/kararlar.md` | Alınan kararlar |
+| `docs/00_durum.md` | Durumun tek yeri: sürüm, son ölçüm, V2 sırası, karar bekleyenler |
+| `docs/01_aktif_gorev.md` | Sürmekte olan görev |
+| `docs/02_calisma_kurallari.md` | Değişmez kuralların tam metni ve çalışma kuralları |
+| `docs/kararlar/` | Alınan kararlar, konusuna göre; dizin `CONTEXT.md` |
 | `docs/acik-notlar.md` | Sonraya bırakılan konular |
-| `docs/ozet.md` | Ürün sahibi için durum özeti |
+| `docs/_archive/` | Yerini başka kararın aldığı kayıtlar, eski oturum günlükleri, V1 özeti |
 | `docs/okuma-planlari.md` | Okuma katmanı planları ve ölçümleri |
 | `docs/sesli-altin-soru-seti.md` | Sesli modu elle denemek için soru seti ve duyurular |
 
 Ayarlar `VA_` önekli ortam değişkenlerinden ya da `.env` dosyasından okunur: [`settings.py`](src/visual_agent/settings.py).
+
+Hakem (cümleyi bütün kaynaklara bakarak denetleyen ikinci model) varsayılan açıktır: `VA_JUDGE_MODEL`, varsayılan `openai/gpt-6.1-terra`. Hakem cevap vermezse değer gösterilmez, yalnız kaynak gösterilir. Kapatmak için `.env` içinde `VA_JUDGE_MODEL=` boş verilir ve uygulama yeniden başlatılır ([0061](docs/kararlar/hakem.md#karar-0061)).

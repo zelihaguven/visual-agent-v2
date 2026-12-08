@@ -47,8 +47,8 @@ _TYPES: dict[str, tuple[InputFormat, tuple[bytes, ...]]] = {
 _MAGIC_LENGTH = 8
 
 RULES_VERSIONS: dict[InputFormat, int] = {
-    # Sürümlerin ne değiştirdiği: docs/kararlar.md, "Parçalama kuralının sürümü belgeye
-    # kaydedilir" (sürüm geçmişi).
+    # Sürümlerin ne değiştirdiği: docs/kararlar/parcalama-ve-donusturme.md, "Parçalama kuralının
+    # sürümü belgeye kaydedilir" (sürüm geçmişi).
     InputFormat.PDF: 35,
     InputFormat.OFFICE: 35,
     InputFormat.IMAGE: 24,
