@@ -14,7 +14,6 @@ from collections.abc import Callable, Sequence
 from visual_agent.verification.text import (
     CUT_CITATION_RE,
     MINUS_SIGNS,
-    MIXED_RE,
     identifiers_in,
     markdown_plain_form,
     quote_form,
@@ -39,8 +38,6 @@ _LABEL_SEPARATOR = ": "
 _PATH_SEPARATOR = " > "
 _MAX_LABEL_LENGTH = 80
 _ELLIPSIS_RE = re.compile(r"\s*(?:…|\.{3})\s*")
-
-_CUT_MIXED_END_RE = re.compile(r"(?<![\d.,/])\d++[^\S\n]++\d{1,2}/\s*$")
 
 Form = Callable[[str], str]
 # Biçim, çizginin çevresindeki boşluğu siler: "2 -5" (eksi beş) "2-5" (aralık) olur. Sayıdan sonra
@@ -89,20 +86,14 @@ def _cuts_number(text: str, boundary: int) -> bool:
 def contains_whole(haystack: str, needle: str, cut_end: bool = False) -> bool:
     """Metinde geçer, ama bir sayının ortasından başlamaz ya da bitmez ("4", "74" içinde yok).
 
-    Karma kesir ("14 3/4") tek sayıdır: alıntı tam kısmında bitemez, kesrinden başlayamaz.
-
     cut_end: alıntı uzunluk sınırında kesilmiş; sonunda kalan kesir çizgisi ("… XL: 16 1/")
     sayıyı bölmüş sayılmaz. Çizgiden önceki rakamlar kaynakta birebir yazar.
     """
     open_end = cut_end and needle.endswith("/")
-    mixed = [match.span() for match in MIXED_RE.finditer(haystack)]
-
-    def cuts(boundary: int) -> bool:
-        return _cuts_number(haystack, boundary) or any(a < boundary < b for a, b in mixed)
-
     start = haystack.find(needle)
     while start >= 0:
-        if not cuts(start) and (open_end or not cuts(start + len(needle))):
+        end = start + len(needle)
+        if not _cuts_number(haystack, start) and (open_end or not _cuts_number(haystack, end)):
             return True
         start = haystack.find(needle, start + 1)
     return False
@@ -212,14 +203,6 @@ def quote_pieces(quote: str) -> list[str]:
     kesildiğini gösterir: parça değildir, atılır. Yalnız alıntı bütün hâliyle eşleşmezse
     kullanılır; kaynağın kendi "..." yazımı bütün hâlinde eşleşir."""
     return [piece for piece in _ELLIPSIS_RE.split(quote.strip()) if piece.strip()]
-
-
-def without_cut_fraction(quote: str) -> str:
-    """Alıntının dayanak olarak okunan hâli: parçanın sonunda kesir çizgisinde kesilmiş karma
-    kesir ("… XL: 16 1/", ardında "…" ya da kesik atıf olsa da) atılır; tamamı okunmamış değerin
-    tam kısmı ("16") dayanak olmaz."""
-    pieces = _ELLIPSIS_RE.split(CUT_CITATION_RE.sub("", quote))
-    return " … ".join(_CUT_MIXED_END_RE.sub("", piece) for piece in pieces)
 
 
 def pieces_match(pieces: Sequence[str], source: str, language: str) -> bool:

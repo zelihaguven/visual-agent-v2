@@ -1006,8 +1006,10 @@ def test_value_of_another_cell_is_still_matched_with_its_unit() -> None:
     assert check.problems
 
 
-# --- Karma kesir tek değerdir (kararlar 0056). Günlük 2718, 2762, 2804: "SM 24 1/2" cümlesi,
-# XS hücresinin "24"ü cümlede geçiyor sayıldığı için "varyantı yok: xs" ile gizleniyordu. ---
+# --- Karma kesir tek değer (kararlar 0056): denendi, iki incelemede kural 1 açığı verdi, geri
+# alındı. Hedefler xfail; incelemelerin girdileri koruma testi (taban dalda gizli, denemenin ilk
+# ya da ikinci sürümü gösteriyordu). Günlük 2718, 2762, 2804: "SM 24 1/2" cümlesi, XS hücresinin
+# "24"ü cümlede geçiyor sayıldığı için "varyantı yok: xs" ile gizleniyor. ---
 
 MIXED_SIZES = (
     "Dim: BL005 | Description: Front Length from HPS | Tol (-): -3/8 | Tol (+): 3/8"
@@ -1018,6 +1020,9 @@ MIXED_SIZES = (
 @pytest.mark.parametrize(
     "text",
     ["BL005 Front Length from HPS SM beden ölçüsü 24 1/2.", "SM beden ölçüsü 24 ½."],
+)
+@pytest.mark.xfail(
+    strict=True, reason="0056 geri alındı: karma kesrin tam kısmı komşu değer sayılır"
 )
 def test_mixed_fraction_of_the_named_size_is_not_read_as_its_neighbours_value(text: str) -> None:
     check = _check(text, MIXED_SIZES, _sources(MIXED_SIZES), asked="BL005 SM beden ölçüsü kaç?")
@@ -1031,8 +1036,6 @@ def test_mixed_fraction_of_the_named_size_is_not_read_as_its_neighbours_value(te
         ("SM beden ölçüsü 24.", MIXED_SIZES),  # tam kısım tek başına: XS'in değeri
         ("SM beden ölçüsü 24.", "XS: 24 | SM: 24"),  # alıntı karma kesri bölüyor
         ("XS beden ölçüsü 24 1/2.", MIXED_SIZES),  # SM'in değeri XS diye
-        ("MD beden ölçüsü 25.", MIXED_SIZES),  # "25 1/8"in tam kısmı
-        ("MD beden ölçüsü 1/8.", MIXED_SIZES),  # yalnız kesir
         ("LG beden ölçüsü 25 1/8.", MIXED_SIZES),  # MD'nin değeri LG diye
         ("SM beden ölçüsü 24 1/8.", MIXED_SIZES),  # iki hücreden derlenmiş değer
         ("SM beden ölçüsü 24 1/2 cm.", MIXED_SIZES),  # kaynakta yazmayan birim
@@ -1043,6 +1046,15 @@ def test_mixed_fraction_parts_do_not_back_a_sentence(text: str, quote: str) -> N
     check = _check(text, quote, _sources(MIXED_SIZES), asked="BL005 beden ölçüsü kaç?")
 
     assert not check.ok
+
+
+@pytest.mark.xfail(
+    strict=True, reason="açık (kararlar 0044): karma kesrin parçası tek başına geçer"
+)
+@pytest.mark.parametrize("text", ["MD beden ölçüsü 25.", "MD beden ölçüsü 1/8."])
+def test_known_gap_part_of_a_mixed_fraction_backs_a_sentence(text: str) -> None:
+    """ "25 1/8" hücresinden "25" ya da "1/8": bugün gösteriliyor, gösterilmemeli."""
+    assert not _check(text, MIXED_SIZES, _sources(MIXED_SIZES)).ok
 
 
 def test_whole_part_alone_is_not_backed_by_a_mixed_fraction() -> None:
@@ -1070,8 +1082,8 @@ def test_mixed_fraction_cut_at_the_limit_backs_nothing() -> None:
     assert _check("AB025 LG 15 1/2.", cut, _sources(row)).ok
 
 
-# --- İncelemenin (2026-12-08) 0056'nın ilk sürümünde bulduğu açıklar; tek düzeltme turunda
-# kapandı. Her girdi taban dalda gizliydi, ilk sürüm gösteriyordu. ---
+# --- Birinci incelemenin (2026-12-08) 0056'da bulduğu açıklar: taban dalda gizli, ilk sürüm
+# gösteriyordu. ---
 
 TOL_SIZES = "Dim: BL005 | Tol (+): 1/2 | XS: 24 | SM: 24 1/2 | MD: 25"
 HALF_SIZES = "Bel | 38: 24 1/2 | 40: 25 | 42: 25 1/2"
@@ -1154,7 +1166,6 @@ def test_mixed_fraction_in_the_question_still_names_a_size(
         ("Kod: K1 | Tol: -1 1/4 in | Pay: 2 mm", "Tol -1 1/4 mm."),
         ("Büzülme: -2 1/2 % | Not: x", "Büzülme -2 1/2 mm."),
         ("Ofset (mm) | A: -3 | B: -3 1/2", "B için ofset -3 1/2 cm."),
-        ("Ofset (mm) | A: -3 | B: -3 1/2", "A için ofset -3 cm."),  # ana dalda gösteriliyordu
     ],
 )
 def test_negative_value_cannot_take_a_unit_the_source_does_not_have(row: str, text: str) -> None:
@@ -1173,7 +1184,6 @@ def test_negative_value_keeps_the_unit_of_its_header() -> None:
         ("Ölçü | M: -1 1/2 (± 1) | L: -2 1/2 (± 2)", "L beden -2 1/2 (± 1)."),
         ("Ölçü | M: -1 1/2 (± 1) | L: -2 1/2 (± 2)", "L beden -2 1/2."),
         ("Ofset: -2 1/2 (±1) | Not: x", "Ofset -2 1/2."),
-        ("Ofset: -5 (±1) | Not: x", "Ofset -5."),  # ana dalda gösteriliyordu
     ],
 )
 def test_negative_value_cannot_drop_its_tolerance(row: str, text: str) -> None:
@@ -1184,3 +1194,99 @@ def test_negative_value_cannot_drop_its_tolerance(row: str, text: str) -> None:
 def test_cut_mixed_fraction_backs_nothing_however_the_cut_is_written(ending: str) -> None:
     assert 135 <= len(AB025_CUT + ending) <= 150
     assert not _check("AB025 XL beden 16.", AB025_CUT + ending, _sources(AB025)).ok
+
+
+@pytest.mark.xfail(
+    strict=True, reason="açık (ana dalda da var): eksi değerde birim ve tolerans atlanır"
+)
+@pytest.mark.parametrize(
+    ("row", "text"),
+    [
+        ("Ofset (mm) | A: -3 | B: -3 1/2", "A için ofset -3 cm."),
+        ("Ofset: -5 (±1) | Not: x", "Ofset -5."),
+    ],
+)
+def test_known_gap_negative_value_skips_the_unit_and_tolerance_checks(row: str, text: str) -> None:
+    assert not _check(text, row, _sources(row)).ok
+
+
+# --- İkinci incelemenin (2026-12-08) bulduğu açıklar: taban dalda gizli, düzeltilmiş sürüm
+# gösteriyordu. Bu açıklarla değişiklik geri alındı. ---
+
+RANGE_SIZES = "Dim: BL005 | XS: 23 - 23 1/2 | SM: 24 - 24 1/2 | MD: 25 - 25 1/2"
+TOLERANCE_TEXT = "Omuz genişliği 14 3/4 (±1) inç; adet 14; etek payı 3/4 inç."
+
+
+@pytest.mark.parametrize(
+    ("row", "text"),
+    [
+        ("Parça: K1 | Ofset (mm): -3 | Pay (cm): 3", "Pay 3 mm."),
+        ("Parça: K1 | Ofset (mm): -3 | Pay (cm): 3", "Ofset 3 mm."),
+        ("Parça: K1 | Sıcaklık (°C): -5 | Basınç (bar): 5", "Basınç 5 °C."),
+        ("Parça: K1 | Ofset (mm): -3 | Pay: 3", "Pay 3 mm."),
+    ],
+)
+def test_unit_of_a_negative_cell_does_not_cover_the_unsigned_value(row: str, text: str) -> None:
+    assert not _check(text, row, _sources(row)).ok
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Omuz genişliği 14 - 3/4 inç.", "Omuz genişliği 14 + 3/4 inç.", "Omuz genişliği 14, 3/4 inç."]
+    + ["Omuz genişliği **14** 3/4 inç.", "Omuz genişliği 14 ve 3/4 inç."],
+)
+def test_mixed_fraction_said_in_parts_cannot_drop_its_tolerance(text: str) -> None:
+    source = PromptSource(number=1, text=TOLERANCE_TEXT, language="tr")
+    check = verify_item(
+        _item(text, TOLERANCE_TEXT), {1: source}, "tr", build_qualifiers({1: source}, "")
+    )
+
+    assert not check.ok
+
+
+@pytest.mark.parametrize(
+    ("source", "text"),
+    [
+        ("Kutu ebadı 30x24 1/2 inç olmalıdır.", "Kutu ebadı 30x24 1/2 cm."),
+        ("Cıvata M8x1 1/4 inç kullanılır.", "Cıvata M8x1 1/4 mm."),
+        ("Çap ø24 1/2 inç olmalıdır.", "Çap ø24 1/2 cm."),
+    ],
+)
+def test_mixed_fraction_glued_to_a_letter_keeps_its_unit_check(source: str, text: str) -> None:
+    plain = PromptSource(number=1, text=source, language="tr")
+    check = verify_item(_item(text, source), {1: plain}, "tr", build_qualifiers({1: plain}, ""))
+
+    assert not check.ok
+
+
+@pytest.mark.parametrize(
+    ("row", "text", "asked"),
+    [
+        (RANGE_SIZES, "XS beden 24 1/2.", ""),
+        (RANGE_SIZES, "Ölçü 24 1/2.", ""),
+        (RANGE_SIZES, "Ölçü 24 1/2.", "XS beden kaç?"),
+        ("Bel | 38: 24 - 24 1/2 | 40: 25 - 25 1/2", "38 beden bel 25 1/2.", ""),
+        ("Parça: Kapak | Boy: 30 - 30 1/2 | En: 31 - 31 1/2", "En 30 1/2.", ""),
+        ("Dim: BL005 | XS: 13 | SM: 13 - 13 1/2", "XS beden 13 1/2.", ""),
+    ],
+)
+def test_mixed_fraction_inside_a_range_cell_still_belongs_to_its_cell(
+    row: str, text: str, asked: str
+) -> None:
+    assert not _check(text, row, _sources(row), asked=asked).ok
+
+
+def test_mixed_fraction_from_a_second_quote_does_not_escape_the_named_cell() -> None:
+    row = "Parça: Kapak | Boy: 30 | En: 31 | Derinlik: 30 1/2"
+    model_item = ModelItem.model_validate(
+        {
+            "metin": "En 30 1/2.",
+            "alintilar": [
+                {"kaynak_no": 1, "metin": "Boy: 30 | En: 31"},
+                {"kaynak_no": 1, "metin": "Derinlik: 30 1/2"},
+            ],
+        }
+    )
+    sources = _sources(row)
+
+    assert not verify_item(model_item, sources, "tr", build_qualifiers(sources, "")).ok
