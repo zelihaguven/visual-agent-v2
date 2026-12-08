@@ -16,5 +16,8 @@ _Kaçınılacak_: "taban" sözcüğünü tek başına bu setler için kullanmak
 Kullanıcıya gösterilmiş ve kaynağına göre yanlış olan değer ya da cümle.
 _Kaçınılacak_: yanlış gösterilen
 
+**Canlıda doğrulanmış yanlış**:
+Uygulamada, ölçüm seti dışında görülmüş ve kaynağıyla elle karşılaştırılıp yanlışlığı kesinleşmiş **gösterilen yanlış**.
+
 **Doğru gösterilen**:
 Kullanıcıya gösterilmiş ve kaynağına göre doğru olan cevap; bir sorunun sonucu olarak sayılır.

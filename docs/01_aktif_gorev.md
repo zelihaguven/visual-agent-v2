@@ -17,9 +17,9 @@ Mac'te tek oturum: hakemli cevap seti tabanını kurmak, iki okuma denemesini ya
 - Windows paketi üretilir; adı ve sha256'sı 00'a yazılır.
 - **Sınırlar** (ürün sahibinin 2026-12-08 Mac planı): bulut toplam ≤ 1,50 $; yeniden işleme 0,50 $'ı aşarsa dur. Cevap istemi ve hakem istemi değişmez.
 - **Bütçe, adım 5'ten önce** (ürün sahibi, 2026-12-08): kalan bütçe ve adım 5'in tahmini yazılır. Yetmiyorsa yalnız 13 arayüz sorusu üç yerine bir kez koşulur; başka kırpma yok. Taban 7 ve 11 adım 5'te `--offline` koşulmaz (yeniden işlemeden sonra parçalar değişir, önbellek yeni parçaları ölçemez). Yine yetmiyorsa dur ve sor.
-- **Birleştirme** (ürün sahibi, 2026-12-08): Mac'te adım 2 ve 3'ün dalları, code-reviewer'da Critical/Required kalmadıysa ve dalın kabul ölçütü tuttuysa birleştirilir ([02](02_calisma_kurallari.md), "Çalışma biçimi").
+- **Birleştirme** (ürün sahibi, 2026-12-08; yalnız bu Mac oturumu ve yalnız adım 2 ile 3'ün dalları için, başka dala ya da oturuma taşınmaz): bu iki dal, code-reviewer'da Critical/Required kalmadıysa ve dalın kabul ölçütü tuttuysa birleştirilir ([02](02_calisma_kurallari.md), "Çalışma biçimi").
 - **Adım 2 ve 3 bağımsız:** iki dal da `main`'den açılır, üst üste kurulmaz. Her dal ölçüm kopyasında tek başına ölçülür (B2 + 313 değer); yalnız kabulü tutan dal birleşir. Biri düşerse öbürü sürer; yeniden işleme yalnız birleşen dalın belgelerinde koşar. İkisi de düşerse adım 4 ve 6 atlanır, adım 5 hakemli tabanın kaydı olarak yine koşar.
-- **Adım 5'te gösterilen yanlış çıkarsa:** `data/` yedeği geri yüklenir, iki dal da geri alınır, vaka koruma testi olarak kalır, Windows paketi üretilmez (eski paket geçerli kalır). Hangi dalın açtığı canlıda değil ölçüm kopyasında, önbellekten aranır; önbellekten ayrıştırılamıyorsa yeniden işleme yapılır ve ürün sahibine haber verilir.
+- **Adım 5'te gösterilen yanlış çıkarsa:** `data/` yedeği geri yüklenir, iki dal da geri alınır, vaka koruma testi olarak kalır, Windows paketi üretilmez (eski paket geçerli kalır). Hangi dalın açtığı canlıda değil ölçüm kopyasında, önbellekten aranır; ayrıştırma dal başına ayrı bir yeniden işleme gerektiriyorsa yapılmaz: dur, nedenini ve alternatifini ürün sahibine yaz. "Oturum başına en çok bir yeniden işleme" bu oturumda da geçerli.
 - Okuma değişiklikleri önce ölçüm kopyasında, önbellekten, bulut kapalı ölçülür (B2 + 313 değer); gerçek yeniden işleme yalnız 4. adımda.
 - Adım 2 kabul: F3–F5 açılır, açılan her değer sayfa görüntüsüyle doğru; B2'de gösterilen yanlış artmaz; 313 değerde değişen her değer listelenir.
 - Adım 3 örneği: kod değişmeden önce, sabit tohumla, en az üç belgeden ve yalnız eşlemenin değiştirdiği satırlardan seçilir; bu satırlar 40'tan azsa hepsine bakılır ve sayı rapora yazılır.
@@ -56,6 +56,7 @@ Ayrıntıların kaynağı: ürün sahibinin 2026-12-08 Mac planı.
 4. **Tek yeniden işleme:** oturumun sonunda, yalnız kural sürümü değişen belgelerde; önce okuma setiyle önbellekten ölçülür ([02](02_calisma_kurallari.md), "Harcama ve yeniden işleme"). Önce `data/` yedeği alınır; süre, belge sayısı, bulut isteği ve maliyet yazılır; "Eski kural" 0 olmalı.
 5. **Değerlendirme, hakem açık** (önce 33 soruluk taban dosyası Windows'tan Mac'e taşınır): B2, 313 değer, taban 7 ve 11, 33 V2 sorusu birer kez, 13 arayüz sorusu üçer kez; önce/sonra yukarıdaki tabanlara göre. Yanlış gösterilen her cevap tek satır yazılır.
 6. **Windows paketi** ([açık notlar](acik-notlar.md), "Windows'a veri gönderme"): yeni paket, sha256 ve açık notlar güncellenir; eski paket geçersiz.
+7. **Başlık onayı:** tek soru B2, ürün sahibine sorulur (danışman önerisi, ürün sahibi kabulü, 2026-12-08; V2 bitiş çizgisinde ayrı madde değil, [00](00_durum.md), "V2 sırası").
 
 ## Kontrol
 
