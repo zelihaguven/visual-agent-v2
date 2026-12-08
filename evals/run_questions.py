@@ -10,7 +10,12 @@ from pathlib import Path
 import httpx
 from qdrant_client import AsyncQdrantClient
 
-from evals.answer_cache import CacheCounts, CachingTransport
+from evals.answer_cache import (
+    JUDGE_LIMIT_SECONDS,
+    CacheCounts,
+    CachingTransport,
+    require_cached_judge,
+)
 from evals.gold import Badge, GoldQuestion, GoldSet, GoldSource, Outcome
 from evals.index_cache import Documents, ensure_index, load_or_ingest
 from evals.scoring import AnswerItem, AnswerRecord, question_found, score_question, summarize
@@ -189,6 +194,7 @@ async def _full_run(
         context = contexts.get(conversation) if conversation is not None else None
         before = counts.snapshot()
         outcome = await answer_question(AskRequest(question.text, context=context), deps)
+        require_cached_judge(question.question_id, outcome.judgements)
         label = cache_label(counts.since(before), offline)
         if offline and conversation in missed_conversations:
             label = "miss"
@@ -289,7 +295,9 @@ async def _measure(
         )
         counts = transport.counts
     async with httpx.AsyncClient(transport=transport) as http:
-        deps = await build_ask_deps(http, settings, api_key, catalog, identifiers, retriever)
+        deps = await build_ask_deps(
+            http, settings, api_key, catalog, identifiers, retriever, JUDGE_LIMIT_SECONDS
+        )
         questions = select_questions(gold, arguments.questions)
         if arguments.repeat == 1:
             output = arguments.work / "answers.json"

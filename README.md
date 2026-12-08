@@ -105,7 +105,7 @@ uv run python -m evals.run_questions --set evals/output/set7 --work evals/output
 
 Ölçüm koşucuları `--work` altındaki parça önbelleğini kullanır, belgeyi yeniden işlemez (`evals/index_cache.py`); belge işleme kodu değiştiğinde ölçüm, çalışma klasörünün bir kopyasında yapılır (`chunks.json` ve `ingest.json` silinerek; ya da elle, yalnız kural sürümü eskiyen belgelerin parçaları yeniden üretilip `chunks.json`'a yazılarak).
 
-Model cevapları `evals/output/answer-cache` altında saklanır; aynı istek yeniden gönderilmez. Önbellekten gelen soruların süresi ve maliyeti rapora girmez, sayıları yazılır. Yeniden sormak için `--refresh-cache`. Uygulama bu önbelleği kullanmaz.
+Model cevapları `evals/output/answer-cache` altında saklanır; aynı istek yeniden gönderilmez. Önbellekten gelen soruların süresi ve maliyeti rapora girmez, sayıları yazılır. Yeniden sormak için `--refresh-cache`. Uygulama bu önbelleği kullanmaz. Hakem cevabı da bu önbelleğe girer; `--offline` koşuda önbellekte olmayan hakem cevabı açık hatadır ("hakem önbellekte yok"), önbellek çevrimiçi bir koşuyla yenilenir ([0062](docs/kararlar.md#karar-0062)).
 
 Ölçüm üç sete iner ([0039](docs/kararlar.md#karar-0039); CLAUDE.md "Ölçüm"): okuma seti (aşağıdaki iki puanlama komutu; her kural değişikliğinde, önbellekten, ücretsiz), cevap seti (taban 7 ve 11 `evals.run_questions` ile, 13 arayüz sorusu uygulamada; oturumda bir kez) ve kapanış seti (elle 11 soru; açık notlar). Okuma seti gerçek belgelerin işlenmiş verisine (`data/`) karşı puanlanır; model ya da bulut çağrısı yoktur, gizli set dosyaları repoya girmez:
 

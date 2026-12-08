@@ -24,7 +24,13 @@ from typing import Any
 
 import httpx
 
-from evals.answer_cache import CacheCounts, CachingTransport, Usage
+from evals.answer_cache import (
+    JUDGE_LIMIT_SECONDS,
+    CacheCounts,
+    CachingTransport,
+    Usage,
+    require_cached_judge,
+)
 from evals.index_cache import Documents, ensure_index, load_or_ingest
 from evals.run_questions import cache_label
 from visual_agent.ask.clients import build_ask_deps
@@ -151,6 +157,7 @@ async def ask_all(
         counts, usage = transport.counts.snapshot(), transport.usage.snapshot()
         started = time.perf_counter()
         outcome = await answer_question(AskRequest(question["question"]), deps)
+        require_cached_judge(question["id"], outcome.judgements)
         seconds = time.perf_counter() - started
         rows.append(
             question_row(
@@ -202,6 +209,7 @@ async def run(arguments: argparse.Namespace) -> dict[str, Any]:
                 catalog_of(chunks),
                 build_identifier_index(flat),
                 HybridRetriever(dense, sparse, store),
+                JUDGE_LIMIT_SECONDS,
             )
             rows = await ask_all(questions, deps, transport, arguments.output, arguments.offline)
     finally:
