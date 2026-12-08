@@ -25,7 +25,7 @@ from visual_agent.domain.result import (
     Judgement,
     NotFound,
 )
-from visual_agent.generation.helpers import JsonModel, Judge, make_judge
+from visual_agent.generation.helpers import HELPER_PROVIDERS, JsonModel, Judge, make_judge
 from visual_agent.generation.openrouter import (
     AttemptRecord,
     ServiceUnavailable,
@@ -1784,6 +1784,8 @@ def test_judge_timeout_shows_the_sentence_and_is_logged() -> None:
         httpx.Response(200, json={"choices": [{"message": {"content": "karar veremedim"}}]}),
         httpx.Response(200, json={"choices": [{"message": {"content": '{"veto": "evet"}'}}]}),
         httpx.Response(200, json={"choices": [{"message": {"content": '{"veto": tr'}}]}),
+        httpx.Response(200, json=[1]),
+        httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}], "usage": [1]}),
     ],
 )
 def test_judge_error_shows_the_sentence_and_is_logged(response: httpx.Response) -> None:
@@ -1877,3 +1879,108 @@ def test_streamed_veto_never_reveals_the_sentence() -> None:
     assert hidden["index"] == 0 and hidden["source_numbers"] == [1]
     assert [item.verified for item in outcome.result.items] == [False, True]
     assert outcome.result.status is VerificationStatus.FAILED
+
+
+SAME_SENTENCE_TWICE = {
+    "tur": "cevap",
+    "cevap": [
+        {"alintilar": [{"kaynak_no": 1, "metin": "Beden M: 76,5"}], "metin": "M beden 76,5."},
+        {
+            "alintilar": [{"kaynak_no": 1, "metin": "İç paça | Beden M: 76,5"}],
+            "metin": "M beden 76,5.",
+        },
+    ],
+    "celiski_var": False,
+}
+
+
+def test_a_sentence_is_judged_once_whatever_its_quotes() -> None:
+    # Aynı cümle başka alıntıyla yinelenirse vetoyu delemez; geçerse akışta tekrar sayılır.
+    vetoing = FakeJudge(vetoes=("M beden 76,5.",))
+    outcome, events = _with_events(
+        replace(make_deps(FakeClient(SAME_SENTENCE_TWICE)), judge=vetoing), "İç paça kaç?"
+    )
+
+    assert isinstance(outcome, AskOutcome) and isinstance(outcome.result, Answered)
+    assert vetoing.asked == ["M beden 76,5."]
+    assert [item.verified for item in outcome.result.items] == [False, False]
+    assert not [e for e in events if e["type"] in ("item_verified", "item_repeat")]
+
+    passing = FakeJudge()
+    outcome, events = _with_events(
+        replace(make_deps(FakeClient(SAME_SENTENCE_TWICE)), judge=passing), "İç paça kaç?"
+    )
+
+    assert isinstance(outcome, AskOutcome) and isinstance(outcome.result, Answered)
+    assert passing.asked == ["M beden 76,5."]
+    assert [(e["type"], e["index"]) for e in events if str(e["type"]).startswith("item_")][-2:] == [
+        ("item_verified", 0),
+        ("item_repeat", 1),
+    ]
+    assert [item.verified for item in outcome.result.items] == [True]
+
+
+def test_interrupted_stream_keeps_only_sentences_the_judge_passed() -> None:
+    judge = FakeJudge(vetoes=("M beden 76,5.",), delays={"M beden 76,5.": 0.02})
+    client = FakeClient(TWO_ITEMS, incomplete=True)
+
+    outcome, events = _with_events(replace(make_deps(client), judge=judge), "İç paça kaç?")
+
+    assert isinstance(outcome, AskOutcome) and isinstance(outcome.result, Answered)
+    assert outcome.result.status is VerificationStatus.PARTIAL
+    assert [item.text for item in outcome.result.items] == ["Tolerans 0,5 cm."]
+    assert [e["index"] for e in events if e["type"] == "item_verified"] == [1]
+    assert [j.status for j in outcome.judgements] == ["veto", "geçti"]
+
+
+def test_cancelled_question_stops_its_judge_calls() -> None:
+    # İstemci koptu: bekleyen hakem çağrısı sürmez, sonradan cümle açılmaz (ses de üretilmez).
+    events: list[dict[str, object]] = []
+    finished: list[str] = []
+
+    async def slow_judge(question: str, item: ModelItem, hits: Sequence[Hit]) -> Judgement:
+        await asyncio.sleep(0.05)
+        finished.append(item.text)
+        return Judgement(text=item.text, status="geçti")
+
+    deps = replace(make_deps(FakeClient(answer_payload("İç paça 76,5."))), judge=slow_judge)
+
+    async def run() -> None:
+        request = AskRequest(question="İç paça kaç?", on_event=events.append)
+        task = asyncio.ensure_future(answer_question(request, deps))
+        await asyncio.sleep(0.01)
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        await asyncio.sleep(0.1)
+
+    asyncio.run(run())
+
+    assert finished == []
+    assert not [e for e in events if e["type"] == "item_verified"]
+
+
+def test_helper_requests_do_not_ask_for_usage() -> None:
+    # Yardımcı çağrıların gövdesi değişmez (ölçüm önbelleği gövdeye göre anahtarlanır); maliyeti
+    # yalnız hakem ister. Hakemin sağlayıcısı yardımcı sağlayıcı sayımına girmez.
+    bodies: list[dict[str, object]] = []
+
+    async def handle(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        content = '{"veto": false}'
+        body = {"choices": [{"message": {"content": content}}], "provider": "Azure"}
+        return httpx.Response(200, json=body)
+
+    async def run() -> list[str]:
+        used: list[str] = []
+        HELPER_PROVIDERS.set(used)
+        http = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+        client = JsonModel(http, "https://x/api/v1", "anahtar", "m", ("azure",), ())
+        await client.complete("sistem", "kullanıcı", 10)
+        item = ModelItem.model_validate({"metin": "76,5", "kod_kaynak_no": 1})
+        await asyncio.ensure_future(make_judge(client, "istem", 2.0)("soru", item, []))
+        return used
+
+    used = asyncio.run(run())
+
+    assert "usage" not in bodies[0] and bodies[1]["usage"] == {"include": True}
+    assert used == ["Azure"]

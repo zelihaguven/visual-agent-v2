@@ -313,6 +313,8 @@ def judge_message(question: str, item: ModelItem, hits: Sequence[Hit]) -> str:
 def make_judge(client: JsonModel, prompt: str, limit_seconds: float) -> Judge:
     async def judge(question: str, item: ModelItem, hits: Sequence[Hit]) -> Judgement:
         started = time.perf_counter()
+        # Hakemin sağlayıcısı yardımcı model sayımına karışmaz (çağrı kendi görevinde koşar).
+        HELPER_PROVIDERS.set(None)
 
         def judgement(status: str, **fields: object) -> Judgement:
             return Judgement.model_validate(
@@ -336,7 +338,7 @@ def make_judge(client: JsonModel, prompt: str, limit_seconds: float) -> Judge:
             )
         except TimeoutError:
             return judgement("süre aşımı")
-        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
+        except Exception as error:  # noqa: BLE001 - hakemin hiçbir hatası soruyu düşürmez
             logger.warning("Hakem cevap vermedi: %r", error)
             return judgement("hata", reason=type(error).__name__)
         veto = payload.get("veto")

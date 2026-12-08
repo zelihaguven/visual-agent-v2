@@ -261,7 +261,8 @@ class StreamAssembler:
         ]
         if pending:
             await asyncio.gather(*pending)
-            self._judged(pending[-1])
+            seconds, at = self._clock
+            self._reveal(seconds + time.perf_counter() - at)
 
     def _reveal(self, seconds: float) -> None:
         while self._cursor < len(self._checked):

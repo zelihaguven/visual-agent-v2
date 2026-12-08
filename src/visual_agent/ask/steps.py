@@ -69,19 +69,27 @@ Translation = tuple[str, bool, str | None]
 
 @dataclass
 class JudgeRun:
-    """Bir cevabın hakem çağrıları: cümle başına tek çağrı, cümle hazır olur olmaz başlar; akış
-    ve doğrulama adımı aynı kararı kullanır."""
+    """Bir cevabın hakem çağrıları: cümle hazır olur olmaz başlar; akış ve doğrulama adımı aynı
+    kararı kullanır. Aynı cümle (yazımı normalleştirilmiş) bir kez sorulur, ilk alıntılarıyla:
+    cümle bir alıntıyla veto edilip başka alıntıyla gösterilemez."""
 
     judge: Judge
     question: str
     hits: Sequence[Hit]
-    tasks: dict[ModelItem, "asyncio.Task[Judgement]"] = field(default_factory=dict)
+    tasks: dict[str, "asyncio.Task[Judgement]"] = field(default_factory=dict)
 
     def start(self, item: ModelItem) -> "asyncio.Task[Judgement]":
-        if item not in self.tasks:
+        key = normalize(item.text)
+        if key not in self.tasks or self.tasks[key].cancelled():
             call = self.judge(self.question, item, self.hits)
-            self.tasks[item] = asyncio.ensure_future(call)
-        return self.tasks[item]
+            self.tasks[key] = asyncio.ensure_future(call)
+        return self.tasks[key]
+
+    def cancel_pending(self) -> None:
+        """Cevap bitti ya da istek kesildi: kararı beklenmeyen çağrılar (sıfırlanan denemenin
+        cümleleri, kopan istemci) sürmez; kayda da girmez."""
+        for task in self.tasks.values():
+            task.cancel()
 
     def judgements(self) -> tuple[Judgement, ...]:
         done = (task for task in self.tasks.values() if task.done() and not task.cancelled())
@@ -492,6 +500,8 @@ async def generate(state: AskState, deps: AskDeps) -> AskState:
     assembler, callbacks = _stream_callbacks(state, sources, deps)
     try:
         stream = await deps.answer_client.stream(messages, callbacks)
+        if assembler is not None:
+            await assembler.settle()
     except ServiceUnavailable as error:
         logger.exception("Cevap servisine ulaşılamadı")
         return replace(
@@ -500,8 +510,9 @@ async def generate(state: AskState, deps: AskDeps) -> AskState:
                 reason=localized(Message.SERVICE_DOWN, state.language), citations=citations
             ),
         )
-    if assembler is not None:
-        await assembler.settle()
+    finally:
+        for run in state.judge_runs:
+            run.cancel_pending()
     current = replace(
         _with_attempts(state, stream.attempts),
         cost_usd=stream.cost_usd,
@@ -604,7 +615,7 @@ def _without_repeats(items: Iterable[AnsweredItem]) -> tuple[AnsweredItem, ...]:
 def _veto(check: ItemCheck, judgement: Judgement) -> ItemCheck:
     source = f" (kaynak {judgement.source_no})" if judgement.source_no else ""
     problem = f"{JUDGE_VETO}: {judgement.reason}{source}"
-    return check.model_copy(update={"ok": False, "problems": (problem,), "quote": None})
+    return check.model_copy(update={"ok": False, "problems": (problem,)})
 
 
 async def _judged(
