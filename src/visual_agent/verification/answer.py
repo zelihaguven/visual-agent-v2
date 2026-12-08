@@ -27,6 +27,7 @@ from visual_agent.verification.quote import (
     labeled_cells,
     quote_matches,
     skipped_cells,
+    without_cut_fraction,
 )
 from visual_agent.verification.text import (
     FOREIGN_SCRIPT_RE,
@@ -156,12 +157,17 @@ def _absence_problems(item: ModelItem, language: str) -> list[str]:
     return []
 
 
+def _unsigned(numbers: set[str]) -> set[str]:
+    """Birim ve tolerans desenleri değeri işaretsiz yakalar; karşılaştırma da işaretsiz yapılır."""
+    return {number.lstrip("-") for number in numbers}
+
+
 def _tolerance_problems(text: str, evidence: str) -> list[str]:
     problems = []
     flat = re.sub(r"\s+", "", text).replace(",", ".").lower()
     for match in TOLERANCE_RE.finditer(evidence):
         value, tolerance = canonical_number(match.group(1)), canonical_number(match.group(2))
-        if value in numbers_in(text) and f"±{tolerance}" not in flat:
+        if value in _unsigned(numbers_in(text)) and f"±{tolerance}" not in flat:
             problems.append(f"tolerans düşmüş: {match.group(0)}")
     return problems
 
@@ -171,7 +177,11 @@ Evidence = list[tuple[str, str]]
 
 
 def _evidence(item: ModelItem, sources: Sources, code_source: PromptSource | None) -> Evidence:
-    parts = [(q.text, sources[q.source_no].language) for q in item.quotes if q.source_no in sources]
+    parts = [
+        (without_cut_fraction(q.text), sources[q.source_no].language)
+        for q in item.quotes
+        if q.source_no in sources
+    ]
     return parts + ([(code_source.text, code_source.language)] if code_source else [])
 
 
@@ -197,7 +207,7 @@ def _row_measures(line: str, language: str, spreads: bool = True) -> set[tuple[s
         (number, unit)
         for index, cell in enumerate(cells)
         for label, value in labeled_cells(cell)
-        for number in numbers_in(value)
+        for number in _unsigned(numbers_in(value))
         for unit in header_units(label, language) | (own | spread if index == 0 else spread)
     }
 
@@ -232,7 +242,8 @@ def _unit_problems(item: ModelItem, evidence: Evidence, sources: Sources) -> lis
     """Cümlede sayının birimi alıntıda o sayıyla ya da sayının sütun başlığında yazılı olmalı."""
     allowed = {m for text, lang in evidence for m in measures_in(text, lang)}
     allowed |= _header_measures(item, sources)
-    values = numbers_in(item.text)  # kodun içindeki rakam ("PNT-1126 S") değer değildir
+    # Kodun içindeki rakam ("PNT-1126 S") değer değildir.
+    values = _unsigned(numbers_in(item.text))
     missing = sorted(
         f"{number} {unit}"
         for number, unit in measures_in(item.text, "")  # cümlede birim yazıldığı gibi

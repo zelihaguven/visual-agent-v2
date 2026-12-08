@@ -40,6 +40,8 @@ _PATH_SEPARATOR = " > "
 _MAX_LABEL_LENGTH = 80
 _ELLIPSIS_RE = re.compile(r"\s*(?:…|\.{3})\s*")
 
+_CUT_MIXED_END_RE = re.compile(r"(?<![\d.,/])\d++[^\S\n]++\d{1,2}/\s*$")
+
 Form = Callable[[str], str]
 # Biçim, çizginin çevresindeki boşluğu siler: "2 -5" (eksi beş) "2-5" (aralık) olur. Sayıdan sonra
 # boşlukla ayrılıp rakama bitişik yazılan çizgi işarettir; biçimden önce, rakam olmayan bir imle
@@ -210,6 +212,14 @@ def quote_pieces(quote: str) -> list[str]:
     kesildiğini gösterir: parça değildir, atılır. Yalnız alıntı bütün hâliyle eşleşmezse
     kullanılır; kaynağın kendi "..." yazımı bütün hâlinde eşleşir."""
     return [piece for piece in _ELLIPSIS_RE.split(quote.strip()) if piece.strip()]
+
+
+def without_cut_fraction(quote: str) -> str:
+    """Alıntının dayanak olarak okunan hâli: parçanın sonunda kesir çizgisinde kesilmiş karma
+    kesir ("… XL: 16 1/", ardında "…" ya da kesik atıf olsa da) atılır; tamamı okunmamış değerin
+    tam kısmı ("16") dayanak olmaz."""
+    pieces = _ELLIPSIS_RE.split(CUT_CITATION_RE.sub("", quote))
+    return " … ".join(_CUT_MIXED_END_RE.sub("", piece) for piece in pieces)
 
 
 def pieces_match(pieces: Sequence[str], source: str, language: str) -> bool:

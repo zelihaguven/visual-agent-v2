@@ -8,6 +8,7 @@ from visual_agent.verification.text import (
     list_marks,
     marked_tokens,
     measures_in,
+    mixed_parts,
     normalize,
     numbers_in,
     prefixed_codes_in,
@@ -365,11 +366,22 @@ def test_mixed_fraction_is_read_as_one_value(text: str, expected: set[str]) -> N
     assert numbers_in(text) == expected
 
 
-def test_mixed_fraction_cut_at_its_slash_gives_no_value() -> None:
-    """Sınırda kesilen alıntının sonu ("… XL: 16 1/") okunmamış bir karma kesirdir; "16" ya da
-    "1" diye dayanak olmaz. Öndeki hücreler okunur."""
-    assert numbers_in("LG: 15 1/2 | XL: 16 1/") == {"15 1/2"}
-
-
 def test_mixed_fraction_carries_its_unit_whole() -> None:
     assert measures_in("Boy 24 1/2 cm", "tr") == {("24 1/2", "cm")}
+
+
+def test_mixed_fraction_parts_split_only_mixed_values() -> None:
+    assert mixed_parts({"24 1/2", "-1 1/4", "25", "3.5"}) == {
+        "24",
+        "1",
+        "2",
+        "-1",
+        "4",
+        "25",
+        "3.5",
+    }
+
+
+@pytest.mark.parametrize("text", ["4 1/2", "1/4 1/2 3/4"])
+def test_fraction_denominator_is_not_the_whole_part_of_the_next_fraction(text: str) -> None:
+    assert ("4 1/2" in numbers_in(text)) is (text == "4 1/2")

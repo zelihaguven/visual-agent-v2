@@ -10,8 +10,9 @@ from visual_agent.verification.quote import (
     quote_matches,
     skipped_cells,
     starts_cell,
+    without_cut_fraction,
 )
-from visual_agent.verification.text import markdown_plain_form, quote_form
+from visual_agent.verification.text import markdown_plain_form, numbers_in, quote_form
 
 # Gerçek örnekler: parça metni ve modelin alıntısı (FastReact tur 1, sorular 2, 12, 15, 7, 17).
 LOG_SOURCE = (
@@ -740,3 +741,19 @@ def test_quote_cannot_split_a_mixed_fraction(quote: str) -> None:
 @pytest.mark.parametrize("quote", ["MD: 14 3/4", "XS: 13 3/4 | SM: 14 1/4", "LG: 15", MIXED_ROW])
 def test_quote_with_whole_mixed_fractions_still_matches(quote: str) -> None:
     assert quote_matches(quote, MIXED_ROW, "en")
+
+
+@pytest.mark.parametrize(
+    ("quote", "expected"),
+    [
+        ("LG: 15 1/2 | XL: 16 1/", {"15 1/2"}),
+        ("LG: 15 1/2 | XL: 16 1/…", {"15 1/2"}),
+        ("LG: 15 1/2 | XL: 16 1/ ...", {"15 1/2"}),
+        ("LG: 15 1/2 | XL: 16 1/ [1", {"15 1/2"}),
+        ("XL: 16 1/ … LG: 15 1/2", {"15 1/2"}),
+        ("LG: 15 1/2 | XL: 16 1/2", {"15 1/2", "16 1/2"}),
+        ("Tol: 3/", {"3"}),  # karma kesir değil
+    ],
+)
+def test_cut_mixed_fraction_is_dropped_from_the_evidence(quote: str, expected: set[str]) -> None:
+    assert numbers_in(without_cut_fraction(quote)) == expected

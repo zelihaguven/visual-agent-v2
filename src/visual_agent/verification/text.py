@@ -13,9 +13,8 @@ from visual_agent.domain.result import MAX_QUESTION_CHARS
 NUMBER = r"\d++(?:[.,]\d++)*+"
 MINUS_SIGNS = "-−–"
 # Boşlukla yazılmış karma kesir ("14 3/4") tek değerdir; tam kısmı ve kesri ayrı sayı sayılmaz.
-_MIXED = r"\d++[^\S\n]++\d{1,2}/\d{1,2}(?![\d/]|[.,]\d)"
-MIXED_RE = re.compile(rf"(?<![\d.,/]){_MIXED}")
-_OPEN_MIXED_END_RE = re.compile(r"(?<![\d.,/])\d++[^\S\n]++\d{1,2}/\s*$")
+_MIXED = r"(?<![\d.,/])\d++[^\S\n]++\d{1,2}/\d{1,2}(?![\d/]|[.,]\d)"
+MIXED_RE = re.compile(_MIXED)
 _VALUE = rf"(?:{_MIXED}|{NUMBER})"
 _SIGNED_NUMBER_RE = re.compile(rf"(?:(?<![\w.,])[{MINUS_SIGNS}](?=\d))?{_VALUE}")
 _AMBIGUOUS_GROUPING_RE = re.compile(r"[1-9]\d{0,2}[.,]\d{3}")
@@ -255,13 +254,18 @@ def model_numbers(text: str) -> set[str]:
 
 
 def numbers_in(text: str) -> set[str]:
-    """Değer sayıları: atıf, liste numarası ve kod içindeki rakamlar hariç. Sonda kesir
-    çizgisinde kesilmiş karma kesir ("… XL: 16 1/") değer vermez: tamamı okunmamıştır."""
+    """Değer sayıları: atıf, liste numarası ve kod içindeki rakamlar hariç."""
     cleaned = strip_citations(_LINE_BREAK_RE.sub("\n", canon_chars(text)))
-    cleaned = _OPEN_MIXED_END_RE.sub("", cleaned)
     cleaned = _LEADING_DECIMAL_RE.sub(r"0.\1", cleaned)
     cleaned = _LETTER_PREFIXED_CODE_RE.sub(" ", _LIST_MARK_RE.sub("", cleaned))
     return {canonical_number(match.group(0)) for match in _SIGNED_NUMBER_RE.finditer(cleaned)}
+
+
+def mixed_parts(numbers: set[str]) -> set[str]:
+    """Karma kesirlerin ayrı yazılmış parçaları ("24 1/2" → 24, 1, 2; işaret tam kısımda kalır),
+    öbür sayılar olduğu gibi. Gizleme yönünde kullanılır: değeri parçalar hâlinde ("24-1/2",
+    "24 ve 1/2") söyleyen cümle de o değeri söylemiştir."""
+    return {part for number in numbers for part in re.split("[ /]", number)}
 
 
 def list_marks(text: str) -> set[tuple[str, str]]:

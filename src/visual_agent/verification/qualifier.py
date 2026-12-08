@@ -45,6 +45,7 @@ from visual_agent.verification.text import (
     UNIT_PATTERN,
     canonical_number,
     identifiers_in,
+    mixed_parts,
     normalize,
     numbers_in,
     turkish_lower,
@@ -82,7 +83,7 @@ def _says(text: str, name: str, numeric: bool) -> bool:
     """Salt sayısal etiket ("38") metinde ayrı bir sayı olarak geçmeli: "38,5" ya da "138" onu
     söylemez, "38,0" söyler (aynı sayı). Diğer adlar sözcük sınırıyla aranır."""
     if numeric:
-        return canonical_number(name) in numbers_in(text)
+        return canonical_number(name) in mixed_parts(numbers_in(text))
     return _mentions(text, name)
 
 
@@ -239,13 +240,20 @@ def _foreign_names(sentence: str, own: str, qualifiers: Qualifiers) -> list[str]
     return foreign
 
 
+def _numbers_said(numbers: set[str], sentence: str) -> bool:
+    """Karma kesirli değer, parçaları cümlede ayrı ayrı geçiyorsa da söylenmiştir ("24-1/2").
+    Tersi geçerli değildir: cümledeki "24 1/2", komşu hücrenin "24"ünü söylemez."""
+    said = numbers_in(sentence)
+    return numbers <= said or mixed_parts(numbers) <= said
+
+
 def _occurs(value: str, sentence: str, without_unit: bool = False) -> bool:
     """without_unit: birimli ya da işaretli değer ("38,0 cm", "±0,5") sayısı cümledeyse geçmiş
     sayılır; cümle birimi ya da işareti düşürmüş olabilir. Yalnız beden denetimi böyle arar."""
     numbers = numbers_in(value)
     numeric = _NUMERIC_VALUE_RE if without_unit else _PLAIN_NUMBER_RE
     if numbers and numeric.fullmatch(value):
-        return numbers <= numbers_in(sentence)
+        return _numbers_said(numbers, sentence)
     return _mentions(sentence, value)
 
 
@@ -400,7 +408,7 @@ def _value_said(value: str, sentence: str) -> bool:
     return (
         _mentions(sentence, _norm(value))
         or any(_mentions(sentence, _norm(code)) for code in identifiers_in(value))
-        or (bool(numbers) and numbers <= numbers_in(sentence))
+        or (bool(numbers) and _numbers_said(numbers, sentence))
     )
 
 
