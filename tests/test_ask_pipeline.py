@@ -1,7 +1,7 @@
 import asyncio
 import json
 import time
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field, replace
 
 import httpx
@@ -1745,13 +1745,15 @@ def test_judge_pass_shows_the_sentence_as_before() -> None:
     assert [j.status for j in outcome.judgements] == ["geçti"]
 
 
-def _real_judge(handler: object, limit: float) -> tuple[Judge, list[httpx.Request]]:
+def _real_judge(
+    handler: Callable[[httpx.Request], Awaitable[httpx.Response]], limit: float
+) -> tuple[Judge, list[httpx.Request]]:
     """Gerçek `make_judge`, sahte ağla: süre sınırı ve hata yolu istemcinin kendisinde."""
     requests: list[httpx.Request] = []
 
     async def handle(request: httpx.Request) -> httpx.Response:
         requests.append(request)
-        return await handler(request)  # type: ignore[operator]
+        return await handler(request)
 
     http = httpx.AsyncClient(transport=httpx.MockTransport(handle))
     client = JsonModel(http, "https://x/api/v1", "anahtar", "hakem/model", ("azure",), ())
