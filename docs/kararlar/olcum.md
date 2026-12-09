@@ -359,8 +359,8 @@ Tarih: 2026-11-23. Ürün sahibi kararı.
   | Yanlış gösterilen | 0 | 0 |
   | Hakem çağrısı / veto / süre aşımı | — | 11 / 0 / 0 |
 
-  - Yeni gösterilen (hepsi tabandaki ham değerle aynı): F13 (Black), F15 (34), R3 (32), B1 (1mm -2mm).
-  - **Düşen 2:** F14 ("140.0000"; "cümlede kaynakta yazmayan birim" ile gizli) ve F18 ("25"; "OCR değeri belirsiz" ile gizli). Kod ve veri tabandan bu yana okuma ve doğrulama tarafında değişmedi; fark cevap modelinin koşudan koşuya alıntı seçimi (tek koşu, kararlılığı ölçülmedi).
+  - Yeni gösterilen (hepsi tabandaki ham değerle aynı): F13 (Black), F15 (34), R3 (32), B1 (1mm -2mm). F13, F15 ve R3'ü [0055](cevap-modeli.md#karar-0055) açtı (tablo satırı alıntısı 150 → 600 karakter, `7232be8`); taban (`9c07460`) ondan önce koşulmuştu. B1 tek koşuda geçti (aşağıda, "Tanı").
+  - **Düşen 2:** F14 ("140.0000"; "cümlede kaynakta yazmayan birim" ile gizli) ve F18 ("25"; "OCR değeri belirsiz" ile gizli). Okuma ve doğrulama tabandan bu yana değişmedi, cevap istemi ve şeması değişti (0055). İkisi 0055'in ölçümünde eski istemle de gizlenmişti; taban tek koşuydu (aşağıda, "Tanı").
   - Öbür 27 soru tabanla aynı sonuç türünde (gizli, netleştirme, bulunamadı).
 
   | 13 arayüz sorusu (üçer kez) | `hakem-ac` (0061) | 9 Aralık |
@@ -378,3 +378,29 @@ Tarih: 2026-11-23. Ürün sahibi kararı.
 - **Maliyet:** oturumun bulut toplamı 0,179 $ (sınır 1,50 $); adım 5 ≈ 0,104 $ (72 cevap ve taban yenilemesi). Yeniden işleme ve yeniden okuma yok.
 - **Süreç notu:** 01 "adım 5'ten önce kalan bütçe ve tahmin yazılır" diyor; kalan bütçe (1,42 $) ve tahmin ölçümden önce yazılmadı, ölçümden sonra raporda yazıldı.
 - Repo dışı: 33 sorunun tabanı `~/va-denetim/v2/taban-20261208.json`; adım 5 çıktıları oturumun geçici klasöründe, günlük kayıtları `data/visual_agent.db`'de (2697–2768).
+
+**Tanı: doğrulamada kaybolan cevaplar (2026-12-09, Mac, `tani-alinti-dogrulama`; kod yok, API çağrısı yok; ürün sahibinin isteği).** Kaynak: 9 Aralık günlüğü (M, Mac) ve 8 Aralık için taban dosyası ile 0055'in "gerçek tanı" satırı (W, Windows günlüğü; numaralar Mac'tekiyle çakışır). Windows günlük dökümü gelmedi: W sütununda modelin alıntı metni yok, yalnız günlükteki gizleme gerekçesi var. Doğru parçanın metni `data/`'dan alındı; M'deki her vakada kaynak listesindeki `text_sha256` ile aynı.
+
+| Vaka | 8 Aralık (W, istem 0055 öncesi) | 9 Aralık (M) | Doğru parça (M; W'de aynı sıra) | Fark | Küme |
+|---|---|---|---|---|---|
+| F8 beyaz gövde kumaşı | gizli: varyant hücresi alıntıda değil (W2709; alıntı 150'de kesik, 0055) | bulunamadı (M2704); 0055 ölçümünde 3/3 seçeneksiz netleştirme | 1. sıra; KNT-226131 ve "100: White" hücresi var, "gövde" karşılığı yok (yalnız "Location: A") | 0055 sonrası model satırı gövde kumaşı saymıyor | 1, sonra 6 |
+| F13 TT-100157, 001 | gizli: cümlede alıntıda olmayan sayı "001" (W2714; kesik) | gösterildi; alıntı satırın tamamı (M2709) | 1. sıra; hücre tam | 0055 | 1 |
+| F15 Tall inseam MD | gizli: alıntı "4XL: 3"te kesik (W2716) | gösterildi; satırın tamamı (M2711) | 1. sıra; tam | 0055 | 1 |
+| R3 501+ Measurement | gizli: alıntıda olmayan sayı "32" (W2722; kesik) | gösterildi; iki hücre (M2717) | 1. sıra; tam | 0055 | 1 |
+| B3 72mm Suggestion #4 | gizli: alıntıda olmayan sayı "4" (W2730) | aynı gerekçe (M2725); alıntı "Insert block panel width = 82mm" | 2. sıra; şekil parçası: değer satırı, araya dört sayı, sonra "Suggestion#4" ayrı satırda | yok, iki koşuda aynı | 2 |
+| B1 3S dikiş payı | gizli: alıntılar farklı kaynaklardan birleştirilmiş (W2728) | gösterildi (M2723): model iki ayrı öğe yazdı; aynı soru arayüzde 3/3 aynı gerekçeyle gizli (M2736, M2749, M2762) | #22 1., #27 2. sıra; #22 sayfa altbilgisini taşıyor ("… 1mm -2mm ADIDAS AG") | modelin öğeyi bölüp bölmemesi | 3 |
+| F14 looper ipliği | gösterildi (kısmi; ikinci cümle "140" alıntıda yok ile gizli) | gizli: kaynakta yazmayan birim "140 m" (M2710) | 1. sıra; tam; "/m" malzeme adının sonunda, Qty hücresinde değil | model değere "m" ekledi (0055'e göre eski istemle de gizlenmişti, W2759 / W2763) | 4 |
+| F18 Chest Width LG | gösterildi (iki parça cümle) | gizli: OCR belirsiz "-1", "-1 1/2" (M2714); alıntı satırın tamamı | 1. sıra; tam; belirsiz işaret tolerans hücresinde, "LG: 25" kesin | 0055'in uzun alıntısı belirsiz hücreyi alıntıya katıyor (0055'e göre eski istemle de gizlenmişti) | 5 |
+| M2738 B3 arayüz (SPI 12) | — | hakem süre aşımı (2,5 sn); aynı girdi M2751 ve M2764'te 1,49 / 1,73 sn'de geçti | 1. sıra | yalnız hakem süresi | 7 |
+| M2754 B6 arayüz (color migration) | — | iki cümleden biri OCR belirsiz ("3", "BLOCK", "COLOR"; #57 Color Block parçası), öbürü hakem süre aşımı; M2741 ve M2767'de bu cümle 1,47 / 1,49 sn'de geçti | #67 1. sıra | yalnız hakem süresi; gösterilebilecek tek cümle gizlendi | 7 |
+
+**Kümeler (10 vaka; günlük kayıt sayısı parantezde).**
+1. **Alıntı şema sınırında kesik** (F8, F13, F15, R3; 4 W kaydı): kök neden alıntı şemasının 150 karakter sınırı. 0055 ile kapandı; 0055 ölçümünde ve bugün F13, F15, R3 gösterildi. Öneri yok.
+2. **Etiket değerden ayrı satırda, alıntıya girmiyor** (B3; W + M, 2): şekil parçasında "Suggestion#4" değer satırından dört satır sonra geliyor; model yalnız değer satırını alıntılıyor, cümlede "4"ü kullanıyor. Kök neden parça bağlamı (kural 8): etiket ile değer yalnız satır sırasıyla bağlı. Öneri: okumada şekil bloğunun etiket–değer bağı (ayrı görev; yeniden işleme ister). İstemle "kullandığın etiketi de alıntıla" ekip kararı; benzeri 26 Kasım'da etkisiz kaldı (cevap-modeli.md, `s2-niteleyici-alinti`).
+3. **Aynı cümle iki parçada, alıntı metinleri farklı** (B1; 1 W + 3 M arayüz): #22 sayfa altbilgisini taşıyor; model bir alıntıya altbilgiyi katınca tekrarlanan alıntı yolu (`_single_source_items`, alıntılar birebir aynı olmalı) devre dışı, öğe "birleştirilmiş" sayılıyor. Kök neden parçadaki altbilgi. Öneri: her alıntı cümleyi kendi kaynağıyla tek başına doğruluyorsa alıntı metinleri farklı olabilir; gizlemeyi azaltır, kural 1, ekip kararı. Alternatif okumada altbilgiyi ayırmak (yeniden işleme).
+4. **Değere birim ekleme** (F14; 1 M, 0055 ölçümünde de): istem "değere birim ekleme" diyor; model "/m"yi değere taşıyor. Doğrulama doğru gizliyor. Çözüm yalnız istemde: **ekip kararı**; ayrıca öneri yok.
+5. **Uzun alıntıyla belirsiz hücre alıntıya giriyor** (F18; 1 M, 0055 ölçümünde de): değer kesin, işaret aynı satırın başka hücresinde. 0055 ile 0054 arasındaki çatışma: tam satır alıntısı kümeyi 1 kapatıp bu kümeyi açıyor. Yol okumada (hücreye bağlı işaret; 0054, 0063 denendi, geri alındı). Öneri: "değerin hücresine kadar" yerine "değerin hücresi ve satır adı" alıntısı istemde; **ekip kararı** (0055'i daraltır, küme 1'i geri açabilir).
+6. **Doğru parça 1. sırada, model cevap vermiyor** (F8, 0055 sonrası; 1 M): parçada "gövde" karşılığı yok (çıkarım: model satırın gövde kumaşı olduğunu çıkaramıyor). Kural 8'in açık işi; öneri yok.
+7. **Hakem süre aşımı** (2 M): aynı girdi öbür koşularda 1,5–1,7 sn'de geçti; bugünkü uygulama çağrılarında 34'te 2 (0061'de 25'te 0). Kök neden sağlayıcı gecikmesi. Öneri: süre aşımında bir yeniden deneme ya da sınırı 3 sn'ye çıkarmak; gösterilmeyen değeri göstermez, yalnız bekleme süresini uzatır; 0061 ürün sahibi kararı olduğu için **ekip kararı** (cevap istemine dokunmaz).
+
+**Sonuç.** En büyük küme (1, dört vaka) 0055 ile zaten kapanmış; bu turda gösterilen 11 sorunun üçü ondan. Bugün açık kalan kayıplar beş ayrı kök nedene dağılıyor, her biri tek vaka; ikisinin (4, 5) çözümü cevap isteminde, ikisinin (2, 3) okumada ya da kural 1 gevşetmesinde.
