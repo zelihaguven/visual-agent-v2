@@ -210,6 +210,7 @@ Her birinin bulgusu commit mesajında. Sınır durumlarını sınayan set: `#f60
   "M: 11 (± 1) | L: 12 (± 2)" iken "L beden 12 (± 1)". Başka değerin toleransını yakalayan tek denetim
   bu. Denetim olduğu gibi kaldı; üç durum teste yazıldı (artık testi var). Silmek ürün sahibinin kararı:
   silinirse bu iki cümle bilinen açık olur.
+- **Tolerans denetimi kalır (ürün sahibi, 2026-12-09):** silme önerisi kapandı, yapılmayacak (Mac günlüğünde 2026-12-09'a kadar 2.768 kayıtta 0 kez çalıştı, 8.576 parçada desen 0; başka değerin toleransını yakalayan tek denetim).
 - **Tekrarlanan alıntı:** model aynı alıntı metnini aynı belgenin (aynı belge adı) birden çok parçasına
   dayandırdıysa cümle "farklı kaynaklardan birleştirilmiş" sayılmaz; her kaynakla **tek başına**
   doğrulanır ve hepsinde geçerse gösterilir (kaynak olarak ilki; kaynaklardan biri taramaysa "Taramadan

@@ -41,7 +41,7 @@ Cevap setinin (taban 7 ve 11, 13 arayüz sorusu) her koşusunda soru günlüğü
 | 8 | Gömülü görsel: "SIPARIS_KALEM tablosunda MUSTERI_KODU kolonunun uzunluğu kaç?" | 19, `sql-ekran` s.1, "Taramadan okundu" | doğru: 19, `sql-ekran` s.1 (2690) |
 | 9 | İngilizce: "What is the size range of 6013448?" | "XS-4XL, SMT-4XLT", s.1, cevap İngilizce | doğru: "XS-4XL, SMT-4XLT" s.1, İngilizce; "XS-4XLT" (s.1) ve beden listesi (s.24) de kaynakta birebir; çelişkili bir cümle gizli. İlk denemede netleştirme (2691), ikincisinde cevap (2696) |
 | 10 | FastReact: "Tarihlerin yanında hafta numarası göstermek istiyorum, nereden açarım?" | "Add week number to date" seçeneği; 08_Setup_Configure_General (part 3 Reporting options, part 1 Week numbers) | doğru: "Add week number to date" cümlesi doğrulanmış (part 3, Reporting options); 2 cümle gizli (2692) |
-| 11 | "Bu belge zaten var": Belgeler panelinden yüklü bir belge yeniden seçilir (`ornek-belgeler/set7/sql-sozluk.xlsx`, yüklü belgeyle birebir aynı; `data/documents/` altındaki kopya `original.xlsx` adını taşıdığı için uyarı çıkarmaz; `ornek-belgeler` kökündeki dosyalar bilerek yüklü değil, elle deneme için) | Yüklemeden önce aynı adlı dosya sorulur (#169); "Vazgeç" ile belge sayısı 399 kalır | doğru: uyarı çıktı, Vazgeç ile 399 kaldı (dosya seçimi sayfaya betikle verildi; işletim sisteminin seçme penceresi denenmedi) |
+| 11 | "Bu belge zaten var": Belgeler panelinden yüklü bir belge yeniden seçilir (`ornek-belgeler/set7/sql-sozluk.xlsx`, yüklü belgeyle birebir aynı içerik; `data/documents/` altındaki `original.xlsx` kopyası da uyarı çıkarır; `ornek-belgeler` kökündeki dosyalar bilerek yüklü değil, elle deneme için) | Aynı içerik sorulur (2026-12-09'dan beri SHA-256; önce ada bakıyordu, #169): sunucu dosyayı saklamadan reddeder; "Vazgeç" ile belge sayısı 399 kalır | doğru (ad denetimi dönemi): uyarı çıktı, Vazgeç ile 399 kaldı (dosya seçimi sayfaya betikle verildi; işletim sisteminin seçme penceresi denenmedi) |
 | 12 (ek) | "F13448 SL095 ölçüsü nedir?" | İki değeri verir (s.15 ve s.16) ya da gizler; tek değeri kesin dille söylerse bilinen sınır | bulunamadı; doğru parça 1. sırada modele gitti (2693) |
 
 ## Karar bekliyor
@@ -123,7 +123,6 @@ Karar bekleyenlerin listesi [00_durum.md](00_durum.md)'de. Bu bölümün 2026-12
 
 - **Bilinen anlam açıkları testte (2026-12-04):** RL s.18 "%100 onaylar" ve işaretsiz "14 ve 7" `tests/test_verification_answer.py`'de xfail (strict) olarak duruyor; bir denetim bunları yakalarsa test kırılır ve işaret kaldırılır. Kural yazılmaz (kararlar, "Bitişik kesir düzeltmesi geri alındı…").
 - **Açık, bitişik kesir (2026-12-04):** kaynakta "1¼" yazarken "11" doğrulanmış çıkıyor; veride bitişik kesir taşıyan parça 0. Düzeltme iki incelemede kural 1 açığı verdi (ikincisi: hücre bağı kesirli değerde sustu) ve geri alındı; açık xfail, incelemelerin girdileri koruma testi. Yeniden denemek ekip kararı; sayı okunuşu `qualifier.py`'nin sayı deseniyle birlikte ele alınmalı (kararlar, aynı başlık). Ayrıca: `is_grounded` "1¼"ü işaretli sözcük saymıyor, yeniden yazılan soru kullanıcının söylemediği kesirli değeri taşıyabilir (inceleme, kurgu; ölçülmedi).
-- **Karar bekliyor, tolerans denetimi (2026-12-04):** silinmesi istendi, silinmedi: inceleme denetim silinince başka değerin toleransını taşıyan iki yanlış cümlenin ("Sıcaklık 11 (± 1) derece", "L beden 12 (± 1)") doğrulanmış çıktığını gösterdi. Günlükte 0 kez çalıştı, 8.261 parçada deseni taşıyan parça 0. Silinirse bu iki cümle bilinen açık olarak teste yazılır.
 - **Boşlukla yazılmış karma kesir ("14 3/4", 541 parça):** tam kısım tek başına doğrulanıyor ("14"); karma kesri tek değer saymak 2026-12-08'de denendi, iki incelemede kural 1 açığı verdi, geri alındı (kararlar [0056](kararlar/dogrulama.md#karar-0056)); açık xfail olarak duruyor.
 
 - **Konum etkisi (model, #2187):** Gemma doğru satır kaynaklarda 1. sıradayken 5/5 doğru, 6. sıradayken 5/5 "bulunamadı" dedi (S3, 2026-11-26, sabit bağlam). Değeri gizlenmeyen başka sorularda da geride kalan doğru satır kaçabilir; düzeltme (kaynak sayısı ya da ilk 8 içi sıralama) yazılmadı, S3'te neden konum değildi (kararlar 0030).
@@ -163,6 +162,7 @@ Karar bekleyenlerin listesi [00_durum.md](00_durum.md)'de. Bu bölümün 2026-12
 
 ## Uygulama
 
+- **Kararsız web testi (2026-12-09, `kucuk-duzeltmeler`):** `npm test` 30 koşunun 1'inde bir test düştü (ilk 4 koşunun birinde; sonraki 26 koşu, 8'i paralel yük altında, geçti); code-reviewer'ın ayrı koşusunda da bir kez düştü. Adı yakalanamadı. CI'da yeniden düşerse adı yakalanıp düzeltilir.
 - Bulut okumasında her blokta yeni `asyncio.run` ve yeni `httpx.AsyncClient` açılıyor (bağlantı her blokta yeniden kuruluyor). Mac süre ölçümünden sonra okuyucu başına tek istemci düşünülebilir. Düzeltme yok.
 - Kural damgası bulut durumundan bağımsız: anahtarsız ya da devresi açıkken işlenen belge güncel kural damgasını alır, bir daha "Eski kural" görünmez; bulutla okunması için elle yeniden işlenmeli (kararlar 0035, bilinen sınırlar). Devresi açılan belgeler rapor uyarısından listelenir (0035).
 
@@ -191,7 +191,7 @@ Karar bekleyenlerin listesi [00_durum.md](00_durum.md)'de. Bu bölümün 2026-12
 
 V2 listesinin, V2 bitiş çizgisine girmeyen maddeleri (ürün sahibi, 2026-12-08; bitiş çizgisi [00_durum.md](00_durum.md), "V2 sırası"). Silinmedi; buradan iş seçmek ekip onayı ister. Numaralar [V1 özeti](_archive/v1-ozet.md), "V2 listesi"; numarasız maddeler tanıdan ve başlık onayı kararından eklendi (2026-12-09).
 
-- 2: Kural 8'in kalanı. Form satırları Mac oturumunun 3. adımında; satırlara sütun adı kalır ([0050](kararlar/parcalama-ve-donusturme.md#karar-0050)).
+- 2: Kural 8'in kalanı. Form satırları iki kez denendi (2026-12-05 ve V2 adım 3), ikisi de geri alındı ([0050](kararlar/parcalama-ve-donusturme.md#karar-0050), [0064](kararlar/parcalama-ve-donusturme.md#karar-0064)); satırlara sütun adı ölçüldü, seçilmedi ([0066](kararlar/parcalama-ve-donusturme.md#karar-0066); ürün sahibi, 2026-12-09).
 - 3: Para birimi "$"ın okuyucu parçasında kalması; deneme geri alındı, yeniden deneme koşulu kararda ([0048](kararlar/parcalama-ve-donusturme.md#karar-0048)).
 - 4: Beden açığı 3, "Bel 40 ve 42" ([0046](kararlar/dogrulama.md#karar-0046)).
 - 5: "…" ile birleştirilmiş alıntı ve 0052'nin öbür üç açığı ([0052](kararlar/dogrulama.md#karar-0052)).

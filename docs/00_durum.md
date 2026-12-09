@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-09 / `main` `1a66508` üstünde `kucuk-duzeltmeler` (ses bellekte, içerikle aynı belge uyarısı).
+Son güncelleme: 2026-12-09 / `main` `33f3bbc` üstünde `kapanis-oncesi` (kural 8 ve tolerans kararları, 11. kapanış maddesi).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -44,10 +44,9 @@ V2 şu maddeler bitince kapanır (ürün sahibi, 2026-12-08; başlık onayı 202
 
 0. Sıradaki ve V2'nin son görevi: elle kapanış seti ("V2 sırası" 4); plan onaylandı (2026-12-09), sorular ürün sahibinde, daha sonra sorulacak ([01](01_aktif_gorev.md)).
 1. Qwen3-VL'in tek ZDR sağlayıcısı var; devre yeniden açılırsa seçenekler ([açık notlar](acik-notlar.md), "Okuma ve taranmış sayfalar").
-2. Tolerans denetimi silinsin mi ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
-3. Koruma testi olmayan geri alınmış kararlar: 0020, 0030, 0032, 0034 ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
+2. Koruma testi olmayan geri alınmış kararlar: 0020, 0030, 0032, 0034 ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
 
-Kapanan (2026-12-09, ürün sahibi): ses yüklemesi yalnız bellekte okunur ([ses](kararlar/ses.md), `kucuk-duzeltmeler`); "Bu belge zaten var" içeriğe (SHA-256) bakar ([arayüz](kararlar/arayuz.md)); başlık onayı V2 dışı (B; [0065](kararlar/olcum.md#karar-0065), "Başlık onayı"); tanının ekip kararları. Küme 2 (B3) ve 3 (B1) V2 dışı; küme 4 ve 5 (F14, F18) bilinen sınır, cevap istemine dokunulmaz; küme 7 hakem süre aşımına yeniden deneme yok, izlemede; Windows günlük dökümü getirilmeyecek ([0065](kararlar/olcum.md#karar-0065)).
+Kapanan (2026-12-09, ürün sahibi): kural 8 sütun adı yolu seçilmedi ([0066](kararlar/parcalama-ve-donusturme.md#karar-0066)); tolerans denetimi kalır ([doğrulama](kararlar/dogrulama.md)); ses yüklemesi yalnız bellekte okunur ([ses](kararlar/ses.md), `kucuk-duzeltmeler`); "Bu belge zaten var" içeriğe (SHA-256) bakar ([arayüz](kararlar/arayuz.md)); başlık onayı V2 dışı (B; [0065](kararlar/olcum.md#karar-0065), "Başlık onayı"); tanının ekip kararları. Küme 2 (B3) ve 3 (B1) V2 dışı; küme 4 ve 5 (F14, F18) bilinen sınır, cevap istemine dokunulmaz; küme 7 hakem süre aşımına yeniden deneme yok, izlemede; Windows günlük dökümü getirilmeyecek ([0065](kararlar/olcum.md#karar-0065)).
 
 Kapanan (2026-12-08): karar dosyaları daha da bölünsün mü (okuma-ocr, dogrulama, surec-ve-turlar, olcum, parcalama-ve-donusturme, dogrulama-niteleyici ve cevap-modeli ~10 bin token hedefini tutmuyor): şimdilik hayır (ürün sahibi, 2026-12-08). Ölçümde hakemin süre sınırı: 30 sn kalır ([0062](kararlar/olcum.md#karar-0062)).
 
@@ -74,7 +73,7 @@ Kaynak: [V1 özeti](_archive/v1-ozet.md), "Bilinen kural 1 açıkları" (tam met
 - "$" okuyucu parçasında siliniyor, sayı doğru ([0048](kararlar/parcalama-ve-donusturme.md#karar-0048)).
 - Bold s.11'de birincil okuma sözcükleri "düzeltiyor"; Lacoste s.5 "Hosiety".
 - Seste boşlukla gruplanmış binlik ("1 500") yanlış okunuyor; aralık tiresi parçada boşluksuz "-".
-- Kural 8: tablo satırlarının %23,8'i sütun adı taşımıyor ([02](02_calisma_kurallari.md), kural 8).
+- Kural 8: tablo satırlarının %23,8'i sütun adı taşımıyor, 2026-12-04 denetimi; 2026-12-09'da yakın tanımla 1.044/4.295, %24,3; "ad taşıyor" sayılan 178 satır aslında sayfa üst bandı: tarih ve marka yazısı sütun adı olmuş ([02](02_calisma_kurallari.md), kural 8). Açık iş, V2 dışı. Asıl engel form satırları (≈705 satır); iki deneme kural 1 açığıyla geri alındı (0050, 0064). Sütun adı yolu (ii: iki okumada aynı başlık, iii: sayfa devamı) ölçüldü: 109 satır, 5 belge; F1, S1/F2, F16, Q1'e etkisi yok; seçilmedi (ürün sahibi, 2026-12-09; [0066](kararlar/parcalama-ve-donusturme.md#karar-0066)).
 
 *Hakemden gelen:*
 - Hakem sağlayıcısı çökerse ya da 2,5 sn'de cevap vermezse değer gösterilmez (yanlış değil, gizleme; [0061](kararlar/hakem.md#karar-0061)).
