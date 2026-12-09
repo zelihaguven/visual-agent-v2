@@ -2785,14 +2785,9 @@ def test_an_upper_header_row_with_two_names_is_not_a_band() -> None:
     assert not page_reader._bands([["Style #", "6013448", ""]])
 
 
-# --- Form satırı yeniden denemesi (V2, 2026-12-09, `form-satiri-2`; 0050): iki incelemede kural 1
-# açığı, geri alındı. Okuyucu yan yana iki tabloyu birleştiriyor, ikinci okuma onları blok blok
-# yazıyor; hiçbir değer komşu sütunun etiketine bağlanmamalı. ---
-def _html_table(rows: Sequence[Sequence[str]]) -> str:
-    body = "".join("<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in rows)
-    return f"<table>{body}</table>"
-
-
+# --- Form satırı yeniden denemesi (V2, 2026-12-09, `form-satiri-2`; 0050'nin denemesi, 0064): iki
+# incelemede kural 1 açığı, geri alındı. Okuyucu yan yana iki tabloyu birleştiriyor, ikinci okuma
+# onları blok blok yazıyor; hiçbir değer komşu sütunun etiketine bağlanmamalı. ---
 _SIDE_BY_SIDE = [
     (
         [["Style #", "6013448", "Qty", "Price"], ["Gender", "Boys", "Pack", "12"]],
@@ -2846,7 +2841,7 @@ _SIDE_BY_SIDE = [
 def test_side_by_side_tables_read_block_by_block_bind_no_value_to_a_neighbour_label(
     rows: list[list[str]], second: str
 ) -> None:
-    table = _html_table(rows)
+    table = _html([list(row) for row in rows])
     marks = page_reader.row_mismatches(page_reader.html_rows(table), page_reader.text_rows(second))
 
     texts = [
@@ -2856,4 +2851,5 @@ def test_side_by_side_tables_read_block_by_block_bind_no_value_to_a_neighbour_la
         )
     ]
 
-    assert not any(wrong in text for text in texts for wrong in ("Pack: 12", "Qty: Price"))
+    # Sağdaki tablonun etiketleri hiçbir satırda "etiket:" biçiminde geçmez.
+    assert not any(label in text for text in texts for label in ("Pack:", "Qty:", "Price:"))

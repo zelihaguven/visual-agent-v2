@@ -347,7 +347,7 @@ Tarih: 2026-11-23. Ürün sahibi kararı.
 - **2, belirsiz işaret hücreye bağlı:** iki incelemede kural 1 açığı, geri alındı ([0063](dogrulama.md#karar-0063)).
 - **3, form satırları:** iki incelemede kural 1 açığı, geri alındı ([0064](parcalama-ve-donusturme.md#karar-0064)).
 - **4 ve 6 atlandı** (01: "İkisi de düşerse adım 4 ve 6 atlanır"). Yeniden işleme yok, `data/` değişmedi; Windows paketi `va-veri-20261205.zip` geçerli kalır.
-- **7, başlık onayı (tek soru B2):** V2'de yapılır, ayrı görev (ürün sahibi, 2026-12-09).
+- **7, başlık onayı (tek soru B2):** V2'de yapılır, ayrı görev (ürün sahibi, 2026-12-09). B2 bugün de bulunamadı (2724): s.12'deki doğru parça "2 NEEDLE DISTANCE | 8mm → 9mm | 10mm → 11mm | …" 3S genişliği sütun başlığını taşımıyor; tablonun başlığı okumada onaylanmıyor. İş yalnız bu soruyu etkiliyor.
 
 **Adım 5 (uygulama yolundan, WEB_PORT=8090, her soru yeni sohbette, bağlamsız; günlük 2697–2768).**
 - B2 ve 313 değer `data/` üzerinde ana dalla madde madde aynı (B2 gösterilen yanlış 2, koruma ihlali 0, gerileme 0; set 2 gösterilen 141).

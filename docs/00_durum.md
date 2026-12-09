@@ -7,7 +7,7 @@ Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında
 ## Sürüm
 
 - V1 2026-12-06'da kapandı; V2 sürüyor ([V1 özeti](_archive/v1-ozet.md)).
-- Veri: 399 belge, 8.576 parça; kural sürümü PDF/Office 35; Windows paketi `va-veri-20261205.zip` (Mac oturumunda yeniden işleme olmadı, paket geçerli; [0065](kararlar/olcum.md#karar-0065)) ([V1 özeti](_archive/v1-ozet.md), "Uygulama ne yapıyor").
+- Veri: 399 belge, 8.576 parça; kural sürümü PDF/Office 35; Windows paketi `va-veri-20261205.zip` (Mac oturumunda yeniden işleme olmadı, paket geçerli; [0065](kararlar/olcum.md#karar-0065); [V1 özeti](_archive/v1-ozet.md), "Uygulama ne yapıyor").
 - Hakem açık: GPT-6.1 Terra (Azure, ZDR), süre sınırı 2,5 sn; cevap vermezse cümle gizlenir ([0061](kararlar/hakem.md#karar-0061)). Acil durumda `VA_JUDGE_MODEL` boş verilir ([açık notlar](acik-notlar.md), "Ekibe devredildi").
 - Neyi güvence ediyor, neyi etmiyor: [02](02_calisma_kurallari.md), kural 1.
 - Ekibe devredilenler: [açık notlar](acik-notlar.md), "Ekibe devredildi" ([0036](kararlar/altyapi.md#karar-0036)).
@@ -27,7 +27,7 @@ V2 şu maddeler bitince kapanır (ürün sahibi, 2026-12-08; başlık onayı 202
 
 1. **Mac oturumu, bitti (2026-12-09):** hakemli taban 7 ve 11 kuruldu (40/40, 40/40); iki okuma denemesi iki incelemede kural 1 açığı verdi, geri alındı ([0063](kararlar/dogrulama.md#karar-0063), [0064](kararlar/parcalama-ve-donusturme.md#karar-0064)); yeniden işleme ve yeni Windows paketi yok; değerlendirmede yanlış gösterilen 0 ([0065](kararlar/olcum.md#karar-0065)).
 2. **33 V2 sorusunun hakemli yeniden ölçümü, bitti (2026-12-09):** doğru gösterilen 9 → 11, yanlış gösterilen 0 ([0065](kararlar/olcum.md#karar-0065)).
-3. **Başlık onayı (tek soru B2):** V2'de yapılır, ayrı görev (ürün sahibi, 2026-12-09). s.12'deki "2 NEEDLE DISTANCE" satırı 3S genişliği başlığını taşımıyor; tablonun başlığı okumada onaylanmıyor. Plan 01'e yazılıp onay beklenir.
+3. **Başlık onayı (tek soru B2):** V2'de yapılır, ayrı görev (ürün sahibi, 2026-12-09; [0065](kararlar/olcum.md#karar-0065)). Plan 01'e yazılıp onay beklenir.
 4. **Elle kapanış seti:** soruları ürün sahibi kendisi sorar ([açık notlar](acik-notlar.md), "Elle kapanış testi").
 
 - **Mac oturumundan sonraki ilk iş:** 33 soruluk tabanda kayıp yeri "model alıntısı → doğrulama" olan 5 sorunun günlükteki gerçek tanısının tek sayfalık dökümü; kod yok. Sıra, liste numarasına göre değil cevapsız kalan soruların en büyük kümesine göre seçilir (ürün sahibi, 2026-12-08).

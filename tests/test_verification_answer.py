@@ -2277,9 +2277,10 @@ _SCREWS = "Ürün: Vida | Kutu: 12 | Toplam: 40"
 @pytest.mark.parametrize(
     ("text", "row", "uncertain", "quote", "asked"),
     [
-        # Hücreye bağlı işaret (V2, 2026-12-09, `isaret-hucre-okuma`; iki incelemede kural 1
-        # açığı, geri alındı). İlk inceleme: değer yazıyla, işaret sözle, satır kısaltmayla ya
-        # da sıralamayla seçiliyor.
+        # Hücreye bağlı işaret (V2, 2026-12-09, `isaret-hucre-okuma`, 0063; iki incelemede kural 1
+        # açığı, geri alındı). Ana dalda hücre bilgisi yok: yeniden denemede bu girdiler hücre
+        # bilgisiyle de koşulmalı (`69127b6`'daki `_protection_inputs` / `_ocr_hidden_by_cell`).
+        # İlk inceleme: değer yazıyla, işaret sözle, satır kısaltmayla ya da sıralamayla seçiliyor.
         (
             "Sample Size 5; kabul sayısı sıfır.",
             _PLAN_0,
