@@ -112,7 +112,7 @@ def _add_missing_columns(connection: sqlite3.Connection) -> None:
                 connection.execute(f"UPDATE documents SET {name} = {_FILLED_FROM[name]}")  # noqa: S608
 
 
-def file_sha256(path: Path) -> str:
+def _file_sha256(path: Path) -> str:
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
@@ -129,7 +129,7 @@ def _fill_content_digests(connection: sqlite3.Connection, storage: Path) -> None
         if path.is_file():
             connection.execute(
                 "UPDATE documents SET content_sha256 = ? WHERE doc_id = ?",
-                (file_sha256(path), row["doc_id"]),
+                (_file_sha256(path), row["doc_id"]),
             )
 
 

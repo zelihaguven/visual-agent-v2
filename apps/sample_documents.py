@@ -6,7 +6,8 @@
   işleme ve indeksleme uygulamanın kendi işçisinde yapılır.
 - Klasörün alt klasörlerindeki dosyalar yüklenir. Kökteki dosyalar (ör. test soruları)
   yüklenmez, indekslenmez.
-- Aynı dosya adıyla zaten yüklü olan belge yeniden yüklenmez. Hiçbir belge silinmez.
+- Aynı dosya adıyla zaten yüklü olan belge yeniden yüklenmez. Başka adla aynı içerikte yüklü
+  belge varsa sunucu onu reddeder (409, "yüklenemedi"). Hiçbir belge silinmez.
 
 Örnek belgeler deneme içindir; üretimde kullanılmaz.
 """

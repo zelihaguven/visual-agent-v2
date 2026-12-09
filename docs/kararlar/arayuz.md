@@ -106,11 +106,15 @@ Arşivde: [_archive/kararlar-eski.md](../_archive/kararlar-eski.md#koyu-tema). Y
   varsa dosyayı saklamaz, 409 ve o belgenin adını döner; arayüz sorar ("Bu içerikte bir belge
   zaten var. Yine de eklensin mi?"), onaylanınca dosya `allow_duplicate` ile yeniden gönderilir
   ve ayrı belge olur. Aynı ad, başka içerik ayrı belgedir, sorulmaz. Özet sunucuda hesaplanır:
-  tarayıcının özet aracı (`crypto.subtle`) ağdan düz HTTP ile açılan sayfada yoktur.
+  denetim API düzeyinde zorlanır (istemciye güvenilmez; örnek belge yükleyicisi de aynı uçtan
+  geçer) ve mevcut belgelerin özeti zaten sunucuda.
 - **Mevcut belgeler:** `documents.content_sha256` sütunu açılışta eklenir; boş olan kayıtların
   özeti saklanan özgün dosyadan (`data/documents/<doc_id>/original.*`) bir kez hesaplanır.
   Yeniden işleme yok. Özgün dosyası olmayan kaydın özeti boş kalır, o belge içerikle eşleşmez.
 - **Bedel:** aynı içerik onaylanırsa dosya iki kez gönderilir (ilki saklanmadan reddedilir).
+- **Bilinen sınır:** aynı içerik iki istekte aynı anda yüklenirse ikisi de eşleşme bulmaz, iki
+  belge olur (aynı sekmede yükleme sürerken yeni yükleme açılmaz; eski ad denetiminde de vardı).
+  İşlenemeyen ("Hata") belge de eşleşir: yeniden yüklemek yerine "Yeniden İşle" kullanılır.
 
 ### İnternetsiz açılış: VA_MODELS_OFFLINE; BM25 önbelleği kalıcı klasörde
 - **Ne zaman:** 2026-11-13, `cevrimdisi-acilis` dalı; ürün sahibi isteği (fabrika ağında

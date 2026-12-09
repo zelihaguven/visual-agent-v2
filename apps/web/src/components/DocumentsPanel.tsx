@@ -111,7 +111,6 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const [hasLoaded, setHasLoaded] = useState(false);
   const [pending, setPending] = useState<PendingAction | null>(null);
-  // Yüklü bir belgeyle aynı adı taşıyan dosya: yüklemeden önce sorulur.
   // Sunucu aynı içerikte (SHA-256) yüklü belge buldu; ad karşılaştırılmaz.
   const [duplicate, setDuplicate] = useState<{ file: File; existing: string } | null>(null);
   // Boş seçim: grubu sunucu verir (konu adı). Yeni grup seçilince adı ayrı yazılır.

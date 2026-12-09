@@ -208,7 +208,6 @@ export async function listDocuments(signal?: AbortSignal): Promise<DocumentInfo[
   return (await response.json()) as DocumentInfo[];
 }
 
-/** Grup boşsa sunucu belgeye konu adı verince grup o olur. */
 /** Aynı içerikte (SHA-256) bir belge yüklü: sunucu dosyayı saklamadı, kullanıcıya sorulur. */
 export class DuplicateDocumentError extends Error {
   constructor(readonly existing: string) {
@@ -216,6 +215,7 @@ export class DuplicateDocumentError extends Error {
   }
 }
 
+/** Grup boşsa sunucu belgeye konu adı verince grup o olur. */
 export async function uploadDocument(file: File, group = "", allowDuplicate = false): Promise<void> {
   const form = new FormData();
   form.append("file", file);
