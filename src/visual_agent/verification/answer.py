@@ -154,13 +154,28 @@ _STANDALONE_VALUE_RE = re.compile(rf"(?<![^\W\d_]){_VALUE_RE.pattern}(?![^\W\d_]
 _NUMERIC_CELL_RE = re.compile(r"[\d\s.,/%+±<>≤≥-]*\d[\d\s.,/%+±<>≤≥-]*")
 _NUMBER_STEMS = re.findall(
     r"\S+",
-    "bir iki üç dört beş altı yedi sekiz dokuz on yirmi otuz kırk elli altmış yetmiş seksen"
-    " doksan yüz bin milyon buçuk çeyrek yarım eksi artı negatif one two three four five six"
+    "sıfır bir iki üç dört beş altı yedi sekiz dokuz on yirmi otuz kırk elli altmış yetmiş seksen"
+    " doksan yüz bin milyon buçuk çeyrek yarım eksi artı negatif zero one two three four five six"
     " seven eight nine ten eleven twelve twenty thirty forty fifty sixty seventy eighty ninety"
     " hundred thousand million half quarter minus plus negative",
 )
 """Sayının ya da işaretin yazıyla söylenişinin başları: muafiyet bunları içeren cümlede
 uygulanmaz (yazıyla söylenen değer sayı denetimine girmez; "eksi bir çeyrek")."""
+_PLAIN_WORDS = frozenset(
+    re.findall(
+        r"\S+",
+        "değer değeri değerdir ölçü ölçüsü ölçüsüdür olarak ve ile için bu dir dır dur dür tir tır"
+        " tur tür the is of for in at and value size it its",
+    )
+)
+"""Cümlenin kaynakta ya da soruda geçmesi gerekmeyen sözcükleri (beyaz liste, sayı ya da işaret
+anlatmaz). Muafiyet cümlenin bütün sözcüklerini bilinen bir yere bağlar: kara liste ("sıfır",
+"below", "ters yönde") kapanmıyordu (0054 ve bu kararın ilk incelemesi)."""
+_PLAIN_FOLDED = frozenset(turkish_lower(word, merge_dotless_i=True) for word in _PLAIN_WORDS)
+_SUFFIX_PREFIX = 5
+"""Türkçe ekli yazım: iki sözcük en az bu kadar harfle aynı başlıyorsa aynı sayılır
+("bedeninde" ~ "bedende")."""
+_NAME_WORD_MIN = 3
 
 
 def _values(text: str, pattern: re.Pattern[str] = _VALUE_RE) -> list[str]:
@@ -181,8 +196,14 @@ def _magnitudes(value: str) -> set[str]:
 
 
 def _starts_with_stem(text: str, stems: list[str]) -> bool:
-    words = re.findall(r"[^\W\d_]+", turkish_lower(text))
-    return any(word.startswith(stem) for word in words for stem in stems)
+    """Sözcük köklerden biriyle başlıyor mu; ikisi de ı/i katlanır (doğrulayıcının soru metni
+    katlanmış gelir: "sıfır" → "sifir")."""
+    folded = [_fold(stem) for stem in stems]
+    return any(word.startswith(stem) for word in _words(text) for stem in folded)
+
+
+def _fold(text: str) -> str:
+    return turkish_lower(text, merge_dotless_i=True)
 
 
 def _certain_cells_carry(item: ModelItem, source: PromptSource, asked: str) -> bool:
@@ -198,7 +219,10 @@ def _certain_cells_carry(item: ModelItem, source: PromptSource, asked: str) -> b
       hücrenin başlığı cümlede anılarak geçiyor; kaç kez söylendiyse en az o kadar hücrede;
     - cümledeki ve sorudaki hiçbir sayı işaretli hücrenin değeri ya da onun bir parçası değil;
       sorunun her sayısı kaynağın kesin hücrelerinde ya da belgenin adında (satırı belirsiz bir
-      hücreyle seçen soru; "5000 adetlik lot", aralık belirsiz)."""
+      hücreyle seçen soru; "5000 adetlik lot", aralık belirsiz);
+    - cümlenin her sözcüğü bilinen bir yerde (`_words_grounded`), soru satırı kesin harfli bir
+      hücresiyle anıyor (`_row_named`), sorunun rakamlı sözcükleri kaynakta
+      (`_question_codes_known`)."""
     cells = source.ocr_uncertain_cells
     if not (cells and source.is_table_row) or item.code_source_no == source.number:
         return False
@@ -214,7 +238,7 @@ def _certain_cells_carry(item: ModelItem, source: PromptSource, asked: str) -> b
     headers = _value_cell_headers(cells, {normalize(parts[0]) for parts in rows})
     if headers is None or _starts_with_stem(f"{item.text} {asked}", _NUMBER_STEMS):
         return False
-    words = [w for header in headers for w in re.findall(r"[^\W\d_]{2,}", turkish_lower(header))]
+    words = [w for header in headers for w in _words(header) if len(w) >= 2]
     if _starts_with_stem(item.text, words):
         return False
     marked = {value for cell in cells for value in _magnitudes(cell.rpartition(": ")[2])}
@@ -225,6 +249,53 @@ def _certain_cells_carry(item: ModelItem, source: PromptSource, asked: str) -> b
         not marked.intersection(_values(item.text))
         and all(value not in marked and value in known for value in _values(asked))
         and _said_values_backed(item, source.number, certain, set(_values(named)))
+        and _words_grounded(item.text, [*certain, named, asked])
+        and _row_named(asked, certain)
+        and _question_codes_known(asked, " ".join([*certain, named]))
+    )
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[^\W\d_]+", _fold(text))
+
+
+def _same_word(word: str, other: str) -> bool:
+    if word == other:
+        return True
+    shared = len(word) >= _SUFFIX_PREFIX and len(other) >= _SUFFIX_PREFIX
+    return shared and word[:_SUFFIX_PREFIX] == other[:_SUFFIX_PREFIX]
+
+
+def _words_grounded(sentence: str, places: list[str]) -> bool:
+    """Cümlenin her sözcüğü kaynağın kesin hücrelerinde, belgenin adında, bölümde ya da soruda
+    geçer ya da sayı ve işaret anlatmayan genel sözcüktür."""
+    known = {word for place in places for word in _words(place)}
+    return all(
+        word in _PLAIN_FOLDED or any(_same_word(word, other) for other in known)
+        for word in _words(sentence)
+    )
+
+
+def _row_named(asked: str, certain: list[str]) -> bool:
+    """Soru satırı kesin, harfli bir değer hücresiyle anar (en az iki sözcüğüyle; tek sözcüklü
+    hücrede o sözcükle). Anmıyorsa satır sıralamayla ya da belirsiz hücrenin değeriyle seçilmiş
+    olabilir ("en küçük beden", "alt sapması en geniş ölçü")."""
+    said = _words(asked)
+    for part in certain:
+        words = [w for w in _words(part.rpartition(": ")[2]) if len(w) >= _NAME_WORD_MIN]
+        found = sum(any(_same_word(word, other) for other in said) for word in words)
+        if words and found >= min(2, len(words)):
+            return True
+    return False
+
+
+def _question_codes_known(asked: str, certain: str) -> bool:
+    """Sorudaki rakamlı her sözcük ("6026417", "3XL", "6K") kaynağın kesin metninde ya da
+    belgenin adında bütün sözcük olarak geçer (tire sözcük sınırıdır: "6026417-SS28")."""
+    text = normalize(certain)
+    return all(
+        re.search(rf"(?<![^\W_]){re.escape(normalize(token))}(?![^\W_])", text)
+        for token in re.findall(r"\w*\d\w*", asked)
     )
 
 

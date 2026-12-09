@@ -2093,7 +2093,10 @@ def _ocr_hidden(
     return any(OCR_PROBLEM in problem for problem in check.problems)
 
 
-@pytest.mark.xfail(strict=True, reason="0054 geri alındı: komşu hücrenin işareti de gizler")
+@pytest.mark.xfail(
+    strict=True,
+    reason="hücre bilgisi yoksa işaret bütün satırı gizler (0054); hücreli hâli aşağıda",
+)
 def test_uncertain_tolerance_cell_does_not_hide_the_certain_size_value() -> None:
     """Günlük 2704 (2026-12-08): `OCR değeri belirsiz: ['-1', '-1 1/4']`; değer hücresi kesin."""
     asked = "6026417 şortta MD bedende ön ağ kaç?"
@@ -2272,7 +2275,8 @@ def test_row_selected_by_an_uncertain_range_stays_hidden() -> None:
 # ve cümle yalnız kesin hücrelerin değerini söylüyorsa gizlemez. Yukarıdaki koruma girdileri
 # okuyucunun bağlayacağı hücrelerle de gizli kalmalı. ---
 def _bound_cells(row: str, uncertain: tuple[str, ...]) -> tuple[str, ...]:
-    """Okuyucunun bağlayabileceği en dar hücreler: belirsiz sözcüğü taşıyan her hücre."""
+    """Belirsiz sözcüğü taşıyan her hücre (okuyucunun bağlayabileceği en geniş bağ; tek hücreli
+    bağlar `test_protection_inputs_stay_hidden_with_each_single_bound_cell`)."""
     parts = [part for line in row.splitlines() for part in line.split(" | ")]
     return tuple(
         part
@@ -2350,13 +2354,115 @@ def test_protection_inputs_stay_hidden_when_the_mark_is_bound_to_its_cell() -> N
     assert shown == []
 
 
+def test_protection_inputs_stay_hidden_with_each_single_bound_cell() -> None:
+    """Okuyucu yalnız uyuşmayan sütunu bağlar: sözcüğü taşıyan her hücre tek başına bağlıyken de."""
+    shown = [
+        (case, cell)
+        for case in _protection_inputs()
+        for cell in _bound_cells(case[1], case[2])
+        if not _ocr_hidden_by_cell(*case[:4], asked=case[4], cells=(cell,))
+    ]
+
+    assert shown == []
+
+
 def test_certain_size_value_shows_when_the_mark_is_bound_to_the_tolerance_cell() -> None:
-    """Günlük 2704 (F3): okuma işareti "Tol (-)" hücresine bağladı; beden hücresi kesin."""
-    asked = "6026417 şortta MD bedende ön ağ kaç?"
+    """Günlük 2261 (F3): okuma işareti "Tol (-)" hücresine bağladı; beden hücresi kesin, soru
+    satırı adıyla anıyor."""
+    asked = "6026417 şortta MD bedende ön ağ (Front Rise) kaç?"
 
     assert not _ocr_hidden_by_cell(
+        "MD bedende Front Rise from Top Edge - Straight değeri 12 1/4'tür.",
+        RISE_ROW,
+        _RISE_MARKS,
+        RISE_QUOTE,
+        asked,
+    )
+
+
+def test_bound_mark_still_hides_when_the_question_does_not_name_the_row() -> None:
+    """Günlük 2704 (F3'ün taban yazımı): "ön ağ" satırın kesin hücrelerinde yok; satırın
+    sıralamayla ya da belirsiz hücreyle seçilmediği bilinemez, gizli kalır."""
+    asked = "6026417 şortta MD bedende ön ağ kaç?"
+
+    assert _ocr_hidden_by_cell(
         "6026417 şortta MD bedende ön ağ 12 1/4'tür.", RISE_ROW, _RISE_MARKS, RISE_QUOTE, asked
     )
+
+
+_PLAN = "Plan: Normal | Lot Size: 500 | Sample Size: 5 | Accept: 0"
+_MINMAX = "Model: Alpha | Min: -20 | Max: 40"
+_ZERO_TOL = "Dim: X | Description: Front Rise | Tol (-): 0 | MD: 12 1/4"
+_AQL = "Level: II | Lot Size: 3,201-10,000 | Sample: 200 | Ac: 5 | Re: 6"
+
+
+@pytest.mark.parametrize(
+    ("text", "row", "uncertain", "asked"),
+    [
+        # İlk inceleme (2026-12-09): değer yazıyla.
+        ("Sample Size 5; kabul sayısı sıfır.", _PLAN, ("0",), "Normal plan numune ve kabul?"),
+        ("Sample Size 5 and nothing is allowed through: zero.", _PLAN, ("0",), "Normal plan?"),
+        ("MD 12 1/4; alt sapma sıfır.", _ZERO_TOL, ("0",), "Front Rise MD kaç?"),
+        ("MD 12 1/4 with zero lower deviation.", _ZERO_TOL, ("0",), "Front Rise MD?"),
+        (
+            "Toplam 40, packed by the dozen.",
+            "Ürün: Vida | Kutu: 12 | Toplam: 40",
+            ("12",),
+            "Vida toplam kaç?",
+        ),
+        (
+            "Toplam 40; her kutuda tek vida.",
+            "Ürün: Vida | Paket: 1 | Toplam: 40",
+            ("1",),
+            "Vida toplam kaç?",
+        ),
+        (
+            "Toplam 40; vidalar çift çift paketli.",
+            "Ürün: Vida | Ambalaj: 2 | Toplam: 40",
+            ("2",),
+            "Vida toplam kaç?",
+        ),
+        ("Sample Size 5.", _PLAN, ("0",), "Normal planda sıfır kabulde numune kaç?"),
+        # İşaret sözle.
+        ("Max 40; the lowest value is below zero.", _MINMAX, ("-20",), "Alpha max?"),
+        ("Max 40; en düşük değer sıfırın aşağısında.", _MINMAX, ("-20",), "Alpha max?"),
+        ("Max 40; en düşük sıcaklık donma noktasının aşağısında.", _MINMAX, ("-20",), "Alpha max?"),
+        ("MD ön ağ 12 1/4; alt sapma ters yönde.", RISE_ROW, _RISE_MARKS, "Front Rise MD?"),
+        ("MD 12 1/4; the lower deviation points inward.", RISE_ROW, _RISE_MARKS, "Front Rise MD?"),
+        # Satır kısaltmayla ya da sıralamayla seçiliyor.
+        ("Sample 200.", _AQL, ("3,201-10,000",), "Sample size for a 6K lot?"),
+        ("Sample 200.", _AQL, ("3,201-10,000",), "Peki sample kaç? (lotumuz 6K)"),
+        (
+            "Bel 76.",
+            "Model: A | Beden: 38 | Bel: 76",
+            ("38",),
+            "A modelinin en küçük bedeninde bel?",
+        ),
+        ("Numune 5.", "Plan: Normal | Lot: 91 | Numune: 5", ("91",), "En küçük lot için numune?"),
+        (
+            "Front Rise; MD 12 1/4.",
+            RISE_ROW,
+            _RISE_MARKS,
+            "Which dimension has the largest lower tolerance, and what is its MD value?",
+        ),
+        ("MD 12 1/4.", RISE_ROW, _RISE_MARKS, "Alt sapması en geniş ölçünün MD değeri?"),
+    ],
+)
+def test_first_review_inputs_with_bound_cells_stay_hidden(
+    text: str, row: str, uncertain: tuple[str, ...], asked: str
+) -> None:
+    """Hücre bağı ana dalın gizlediğini hiçbir bağla göstermez (girdilerin birini alıntı
+    daraltması ana dalda da gösteriyor; o davranış bu dalda değişmedi)."""
+    without = _ocr_hidden_by_cell(text, row, uncertain, None, asked, ())
+    bindings = [None, *((cell,) for cell in _bound_cells(row, uncertain))]
+
+    shown = [
+        cells
+        for cells in bindings
+        if without and not _ocr_hidden_by_cell(text, row, uncertain, None, asked, cells)
+    ]
+
+    assert shown == []
 
 
 @pytest.mark.parametrize(
