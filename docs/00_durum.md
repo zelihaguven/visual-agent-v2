@@ -48,7 +48,7 @@ V2 şu maddeler bitince kapanır (ürün sahibi, 2026-12-08; başlık onayı 202
 3. Ses yüklemesi 1 MB üstünde geçici dosyaya düşebilir; yükleme bellekte mi tutulsun ([açık notlar](acik-notlar.md), "Uygulama").
 4. Koruma testi olmayan geri alınmış kararlar: 0020, 0030, 0032, 0034 ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
 
-Kapanan (2026-12-09, ürün sahibi): tanının ekip kararları. Küme 2 (B3) ve 3 (B1) V2 dışı; küme 4 ve 5 (F14, F18) bilinen sınır, cevap istemine dokunulmaz; küme 7 hakem süre aşımına yeniden deneme yok, izlemede; Windows günlük dökümü getirilmeyecek ([0065](kararlar/olcum.md#karar-0065)).
+Kapanan (2026-12-09, ürün sahibi): başlık onayı V2 dışı (B; [0065](kararlar/olcum.md#karar-0065), "Başlık onayı"); tanının ekip kararları. Küme 2 (B3) ve 3 (B1) V2 dışı; küme 4 ve 5 (F14, F18) bilinen sınır, cevap istemine dokunulmaz; küme 7 hakem süre aşımına yeniden deneme yok, izlemede; Windows günlük dökümü getirilmeyecek ([0065](kararlar/olcum.md#karar-0065)).
 
 Kapanan (2026-12-08): karar dosyaları daha da bölünsün mü (okuma-ocr, dogrulama, surec-ve-turlar, olcum, parcalama-ve-donusturme, dogrulama-niteleyici ve cevap-modeli ~10 bin token hedefini tutmuyor): şimdilik hayır (ürün sahibi, 2026-12-08). Ölçümde hakemin süre sınırı: 30 sn kalır ([0062](kararlar/olcum.md#karar-0062)).
 
