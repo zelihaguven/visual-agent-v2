@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-09 / `main` `cad7cde` üstünde `tani-kararlari` (tanının ekip kararları).
+Son güncelleme: 2026-12-09 / `main` `d9ac4b2` üstünde `baslik-v2-disi` (başlık onayı V2 dışı).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -23,11 +23,11 @@ Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında
 
 ## V2 sırası
 
-V2 şu maddeler bitince kapanır (ürün sahibi, 2026-12-08; başlık onayı 2026-12-09'da ayrı madde oldu):
+V2 şu maddeler bitince kapanır (ürün sahibi, 2026-12-08; başlık onayı 2026-12-09'da ayrı madde oldu, aynı gün V2 dışına çıktı):
 
 1. **Mac oturumu, bitti (2026-12-09):** hakemli taban 7 ve 11 kuruldu (40/40, 40/40); iki okuma denemesi iki incelemede kural 1 açığı verdi, geri alındı ([0063](kararlar/dogrulama.md#karar-0063), [0064](kararlar/parcalama-ve-donusturme.md#karar-0064)); yeniden işleme ve yeni Windows paketi yok; değerlendirmede yanlış gösterilen 0 ([0065](kararlar/olcum.md#karar-0065)).
 2. **33 V2 sorusunun hakemli yeniden ölçümü, bitti (2026-12-09):** doğru gösterilen 9 → 11, yanlış gösterilen 0 ([0065](kararlar/olcum.md#karar-0065)).
-3. **Başlık onayı (tek soru B2):** V2'de yapılır, ayrı görev (ürün sahibi, 2026-12-09; [0065](kararlar/olcum.md#karar-0065)). Plan 01'e yazılıp onay beklenir.
+3. **Başlık onayı (tek soru B2): V2 dışı** (ürün sahibi, 2026-12-09; [0065](kararlar/olcum.md#karar-0065), "Başlık onayı"). Yalnız B2 / Bold s.12'yi kapsar; 0042'nin okumadaki başlık yolunu kastedip kastetmediği açık.
 4. **Elle kapanış seti:** soruları ürün sahibi kendisi sorar ([açık notlar](acik-notlar.md), "Elle kapanış testi").
 
 - **Mac oturumundan sonraki ilk iş, bitti (2026-12-09):** doğrulamada kaybolan 10 vakanın tanısı; en büyük küme (alıntı şema sınırında kesik, 4 vaka) 0055 ile kapanmıştı; açık kalan altı kümenin beşi için ürün sahibi 2026-12-09'da karar verdi ("Karar bekleyenler", Kapanan). W'de alıntı metni yok, "iki koşu yan yana" ölçütü tutmadı ([0065](kararlar/olcum.md#karar-0065), "Tanı").
@@ -42,7 +42,7 @@ V2 şu maddeler bitince kapanır (ürün sahibi, 2026-12-08; başlık onayı 202
 
 ## Karar bekleyenler
 
-0. Sıradaki görev: başlık onayı (tek soru B2); plan 01'e yazılıp tek onay beklenir ([01](01_aktif_gorev.md)).
+0. Sıradaki ve V2'nin son görevi: elle kapanış seti ("V2 sırası" 4); plan 01'e yazılıp tek onay beklenir ([01](01_aktif_gorev.md)).
 1. Qwen3-VL'in tek ZDR sağlayıcısı var; devre yeniden açılırsa seçenekler ([açık notlar](acik-notlar.md), "Okuma ve taranmış sayfalar").
 2. Tolerans denetimi silinsin mi ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
 3. Ses yüklemesi 1 MB üstünde geçici dosyaya düşebilir; yükleme bellekte mi tutulsun ([açık notlar](acik-notlar.md), "Uygulama").

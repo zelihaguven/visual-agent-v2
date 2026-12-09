@@ -190,7 +190,7 @@ Karar bekleyenlerin listesi [00_durum.md](00_durum.md)'de. Bu bölümün 2026-12
 
 ## V2 dışı
 
-V2 listesinin, V2 bitiş çizgisine girmeyen maddeleri (ürün sahibi, 2026-12-08; bitiş çizgisi [00_durum.md](00_durum.md), "V2 sırası"). Silinmedi; buradan iş seçmek ekip onayı ister. Numaralar [V1 özeti](_archive/v1-ozet.md), "V2 listesi"; numarasız madde tanıdan eklendi (2026-12-09).
+V2 listesinin, V2 bitiş çizgisine girmeyen maddeleri (ürün sahibi, 2026-12-08; bitiş çizgisi [00_durum.md](00_durum.md), "V2 sırası"). Silinmedi; buradan iş seçmek ekip onayı ister. Numaralar [V1 özeti](_archive/v1-ozet.md), "V2 listesi"; numarasız maddeler tanıdan ve başlık onayı kararından eklendi (2026-12-09).
 
 - 2: Kural 8'in kalanı. Form satırları Mac oturumunun 3. adımında; satırlara sütun adı kalır ([0050](kararlar/parcalama-ve-donusturme.md#karar-0050)).
 - 3: Para birimi "$"ın okuyucu parçasında kalması; deneme geri alındı, yeniden deneme koşulu kararda ([0048](kararlar/parcalama-ve-donusturme.md#karar-0048)).
@@ -199,6 +199,7 @@ V2 listesinin, V2 bitiş çizgisine girmeyen maddeleri (ürün sahibi, 2026-12-0
 - 6: Bold s.11 sözcük düzeltmeleri (okuyucu istemi; ekip onayı).
 - 7: Notu okunmayan fark tabloları ([0029](kararlar/parcalama-ve-donusturme.md#karar-0029)). Şablon satırı (D6) ayrı iş değil: hakem ve Kural E birlikte kapatıyor ([0062](kararlar/olcum.md#karar-0062)).
 - 8: Okuyucunun düşürdüğü sütunları ikinci okumadan tamamlamak.
+- Başlık onayı (tek soru B2, Bold s.12): birincil okumanın başlığa soktuğu fazla hücre ve rakamlı başlık; seçenek A (okumada iki yeni yol) seçilmedi (ürün sahibi, 2026-12-09; [0065](kararlar/olcum.md#karar-0065), "Başlık onayı"). Yalnız bu soruyu kapsar; 0042'nin okumadaki başlık yolunu kastedip kastetmediği açık. Madde 8'in (ikinci okumadan tablo yapısı) aynası.
 - 9: Grafik ve şekil içeriği. Bağlı: şekil parçasında etiket–değer bağı (B3, "Suggestion#4"; tanı küme 2, [0065](kararlar/olcum.md#karar-0065); ürün sahibi, 2026-12-09). 10: Sesli modda gerçek konuşmacı. 11: Görsel gösterme. 12: Belge sürüm yönetimi. 13: Okuma önbelleğinin sınırlanması. 14: Qwen3-VL için yedek ZDR okuyucu.
 - Tanı küme 3 (B1): aynı cümle iki parçada, biri sayfa altbilgisini taşıyor; farklı metinli tekrarlanan alıntı "birleştirilmiş" sayılıp gizleniyor. Ne kural 1 gevşetmesi ne altbilgiyi ayırma (ürün sahibi, 2026-12-09; [0065](kararlar/olcum.md#karar-0065)).
 
