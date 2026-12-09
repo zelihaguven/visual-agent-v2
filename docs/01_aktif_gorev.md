@@ -1,6 +1,6 @@
 # Aktif görev: —
 
-Sıradaki görev: başlık onayı (tek soru B2); plan hazırlanıyor ([00](00_durum.md), "Karar bekleyenler" 0).
+Sıradaki görev: elle kapanış seti; plan hazırlanıyor ([00](00_durum.md), "Karar bekleyenler" 0).
 
 **Durum: plan**
 
