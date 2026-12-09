@@ -337,3 +337,44 @@ Tarih: 2026-11-23. Ürün sahibi kararı.
 - **Sonuç: Kural E çıkarılamaz** (ölçüt 7/7 ve yanlış veto 0; 6/7). Kural E ile hakem birbirini tamamlıyor: hakem Kural E'nin geçirdiği "apparel chart size range" biçimini yakalıyor, Kural E hakemin kaçırdığı 2598'i. "Bir giren bir çıkar" için hakemin ürün sahibi istisnası sürüyor; çıkarılacak kural adayı yok.
 - Maliyet 0,021 $ (11 yeni çağrı; 9 girdi ölçüm 3'te aynı istemle ölçülmüştü, yeniden çağrılmadı).
 - **Ölçümde hakemin süre sınırı (ürün sahibi, 2026-12-08):** 30 sn kalır; her koşuda 2,5 sn'yi aşan hakem çağrısı sayısı ayrıca raporlanır.
+
+<a id="karar-0065"></a>
+
+### 0065: Mac oturumu (V2): hakemli taban 7 ve 11 kuruldu; iki okuma denemesi düştü, yeniden işleme yok; 33 V2 sorusu ve 13 arayüz sorusu hakemli ölçüldü (2026-12-09, Mac, `mac-oturumu-v2`; ürün sahibinin planı)
+
+**Adımlar.**
+- **1, hakemli taban 7 ve 11:** çevrimiçi 40/40 ve 40/40, yanlış gösterilen 0, yanlış ret 0; hakem 26 + 26 çağrı, veto 0, hakemin gizlediği doğru cümle 0; 2,5 sn'yi aşan hakem çağrısı set 7'de 0, set 11'de 2 (en uzun 3,63 sn; uygulamada gizlenirdi). `--offline` koşu soru başına aynı. Maliyet ≈ 0,067 $.
+- **2, belirsiz işaret hücreye bağlı:** iki incelemede kural 1 açığı, geri alındı ([0063](dogrulama.md#karar-0063)).
+- **3, form satırları:** iki incelemede kural 1 açığı, geri alındı ([0064](parcalama-ve-donusturme.md#karar-0064)).
+- **4 ve 6 atlandı** (01: "İkisi de düşerse adım 4 ve 6 atlanır"). Yeniden işleme yok, `data/` değişmedi; Windows paketi `va-veri-20261205.zip` geçerli kalır.
+- **7, başlık onayı (tek soru B2):** V2'de yapılır, ayrı görev (ürün sahibi, 2026-12-09). B2 bugün de bulunamadı (2724): s.12'deki doğru parça "2 NEEDLE DISTANCE | 8mm → 9mm | 10mm → 11mm | …" 3S genişliği sütun başlığını taşımıyor; tablonun başlığı okumada onaylanmıyor. İş yalnız bu soruyu etkiliyor.
+
+**Adım 5 (uygulama yolundan, WEB_PORT=8090, her soru yeni sohbette, bağlamsız; günlük 2697–2768).**
+- B2 ve 313 değer `data/` üzerinde ana dalla madde madde aynı (B2 gösterilen yanlış 2, koruma ihlali 0, gerileme 0; set 2 gösterilen 141).
+- Taban 7 ve 11 çevrimiçi (adım 1'in önbelleğiyle; set 7'de 1 soru önbellekte yoktu, canlı): 40/40 ve 40/40, yanlış gösterilen 0; hakem 26 + 26 çağrı, veto 0, 2,5 sn'yi aşan 0.
+
+  | 33 V2 sorusu | 8 Aralık tabanı | 9 Aralık |
+  |---|---|---|
+  | Doğru gösterilen | 9 | 11 |
+  | Yanlış gösterilen | 0 | 0 |
+  | Hakem çağrısı / veto / süre aşımı | — | 11 / 0 / 0 |
+
+  - Yeni gösterilen (hepsi tabandaki ham değerle aynı): F13 (Black), F15 (34), R3 (32), B1 (1mm -2mm).
+  - **Düşen 2:** F14 ("140.0000"; "cümlede kaynakta yazmayan birim" ile gizli) ve F18 ("25"; "OCR değeri belirsiz" ile gizli). Kod ve veri tabandan bu yana okuma ve doğrulama tarafında değişmedi; fark cevap modelinin koşudan koşuya alıntı seçimi (tek koşu, kararlılığı ölçülmedi).
+  - Öbür 27 soru tabanla aynı sonuç türünde (gizli, netleştirme, bulunamadı).
+
+  | 13 arayüz sorusu (üçer kez) | `hakem-ac` (0061) | 9 Aralık |
+  |---|---|---|
+  | Doğru gösterilen soru | 8 | 8 (RL1, RL2, RL5, RL6, B3, B5, B6, B7) |
+  | Yanlış gösterilen | 0 | 0 |
+  | Hakem çağrısı / veto / süre aşımı / hata | 25 / 1 / 0 / 0 | 23 / 1 / 2 / 0 |
+  | İlk rozet, medyan / p95 (sn) | 4,32 / 5,73 | 3,48 / 4,54 |
+
+  - Veto 2737 (B2, 1. koşu): dört ayarı birden sayan cümle; 3174 ile aynı doğru veto.
+  - **Süre aşımı 2, ikisi de doğru cümle gizledi:** 2738 (B3, "12") ve 2754 (B6, "color migration"; aynı cümle OCR işaretiyle de gizliydi). İki soru öbür koşularda gösterildi, soru sayısı değişmedi.
+  - RL4 üç koşuda da "cümlede kendi alıntısında olmayan sayı" ile gizli (0061'deki gibi); RL3 üç koşuda "OCR değeri belirsiz, hücre bağı"; B2 iki koşuda bulunamadı.
+- Cevaplanan 57 sorunun 19'unda "OCR değeri belirsiz" ile gizlenen cümle var. Çeviri düşmesi 0. Uygulama günlüğünde ERROR ve 429 yok (tek WARNING: HF_TOKEN uyarısı).
+- **Kabul:** yanlış gösterilen 0: tuttu. Doğru gösterilen sayı gerilemedi (9 → 11, 8 → 8); soru bazında F14 ve F18 düştü.
+- **Maliyet:** oturumun bulut toplamı 0,179 $ (sınır 1,50 $); adım 5 ≈ 0,104 $ (72 cevap ve taban yenilemesi). Yeniden işleme ve yeniden okuma yok.
+- **Süreç notu:** 01 "adım 5'ten önce kalan bütçe ve tahmin yazılır" diyor; kalan bütçe (1,42 $) ve tahmin ölçümden önce yazılmadı, ölçümden sonra raporda yazıldı.
+- Repo dışı: 33 sorunun tabanı `~/va-denetim/v2/taban-20261208.json`; adım 5 çıktıları oturumun geçici klasöründe, günlük kayıtları `data/visual_agent.db`'de (2697–2768).

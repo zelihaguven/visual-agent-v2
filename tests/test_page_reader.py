@@ -2783,3 +2783,73 @@ def test_an_upper_header_row_with_two_names_is_not_a_band() -> None:
     assert page_reader._bands([["", "", "Coaching and Control", ""]])
     assert not page_reader._bands([["POM", "LG A", ""]])
     assert not page_reader._bands([["Style #", "6013448", ""]])
+
+
+# --- Form satırı yeniden denemesi (V2, 2026-12-09, `form-satiri-2`; 0050'nin denemesi, 0064): iki
+# incelemede kural 1 açığı, geri alındı. Okuyucu yan yana iki tabloyu birleştiriyor, ikinci okuma
+# onları blok blok yazıyor; hiçbir değer komşu sütunun etiketine bağlanmamalı. ---
+_SIDE_BY_SIDE = [
+    (
+        [["Style #", "6013448", "Qty", "Price"], ["Gender", "Boys", "Pack", "12"]],
+        "Style # | 6013448\nGender | Boys\nQty | Price\nPack | 12",
+    ),
+    (
+        [
+            ["Style #", "6013448", "Qty", "Weight (kg)"],
+            ["Gender", "", "Pack", "12"],
+            ["Season", "Spring"],
+        ],
+        "Style # | 6013448\nGender |\nSeason | Spring\nQty | Weight (kg)\nPack | 12",
+    ),
+    (
+        [
+            ["Style #", "6013448", "Qty", "Weight (kg)"],
+            ["Gender", "", "Pack", "12"],
+            ["Season", "Spring"],
+        ],
+        "Style # | 6013448\nQty | Weight (kg)\nGender |\nPack | 12\nSeason | Spring",
+    ),
+    (
+        [
+            ["Style #", "6013448", "Qty", "Weight (kg)"],
+            ["GSM", "180 (g)", "Pack", "12"],
+            ["Season", "Spring"],
+        ],
+        "Style # | 6013448\nGSM | 180 (g)\nSeason | Spring\nQty | Weight (kg)\nPack | 12",
+    ),
+    (
+        [
+            ["Style #", "6013448", "Qty", "Price"],
+            ["Gender", "", "Pack", "12"],
+            ["Season", "Spring"],
+        ],
+        "Style # | 6013448\nGender |\nSeason | Spring\nQty Price\nPack | 12",
+    ),
+    (
+        [
+            ["Style #", "6013448"],
+            ["Gender", "", "Qty", "Price"],
+            ["Fit", "", "Pack", "12"],
+            ["Season", "Spring"],
+        ],
+        "Style # | 6013448\nGender |\nFit |\nSeason | Spring\nQty | Price\nPack | 12",
+    ),
+]
+
+
+@pytest.mark.parametrize(("rows", "second"), _SIDE_BY_SIDE)
+def test_side_by_side_tables_read_block_by_block_bind_no_value_to_a_neighbour_label(
+    rows: list[list[str]], second: str
+) -> None:
+    table = _html([list(row) for row in rows])
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), page_reader.text_rows(second))
+
+    texts = [
+        row.text
+        for row in page_elements(
+            _page([_block(0, "table", table)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
+        )
+    ]
+
+    # Sağdaki tablonun etiketleri hiçbir satırda "etiket:" biçiminde geçmez.
+    assert not any(label in text for text in texts for label in ("Pack:", "Qty:", "Price:"))
