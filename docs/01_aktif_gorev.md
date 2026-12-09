@@ -1,12 +1,12 @@
 # Aktif görev: Elle kapanış seti (V2'nin son görevi)
 
-**Durum: onaylandı** (ürün sahibinin isteği ve onayı, 2026-12-09; [00](00_durum.md), "V2 sırası" 4). Sorular henüz sorulmadı; ürün sahibi daha sonra soracak. Yeni oturumda: ürün sahibi soruları sorduğunu söyleyince günlük M2768'den sonrası okunur (aradaki başka kayıtlar soru metniyle ayıklanır), sonuç aşağıdaki "Bitti ölçütü"ne göre yazılır.
+**Durum: onaylandı** (ürün sahibinin isteği ve onayı, 2026-12-09; [00](00_durum.md), "V2 sırası" 4; onay "Karar bekleyenler" 0). Sorular henüz sorulmadı; ürün sahibi daha sonra soracak. Yeni oturumda: ürün sahibi soruları sorduğunu söyleyince günlük M2768'den sonrası okunur (aradaki başka kayıtlar soru metniyle ayıklanır), sonuç aşağıdaki "Bitti ölçütü"ne göre yazılır.
 
 Durum değerleri: plan | onaylandı | sürüyor | bitti. Görev bitince sonucu [00_durum.md](00_durum.md)'ye tek satır geçer ve bu dosya en alttaki şablona döner.
 
 ## Görev
 
-Ürün sahibi 12 maddeyi (11 test + SL095) arayüzde kendisi sorar; Claude her sorudan sonra günlüğü okur ve sonucu beklenenle karşılaştırır. Kod değişmez, yeniden işleme yok, Claude API çağrısı yapmaz (soruların maliyeti V1 kapanışında 0,004 $ idi). Kaynak: [açık notlar](acik-notlar.md), "Elle kapanış testi" (beklenen cevaplar sayfa görüntüsüyle karşılaştırıldı, 2026-11-26).
+Ürün sahibi 12 maddeyi (11 test + SL095) arayüzde kendisi sorar; Claude her sorudan sonra günlüğü okur ve sonucu beklenenle karşılaştırır. Kod değişmez, yeniden işleme yok, Claude API çağrısı yapmaz (soruların maliyeti V1 kapanışında hakem kapalıyken 0,004 $ idi; hakem açık olduğu için biraz artar). Kaynak: [açık notlar](acik-notlar.md), "Elle kapanış testi" (beklenen cevaplar sayfa görüntüsüyle karşılaştırıldı, 2026-11-26).
 
 ## Sorular
 
@@ -24,7 +24,7 @@ Her soru yeni sohbette (aynı sohbette sorulan takip, netleştirmede seçenek se
 | 8 | SIPARIS_KALEM tablosunda MUSTERI_KODU kolonunun uzunluğu kaç? | 19, `sql-ekran` s.1, "Taramadan okundu" | doğru |
 | 9 | What is the size range of 6013448? | "XS-4XL, SMT-4XLT", s.1, cevap İngilizce | ilk denemede netleştirme, ikincisinde doğru |
 | 10 | Tarihlerin yanında hafta numarası göstermek istiyorum, nereden açarım? | "Add week number to date"; 08_Setup_Configure_General (part 3 Reporting options, part 1 Week numbers) | doğru |
-| 11 | Soru değil: Belgeler panelinden yüklü bir belge yeniden seçilir (`data/`'daki `sql-sozluk.xlsx`) | Yüklemeden önce aynı adlı dosya sorulur; "Vazgeç" ile belge sayısı 399 kalır | doğru |
+| 11 | Soru değil: Belgeler panelinden `ornek-belgeler/set7/sql-sozluk.xlsx` seçilir (yüklü `sql-sozluk.xlsx` ile birebir aynı; `data/documents/` altındaki kopya `original.xlsx` adını taşır, onu seçme: uyarı yalnız ada bakar, belge yeniden yüklenip işlenir) | Yüklemeden önce aynı adlı dosya sorulur; "Vazgeç" ile belge sayısı 399 kalır | doğru |
 | 12 | F13448 SL095 ölçüsü nedir? | İki değeri verir (s.15 ve s.16) ya da gizler; tek değeri kesin dille söylerse bilinen sınır | bulunamadı |
 
 ## Uygulamayı başlatma
@@ -42,12 +42,13 @@ Tarayıcı <http://127.0.0.1:8090> adresinde açılır; kapatmak için Ctrl+C. U
 Başlangıç noktası: Mac günlüğünün son kaydı M2768; ilk soru M2769'dan başlar. Her madde için:
 
 - **Günlük numarası** (`question_log.id`; netleştirme ve takip ayrı kayıt).
-- **Sonuç:** doğru (gösterilen değer beklenenle ve kaynak sayfasıyla aynı) / gizli (değer gizlendi, kaynak gösterildi) / bulunamadı (netleştirme dahil, ayrı yazılır) / **yanlış** (gösterilen değer beklenenden farklı).
-- Gizlemenin gerekçesi (`problems`, `problem_details`). Hakem kararları da burada: veto "hakem: değer sorulan şeyin değeri değil" (ya da başka veto gerekçesi), **"hakem: süre aşımı"**, "hakem: hata".
+- **Sonuç:** doğru (gösterilen değer beklenenle ve kaynak sayfasıyla aynı) / gizli (değer gizlendi, kaynak gösterildi) / bulunamadı / **yanlış** (gösterilen değer kaynakta birebir yazmıyor ya da sorulan şeyin değeri değil). Beklenen netleştirme (1. madde) bulunamadı sayılmaz; maddenin sonucu seçimden sonraki cevaptır. Beklenenden farklı ama kaynakta birebir duran ve sorulana ait değer (V1'de 9. sorudaki s.24 beden listesi) doğru yazılır, not düşülür. 12. maddede tek değerin kesin dille gösterilmesi "bilinen sınır" diye ayrı yazılır, yanlış sayılmaz (beklenen cevap tanımı).
+- **Gösterilen cevap ekrandan alınır:** günlük gösterilen metni tutmaz. Ürün sahibi her cevabın ekran görüntüsünü ya da metnini verir; vermezse gösterilen cümleler `diagnosis.raw_output`'tan (gizlemeden önceki ham çıktı) `diagnosis.judge`'da "geçti" olmayan ve `problem_details`'ta gizlenen cümleler çıkarılarak bulunur, belirsizse ürün sahibine sorulur. `verification_status` ve `raw_output` yalnız tanı içindir (bir cümle gizlenince bütün kayıt `failed` olur).
+- Gizlemenin gerekçesi (`problems`, `problem_details`; aynı metin tekilleştirilir). Hakem kararları cümle başına `diagnosis.judge`'da (`status`: geçti / veto / **süre aşımı** / hata, `seconds`); süre aşımı sayısı oradan sayılır.
 - Doğru parça modele gitti mi, kaçıncı sırada (`diagnosis.sources`).
 - Gösterilen değer beklenenden farklıysa kaynak sayfasıyla karşılaştırılır; "yanlış" ancak gösterilen (doğrulanmış) değer için yazılır.
 
-Komut (salt okuma): `sqlite3 data/visual_agent.db "select id, question, result_kind, verification_status, problems from question_log where id > 2768"`; gösterilen metin ve kaynak sırası aynı kaydın `diagnosis` alanından (`raw_output`, `sources`).
+Komut (salt okuma): `uv run --no-sync python -m apps.api.question_log --last 20 --teshis` ya da `sqlite3 data/visual_agent.db "select id, question, result_kind, problems from question_log where id > 2768"`; hakem ve kaynak sırası aynı kaydın `diagnosis` alanından (`judge`, `sources`). Belge sayısı (11. madde günlüğe düşmez): `sqlite3 data/visual_agent.db "select count(*) from documents"`.
 
 ## Bitti ölçütü
 
