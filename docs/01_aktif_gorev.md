@@ -24,7 +24,7 @@ Her soru yeni sohbette (aynı sohbette sorulan takip, netleştirmede seçenek se
 | 8 | SIPARIS_KALEM tablosunda MUSTERI_KODU kolonunun uzunluğu kaç? | 19, `sql-ekran` s.1, "Taramadan okundu" | doğru |
 | 9 | What is the size range of 6013448? | "XS-4XL, SMT-4XLT", s.1, cevap İngilizce | ilk denemede netleştirme, ikincisinde doğru |
 | 10 | Tarihlerin yanında hafta numarası göstermek istiyorum, nereden açarım? | "Add week number to date"; 08_Setup_Configure_General (part 3 Reporting options, part 1 Week numbers) | doğru |
-| 11 | Soru değil: Belgeler panelinden `ornek-belgeler/set7/sql-sozluk.xlsx` seçilir (yüklü `sql-sozluk.xlsx` ile birebir aynı; `data/documents/` altındaki kopya `original.xlsx` adını taşır, onu seçme: uyarı yalnız ada bakar, belge yeniden yüklenip işlenir) | Yüklemeden önce aynı adlı dosya sorulur; "Vazgeç" ile belge sayısı 399 kalır | doğru |
+| 11 | Soru değil: Belgeler panelinden `ornek-belgeler/set7/sql-sozluk.xlsx` seçilir (yüklü `sql-sozluk.xlsx` ile birebir aynı içerik; `data/documents/` altındaki `original.xlsx` kopyası da aynı uyarıyı çıkarır) | Aynı içerik sorulur ("Bu içerikte bir belge zaten var"): sunucu dosyayı saklamadan reddeder, uyarıda yüklü belgenin adı görünür; "Vazgeç" ile belge sayısı 399 kalır | doğru (o zaman ad denetimiydi) |
 | 12 | F13448 SL095 ölçüsü nedir? | İki değeri verir (s.15 ve s.16) ya da gizler; tek değeri kesin dille söylerse bilinen sınır | bulunamadı |
 
 ## Uygulamayı başlatma
