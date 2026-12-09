@@ -15,7 +15,7 @@ Bugüne kadar alınmış kararlar konusuna göre ayrı dosyalarda. Bir görevde 
 | [altyapi.md](altyapi.md) | Altyapı | 0001, 0003, 0004, 0017, 0036 |
 | [arayuz.md](arayuz.md) | Arayüz | (numaralı karar yok) |
 | [ses.md](ses.md) | Ses | 0023 |
-| [olcum.md](olcum.md) | Ölçüm | 0008, 0009, 0014, 0022, 0026, 0027, 0039, 0043, 0051, 0062 |
+| [olcum.md](olcum.md) | Ölçüm | 0008, 0009, 0014, 0022, 0026, 0027, 0039, 0043, 0051, 0062, 0065 |
 | [surec-ve-turlar.md](surec-ve-turlar.md) | Süreç ve turlar | 0031, 0033, 0037, 0038, 0040, 0042, 0044, 0053 |
 
 - Numaralı kararın çapası her dosyada `karar-NNNN`: `grep -rn 'id="karar-0042"' docs/kararlar`.
