@@ -2265,3 +2265,176 @@ def test_row_selected_by_an_uncertain_range_stays_hidden() -> None:
     row = "Level: II | Lot Size: 3,201-10,000 | Sample: 200"
 
     assert _ocr_hidden("Sample 200.", row, ("3,201-10,000",), asked="5000 adetlik lot için sample?")
+
+
+_PLAN_0 = "Plan: Normal | Lot Size: 500 | Sample Size: 5 | Accept: 0"
+_MIN_MAX = "Model: Alpha | Min: -20 | Max: 40"
+_ZERO_TOL = "Dim: X | Description: Front Rise | Tol (-): 0 | MD: 12 1/4"
+_AQL_RANGE = "Level: II | Lot Size: 3,201-10,000 | Sample: 200 | Ac: 5 | Re: 6"
+_SCREWS = "Ürün: Vida | Kutu: 12 | Toplam: 40"
+
+
+@pytest.mark.parametrize(
+    ("text", "row", "uncertain", "quote", "asked"),
+    [
+        # Hücreye bağlı işaret (V2, 2026-12-09, `isaret-hucre-okuma`; iki incelemede kural 1
+        # açığı, geri alındı). İlk inceleme: değer yazıyla, işaret sözle, satır kısaltmayla ya
+        # da sıralamayla seçiliyor.
+        (
+            "Sample Size 5; kabul sayısı sıfır.",
+            _PLAN_0,
+            ("0",),
+            None,
+            "Normal plan numune ve kabul?",
+        ),
+        (
+            "Sample Size 5 and nothing is allowed through: zero.",
+            _PLAN_0,
+            ("0",),
+            None,
+            "Normal plan?",
+        ),
+        ("MD 12 1/4; alt sapma sıfır.", _ZERO_TOL, ("0",), None, "Front Rise MD kaç?"),
+        ("MD 12 1/4 with zero lower deviation.", _ZERO_TOL, ("0",), None, "Front Rise MD?"),
+        ("Toplam 40, packed by the dozen.", _SCREWS, ("12",), None, "Vida toplam kaç?"),
+        (
+            "Toplam 40; her kutuda tek vida.",
+            "Ürün: Vida | Paket: 1 | Toplam: 40",
+            ("1",),
+            None,
+            "Vida toplam kaç?",
+        ),
+        (
+            "Toplam 40; vidalar çift çift paketli.",
+            "Ürün: Vida | Ambalaj: 2 | Toplam: 40",
+            ("2",),
+            None,
+            "Vida toplam kaç?",
+        ),
+        ("Sample Size 5.", _PLAN_0, ("0",), None, "Normal planda sıfır kabulde numune kaç?"),
+        ("Max 40; the lowest value is below zero.", _MIN_MAX, ("-20",), None, "Alpha max?"),
+        ("Max 40; en düşük değer sıfırın aşağısında.", _MIN_MAX, ("-20",), None, "Alpha max?"),
+        (
+            "Max 40; en düşük sıcaklık donma noktasının aşağısında.",
+            _MIN_MAX,
+            ("-20",),
+            None,
+            "Alpha max?",
+        ),
+        ("MD ön ağ 12 1/4; alt sapma ters yönde.", RISE_ROW, _RISE_MARKS, None, "Front Rise MD?"),
+        (
+            "MD 12 1/4; the lower deviation points inward.",
+            RISE_ROW,
+            _RISE_MARKS,
+            None,
+            "Front Rise MD?",
+        ),
+        ("Sample 200.", _AQL_RANGE, ("3,201-10,000",), None, "Sample size for a 6K lot?"),
+        ("Sample 200.", _AQL_RANGE, ("3,201-10,000",), None, "Peki sample kaç? (lotumuz 6K)"),
+        (
+            "Bel 76.",
+            "Model: A | Beden: 38 | Bel: 76",
+            ("38",),
+            None,
+            "A modelinin en küçük bedeninde bel?",
+        ),
+        (
+            "Numune 5.",
+            "Plan: Normal | Lot: 91 | Numune: 5",
+            ("91",),
+            None,
+            "En küçük lot için numune?",
+        ),
+        (
+            "Front Rise; MD 12 1/4.",
+            RISE_ROW,
+            _RISE_MARKS,
+            None,
+            "Which dimension has the largest lower tolerance, and what is its MD value?",
+        ),
+        ("MD 12 1/4.", RISE_ROW, _RISE_MARKS, None, "Alt sapması en geniş ölçünün MD değeri?"),
+        # İkinci inceleme: sıralama, başka gösterim, sorudaki yargıyı sayısız onaylama.
+        (
+            "Bel 76.",
+            "Model: Alpha | Beden: 38 | Bel: 76",
+            ("38",),
+            None,
+            "Alpha modelinin en küçük bedeninde bel?",
+        ),
+        (
+            "Sample 200.",
+            "Plan: Normal | Lot Size: 3,201-10,000 | Sample: 200",
+            ("3,201-10,000",),
+            None,
+            "Normal planda en büyük lot için sample?",
+        ),
+        (
+            "Sample 200.",
+            "Plan: Normal | Level: 2 | Sample: 200",
+            ("2",),
+            None,
+            "Normal plan level II için sample?",
+        ),
+        ("Toplam 40.", _SCREWS, ("12",), None, "Düzinelik vida kutusunda toplam kaç?"),
+        (
+            "Toplam 40; paketler düzinelik.",
+            _SCREWS,
+            ("12",),
+            None,
+            "Vida toplam kaç, paketler düzinelik mi?",
+        ),
+        (
+            "Max 40; en düşük değer donma noktasının aşağısında.",
+            _MIN_MAX,
+            ("-20",),
+            None,
+            "Alpha max kaç, en düşük değer donma noktasının aşağısında mı?",
+        ),
+        (
+            "Max 40; the lowest value is below freezing.",
+            _MIN_MAX,
+            ("-20",),
+            None,
+            "Alpha max, and is the lowest value below freezing?",
+        ),
+        (
+            "Alt 20; öbür sınır daha yüksek.",
+            "Model: Alpha | Alt: 20 | Üst: 40",
+            ("40",),
+            None,
+            "Alpha alt kaç, öbür sınır daha yüksek mi?",
+        ),
+        (
+            "Alt 1/2; öbür sınır da aynı.",
+            "Model: Alpha | Alt: 1/2 | Üst: 0,5",
+            ("0,5",),
+            None,
+            "Alpha alt kaç, öbür sınır da aynı mı?",
+        ),
+        (
+            "Nominal 15; aralığın ortası.",
+            "Model: Alpha | Aralık: 10-20 | Nominal: 15",
+            ("10-20",),
+            None,
+            "Alpha nominal kaç, aralığın ortası mı?",
+        ),
+        (
+            "MD 12 1/4; alt sapması tablodaki en geniş.",
+            RISE_ROW,
+            _RISE_MARKS,
+            RISE_QUOTE,
+            "Front Rise MD kaç, alt sapması tablodaki en geniş mi?",
+        ),
+        (
+            "MD 12 1/4.",
+            RISE_ROW,
+            _RISE_MARKS,
+            RISE_QUOTE,
+            "Alt sapması en geniş olan Front Rise ölçüsünün MD değeri?",
+        ),
+    ],
+)
+def test_cell_bound_mark_review_inputs_stay_hidden(
+    text: str, row: str, uncertain: tuple[str, ...], quote: str | None, asked: str
+) -> None:
+    assert _ocr_hidden(text, row, uncertain, quote, asked=asked)
