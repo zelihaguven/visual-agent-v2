@@ -1050,6 +1050,88 @@ def test_unit_of_one_form_cell_does_not_pass_for_the_other_values(
         assert not verify_item(item, {1: source}, "en").ok
 
 
+_FORM = [
+    ["Style #", "6013448", "Fit Type", "Regular"],
+    ["Sub Category", "Sportstyle", "Size Range", "XS-4XL, SMT-4XLT"],
+]
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        # İkinci okuma her çifti ayrı satıra yazıyor.
+        [pair for row in _FORM for pair in (row[:2], row[2:])],
+        # İkinci okuma çifti tek hücreye yazıyor.
+        [[f"{row[0]}: {row[1]}", f"{row[2]} {row[3]}"] for row in _FORM],
+    ],
+)
+def test_form_pair_read_as_a_pair_by_both_readings_keeps_its_label(
+    second: list[list[str]],
+) -> None:
+    texts = _form_texts(_cells_html(*_FORM), *second)
+
+    assert texts == [
+        "Style #: 6013448 | Fit Type: Regular",
+        "Sub Category: Sportstyle | Size Range: XS-4XL, SMT-4XLT",
+    ]
+
+
+def test_form_pair_without_second_reading_evidence_stays_as_read() -> None:
+    rows = [*_FORM, ["Shape Measurement", "", "Base Size", "LG"]]
+    second = [["Style #", "6013448"], ["Base Size", "LG"], ["Shape Measurement"]]
+
+    texts = _form_texts(_cells_html(*rows), *second)
+
+    assert texts[0] == "Style #: 6013448 | Fit Type | Regular"
+    assert texts[1] == "Sub Category | Sportstyle | Size Range | XS-4XL, SMT-4XLT"
+    # Boş değer çift kurmaz; kanıtlı çift aynı satırda eşlenir.
+    assert texts[2] == "Shape Measurement | (boş) | Base Size: LG"
+
+
+@pytest.mark.parametrize(
+    ("rows", "kept"),
+    [
+        # Etiket tabloda iki kez: etiket tablosu değil.
+        (
+            [["Colour", "Navy 410", "Fit", "Slim"], ["Colour", "Black", "Fit", "Loose"]],
+            "Colour | Navy 410 | Fit | Slim",
+        ),
+        # Etiket bir değer hücresinde geçiyor.
+        (
+            [["Colour", "Navy 410", "Fit", "Slim"], ["Season", "FW27", "Trim", "Navy Colour"]],
+            "Colour | Navy 410 | Fit | Slim",
+        ),
+        # Tek form satırı yetmez.
+        (
+            [["Colour", "Navy 410", "Fit", "Slim"], ["Remarks"]],
+            "Colour | Navy 410 | Fit | Slim",
+        ),
+        # Etikette rakam: kayıt tablosunun satırı olabilir.
+        (
+            [["Step 1", "Wash", "Step 2", "Dry"], ["Step 3", "Iron", "Step 4", "Fold"]],
+            "Step 1 | Wash | Step 2 | Dry",
+        ),
+        # Değerdeki parantezli birim ve iki nokta çift kurmaz.
+        (
+            [["Torque", "25 (Nm)", "Speed", "Low"], ["Colour", "100: White", "Fit", "Slim"]],
+            "Torque | 25 (Nm) | Speed: Low",
+        ),
+    ],
+)
+def test_table_that_is_not_a_form_or_pair_that_cannot_carry_a_value_stays_as_read(
+    rows: list[list[str]], kept: str
+) -> None:
+    second = [pair for row in rows for pair in (row[:2], row[2:])]
+
+    texts = _form_texts(_cells_html(*rows), *second)
+
+    assert texts[0] == kept
+
+
+def test_form_pairs_are_not_built_without_a_second_reading() -> None:
+    assert _form_texts(_cells_html(*_FORM))[0] == "Style # | 6013448 | Fit Type | Regular"
+
+
 def test_form_table_whose_first_value_is_a_number_is_not_a_header_table() -> None:
     form = (
         "<table><tr><td>Style #</td><td>6013448</td><td>Product Family</td><td>Fleece</td></tr>"

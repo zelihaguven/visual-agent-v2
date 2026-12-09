@@ -46,6 +46,7 @@ from visual_agent.generation.helpers import JsonModel
 from visual_agent.generation.openrouter import fetch_zdr_index, select_providers
 from visual_agent.ingest.elements import (
     CLOUD_OUTAGE,
+    EMPTY_CELL,
     NUMERIC_TEXT_RE,
     CloudOutage,
     Element,
@@ -58,6 +59,7 @@ from visual_agent.ingest.elements import (
 from visual_agent.ingest.external import ReaderUnavailable, tesseract_text
 from visual_agent.ingest.pdf_tables import TableCell, TableRow, group_table_rows
 from visual_agent.ingest.text_layer import IMAGE_COVER_RATIO
+from visual_agent.verification.text import canon_chars, header_units
 
 logger = logging.getLogger(__name__)
 
@@ -1294,6 +1296,100 @@ def _row_label(row: Sequence[str]) -> str:
     return next((cell for cell in row if cell.strip() and not NUMERIC_TEXT_RE.match(cell)), "")
 
 
+_CELL_JOIN = " | "
+_MIN_FORM_ROWS = 2
+_MIN_FORM_CELLS = 4
+
+
+def _form_label(cell: str) -> bool:
+    """Form etiketi: harf var, rakam, parantez ve iki nokta yok (birimli etiketin birimi
+    doğrulamada satırın öbür değerlerine gidebilir; 0050)."""
+    text = canon_chars(cell)
+    return (
+        cell != EMPTY_CELL
+        and any(ch.isalpha() for ch in text)
+        and not _DIGIT_RE.search(text)
+        and not any(ch in text for ch in "()[]:")
+    )
+
+
+def _form_cells(row: TableRow) -> list[str] | None:
+    """ "Etiket | değer | etiket | değer" satırının hücreleri (çift sayıda, en az iki çift, her
+    etiket bir form etiketi); değilse None."""
+    cells = row.text.split(_CELL_JOIN)
+    if len(cells) < _MIN_FORM_CELLS or len(cells) % 2 or not all(map(_form_label, cells[::2])):
+        return None
+    return cells
+
+
+def _pair_keeps_its_value(label: str, value: str) -> bool:
+    """Çifte yazılabilecek değer: dolu, harf ya da rakam taşıyor, iki nokta, satır sonu ve
+    parantezli birim yok (birimli değer "Torque: 25 (Nm)" satırın başındaysa doğrulamada öbür
+    değerlere gidebilir)."""
+    text = canon_chars(value)
+    return (
+        value != EMPTY_CELL
+        and any(ch.isalnum() for ch in text)
+        and ":" not in text
+        and "\n" not in value
+        and "\n" not in label
+        and not header_units(text, "")
+    )
+
+
+def _paired_in_second(label: str, value: str, second: Sequence[Sequence[str]]) -> bool:
+    """Çiftin kanıtı ikinci okumada: satırın yalnız bu iki hücresi ya da hücrenin tamamı.
+    Bitişik iki hücre kanıt değildir (kayıt tablosunun devamı da hücre hücre okunur)."""
+    pair = (_squash(label), _squash(value))
+    joined = pair[0] + pair[1]
+    for row in second:
+        filled = [_squash(cell) for cell in row if cell.strip()]
+        if tuple(filled) == pair or joined in filled:
+            return True
+    return False
+
+
+def _word_form(text: str) -> str:
+    """Sözcük karşılaştırma biçimi (" navy colour "): "Colour" etiketi "Navy Colour" değerinde
+    geçer, "Style" etiketi "Sportstyle" değerinde geçmez."""
+    return f" {' '.join(re.findall(r'[^\W_]+', canonical(text).casefold()))} "
+
+
+def _form_rows(
+    rows: Sequence[TableRow],
+    spans: Sequence[Sequence[tuple[int, int, int]]],
+    second: Sequence[Sequence[str]],
+) -> list[TableRow]:
+    """Kural 8: başlıksız yazılan form tablosunda ikinci okumanın da aynı çift olarak okuduğu
+    "etiket | değer" hücreleri "etiket: değer" yazılır; değer etiketinden ayrı düşmez.
+
+    Form tablosu: en az iki satır "etiket | değer" çiftlerinden oluşur; etiketler tabloda bir kez
+    geçer ve hiçbir değer hücresinde geçmez; birleşik hücre yok (alt satıra inen ya da yan yana
+    birleşik hücre çiftleri bir yer kaydırır). Kanıtı olmayan çift okunduğu gibi kalır; birimli
+    etiket taşıyan satır hiç eşlenmez (0050)."""
+    if not second or any(
+        end - start != 1 or down != 1 for row in spans for start, end, down in row
+    ):
+        return list(rows)
+    forms = {index: cells for index, row in enumerate(rows) if (cells := _form_cells(row))}
+    if len(forms) < _MIN_FORM_ROWS:
+        return list(rows)
+    labels = [_word_form(label) for cells in forms.values() for label in cells[::2]]
+    values = [_word_form(cell) for row in rows for cell in row.text.split(_CELL_JOIN)[1::2]]
+    if len(set(labels)) != len(labels) or any(lab in val for lab in labels for val in values):
+        return list(rows)
+    paired = list(rows)
+    for index, cells in forms.items():
+        parts: list[str] = []
+        for label, value in zip(cells[::2], cells[1::2], strict=True):
+            if _pair_keeps_its_value(label, value) and _paired_in_second(label, value, second):
+                parts.append(f"{label}: {value}")
+            else:
+                parts += [label, value]
+        paired[index] = replace(rows[index], text=_CELL_JOIN.join(parts))
+    return paired
+
+
 def _table_elements(
     content: str,
     location: SourceLocation,
@@ -1327,6 +1423,7 @@ def _table_elements(
         and all(down == 1 for _, _, down in spans[0])
     )
     own = [[canonical(text) for text in row] for row in html_rows(content, merged_down=False)]
+    second = row_marks.second if isinstance(row_marks, RowMarks) else ()
     if grid is not None:
         found: tuple[int, int] | None = (0, grid)
     else:
@@ -1336,10 +1433,14 @@ def _table_elements(
         header = _combined_header(rows, spans, first, last)
         parts = _side_by_side(header) if grid is not None else [(0, len(header))]
         grouped = [
-            *_grouped(
-                [with_empty_cells_marked(row) for row in own[:first]],
-                False,
-                [[r] for r in range(first)],
+            *_form_rows(
+                _grouped(
+                    [with_empty_cells_marked(row) for row in own[:first]],
+                    False,
+                    [[r] for r in range(first)],
+                ),
+                spans[:first],
+                second,
             ),
             *(
                 row
@@ -1357,8 +1458,14 @@ def _table_elements(
             rows, True, [[r] for r in range(len(rows))], _label_rows(rows, spans) - {0}
         )
     else:
-        grouped = _grouped(
-            [with_empty_cells_marked(row) for row in own], False, [[r] for r in range(len(rows))]
+        grouped = _form_rows(
+            _grouped(
+                [with_empty_cells_marked(row) for row in own],
+                False,
+                [[r] for r in range(len(rows))],
+            ),
+            spans,
+            second,
         )
     by_row = row_marks or {}
     covered = {source for row in grouped for source in row.sources}
