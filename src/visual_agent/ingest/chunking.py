@@ -278,6 +278,7 @@ def build_chunks(elements: Iterable[Element], meta: DocumentMeta) -> list[Chunk]
             section=section,
             location=_location(element, section),
             ocr_uncertain=tuple(dict.fromkeys((*element.ocr_uncertain, *section_uncertain))),
+            ocr_uncertain_cells=element.ocr_uncertain_cells,
             from_ocr=element.from_ocr,
             table_note=element.context,
         )

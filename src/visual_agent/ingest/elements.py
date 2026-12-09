@@ -65,6 +65,8 @@ class Element:
     """Başlığın düzeyi (1 en üst); biçim düzeyi bildirmiyorsa None."""
     context: str = ""
     """Bölüme eklenen öğeye özgü bağlam (tablo satırının bölüm etiketi ve tablo notu)."""
+    ocr_uncertain_cells: tuple[str, ...] = ()
+    """Tablo satırında işaretin hücreleri, satırda yazıldığı gibi; bilinmiyorsa boş."""
 
 
 def labeled_row(labels: Sequence[str], values: Sequence[str]) -> str:

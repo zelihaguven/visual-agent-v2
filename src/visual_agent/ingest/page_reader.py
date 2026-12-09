@@ -301,6 +301,9 @@ class RowMarks(dict[int, list[str]]):
     bound: Mapping[int, int] = {}
     """Öbür okumada aynı genişlikte tek satıra bağlanan satırlar ({satır no: öbür satır no});
     kesirde üçüncü okuma (`_third_reading`) hücreleri bunlarla karşılaştırır."""
+    cells: Mapping[int, frozenset[int]] = {}
+    """İşaretleri hücre hücre sayılan satırların uyuşmayan hücreleri ({satır no: sütun noları});
+    işaret parçada hücresine bağlanır (`_uncertain_cells`). Hizası doğrulanamayan satır yoktur."""
 
 
 def _row_key(cells: Sequence[str]) -> str:
@@ -413,6 +416,7 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
     marks.second = tuple(tuple(row) for row in other)
     signed: set[int] = set()
     bound: dict[int, int] = {}
+    cells: dict[int, frozenset[int]] = {}
     texts = [" ".join(row) for row in primary]
     for index in sorted(range(len(primary)), key=lambda i: not value_tokens(texts[i])):
         text = texts[index]
@@ -422,8 +426,11 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
                 marks[index] = sorted(set(words))
             continue
         aligned = len(matched) == 1 and len(other[matched[0]]) == len(primary[index])
-        mismatched = _cell_mismatches(primary[index], other[matched[0]]) if aligned else None
+        mismatched = None
         if aligned:
+            mismatched, columns = _cell_mismatches(primary[index], other[matched[0]])
+            if mismatched:
+                cells[index] = columns
             bound[index] = matched[0]
         if aligned and _sign_differs(primary[index], other[matched[0]]):
             signed.add(index)
@@ -433,6 +440,7 @@ def row_mismatches(primary: Sequence[Sequence[str]], other: Sequence[Sequence[st
             marks[index] = mismatched
     marks.signed = frozenset(signed)
     marks.bound = bound
+    marks.cells = cells
     return marks
 
 
@@ -455,13 +463,14 @@ def _sign_differs(row: Sequence[str], other: Sequence[str]) -> bool:
     )
 
 
-def _cell_mismatches(row: Sequence[str], other: Sequence[str]) -> list[str]:
+def _cell_mismatches(row: Sequence[str], other: Sequence[str]) -> tuple[list[str], frozenset[int]]:
     """Satır öbür okumada tek bir satıra ve aynı hücre sayısıyla bağlandıysa sayım hücre
     hücredir: uyuşmayan hücrenin uyuşmayan parçaları işaretlenir. Parça satırın uyuşan bir
     hücresinde de geçiyorsa ("13 3/4" yanlış, "14 3/4" doğru: ortak "3/4") işaret uyuşmayan
     hücrenin bitişik değer yazımıdır ("13 3/4"): doğru hücre gizlenmez.
     Yazım bitişik değilse parçanın kendisi işaretlenir (fazla gizler, eksik değil).
-    Hizası doğrulanamayan satır (`row_mismatches`) bugünkü gibi parça parça sayılır."""
+    Hizası doğrulanamayan satır (`row_mismatches`) bugünkü gibi parça parça sayılır.
+    İkinci dönen: uyuşmayan hücrelerin sütun noları."""
     wrong = [count_mismatches(cell, second) for cell, second in zip(row, other, strict=True)]
     agreed = {
         t for cell, bad in zip(row, wrong, strict=True) if not bad for t in value_tokens(cell)
@@ -475,7 +484,7 @@ def _cell_mismatches(row: Sequence[str], other: Sequence[str]) -> list[str]:
         joined = f" {' '.join(_words(cell))} "
         whole = len(values) > 1 and f" {spelled} " in joined
         found |= {spelled if whole and token in agreed else token for token in bad}
-    return sorted(found)
+    return sorted(found), frozenset(c for c, bad in enumerate(wrong) if bad)
 
 
 SecondReader = Callable[[Image.Image], str]
@@ -1375,25 +1384,53 @@ def _table_elements(
         block = row_marks is None or any(source in ambiguous for source in sources)
         return [*(tokens if block else ()), *header_tokens]
 
-    return [
-        Element(
-            ElementKind.TABLE_ROW,
-            row.text,
-            location,
-            from_ocr=True,
-            # Bölüm etiketi ve tablo notu satırın bağlamına girer; değerleri de satıra bağlanır.
-            ocr_uncertain=_uncertain(
-                f"{row.text} {row.context}",
-                list(
-                    dict.fromkeys(
-                        [*shared(row.sources), *(t for r in row.sources for t in by_row.get(r, ()))]
-                    )
-                ),
-            ),
-            context=row.context,
+    elements = []
+    for row in grouped:
+        common = shared(row.sources)
+        # Bölüm etiketi ve tablo notu satırın bağlamına girer; değerleri de satıra bağlanır.
+        uncertain = _uncertain(
+            f"{row.text} {row.context}",
+            list(dict.fromkeys([*common, *(t for r in row.sources for t in by_row.get(r, ()))])),
         )
-        for row in grouped
-    ]
+        elements.append(
+            Element(
+                ElementKind.TABLE_ROW,
+                row.text,
+                location,
+                from_ocr=True,
+                ocr_uncertain=uncertain,
+                context=row.context,
+                ocr_uncertain_cells=() if common else _uncertain_cells(row, rows, row_marks),
+            )
+        )
+    return elements
+
+
+def _uncertain_cells(
+    row: TableRow, rows: Sequence[Sequence[str]], row_marks: Mapping[int, Sequence[str]] | None
+) -> tuple[str, ...]:
+    """Satırın işaretli hücreleri, satırda yazıldığı gibi ("Tol (-): -1 1/4"): işaretin hücresi
+    yalnız hizası doğrulanan satırın hücre hücre sayımından bilinir (`RowMarks.cells`). Satırın
+    bir kaynak satırı işaretli ama hücresi bilinmiyorsa, ya da hücre satırın yazımında
+    bulunamazsa boş: doğrulayıcı bugünkü gibi bütün satırın işaretine bakar. Aynı metin birden
+    çok hücrede geçiyorsa hepsi işaretlenir (fazla gizler, eksik değil)."""
+    if not isinstance(row_marks, RowMarks):
+        return ()
+    parts = row.text.split(" | ")
+    found: list[str] = []
+    for source in row.sources:
+        if not row_marks.get(source):
+            continue
+        columns = row_marks.cells.get(source)
+        if columns is None:
+            return ()
+        for column in sorted(columns):
+            cell = rows[source][column].strip() if column < len(rows[source]) else ""
+            hits = [part for part in parts if cell and (part == cell or part.endswith(f": {cell}"))]
+            if not hits:
+                return ()
+            found += hits
+    return tuple(dict.fromkeys(found))
 
 
 def page_elements(

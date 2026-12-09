@@ -1,6 +1,7 @@
 """Model cevabının kaynaklara karşı öğe öğe denetimi."""
 
 import re
+from collections import Counter
 from collections.abc import Mapping
 
 from visual_agent.domain.answer import (
@@ -124,21 +125,148 @@ def code_source_number(item: ModelItem, sources: Sources) -> int | None:
     return None
 
 
-def _ocr_problems(item: ModelItem, sources: Sources) -> list[str]:
+def _ocr_problems(item: ModelItem, sources: Sources, asked: str = "") -> list[str]:
     """Belirsiz okunan değer ne alıntıda ne cümlede geçebilir: satırın bağlamından ya da
     başlıktan gelen kod alıntılanmadan cümleye yazılabiliyor (satır bağlamı ve bölüm adı
-    cümlenin teknik adlarına izin verir)."""
+    cümlenin teknik adlarına izin verir). Tek istisna: işaretin hücresi okumada biliniyorsa ve
+    yalnız alıntıda geçiyorsa (`_certain_cells_carry`)."""
     numbers = [quote.source_no for quote in item.quotes]
     if item.code_source_no is not None:
         numbers.append(item.code_source_no)
-    tokens = {
-        token for number in numbers if number in sources for token in sources[number].ocr_uncertain
-    }
     texts = [normalize(text) for text in (item.text, *(quote.text for quote in item.quotes))]
-    uncertain = sorted(
-        token for token in tokens if any(contains_token(text, normalize(token)) for text in texts)
+    uncertain: set[str] = set()
+    for number in dict.fromkeys(numbers):
+        source = sources.get(number)
+        if source is None:
+            continue
+        found = {
+            token
+            for token in source.ocr_uncertain
+            if any(contains_token(text, normalize(token)) for text in texts)
+        }
+        if found and not _certain_cells_carry(item, source, asked):
+            uncertain |= found
+    return [f"OCR değeri belirsiz: {sorted(uncertain)}"] if uncertain else []
+
+
+_VALUE_RE = re.compile(r"\d+(?:[.,]\d+)*(?:\s+\d+/\d+|/\d+)?")
+_STANDALONE_VALUE_RE = re.compile(rf"(?<![^\W\d_]){_VALUE_RE.pattern}(?![^\W\d_])")
+_NUMERIC_CELL_RE = re.compile(r"[\d\s.,/%+±<>≤≥-]*\d[\d\s.,/%+±<>≤≥-]*")
+_NUMBER_STEMS = re.findall(
+    r"\S+",
+    "bir iki üç dört beş altı yedi sekiz dokuz on yirmi otuz kırk elli altmış yetmiş seksen"
+    " doksan yüz bin milyon buçuk çeyrek yarım eksi artı negatif one two three four five six"
+    " seven eight nine ten eleven twelve twenty thirty forty fifty sixty seventy eighty ninety"
+    " hundred thousand million half quarter minus plus negative",
+)
+"""Sayının ya da işaretin yazıyla söylenişinin başları: muafiyet bunları içeren cümlede
+uygulanmaz (yazıyla söylenen değer sayı denetimine girmez; "eksi bir çeyrek")."""
+
+
+def _values(text: str, pattern: re.Pattern[str] = _VALUE_RE) -> list[str]:
+    """Metindeki sayısal değerler, işaretsiz: "-1 1/4" → "1 1/4", "3,201-10,000" → iki değer."""
+    found = []
+    for match in pattern.finditer(canon_chars(text)):
+        whole, _, fraction = match.group(0).partition(" ")
+        number = canonical_number(whole) if "/" not in whole else whole
+        found.append(f"{number} {fraction.strip()}".strip())
+    return found
+
+
+def _magnitudes(value: str) -> set[str]:
+    """Belirsiz hücre değerinin bütünü ve parçaları ("1 1/4" → "1 1/4", "1", "1/4")."""
+    found = _values(value)
+    digits = {canonical_number(n) for v in found for n in re.findall(r"\d+", v)}
+    return {*found, *(part for v in found for part in v.split()), *digits}
+
+
+def _starts_with_stem(text: str, stems: list[str]) -> bool:
+    words = re.findall(r"[^\W\d_]+", turkish_lower(text))
+    return any(word.startswith(stem) for word in words for stem in stems)
+
+
+def _certain_cells_carry(item: ModelItem, source: PromptSource, asked: str) -> bool:
+    """Belirsiz işaret yalnız alıntıda, komşu bir hücrede (0054'ün okuma yolu; günlük 2704:
+    satırın tolerans hücresi belirsiz, sorulan beden hücresi kesin). Hepsi tutmalı, yoksa
+    bugünkü gibi gizlenir:
+    - işaretin hücreleri okumada biliniyor ve satırın her işareti bu hücrelerde;
+    - işaretli her hücre sayısal bir değer hücresi ("Başlık: sayı"), satırın ilk hücresi değil
+      (satır adı ve etiket belirsizse gizler);
+    - hiçbir belirsiz sözcük cümlede yok; cümle ve soru sayıyı yazıyla söylemiyor, cümle işaretli
+      hücrenin başlığını anmıyor;
+    - cümlenin her sayısı ya belgenin adında ya da bu kaynağın alıntılanmış kesin hücrelerinde, o
+      hücrenin başlığı cümlede anılarak geçiyor; kaç kez söylendiyse en az o kadar hücrede;
+    - cümledeki ve sorudaki hiçbir sayı işaretli hücrenin değeri ya da onun bir parçası değil;
+      sorunun her sayısı kaynağın kesin hücrelerinde ya da belgenin adında (satırı belirsiz bir
+      hücreyle seçen soru; "5000 adetlik lot", aralık belirsiz)."""
+    cells = source.ocr_uncertain_cells
+    if not (cells and source.is_table_row) or item.code_source_no == source.number:
+        return False
+    marked_cells = {normalize(cell) for cell in cells}
+    sentence = normalize(item.text)
+    if any(
+        contains_token(sentence, normalize(token))
+        or not any(contains_token(cell, normalize(token)) for cell in marked_cells)
+        for token in source.ocr_uncertain
+    ):
+        return False
+    rows = [_CELL_SPLIT.split(line) for line in source.text.splitlines() if line.strip()]
+    headers = _value_cell_headers(cells, {normalize(parts[0]) for parts in rows})
+    if headers is None or _starts_with_stem(f"{item.text} {asked}", _NUMBER_STEMS):
+        return False
+    words = [w for header in headers for w in re.findall(r"[^\W\d_]{2,}", turkish_lower(header))]
+    if _starts_with_stem(item.text, words):
+        return False
+    marked = {value for cell in cells for value in _magnitudes(cell.rpartition(": ")[2])}
+    certain = [part for parts in rows for part in parts if normalize(part) not in marked_cells]
+    named = f"{source.title} {source.context}"
+    known = set(_values(" ".join([*certain, named])))
+    return (
+        not marked.intersection(_values(item.text))
+        and all(value not in marked and value in known for value in _values(asked))
+        and _said_values_backed(item, source.number, certain, set(_values(named)))
     )
-    return [f"OCR değeri belirsiz: {uncertain}"] if uncertain else []
+
+
+def _value_cell_headers(cells: tuple[str, ...], firsts: set[str]) -> list[str] | None:
+    """İşaretli hücrelerin başlıkları; hücre sayısal değer hücresi değilse ("Başlık: sayı") ya
+    da satırın ilk hücresiyse (satır adı) None."""
+    headers = []
+    for cell in cells:
+        header, _, value = cell.rpartition(": ")
+        if not header.strip() or not _NUMERIC_CELL_RE.fullmatch(value.strip()):
+            return None
+        if normalize(cell) in firsts:
+            return None
+        headers.append(header.rpartition(" > ")[2])
+    return headers
+
+
+def _said_values_backed(
+    item: ModelItem, number: int, certain: list[str], in_name: set[str]
+) -> bool:
+    """Cümlenin belgenin adında olmayan her sayısı, bu kaynağın alıntılanmış kesin hücrelerinde
+    başlığı cümlede anılarak ve söylendiği kadar kez geçer; böyle en az bir sayı vardır (cümlede
+    sayı yoksa değeri taşıyan hücre belirlenemez)."""
+    sentence = normalize(item.text)
+    quoted = [normalize(quote.text) for quote in item.quotes if quote.source_no == number]
+    available: Counter[str] = Counter()
+    labels: dict[str, set[str]] = {}
+    for part in certain:
+        if not any(normalize(part) in quote for quote in quoted):
+            continue
+        header, _, value = part.rpartition(": ")
+        for found in _values(value):
+            available[found] += 1
+            labels.setdefault(found, set()).add(header.rpartition(" > ")[2])
+    said = Counter(
+        value for value in _values(item.text, _STANDALONE_VALUE_RE) if value not in in_name
+    )
+    return bool(said) and all(
+        available[value] >= times
+        and any(label and contains_token(sentence, normalize(label)) for label in labels[value])
+        for value, times in said.items()
+    )
 
 
 def _absence_problems(item: ModelItem, language: str) -> list[str]:
@@ -392,8 +520,8 @@ def verify_item(
     if item.code_source_no is not None and code_source is None:
         problems.append(f"kod kaynağı [{item.code_source_no}] geçersiz")
     evidence = _evidence(item, sources, code_source)
-    problems += _ocr_problems(item, sources)
     user = f"{qualifiers.asked} {qualifiers.previous}"
+    problems += _ocr_problems(item, sources, user)
     problems += _token_problems(item, evidence, sources, language, user)
     problems += _tolerance_problems(item.text, " ".join(text for text, _ in evidence))
     problems += _absence_problems(item, language)

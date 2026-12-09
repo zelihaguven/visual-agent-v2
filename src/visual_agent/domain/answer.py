@@ -76,6 +76,8 @@ class PromptSource(_Frozen):
     text: str
     context: str = ""
     ocr_uncertain: tuple[str, ...] = ()
+    ocr_uncertain_cells: tuple[str, ...] = ()
+    """Tablo satırında işaretli hücreler; boşsa işaretin hücresi bilinmiyor."""
     is_code: bool = False
     is_table_row: bool = False
     """Tablo satırı tek bir ölçüye aittir; satırdaki kod o satırın değerini tanımlar."""

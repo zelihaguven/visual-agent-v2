@@ -57,6 +57,8 @@ class Chunk(FrozenModel):
     section: str = ""
     location: SourceLocation
     ocr_uncertain: tuple[str, ...] = ()
+    ocr_uncertain_cells: tuple[str, ...] = ()
+    """Tablo satırında işaretli hücreler ("Tol (-): -1 1/4"); boşsa işaretin hücresi bilinmiyor."""
     from_ocr: bool = False
     table_note: str = ""
     """Tablo satırının bağlı olduğu tablo notu ve bölüm etiketi (bölüm adında da geçer)."""

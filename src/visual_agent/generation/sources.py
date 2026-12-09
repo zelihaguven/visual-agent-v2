@@ -28,6 +28,7 @@ def to_prompt_sources(
             text=hit.chunk.text,
             context=f"{hit.chunk.title} {hit.chunk.section}".strip(),
             ocr_uncertain=hit.chunk.ocr_uncertain,
+            ocr_uncertain_cells=hit.chunk.ocr_uncertain_cells,
             is_code=hit.chunk.kind is ChunkKind.CODE,
             is_table_row=hit.chunk.kind is ChunkKind.TABLE_ROW,
             from_ocr=hit.chunk.from_ocr,

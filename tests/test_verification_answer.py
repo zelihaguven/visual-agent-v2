@@ -15,6 +15,7 @@ from visual_agent.domain.answer import (
 )
 from visual_agent.verification.answer import ABSENCE_CLAIM, verify_answer, verify_item
 from visual_agent.verification.qualifier import build_qualifiers, table_labels
+from visual_agent.verification.text import contains_token, normalize
 
 ROW = "İç paça | M: 76,5 | Tolerans: 0,5"
 SOURCES = {
@@ -2265,3 +2266,124 @@ def test_row_selected_by_an_uncertain_range_stays_hidden() -> None:
     row = "Level: II | Lot Size: 3,201-10,000 | Sample: 200"
 
     assert _ocr_hidden("Sample 200.", row, ("3,201-10,000",), asked="5000 adetlik lot için sample?")
+
+
+# --- Belirsiz işaret okumada hücresine bağlı (V2): işaret yalnız komşu kesin olmayan hücredeyse
+# ve cümle yalnız kesin hücrelerin değerini söylüyorsa gizlemez. Yukarıdaki koruma girdileri
+# okuyucunun bağlayacağı hücrelerle de gizli kalmalı. ---
+def _bound_cells(row: str, uncertain: tuple[str, ...]) -> tuple[str, ...]:
+    """Okuyucunun bağlayabileceği en dar hücreler: belirsiz sözcüğü taşıyan her hücre."""
+    parts = [part for line in row.splitlines() for part in line.split(" | ")]
+    return tuple(
+        part
+        for part in parts
+        if any(contains_token(normalize(part), normalize(t)) for t in uncertain)
+    )
+
+
+def _ocr_hidden_by_cell(
+    text: str,
+    row: str,
+    uncertain: tuple[str, ...],
+    quote: str | None = None,
+    asked: str = "",
+    cells: tuple[str, ...] | None = None,
+    title: str = "6026417-SS28-6026417-US-T",
+) -> bool:
+    source = PromptSource(
+        number=1,
+        text=row,
+        ocr_uncertain=uncertain,
+        ocr_uncertain_cells=_bound_cells(row, uncertain) if cells is None else cells,
+        from_ocr=True,
+        is_table_row=True,
+        title=title,
+    )
+    sources = {1: source}
+    check = verify_item(
+        item(text, quote=quote or row), sources, "tr", build_qualifiers(sources, asked)
+    )
+    return any(OCR_PROBLEM in problem for problem in check.problems)
+
+
+def _protection_inputs() -> list[tuple[str, str, tuple[str, ...], str | None, str]]:
+    """0054'ün koruma girdileri (yukarıdaki parametreler, değiştirilmeden)."""
+    found: list[tuple[str, str, tuple[str, ...], str | None, str]] = []
+    for test, width in (
+        (test_uncertain_mark_on_the_value_its_label_or_the_row_name_still_hides, 4),
+        (test_review_inputs_stay_hidden_by_the_uncertain_mark, 5),
+        (test_second_review_inputs_stay_hidden_by_the_uncertain_mark, 3),
+    ):
+        for mark in test.__dict__["pytestmark"]:
+            if mark.name == "parametrize":
+                for case in mark.args[1]:
+                    full = (*case, *((None,) if width == 3 else ()), *(("",) if width < 5 else ()))
+                    found.append(full)
+    found.append(
+        (
+            "Sample size 5.",
+            "Plan: Normal | Lot Size: 91 | Sample Size: 5",
+            ("91",),
+            None,
+            "Lot 91 için sample size?",
+        )
+    )
+    found.append(
+        (
+            "Sample 200.",
+            "Level: II | Lot Size: 3,201-10,000 | Sample: 200",
+            ("3,201-10,000",),
+            None,
+            "5000 adetlik lot için sample?",
+        )
+    )
+    return found
+
+
+def test_protection_inputs_stay_hidden_when_the_mark_is_bound_to_its_cell() -> None:
+    inputs = _protection_inputs()
+
+    shown = [case for case in inputs if not _ocr_hidden_by_cell(*case[:4], asked=case[4])]
+
+    assert len(inputs) == 43
+    assert shown == []
+
+
+def test_certain_size_value_shows_when_the_mark_is_bound_to_the_tolerance_cell() -> None:
+    """Günlük 2704 (F3): okuma işareti "Tol (-)" hücresine bağladı; beden hücresi kesin."""
+    asked = "6026417 şortta MD bedende ön ağ kaç?"
+
+    assert not _ocr_hidden_by_cell(
+        "6026417 şortta MD bedende ön ağ 12 1/4'tür.", RISE_ROW, _RISE_MARKS, RISE_QUOTE, asked
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "row", "uncertain", "asked", "cells"),
+    [
+        # Hücresi bilinmiyor (okuma bağlayamadı) ya da bir işaret bağlı hücrelerin dışında.
+        ("MD bedende ön ağ 12 1/4", RISE_ROW, _RISE_MARKS, _MD, ()),
+        ("MD bedende ön ağ 12 1/4", RISE_ROW, ("-1 1/4", "Rise"), _MD, ("Tol (-): -1 1/4",)),
+        # İşaretli hücre değer hücresi değil: harfli hücre ya da başlıksız hücre.
+        ("MD 12 1/4", "Model: A1 | Tol: -1 1/4 | MD: 12 1/4", ("A1",), _MD, None),
+        ("MD 12 1/4", "A | -1 1/4 | MD: 12 1/4", ("-1 1/4",), _MD, None),
+        # Cümle işaretli hücrenin sütununu anıyor ya da sayıyı yazıyla söylüyor.
+        ("MD ön ağ 12 1/4, toleransı da var.", RISE_ROW, _RISE_MARKS, _MD, None),
+        ("MD ön ağ 12 1/4, alt sınır bir çeyrek.", RISE_ROW, _RISE_MARKS, _MD, None),
+        ("MD ön ağ 12 1/4.", RISE_ROW, _RISE_MARKS, "Ön ağ, eksi toleransla?", None),
+        # Değerin hücresinin başlığı cümlede yok; değer kesin hücrelerden fazla söyleniyor.
+        ("Ön ağ 12 1/4.", RISE_ROW, _RISE_MARKS, _MD, None),
+        ("MD ön ağ 12 1/4, yine 12 1/4.", RISE_ROW, _RISE_MARKS, _MD, None),
+        # Cümlede belgenin adındakinden başka sayı yok.
+        ("6026417 için ön ağ tabloda.", RISE_ROW, _RISE_MARKS, _MD, None),
+        # Sorunun sayısı satırın kesin hücrelerinde ya da belgenin adında değil.
+        ("MD ön ağ 12 1/4.", RISE_ROW, _RISE_MARKS, "Lot 7 için MD ön ağ?", None),
+        # Kesin hücre alıntıda değil (alıntı satırın başında kesilmiş).
+        ("LG ön ağ 12 5/8.", RISE_ROW, _RISE_MARKS, "LG ön ağ?", None),
+    ],
+)
+def test_bound_mark_still_hides_unless_every_condition_holds(
+    text: str, row: str, uncertain: tuple[str, ...], asked: str, cells: tuple[str, ...] | None
+) -> None:
+    quote = RISE_ROW.partition(" | MD: ")[0] if "LG" in text else None
+    assert _ocr_hidden_by_cell(text, row, uncertain, quote, asked, cells)

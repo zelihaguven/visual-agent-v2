@@ -28,6 +28,7 @@ from visual_agent.ingest.elements import (
     CLOUD_OUTAGE_MARK,
     INGEST_PROGRESS,
     CloudOutage,
+    Element,
     ElementKind,
 )
 from visual_agent.ingest.external import ReaderUnavailable
@@ -2783,3 +2784,72 @@ def test_an_upper_header_row_with_two_names_is_not_a_band() -> None:
     assert page_reader._bands([["", "", "Coaching and Control", ""]])
     assert not page_reader._bands([["POM", "LG A", ""]])
     assert not page_reader._bands([["Style #", "6013448", ""]])
+
+
+# --- Belirsiz işaret hücresiyle (V2, 0054'ün okuma yolu): hizası doğrulanan satırda işaret
+# hücresine bağlanır; bilinmiyorsa boş kalır ve doğrulayıcı bugünkü gibi davranır. ---
+_RISE = (
+    "<table><tr><td>Dim</td><td>Tol (-)</td><td>Tol (+)</td><td>MD</td><td>LG</td></tr>"
+    "<tr><td>RS005 Front Rise</td><td>-1 1/4</td><td>1/4</td><td>12 1/4</td><td>12 5/8</td></tr>"
+    "<tr><td>DE141 Bottom Hem</td><td>-1/8</td><td>1/8</td><td>3 3/4</td><td>3 3/4</td></tr>"
+    "</table>"
+)
+
+
+def _rise_rows(second: str) -> list[Element]:
+    marks = page_reader.row_mismatches(page_reader.html_rows(_RISE), page_reader.text_rows(second))
+    rows = page_elements(
+        _page([_block(0, "table", _RISE)]), 1, (5.0, 9.0), {}, tables={(0, 0): marks}
+    )
+    return [row for row in rows if row.kind is ElementKind.TABLE_ROW]
+
+
+def test_mark_of_an_aligned_row_is_bound_to_its_cell() -> None:
+    """Günlük 2704: tolerans hücresi iki okumada ayrı ("-1 1/4" / "-1/4"), beden hücresi aynı."""
+    rows = _rise_rows(
+        "Dim | Tol (-) | Tol (+) | MD | LG\n"
+        "RS005 Front Rise | -1/4 | 1/4 | 12 1/4 | 12 5/8\n"
+        "DE141 Bottom Hem | -1/8 | 1/8 | 3 3/4 | 3 3/4"
+    )
+
+    rise = next(row for row in rows if "RS005" in row.text)
+    assert rise.ocr_uncertain
+    assert rise.ocr_uncertain_cells == ("Tol (-): -1 1/4",)
+    hem = next(row for row in rows if "DE141" in row.text)
+    assert hem.ocr_uncertain == hem.ocr_uncertain_cells == ()
+
+
+def test_value_cells_read_differently_are_all_marked() -> None:
+    """Günlük 2708 (DE141): beden hücreleri "3 3/4", görüntüde "¾"; aynı metinli bütün hücreler
+    işaretli kalır, değer gösterilmez."""
+    rows = _rise_rows(
+        "Dim | Tol (-) | Tol (+) | MD | LG\n"
+        "RS005 Front Rise | -1 1/4 | 1/4 | 12 1/4 | 12 5/8\n"
+        "DE141 Bottom Hem | -1/8 | 1/8 | 3/4 | 3/4"
+    )
+
+    hem = next(row for row in rows if "DE141" in row.text)
+    assert hem.ocr_uncertain_cells == ("MD: 3 3/4", "LG: 3 3/4")
+
+
+def test_mark_without_a_known_cell_leaves_the_cells_empty() -> None:
+    """Satır öbür okumada eşlenemiyor (hücre sayısı farklı): işaret satırın, hücresi bilinmiyor."""
+    rows = _rise_rows(
+        "Dim | Tol (-) | Tol (+) | MD | LG\n"
+        "RS005 Front Rise | -1/4 | 1/4 | 12 1/4\n"
+        "DE141 Bottom Hem | -1/8 | 1/8 | 3 3/4 | 3 3/4"
+    )
+
+    rise = next(row for row in rows if "RS005" in row.text)
+    assert rise.ocr_uncertain and rise.ocr_uncertain_cells == ()
+
+
+def test_mark_of_the_header_leaves_the_cells_empty() -> None:
+    """Başlıktaki işaret bütün tabloya uygulanır; satırın hücresine bağlanmaz."""
+    rows = _rise_rows(
+        "Dim | Tol (-) | Tol (+) | MO | LG\n"
+        "RS005 Front Rise | -1/4 | 1/4 | 12 1/4 | 12 5/8\n"
+        "DE141 Bottom Hem | -1/8 | 1/8 | 3 3/4 | 3 3/4"
+    )
+
+    assert all(row.ocr_uncertain_cells == () for row in rows)
