@@ -186,7 +186,6 @@ Karar bekleyenlerin listesi [00_durum.md](00_durum.md)'de. Bu bölümün 2026-12
 - Çeviri düşmesi hep zaman aşımı (2026-11-26 sayımı): günlükteki 2.194 kaydın 129'unda `translation_failed`; 128'inde arama 1,5 sn sınırına kadar bekledi (126'sı 18–19 Kasım, 115'inde yardımcı model hiç cevap vermedi), 1'inde (#2194) çeviri niyet adımıyla birlikte başladığı için toplam çağrı sınırı aştı (`TimeoutError`). Hata kaynaklı düşme yok. Düşünce Türkçe sorgu İngilizce belgede kalıyor; S2'nin 3. koşusu bu yüzden "bulunamadı" oldu.
 - GPT-OSS 120B ve GLM 5.3 Flash isteklerimize cevap vermedi; istemci uyumsuzluğu çözülürse hız için yeniden ölçülebilir.
 - İnceleme notu (main'de de var, yeniden üretilmedi): yedek sağlayıcıya geçişte ilk denemenin hâlâ hakemde olan cümlesi son denemede yalnız son doğrulamadan geçerse, iptal edilmekte olan hakem görevi beklenir ve soru hata ile düşebilir (`steps.py`, `JudgeRun.start`). Sonuç gösterim değil, çökme.
-- **Karar bekliyor, ses yüklemesi geçici dosyaya düşebilir (2026-12-08, ICM denetimi):** uygulama kodu sesi diske yazmıyor; ama ses `UploadFile` ile geliyor ve Starlette 1 MB'ı aşan yüklemeyi geçici dosyada tutuyor, sınırımız 5 MB (`apps/api/voice.py:35`, `:286`). README ve `voice/client.py` metni buna göre yumuşatıldı. Kod tarafı (yüklemeyi bellekte tutmak ya da sınırı 1 MB'a indirmek) ekip kararı.
 
 ## V2 dışı
 

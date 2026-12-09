@@ -4,7 +4,7 @@
 
 Durum: belge yükleme, işleme, kaynaklı soru-cevap, sohbet bağlamı, ses ve web arayüzü çalışıyor. Giriş, yetki, sunucu ve dağıtım ekibin işi ([0036](docs/kararlar/altyapi.md#karar-0036)). Güncel durum: [docs/00_durum.md](docs/00_durum.md).
 
-Mikrofon tarayıcıda yalnız `localhost` ya da HTTPS üzerinden açılır. Ağdaki tabletlerden kullanmak için uygulama HTTPS arkasında yayınlanmalıdır. Uygulama sesi diske yazmaz; 1 MB üstü yüklemeyi Starlette geçici dosyada tutabilir; konuşma modelleri `VA_STT_MODEL`, `VA_TTS_MODEL` ve `VA_TTS_VOICE` ile değiştirilir.
+Mikrofon tarayıcıda yalnız `localhost` ya da HTTPS üzerinden açılır. Ağdaki tabletlerden kullanmak için uygulama HTTPS arkasında yayınlanmalıdır. Uygulama sesi diske yazmaz: kayıt ham gövde olarak gelir ve yalnız bellekte okunur (en çok 5 MB); konuşma modelleri `VA_STT_MODEL`, `VA_TTS_MODEL` ve `VA_TTS_VOICE` ile değiştirilir.
 
 ## Yerel kurulum
 

@@ -4,6 +4,7 @@ API ve işçi ayrı süreç olabilir: dosya WAL kipinde açılır, kilitli dosya
 """
 
 import asyncio
+import hashlib
 import json
 import sqlite3
 from collections.abc import Callable, Sequence
@@ -41,6 +42,8 @@ class StoredDocument(FrozenModel):
     """Konu adlandırıcının verdiği ad; grubu seçilmeden yüklenen belgenin grubu olur."""
     group: str | None = None
     """Belge grubu: yüklerken kullanıcı seçer; seçmediyse konu adı. Panel buna göre gruplar."""
+    content_sha256: str | None = None
+    """Yüklenen dosyanın SHA-256 özeti: "Bu belge zaten var" adına değil içeriğe bakar."""
 
 
 _SCHEMA = f"""
@@ -68,9 +71,9 @@ CREATE INDEX IF NOT EXISTS chunks_doc_idx ON chunks (doc_id, position);
 """
 _COLUMNS = (
     "doc_id, title, filename, status, stored_path, language, display_pdf, report, error, topic,"
-    " doc_group"
+    " doc_group, content_sha256"
 )
-_ADDED_COLUMNS = {"topic": "TEXT", "doc_group": "TEXT"}
+_ADDED_COLUMNS = {"topic": "TEXT", "doc_group": "TEXT", "content_sha256": "TEXT"}
 """Sonradan eklenen sütunlar: var olan veritabanına açılışta eklenir."""
 _FILLED_FROM = {"doc_group": "topic"}
 """Eklenirken bir kez başka sütundan doldurulan sütunlar (grup, bugünkü konudan).
@@ -107,6 +110,27 @@ def _add_missing_columns(connection: sqlite3.Connection) -> None:
             connection.execute(f"ALTER TABLE documents ADD COLUMN {name} {kind}")
             if name in _FILLED_FROM:
                 connection.execute(f"UPDATE documents SET {name} = {_FILLED_FROM[name]}")  # noqa: S608
+
+
+def file_sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def _fill_content_digests(connection: sqlite3.Connection, storage: Path) -> None:
+    """Özet sütunundan önce yüklenmiş belgelerin özeti saklanan dosyalarından bir kez
+    hesaplanır (yeniden işleme yok). Dosyası olmayan kaydın özeti boş kalır: o belge içerikle
+    eşleşmez."""
+    rows = connection.execute(
+        "SELECT doc_id, stored_path FROM documents WHERE content_sha256 IS NULL"
+    ).fetchall()
+    for row in rows:
+        path = storage / row["stored_path"]
+        if path.is_file():
+            connection.execute(
+                "UPDATE documents SET content_sha256 = ? WHERE doc_id = ?",
+                (file_sha256(path), row["doc_id"]),
+            )
 
 
 def _to_chunk(payload: str) -> Chunk:
@@ -170,8 +194,9 @@ class DocumentRepository:
     async def migrate(self) -> None:
         await self._db.migrate(_SCHEMA)
         await self._db.run(_add_missing_columns)
-        if self._storage is not None:
+        if (storage := self._storage) is not None:
             await self._db.run(lambda connection: _transaction(connection, _relocate_paths))
+            await self._db.run(lambda connection: _fill_content_digests(connection, storage))
 
     def _stored(self, path: str | None, doc_id: str) -> str | None:
         if path is None or self._storage is None:
@@ -197,6 +222,7 @@ class DocumentRepository:
             error=row["error"],
             topic=row["topic"],
             group=row["doc_group"],
+            content_sha256=row["content_sha256"],
         )
 
     async def topics(self) -> list[str]:
@@ -270,9 +296,8 @@ class DocumentRepository:
     async def create_document(self, document: StoredDocument) -> None:
         await self._db.run(
             lambda connection: connection.execute(
-                "INSERT INTO documents"
-                " (doc_id, title, filename, status, stored_path, language, doc_group)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO documents (doc_id, title, filename, status, stored_path, language,"
+                " doc_group, content_sha256) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     document.doc_id,
                     document.title,
@@ -281,6 +306,7 @@ class DocumentRepository:
                     self._stored(document.stored_path, document.doc_id),
                     document.language,
                     document.group,
+                    document.content_sha256,
                 ),
             )
         )
@@ -293,6 +319,17 @@ class DocumentRepository:
             ).fetchall()
         )
         return [self._document(row) for row in rows]
+
+    async def find_by_content(self, digest: str) -> StoredDocument | None:
+        """Aynı içerikteki ilk yüklenen belge (silinmekte olan sayılmaz)."""
+        row = await self._db.run(
+            lambda connection: connection.execute(
+                f"SELECT {_COLUMNS} FROM documents WHERE content_sha256 = ? AND {_VISIBLE}"  # noqa: S608
+                " ORDER BY created_at, rowid LIMIT 1",
+                (digest,),
+            ).fetchone()
+        )
+        return self._document(row) if row else None
 
     async def get_document(self, doc_id: str) -> StoredDocument | None:
         row = await self._db.run(

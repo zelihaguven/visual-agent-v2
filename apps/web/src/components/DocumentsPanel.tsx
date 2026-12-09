@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type Ref } from "react";
 
 import {
+  DuplicateDocumentError,
   deleteDocument,
   listDocuments,
   reprocessDocument,
@@ -34,18 +35,6 @@ const STATUS_LABELS: Record<DocumentInfo["status"], string | null> = {
 };
 // Bu kadar ya da daha az belgeli grup açık başlar; kalabalık grup başlığıyla gelir.
 const OPEN_GROUP_LIMIT = 10;
-
-/** Dosya adları büyük-küçük harf, baştaki/sondaki boşluk ve Unicode biçimi (NFC/NFD) farkı
- * olmadan karşılaştırılır. Türkçe ve genel küçük harf kuralının ikisi de denenir: "INVOICE" ile
- * "invoice" de, "IŞIK" ile "ışık" da aynı addır. */
-function sameFileName(a: string, b: string): boolean {
-  const forms = (name: string) => {
-    const base = name.trim().normalize("NFC");
-    return [base.toLowerCase(), base.toLocaleLowerCase("tr")];
-  };
-  const [left, right] = [forms(a), forms(b)];
-  return left.some((form, index) => form === right[index]);
-}
 
 function isPending(document: DocumentInfo): boolean {
   return document.status === "queued" || document.status === "processing";
@@ -123,7 +112,8 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
   const [hasLoaded, setHasLoaded] = useState(false);
   const [pending, setPending] = useState<PendingAction | null>(null);
   // Yüklü bir belgeyle aynı adı taşıyan dosya: yüklemeden önce sorulur.
-  const [duplicate, setDuplicate] = useState<File | null>(null);
+  // Sunucu aynı içerikte (SHA-256) yüklü belge buldu; ad karşılaştırılmaz.
+  const [duplicate, setDuplicate] = useState<{ file: File; existing: string } | null>(null);
   // Boş seçim: grubu sunucu verir (konu adı). Yeni grup seçilince adı ayrı yazılır.
   const [groupChoice, setGroupChoice] = useState("");
   const [newGroup, setNewGroup] = useState("");
@@ -195,20 +185,20 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
       setError(uploadLimitMessage());
       return;
     }
-    if (documents.some((document) => sameFileName(document.filename, file.name))) {
-      setDuplicate(file);
-      return;
-    }
     await upload(file);
   }
 
-  async function upload(file: File) {
+  async function upload(file: File, allowDuplicate = false) {
     setError(null);
     setIsUploading(true);
     try {
-      await uploadDocument(file, chosenGroup);
+      await uploadDocument(file, chosenGroup, allowDuplicate);
       await refresh();
     } catch (uploadError: unknown) {
+      if (uploadError instanceof DuplicateDocumentError) {
+        setDuplicate({ file, existing: uploadError.existing });
+        return;
+      }
       setError(uploadError instanceof Error ? uploadError.message : "Belge yüklenemedi.");
     } finally {
       setIsUploading(false);
@@ -238,7 +228,7 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
   function confirmDuplicate() {
     if (duplicate !== null) {
       setDuplicate(null);
-      void upload(duplicate);
+      void upload(duplicate.file, true);
     }
   }
 
@@ -358,8 +348,8 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
       )}
       {duplicate !== null && (
         <ConfirmDialog
-          title="Bu adla bir belge zaten var. Yine de eklensin mi?"
-          body={`"${duplicate.name}" ayrı bir belge olarak eklenir; mevcut belge değişmez.`}
+          title="Bu içerikte bir belge zaten var. Yine de eklensin mi?"
+          body={`"${duplicate.file.name}", yüklü "${duplicate.existing}" ile aynı içerikte. Ayrı bir belge olarak eklenir; mevcut belge değişmez.`}
           confirmLabel="Yine de Ekle"
           confirmIcon="plus"
           onConfirm={confirmDuplicate}

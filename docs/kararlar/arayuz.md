@@ -99,6 +99,19 @@ Arşivde: [_archive/kararlar-eski.md](../_archive/kararlar-eski.md#koyu-tema). Y
   alıyor; menü kapanırken sayfa dolgusu geçiş bitmeden kalkıyor; 320 px'te soru kutusunun yer
   tutucusu "Sorunuzu ya…" diye kısalıyor.
 
+### "Bu belge zaten var" içeriğe bakar (SHA-256)
+- **Ne zaman:** 2026-12-09, `kucuk-duzeltmeler` dalı; ürün sahibi kararı. Eski hâli dosya
+  adını karşılaştırıyordu (büyük-küçük harf ve Unicode biçimi farkı olmadan).
+- **Ne:** Sunucu yüklenen dosyanın SHA-256 özetini yazarken hesaplar. Aynı özette yüklü belge
+  varsa dosyayı saklamaz, 409 ve o belgenin adını döner; arayüz sorar ("Bu içerikte bir belge
+  zaten var. Yine de eklensin mi?"), onaylanınca dosya `allow_duplicate` ile yeniden gönderilir
+  ve ayrı belge olur. Aynı ad, başka içerik ayrı belgedir, sorulmaz. Özet sunucuda hesaplanır:
+  tarayıcının özet aracı (`crypto.subtle`) ağdan düz HTTP ile açılan sayfada yoktur.
+- **Mevcut belgeler:** `documents.content_sha256` sütunu açılışta eklenir; boş olan kayıtların
+  özeti saklanan özgün dosyadan (`data/documents/<doc_id>/original.*`) bir kez hesaplanır.
+  Yeniden işleme yok. Özgün dosyası olmayan kaydın özeti boş kalır, o belge içerikle eşleşmez.
+- **Bedel:** aynı içerik onaylanırsa dosya iki kez gönderilir (ilki saklanmadan reddedilir).
+
 ### İnternetsiz açılış: VA_MODELS_OFFLINE; BM25 önbelleği kalıcı klasörde
 - **Ne zaman:** 2026-11-13, `cevrimdisi-acilis` dalı; ürün sahibi isteği (fabrika ağında
   internet olmayabilir).
