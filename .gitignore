@@ -22,3 +22,6 @@ evals/output/
 
 .DS_Store
 data-yedek-*/
+
+# Claude Code çalışma kopyaları
+.claude/worktrees/
