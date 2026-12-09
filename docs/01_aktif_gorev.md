@@ -1,6 +1,6 @@
 # Aktif görev: Mac oturumu (V2)
 
-**Durum: plan** (adımların sırasını ürün sahibi 2026-12-08'de verdi; plan henüz onaylanmadı, Mac oturumunun başında tek onay beklenir). Windows'ta açılan oturum bu göreve başlamaz.
+**Durum: onaylandı** (adımların sırasını ürün sahibi 2026-12-08'de verdi; plan 2026-12-09'da Mac oturumunun başında onaylandı). Windows'ta açılan oturum bu göreve başlamaz.
 
 Durum değerleri: plan | onaylandı | sürüyor | bitti. Görev bitince sonucu [00_durum.md](00_durum.md)'ye tek satır geçer ve bu dosya en alttaki şablona döner.
 
