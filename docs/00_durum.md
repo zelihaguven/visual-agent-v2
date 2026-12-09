@@ -36,7 +36,7 @@ V2 şu maddeler bitince kapanır (ürün sahibi, 2026-12-08; başlık onayı 202
 
 ## İzleme
 
-- Hakem: günlükte "hakem: süre aşımı" ve "hakem: hata" sayısı (gizlenen doğru cümle; 2026-12-09'da 34 çağrıda 2 süre aşımı, yeniden deneme eklenmez, elle kapanış setinde yine görülürse yeniden konuşulur); Azure ZDR ucu listeden düşerse uygulama soru cevaplamaz ([açık notlar](acik-notlar.md), "Gerçek belgelerde izlenecekler").
+- Hakem: günlükte "hakem: süre aşımı" ve "hakem: hata" sayısı (gizlenen doğru cümle; yeniden deneme yok, [0065](kararlar/olcum.md#karar-0065)); Azure ZDR ucu listeden düşerse uygulama soru cevaplamaz ([açık notlar](acik-notlar.md), "Gerçek belgelerde izlenecekler").
 - Hakemin kaçırdığı iki tür: günlük 2564, "250 karakter" ([0059](kararlar/hakem.md#karar-0059)) ve günlük 2598, şablon satırı XS-5XL ([0062](kararlar/olcum.md#karar-0062)).
 - RL4, çeviri düşmesi, gizlenen ölçü oranı, WARNING satırları: [açık notlar](acik-notlar.md), "Gerçek belgelerde izlenecekler".
 

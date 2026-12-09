@@ -409,7 +409,7 @@ F14 ve F18, 0055'e göre 0054 koşusunda eski istemle de gizlenmişti (W2759, W2
 
 **Ürün sahibinin kararları (2026-12-09, tanıdan sonra).**
 - Küme 2 (B3, şekil parçasında etiket–değer bağı): V2 dışı, "Grafik ve şekil içeriği" maddesine bağlı ([açık notlar](../acik-notlar.md), "V2 dışı").
-- Küme 3 (B1): ne kural 1 gevşetmesi ne altbilgiyi ayırma; V2 dışı.
-- Küme 4 ve 5 (F14 birim, F18 belirsiz hücre): cevap istemine dokunulmaz; bilinen sınır ([açık notlar](../acik-notlar.md), "Cevap ve doğrulama").
-- Küme 7 (hakem süre aşımı): yeniden deneme eklenmez; izleme listesinde kalır. Elle kapanış setinde yine görülürse yeniden konuşulur.
+- Küme 3 (B1): ne kural 1 gevşetmesi ne altbilgiyi ayırma; V2 dışı ([açık notlar](../acik-notlar.md), "V2 dışı").
+- Küme 4 ve 5 (F14 birim, F18 belirsiz hücre): kapandı, yapılmayacak: cevap istemine dokunulmaz; bilinen sınır ([açık notlar](../acik-notlar.md), "Cevap ve doğrulama").
+- Küme 7 (hakem süre aşımı): kapandı, yapılmayacak: yeniden deneme eklenmez; izleme listesinde kalır ([açık notlar](../acik-notlar.md), "Gerçek belgelerde izlenecekler"). Yeniden açılma koşulu: elle kapanış setinde yine görülürse yeniden konuşulur.
 - Windows günlük dökümü getirilmeyecek; tanı olduğu gibi kalır ("iki koşu yan yana" ölçütü tutmamış olarak).
