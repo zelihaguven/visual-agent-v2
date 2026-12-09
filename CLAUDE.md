@@ -21,7 +21,7 @@ Burada birer satır; tam metin, güvencenin sınırı ve "senin için anlamı" [
 5. **Maliyet / kalite dengesi.** Model değişikliği ölçümle gerekçelendirilir ([02](docs/02_calisma_kurallari.md)).
 6. **Uygulama boş açılmaz.** Örnek belgeler ve FastReact belgeleri yüklü kalır ([02](docs/02_calisma_kurallari.md)).
 7. **Gerçek belgeler repoya girmez.** Gerçek belgeler, okuma önbelleği, gizli setler ve veri paketleri repo dışında; depo herkese açık ([02](docs/02_calisma_kurallari.md)).
-8. **Bağlamı sistem getirir.** "Bulunamadı" ya da yanlış satır görürsen önce modele giden parçaya bak; doğrulamaya kural ekleme. Tablo satırına sütun adı: Açık iş, V2 dışı. Asıl engel form satırları (≈705 satır); iki deneme kural 1 açığıyla geri alındı (0050, 0064). Sütun adı yolu (ii: iki okumada aynı başlık, iii: sayfa devamı) ölçüldü: 109 satır, 5 belge; F1, S1/F2, F16, Q1'e etkisi yok; seçilmedi (ürün sahibi, 2026-12-09). ([02](docs/02_calisma_kurallari.md), [0066](docs/kararlar/parcalama-ve-donusturme.md#karar-0066)).
+8. **Bağlamı sistem getirir.** "Bulunamadı" ya da yanlış satır görürsen önce modele giden parçaya bak; doğrulamaya kural ekleme. Açık iş, V2 dışı. Asıl engel form satırları (≈705 satır); iki deneme kural 1 açığıyla geri alındı (0050, 0064). Sütun adı yolu (ii: iki okumada aynı başlık, iii: sayfa devamı) ölçüldü: 109 satır, 5 belge; F1, S1/F2, F16, Q1'e etkisi yok; seçilmedi (ürün sahibi, 2026-12-09; [02](docs/02_calisma_kurallari.md), [0066](docs/kararlar/parcalama-ve-donusturme.md#karar-0066)).
 
 ## Oturum protokolü
 
