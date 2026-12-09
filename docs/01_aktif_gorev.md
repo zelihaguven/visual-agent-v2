@@ -1,6 +1,6 @@
 # Aktif görev: Elle kapanış seti (V2'nin son görevi)
 
-**Durum: plan** (ürün sahibinin isteği, 2026-12-09; [00](00_durum.md), "V2 sırası" 4). Onay bekliyor.
+**Durum: sürüyor** (ürün sahibinin isteği ve onayı, 2026-12-09; [00](00_durum.md), "V2 sırası" 4). Ürün sahibi soruları soruyor.
 
 Durum değerleri: plan | onaylandı | sürüyor | bitti. Görev bitince sonucu [00_durum.md](00_durum.md)'ye tek satır geçer ve bu dosya en alttaki şablona döner.
 

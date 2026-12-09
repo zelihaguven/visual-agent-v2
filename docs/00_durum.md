@@ -42,7 +42,7 @@ V2 şu maddeler bitince kapanır (ürün sahibi, 2026-12-08; başlık onayı 202
 
 ## Karar bekleyenler
 
-0. Sıradaki ve V2'nin son görevi: elle kapanış seti ("V2 sırası" 4); plan 01'de, onay bekliyor ([01](01_aktif_gorev.md)).
+0. Sıradaki ve V2'nin son görevi: elle kapanış seti ("V2 sırası" 4); sürüyor; ürün sahibi soruyor ([01](01_aktif_gorev.md)).
 1. Qwen3-VL'in tek ZDR sağlayıcısı var; devre yeniden açılırsa seçenekler ([açık notlar](acik-notlar.md), "Okuma ve taranmış sayfalar").
 2. Tolerans denetimi silinsin mi ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
 3. Ses yüklemesi 1 MB üstünde geçici dosyaya düşebilir; yükleme bellekte mi tutulsun ([açık notlar](acik-notlar.md), "Uygulama").
