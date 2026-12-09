@@ -6,7 +6,7 @@ import logging
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from visual_agent.ask.language import detect_language
@@ -243,6 +243,17 @@ def _audio_format(content_type: str | None) -> str:
     return audio_format
 
 
+async def _recording(request: Request) -> bytes:
+    """Kayıt ham gövde olarak gelir ve yalnız bellekte okunur. Çok parçalı form kullanılmaz:
+    Starlette onu 1 MB'ı aşınca geçici dosyaya taşır; ses diske hiç yazılmaz."""
+    audio = bytearray()
+    async for chunk in request.stream():
+        audio += chunk
+        if len(audio) > MAX_AUDIO_BYTES:
+            raise HTTPException(status_code=413, detail="Kayıt çok uzun.")
+    return bytes(audio)
+
+
 def _available(voice: Voice | None) -> Voice:
     if voice is None:
         raise HTTPException(status_code=503, detail="Ses servisi yapılandırılmamış.")
@@ -283,13 +294,11 @@ def voice_router(dependency: Callable[[], Voice | None]) -> APIRouter:
 
     @router.post("/transcribe", response_model=TranscriptResponse)
     async def transcribe(
-        file: UploadFile, voice: Annotated[Voice | None, Depends(dependency)]
+        request: Request, voice: Annotated[Voice | None, Depends(dependency)]
     ) -> TranscriptResponse:
         service = _available(voice)
-        audio_format = _audio_format(file.content_type)
-        audio = await file.read(MAX_AUDIO_BYTES + 1)
-        if len(audio) > MAX_AUDIO_BYTES:
-            raise HTTPException(status_code=413, detail="Kayıt çok uzun.")
+        audio_format = _audio_format(request.headers.get("content-type"))
+        audio = await _recording(request)
         try:
             return TranscriptResponse(text=await service.transcribe(audio, audio_format))
         except Exception as error:

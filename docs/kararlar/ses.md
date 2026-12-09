@@ -41,6 +41,16 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
   ("3XL") okunmaz, "Değer ekranda gösteriliyor." söylenir. Okunmalarına izin vermek ayrı karar
   ister (açık notlardan taşındı, 2026-11-22).
 
+### Ses yalnız bellekte işlenir, diske hiç yazılmaz
+- **Ne zaman:** 2026-12-09, `kucuk-duzeltmeler` dalı; ürün sahibi kararı. Açık notlardaki
+  "ses yüklemesi geçici dosyaya düşebilir" maddesi (2026-12-08, ICM denetimi) kapandı.
+- **Ne:** Kayıt `/api/transcribe`'a çok parçalı form yerine ham gövde olarak gider
+  (`Content-Type` kaydın biçimi); sunucu akışı bellekte okur, 5 MB'ı aşınca okumayı keser
+  (413). Starlette'in form ayrıştırıcısı 1 MB'ı aşan yüklemeyi geçici dosyaya taşıyordu; o yol
+  artık kullanılmıyor. Sınır 5 MB kaldı.
+- **Koruma testi:** `test_transcribe_keeps_a_recording_over_one_megabyte_in_memory` (2 MB kayıt,
+  geçici dosya açılırsa test düşer); web: kayıt `Blob` olarak, form olmadan gider.
+
 ## Karar belgeleri
 
 <a id="karar-0023"></a>

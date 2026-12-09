@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import sqlite3
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
@@ -569,3 +570,45 @@ def test_new_document_path_is_written_relative_to_the_document_folder(tmp_path: 
     assert tuple(row) == ("abc/original.pdf", "abc/display.pdf")
     assert stored is not None
     assert Path(stored.stored_path) == storage / "abc" / "original.pdf"
+
+
+def test_opening_fills_the_content_digest_of_loaded_documents_from_their_files(
+    tmp_path: Path,
+) -> None:
+    """Özet sütunu eklenmeden yüklenmiş belgelerin özeti açılışta dosyalarından bir kez
+    hesaplanır; yeniden işleme yok. Dosyası olmayan kaydın özeti boş kalır."""
+    database = tmp_path / "data" / "visual_agent.db"
+    storage = tmp_path / "data" / "documents"
+    _windows_database(database)
+    (storage / "abc").mkdir(parents=True)
+    (storage / "abc" / "original.pdf").write_bytes(b"%PDF-1.7 yuklu")
+    with connect(database) as connection:
+        connection.execute(
+            "INSERT INTO documents (doc_id, title, filename, status, stored_path)"
+            " VALUES ('kayip', 'K', 'k.pdf', 'ready', 'kayip/original.pdf')"
+        )
+    repository = open_repository(database, storage)
+
+    asyncio.run(repository.migrate())
+    asyncio.run(repository.migrate())
+
+    found = asyncio.run(repository.find_by_content(hashlib.sha256(b"%PDF-1.7 yuklu").hexdigest()))
+    assert found is not None
+    assert found.doc_id == "abc"
+    missing = asyncio.run(repository.get_document("kayip"))
+    assert missing is not None
+    assert missing.content_sha256 is None
+
+
+def test_a_document_is_found_by_its_content_digest_only(tmp_path: Path) -> None:
+    repository = _repository(tmp_path)
+    document = _document("a").model_copy(update={"content_sha256": "ab" * 32})
+
+    async def run() -> tuple[StoredDocument | None, StoredDocument | None]:
+        await repository.create_document(document)
+        found = await repository.find_by_content("ab" * 32)
+        return found, await repository.find_by_content("cd" * 32)
+
+    found, other = asyncio.run(run())
+    assert found == document
+    assert other is None

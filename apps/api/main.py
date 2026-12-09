@@ -2,6 +2,7 @@
 
 import asyncio
 import copy
+import hashlib
 import json
 import logging
 import shutil
@@ -63,6 +64,8 @@ class Repository(Protocol):
     async def create_document(self, document: StoredDocument) -> None: ...
 
     async def list_documents(self) -> list[StoredDocument]: ...
+
+    async def find_by_content(self, digest: str) -> StoredDocument | None: ...
 
     async def get_document(self, doc_id: str) -> StoredDocument | None: ...
 
@@ -336,14 +339,18 @@ async def _answer_events(request: AskBody, services: ApiServices) -> AsyncIterat
             spoken.cancel()
 
 
-async def _save_upload(file: UploadFile, target: Path) -> None:
+async def _save_upload(file: UploadFile, target: Path) -> str:
+    """Dosyayı yazar, SHA-256 özetini döndürür."""
     written = 0
+    digest = hashlib.sha256()
     with target.open("wb") as stream:
         while data := await file.read(_UPLOAD_CHUNK_BYTES):
             written += len(data)
             if written > MAX_UPLOAD_BYTES:
                 raise HTTPException(status_code=413, detail=_UPLOAD_LIMIT_MESSAGE)
             stream.write(data)
+            digest.update(data)
+    return digest.hexdigest()
 
 
 def _safe_suffix(filename: str) -> str:
@@ -368,8 +375,14 @@ async def _discard_upload(
 
 
 async def _store_upload(
-    file: UploadFile, services: ApiServices, group: str | None = None
+    file: UploadFile,
+    services: ApiServices,
+    group: str | None = None,
+    allow_duplicate: bool = False,
 ) -> StoredDocument:
+    """Aynı içerikte (SHA-256) bir belge yüklüyse, onaylanmadıkça (`allow_duplicate`) 409 ve
+    o belgenin adı döner; dosya saklanmaz. Ad karşılaştırılmaz: aynı ad, başka içerik ayrı
+    belgedir."""
     filename = Path((file.filename or "belge").replace("\\", "/")).name
     doc_id = uuid.uuid4().hex
     directory = services.storage_directory / doc_id
@@ -377,8 +390,10 @@ async def _store_upload(
     target = directory / f"original{_safe_suffix(filename)}"
     registering: asyncio.Future[None] | None = None
     try:
-        await _save_upload(file, target)
+        digest = await _save_upload(file, target)
         detect_format(target)
+        if not allow_duplicate and (same := await services.repository.find_by_content(digest)):
+            raise HTTPException(status_code=409, detail={"duplicate_of": same.filename})
         document = StoredDocument(
             doc_id=doc_id,
             title=Path(filename).stem[:_MAX_TITLE_CHARS],
@@ -387,6 +402,7 @@ async def _store_upload(
             stored_path=str(target),
             language=UNDETECTED_LANGUAGE,
             group=group,
+            content_sha256=digest,
         )
         registering = asyncio.ensure_future(services.repository.create_document(document))
         await asyncio.shield(registering)
@@ -487,11 +503,12 @@ def _library_router(app: FastAPI) -> APIRouter:
         file: UploadFile,
         services: ServicesDep,
         group: Annotated[str | None, Form(max_length=_MAX_GROUP_CHARS)] = None,
+        allow_duplicate: Annotated[bool, Form()] = False,
     ) -> DocumentResponse:
         """Grup verilmezse konu adlandırıcı belgeye konu verince grup o olur."""
         chosen = " ".join((group or "").split()) or None
         return await _document_response(
-            await _store_upload(file, services, chosen), services.document_names
+            await _store_upload(file, services, chosen, allow_duplicate), services.document_names
         )
 
     @router.delete("/documents/{doc_id}", status_code=204)

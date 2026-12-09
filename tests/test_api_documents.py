@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -46,6 +47,9 @@ class FakeRepository:
 
     async def list_documents(self) -> list[StoredDocument]:
         return self.documents
+
+    async def find_by_content(self, digest: str) -> StoredDocument | None:
+        return next((d for d in self.documents if d.content_sha256 == digest), None)
 
     async def get_document(self, doc_id: str) -> StoredDocument | None:
         return next((d for d in self.documents if d.doc_id == doc_id), None)
@@ -185,6 +189,46 @@ def test_upload_stores_file_and_queues_it(tmp_path: Path) -> None:
     assert created.language == UNDETECTED_LANGUAGE
     assert Path(created.stored_path).read_bytes() == b"%PDF-1.7 icerik"
     assert Path(created.stored_path).is_relative_to(tmp_path)
+
+
+def _digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def test_upload_of_loaded_content_under_another_name_asks_first(tmp_path: Path) -> None:
+    """ "Bu belge zaten var" içeriğe bakar: aynı içerik başka adla da sorulur; onaylanınca
+    ayrı belge olarak eklenir."""
+    content = b"%PDF-1.7 ayni icerik"
+    loaded = stored().model_copy(
+        update={"filename": "Olcu Foyu.pdf", "content_sha256": _digest(content)}
+    )
+    repository = FakeRepository(documents=[loaded])
+    client = make_client(tmp_path, repository)
+    upload = {"file": ("baska-ad.pdf", content, "application/pdf")}
+
+    refused = client.post("/api/documents", files=upload)
+
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == {"duplicate_of": "Olcu Foyu.pdf"}
+    assert repository.created == []
+    assert list(tmp_path.iterdir()) == []
+
+    confirmed = client.post("/api/documents", files=upload, data={"allow_duplicate": "true"})
+
+    assert confirmed.status_code == 201
+    assert repository.created[0].content_sha256 == _digest(content)
+
+
+def test_upload_with_a_loaded_name_but_other_content_is_a_new_document(tmp_path: Path) -> None:
+    loaded = stored().model_copy(update={"content_sha256": _digest(b"%PDF-1.7 eski")})
+    repository = FakeRepository(documents=[loaded])
+
+    response = make_client(tmp_path, repository).post(
+        "/api/documents", files={"file": (loaded.filename, b"%PDF-1.7 yeni", "application/pdf")}
+    )
+
+    assert response.status_code == 201
+    assert repository.created[0].content_sha256 == _digest(b"%PDF-1.7 yeni")
 
 
 @pytest.mark.parametrize(

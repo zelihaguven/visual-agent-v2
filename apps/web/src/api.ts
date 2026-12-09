@@ -208,14 +208,31 @@ export async function listDocuments(signal?: AbortSignal): Promise<DocumentInfo[
   return (await response.json()) as DocumentInfo[];
 }
 
+/** Aynı içerikte (SHA-256) bir belge yüklü: sunucu dosyayı saklamadı, kullanıcıya sorulur. */
+export class DuplicateDocumentError extends Error {
+  constructor(readonly existing: string) {
+    super(`"${existing}" ile aynı içerikte bir belge zaten var.`);
+  }
+}
+
 /** Grup boşsa sunucu belgeye konu adı verince grup o olur. */
-export async function uploadDocument(file: File, group = ""): Promise<void> {
+export async function uploadDocument(file: File, group = "", allowDuplicate = false): Promise<void> {
   const form = new FormData();
   form.append("file", file);
   if (group.trim()) {
     form.append("group", group.trim());
   }
+  if (allowDuplicate) {
+    form.append("allow_duplicate", "true");
+  }
   const response = await fetch("/api/documents", { method: "POST", body: form });
+  if (response.status === 409) {
+    const body = (await response.json().catch(() => ({}))) as { detail?: { duplicate_of?: unknown } };
+    const existing = body.detail?.duplicate_of;
+    if (typeof existing === "string") {
+      throw new DuplicateDocumentError(existing);
+    }
+  }
   if (!response.ok) {
     throw new Error(await readError(response));
   }
@@ -247,10 +264,13 @@ export async function fetchSource(chunkId: string): Promise<SourceView> {
   return (await response.json()) as SourceView;
 }
 
+/** Kayıt ham gövde olarak gider; sunucu onu yalnız bellekte okur (diske yazılmaz). */
 export async function transcribeAudio(audio: Blob): Promise<string> {
-  const form = new FormData();
-  form.append("file", audio, "kayit");
-  const response = await fetch("/api/transcribe", { method: "POST", body: form });
+  const response = await fetch("/api/transcribe", {
+    method: "POST",
+    body: audio,
+    headers: { "Content-Type": audio.type },
+  });
   if (!response.ok) {
     throw new Error(await readError(response));
   }

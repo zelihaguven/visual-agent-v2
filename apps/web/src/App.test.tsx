@@ -1773,6 +1773,24 @@ describe("App", () => {
       expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/ask")).toBe(false);
     });
 
+    it("sends the recording as a raw body, not a form the server would spool to disk", async () => {
+      stubBrowserRecording();
+      const fetchMock = stubApi({
+        "/api/documents": () => jsonResponse([]),
+        "/api/transcribe": () => jsonResponse({ text: "bel kaç" }),
+      });
+      render(<App />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Konuşarak Sor" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Kaydı Bitir" }));
+
+      await waitFor(() => expect(screen.getByLabelText("Sorunuz")).toHaveValue("bel kaç"));
+      const [, init] = fetchMock.mock.calls.find(([url]) => String(url) === "/api/transcribe")!;
+      expect(init?.body).toBeInstanceOf(Blob);
+      expect(init?.body).not.toBeInstanceOf(FormData);
+      expect(init?.headers).toEqual({ "Content-Type": "audio/webm" });
+    });
+
     it("marks a dictated question as spoken, and the next typed one as written", async () => {
       stubBrowserRecording();
       const fetchMock = stubApi({

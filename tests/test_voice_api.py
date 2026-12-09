@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import json
+import tempfile
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -259,7 +260,7 @@ def test_speech_failure_keeps_the_text_answer(tmp_path: Path) -> None:
 
 
 def _upload(client: TestClient, data: bytes, content_type: str) -> Any:
-    return client.post("/api/transcribe", files={"file": ("kayit", data, content_type)})
+    return client.post("/api/transcribe", content=data, headers={"content-type": content_type})
 
 
 def test_transcribe_returns_text_and_stores_nothing(tmp_path: Path) -> None:
@@ -272,6 +273,26 @@ def test_transcribe_returns_text_and_stores_nothing(tmp_path: Path) -> None:
     assert response.json() == {"text": "peki dış paça"}
     assert voice.received == [(b"ses", "webm")]
     assert list(tmp_path.iterdir()) == []
+
+
+def test_transcribe_keeps_a_recording_over_one_megabyte_in_memory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Ses diske hiç yazılmaz: Starlette'in çok parçalı ayrıştırıcısı 1 MB'ı aşan yüklemeyi
+    # geçici dosyaya taşır; ses yüklemesi o yoldan geçmemeli.
+    def no_disk(*_: object, **__: object) -> None:
+        raise AssertionError("ses geçici dosyaya yazıldı")
+
+    monkeypatch.setattr(tempfile, "TemporaryFile", no_disk)
+    monkeypatch.setattr(tempfile, "NamedTemporaryFile", no_disk)
+    monkeypatch.setattr(tempfile, "mkstemp", no_disk)
+    voice = FakeVoice()
+    audio = b"s" * (2 * 1024 * 1024)
+
+    response = _upload(make_client(tmp_path, voice, [], ANSWERED), audio, "audio/webm")
+
+    assert response.status_code == 200
+    assert voice.received == [(audio, "webm")]
 
 
 def test_transcribe_rejects_other_file_types(tmp_path: Path) -> None:

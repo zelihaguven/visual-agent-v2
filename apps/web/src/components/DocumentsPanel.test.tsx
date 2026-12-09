@@ -183,7 +183,7 @@ describe("DocumentsPanel", () => {
   });
 });
 
-describe("DocumentsPanel duplicate name", () => {
+describe("DocumentsPanel duplicate content", () => {
   const existing: DocumentInfo = {
     doc_id: "a",
     title: "Föy",
@@ -192,74 +192,75 @@ describe("DocumentsPanel duplicate name", () => {
     error: null,
     report: null,
   };
+  const question = "Bu içerikte bir belge zaten var. Yine de eklensin mi?";
 
+  // Sunucu içeriğe (SHA-256) bakar: "ayni" içerikli dosya, onay gelmedikçe 409 alır.
   function setup() {
-    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
-      init?.method === "POST"
-        ? new Response(JSON.stringify(existing), { status: 201 })
-        : new Response(JSON.stringify([existing])),
-    );
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method !== "POST") {
+        return new Response(JSON.stringify([existing]));
+      }
+      const form = init.body as FormData;
+      const sameContent = (await (form.get("file") as File).text()) === "ayni";
+      return sameContent && form.get("allow_duplicate") !== "true"
+        ? new Response(JSON.stringify({ detail: { duplicate_of: existing.filename } }), { status: 409 })
+        : new Response(JSON.stringify(existing), { status: 201 });
+    });
     vi.stubGlobal("fetch", fetchMock);
     render(<DocumentsPanel onClose={() => undefined} />);
     const posts = () =>
-      fetchMock.mock.calls.filter((call: unknown[]) => (call[1] as RequestInit)?.method === "POST");
+      fetchMock.mock.calls
+        .filter((call: unknown[]) => (call[1] as RequestInit)?.method === "POST")
+        .map((call: unknown[]) => (call[1] as RequestInit).body as FormData);
     return { posts };
   }
 
-  async function choose(name: string) {
+  async function choose(name: string, content: string) {
     await screen.findByText("Föy");
-    const file = new File(["x"], name, { type: "application/pdf" });
+    const file = new File([content], name, { type: "application/pdf" });
     fireEvent.change(screen.getByLabelText("Belge Yükle"), { target: { files: [file] } });
   }
 
-  it("asks before uploading a file whose name is already loaded", async () => {
+  it("asks when the content is already loaded, even under another name", async () => {
     const { posts } = setup();
 
-    await choose("  olcu foyu.PDF ");
+    await choose("baska-ad.pdf", "ayni");
 
-    const question = "Bu adla bir belge zaten var. Yine de eklensin mi?";
     expect(await screen.findByText(question)).toBeInTheDocument();
-    expect(posts()).toHaveLength(0);
+    expect(screen.getByText(/"Olcu Foyu\.pdf" ile aynı içerikte/)).toBeInTheDocument();
+    expect(posts()).toHaveLength(1);
   });
 
-  it("does not upload when the question is cancelled", async () => {
+  it("does not upload again when the question is cancelled", async () => {
     const { posts } = setup();
-    await choose("Olcu Foyu.pdf");
+    await choose("baska-ad.pdf", "ayni");
 
     fireEvent.click(await screen.findByRole("button", { name: /Vazgeç/ }));
 
     await act(async () => new Promise((resolve) => setTimeout(resolve, CONFIRM_EXIT_MS + 50)));
-    expect(screen.queryByText(/Bu adla bir belge zaten var/)).not.toBeInTheDocument();
-    expect(posts()).toHaveLength(0);
+    expect(screen.queryByText(question)).not.toBeInTheDocument();
+    expect(posts()).toHaveLength(1);
   });
 
-  it("uploads when the question is confirmed", async () => {
+  it("uploads as a separate document when the question is confirmed", async () => {
     const { posts } = setup();
-    await choose("Olcu Foyu.pdf");
+    await choose("baska-ad.pdf", "ayni");
 
     fireEvent.click(await screen.findByRole("button", { name: /Yine de Ekle/ }));
 
-    await act(async () => new Promise((resolve) => setTimeout(resolve, CONFIRM_EXIT_MS + 50)));
-    expect(posts()).toHaveLength(1);
+    await waitFor(() => expect(posts()).toHaveLength(2));
+    expect(posts()[1].get("allow_duplicate")).toBe("true");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("treats upper and lower case the same in both Turkish and general rules", async () => {
+  it("uploads a loaded name with other content without asking", async () => {
     const { posts } = setup();
 
-    await choose("OLCU FOYU.PDF");
+    await choose("Olcu Foyu.pdf", "baska icerik");
 
-    expect(await screen.findByText(/Bu adla bir belge zaten var/)).toBeInTheDocument();
-    expect(posts()).toHaveLength(0);
-  });
-
-  it("uploads a file with a different name without asking", async () => {
-    const { posts } = setup();
-
-    await choose("baska.pdf");
-
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
-    expect(screen.queryByText(/Bu adla bir belge zaten var/)).not.toBeInTheDocument();
-    expect(posts()).toHaveLength(1);
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(posts()[0].get("allow_duplicate")).toBeNull();
+    expect(screen.queryByText(question)).not.toBeInTheDocument();
   });
 });
 
