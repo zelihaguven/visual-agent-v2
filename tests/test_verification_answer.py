@@ -2289,6 +2289,7 @@ def _ocr_hidden_by_cell(
     asked: str = "",
     cells: tuple[str, ...] | None = None,
     title: str = "6026417-SS28-6026417-US-T",
+    table: bool = True,
 ) -> bool:
     source = PromptSource(
         number=1,
@@ -2296,7 +2297,7 @@ def _ocr_hidden_by_cell(
         ocr_uncertain=uncertain,
         ocr_uncertain_cells=_bound_cells(row, uncertain) if cells is None else cells,
         from_ocr=True,
-        is_table_row=True,
+        is_table_row=table,
         title=title,
     )
     sources = {1: source}
@@ -2387,3 +2388,9 @@ def test_bound_mark_still_hides_unless_every_condition_holds(
 ) -> None:
     quote = RISE_ROW.partition(" | MD: ")[0] if "LG" in text else None
     assert _ocr_hidden_by_cell(text, row, uncertain, quote, asked, cells)
+
+
+def test_bound_mark_outside_a_table_row_still_hides() -> None:
+    assert _ocr_hidden_by_cell(
+        "MD bedende ön ağ 12 1/4", RISE_ROW, ("-1 1/4",), RISE_QUOTE, _MD, table=False
+    )
