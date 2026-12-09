@@ -51,7 +51,7 @@ RULES_VERSIONS: dict[InputFormat, int] = {
     # sürümü belgeye kaydedilir" (sürüm geçmişi).
     InputFormat.PDF: 36,
     InputFormat.OFFICE: 36,
-    InputFormat.IMAGE: 24,
+    InputFormat.IMAGE: 25,
     InputFormat.SPREADSHEET: 7,
     InputFormat.LEGACY_SPREADSHEET: 7,
     InputFormat.SQL: 5,
@@ -138,7 +138,8 @@ ikinci okumanın da çift okuduğu hücreler "etiket: değer" yazılır.
 
 Numaralar PDF ve Office sürümleridir. Görselin sürümleri başka numaradan gider; tablo ona
 uygulanmaz: sürümü eski görsel her zaman yeniden işlenir (bütünüyle okuyucudan geçer;
-2026-12-03'e kadar "dikim-foto.jpg" görsel 19'da kalmıştı)."""
+2026-12-03'e kadar "dikim-foto.jpg" görsel 19'da kalmıştı). Görsel 24→25, PDF ve Office
+35→36 ile aynı değişiklik (başlıksız form tablosunda "etiket: değer")."""
 _PAGE_FORMATS = (InputFormat.PDF, InputFormat.OFFICE)
 
 

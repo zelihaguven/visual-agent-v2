@@ -1061,8 +1061,8 @@ _FORM = [
     [
         # İkinci okuma her çifti ayrı satıra yazıyor.
         [pair for row in _FORM for pair in (row[:2], row[2:])],
-        # İkinci okuma çifti tek hücreye yazıyor.
-        [[f"{row[0]}: {row[1]}", f"{row[2]} {row[3]}"] for row in _FORM],
+        # İkinci okuma çifti tek hücreye "etiket: değer" yazıyor.
+        [[f"{row[0]}: {row[1]}", f"{row[2]}: {row[3]}"] for row in _FORM],
     ],
 )
 def test_form_pair_read_as_a_pair_by_both_readings_keeps_its_label(
@@ -1082,10 +1082,53 @@ def test_form_pair_without_second_reading_evidence_stays_as_read() -> None:
 
     texts = _form_texts(_cells_html(*rows), *second)
 
-    assert texts[0] == "Style #: 6013448 | Fit Type | Regular"
+    # Satır yalnız bütün çiftlerinin kanıtı varsa eşlenir.
+    assert texts[0] == "Style # | 6013448 | Fit Type | Regular"
     assert texts[1] == "Sub Category | Sportstyle | Size Range | XS-4XL, SMT-4XLT"
-    # Boş değer çift kurmaz; kanıtlı çift aynı satırda eşlenir.
+    # Boş değer çift kurmaz, kanıt da istemez; satırın öbür çifti eşlenir.
     assert texts[2] == "Shape Measurement | (boş) | Base Size: LG"
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        # Okuyucu soldaki formu ve sağdaki başlığı üstte iki sütunlu tabloyu tek tablo okudu;
+        # ikinci okuma onları blok blok okudu: "Pack | 12" bir çift değil (12 Price'ın değeri).
+        [["Style #", "6013448", "Qty", "Price"], ["Gender", "Boys", "Pack", "12"]],
+        [["Division", "Apparel", "Size Range", "Fit"], ["Gender", "Boys", "YXS-YXL", "Regular"]],
+        [
+            ["Style #", "6013448", "Shell", "Lining"],
+            ["Season", "Spring", "Knit", "Woven"],
+            ["Gender", "Boys", "Navy", "Black"],
+        ],
+    ],
+)
+def test_two_tables_side_by_side_read_block_by_block_are_not_paired(
+    rows: list[list[str]],
+) -> None:
+    second = [row[:2] for row in rows] + [row[2:] for row in rows]
+
+    texts = _form_texts(_cells_html(*rows), *second)
+
+    assert texts == [" | ".join(row) for row in rows]
+
+
+def test_single_cell_without_colon_does_not_confirm_where_label_ends() -> None:
+    rows = [["Fit", "Type Regular", "Size", "Range XS-4XL"], ["Season", "FW27", "Colour", "Navy"]]
+    second = [["Fit Type Regular"], ["Size Range XS-4XL"], ["Season", "FW27"], ["Colour", "Navy"]]
+
+    texts = _form_texts(_cells_html(*rows), *second)
+
+    assert texts == ["Fit | Type Regular | Size | Range XS-4XL", "Season: FW27 | Colour: Navy"]
+
+
+def test_label_found_in_a_value_after_turkish_dotted_capital_keeps_the_table_as_read() -> None:
+    rows = [["İplik", "Ne 30/1", "Renk", "Lacivert"], ["Sezon", "FW27", "Astar", "Pamuk iplik"]]
+    second = [pair for row in rows for pair in (row[:2], row[2:])]
+
+    texts = _form_texts(_cells_html(*rows), *second)
+
+    assert texts == [" | ".join(row) for row in rows]
 
 
 @pytest.mark.parametrize(

@@ -18,6 +18,7 @@ import hashlib
 import html
 import io
 import ipaddress
+import itertools
 import json
 import logging
 import math
@@ -59,7 +60,7 @@ from visual_agent.ingest.elements import (
 from visual_agent.ingest.external import ReaderUnavailable, tesseract_text
 from visual_agent.ingest.pdf_tables import TableCell, TableRow, group_table_rows
 from visual_agent.ingest.text_layer import IMAGE_COVER_RATIO
-from visual_agent.verification.text import canon_chars, header_units
+from visual_agent.verification.text import canon_chars, header_units, turkish_lower
 
 logger = logging.getLogger(__name__)
 
@@ -1313,10 +1314,15 @@ def _form_label(cell: str) -> bool:
     )
 
 
-def _form_cells(row: TableRow) -> list[str] | None:
+def _form_cells(row: TableRow, cell_rows: Sequence[Sequence[str]]) -> list[str] | None:
     """ "Etiket | değer | etiket | değer" satırının hücreleri (çift sayıda, en az iki çift, her
-    etiket bir form etiketi); değilse None."""
-    cells = row.text.split(_CELL_JOIN)
+    etiket bir form etiketi); değilse None. Hücreler okuyucunun satırından alınır (hücre içindeki
+    " | " bölünmez); yazılan satır o satırın hücreleri değilse satır eşlenmez."""
+    if len(row.sources) != 1:
+        return None
+    cells = list(cell_rows[row.sources[0]])
+    if _CELL_JOIN.join(cells) != row.text:
+        return None
     if len(cells) < _MIN_FORM_CELLS or len(cells) % 2 or not all(map(_form_label, cells[::2])):
         return None
     return cells
@@ -1337,26 +1343,46 @@ def _pair_keeps_its_value(label: str, value: str) -> bool:
     )
 
 
-def _paired_in_second(label: str, value: str, second: Sequence[Sequence[str]]) -> bool:
-    """Çiftin kanıtı ikinci okumada: satırın yalnız bu iki hücresi ya da hücrenin tamamı.
-    Bitişik iki hücre kanıt değildir (kayıt tablosunun devamı da hücre hücre okunur)."""
+def _pair_in_second(label: str, value: str, second: Sequence[Sequence[str]]) -> int | None:
+    """Çiftin ikinci okumadaki satırı: satırın yalnız bu iki hücresi ya da "etiket: değer"
+    yazılmış bir hücre (iki nokta sınırı doğrular; "Fit Type Regular" tek hücresi "Fit |
+    Type Regular" bölünmesini doğrulamaz). Bitişik iki hücre kanıt değildir (kayıt tablosunun
+    devamı da hücre hücre okunur)."""
     pair = (_squash(label), _squash(value))
-    joined = pair[0] + pair[1]
-    for row in second:
-        filled = [_squash(cell) for cell in row if cell.strip()]
-        if tuple(filled) == pair or joined in filled:
-            return True
-    return False
+    for index, row in enumerate(second):
+        filled = [cell for cell in row if cell.strip()]
+        if tuple(map(_squash, filled)) == pair or any(
+            tuple(map(_squash, cell.split(":", 1))) == pair for cell in filled if ":" in cell
+        ):
+            return index
+    return None
+
+
+def _read_in_row_order(places: Sequence[Sequence[int | None]]) -> bool:
+    """İkinci okuma çiftleri okuyucunun satır sırasıyla okumuş mu: satırın çiftleri ikinci
+    okumada aynı ya da ardışık satırlarda, satırlar sırayla. Yan yana iki tablo blok blok okunur
+    (önce soldaki, sonra sağdaki); okuyucunun satırındaki iki çift orada birbirinden uzak düşer
+    ve sağdaki tablonun "başlık | başlık", "değer | değer" satırları da çift gibi görünür."""
+    previous = -1
+    for row in places:
+        found = [place for place in row if place is not None]
+        if any(place < previous for place in found[:1]) or any(
+            not 0 <= later - earlier <= 1 for earlier, later in itertools.pairwise(found)
+        ):
+            return False
+        previous = found[-1] if found else previous
+    return True
 
 
 def _word_form(text: str) -> str:
     """Sözcük karşılaştırma biçimi (" navy colour "): "Colour" etiketi "Navy Colour" değerinde
-    geçer, "Style" etiketi "Sportstyle" değerinde geçmez."""
-    return f" {' '.join(re.findall(r'[^\W_]+', canonical(text).casefold()))} "
+    geçer, "Style" etiketi "Sportstyle" değerinde geçmez; "İplik" "pamuk iplik"te geçer."""
+    return f" {' '.join(re.findall(r'[^\W_]+', turkish_lower(canonical(text))))} "
 
 
 def _form_rows(
     rows: Sequence[TableRow],
+    cell_rows: Sequence[Sequence[str]],
     spans: Sequence[Sequence[tuple[int, int, int]]],
     second: Sequence[Sequence[str]],
 ) -> list[TableRow]:
@@ -1365,27 +1391,43 @@ def _form_rows(
 
     Form tablosu: en az iki satır "etiket | değer" çiftlerinden oluşur; etiketler tabloda bir kez
     geçer ve hiçbir değer hücresinde geçmez; birleşik hücre yok (alt satıra inen ya da yan yana
-    birleşik hücre çiftleri bir yer kaydırır). Kanıtı olmayan çift okunduğu gibi kalır; birimli
-    etiket taşıyan satır hiç eşlenmez (0050)."""
+    birleşik hücre çiftleri bir yer kaydırır). İkinci okuma çiftleri satır sırasıyla okumuş
+    olmalı (_read_in_row_order); satır yalnız yazılabilecek bütün çiftlerinin kanıtı varsa
+    eşlenir, öbür satırlar okunduğu gibi kalır; birimli etiket taşıyan satır eşlenmez (0050)."""
     if not second or any(
         end - start != 1 or down != 1 for row in spans for start, end, down in row
     ):
         return list(rows)
-    forms = {index: cells for index, row in enumerate(rows) if (cells := _form_cells(row))}
+    forms = {
+        index: cells for index, row in enumerate(rows) if (cells := _form_cells(row, cell_rows))
+    }
     if len(forms) < _MIN_FORM_ROWS:
         return list(rows)
     labels = [_word_form(label) for cells in forms.values() for label in cells[::2]]
-    values = [_word_form(cell) for row in rows for cell in row.text.split(_CELL_JOIN)[1::2]]
+    values = [_word_form(cell) for cells in cell_rows for cell in cells[1::2]]
     if len(set(labels)) != len(labels) or any(lab in val for lab in labels for val in values):
+        return list(rows)
+    places = {
+        index: [
+            _pair_in_second(label, value, second) if _pair_keeps_its_value(label, value) else None
+            for label, value in zip(cells[::2], cells[1::2], strict=True)
+        ]
+        for index, cells in forms.items()
+    }
+    if not _read_in_row_order(list(places.values())):
         return list(rows)
     paired = list(rows)
     for index, cells in forms.items():
-        parts: list[str] = []
-        for label, value in zip(cells[::2], cells[1::2], strict=True):
-            if _pair_keeps_its_value(label, value) and _paired_in_second(label, value, second):
-                parts.append(f"{label}: {value}")
-            else:
-                parts += [label, value]
+        pairs = list(zip(cells[::2], cells[1::2], strict=True))
+        kept = [_pair_keeps_its_value(label, value) for label, value in pairs]
+        found = [place is not None for place in places[index]]
+        if not any(kept) or found != kept:
+            continue
+        parts = [
+            cell
+            for (label, value), keep in zip(pairs, kept, strict=True)
+            for cell in ([f"{label}: {value}"] if keep else [label, value])
+        ]
         paired[index] = replace(rows[index], text=_CELL_JOIN.join(parts))
     return paired
 
@@ -1423,6 +1465,7 @@ def _table_elements(
         and all(down == 1 for _, _, down in spans[0])
     )
     own = [[canonical(text) for text in row] for row in html_rows(content, merged_down=False)]
+    marked = [with_empty_cells_marked(row) for row in own]
     second = row_marks.second if isinstance(row_marks, RowMarks) else ()
     if grid is not None:
         found: tuple[int, int] | None = (0, grid)
@@ -1434,11 +1477,8 @@ def _table_elements(
         parts = _side_by_side(header) if grid is not None else [(0, len(header))]
         grouped = [
             *_form_rows(
-                _grouped(
-                    [with_empty_cells_marked(row) for row in own[:first]],
-                    False,
-                    [[r] for r in range(first)],
-                ),
+                _grouped(marked[:first], False, [[r] for r in range(first)]),
+                marked[:first],
                 spans[:first],
                 second,
             ),
@@ -1459,13 +1499,7 @@ def _table_elements(
         )
     else:
         grouped = _form_rows(
-            _grouped(
-                [with_empty_cells_marked(row) for row in own],
-                False,
-                [[r] for r in range(len(rows))],
-            ),
-            spans,
-            second,
+            _grouped(marked, False, [[r] for r in range(len(rows))]), marked, spans, second
         )
     by_row = row_marks or {}
     covered = {source for row in grouped for source in row.sources}
