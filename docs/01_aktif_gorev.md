@@ -1,6 +1,6 @@
 # Aktif görev: Elle kapanış seti (V2'nin son görevi)
 
-**Durum: sürüyor** (ürün sahibinin isteği ve onayı, 2026-12-09; [00](00_durum.md), "V2 sırası" 4). Ürün sahibi soruları soruyor.
+**Durum: onaylandı** (ürün sahibinin isteği ve onayı, 2026-12-09; [00](00_durum.md), "V2 sırası" 4). Sorular henüz sorulmadı; ürün sahibi daha sonra soracak. Yeni oturumda: ürün sahibi soruları sorduğunu söyleyince günlük M2768'den sonrası okunur (aradaki başka kayıtlar soru metniyle ayıklanır), sonuç aşağıdaki "Bitti ölçütü"ne göre yazılır.
 
 Durum değerleri: plan | onaylandı | sürüyor | bitti. Görev bitince sonucu [00_durum.md](00_durum.md)'ye tek satır geçer ve bu dosya en alttaki şablona döner.
 
