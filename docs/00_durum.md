@@ -14,7 +14,7 @@ Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında
 
 ## Son ölçüm
 
-- **Son ölçüm (2026-12-09, Mac, hakem açık, uygulama yolundan):** 33 V2 sorusu birer kez: doğru gösterilen 11 (8 Aralık tabanı 9; F14 ve F18 düştü, F13, F15, R3, B1 geldi; F13, F15, R3'ü 0055 açtı, taban ondan önceydi), yanlış gösterilen 0. 13 arayüz sorusu üçer kez: doğru gösterilen 8 soru (önce 8), yanlış gösterilen 0, veto 1 (2737), süre aşımı 2 (2738, 2754; ikisi de doğru cümle gizledi). Taban 7 ve 11 hakemli: 40/40 ve 40/40. Testler 2471 geçti, 17 xfail ([0065](kararlar/olcum.md#karar-0065)).
+- **Son ölçüm (2026-12-09, Mac, hakem açık, uygulama yolundan):** 33 V2 sorusu birer kez: doğru gösterilen 11 (8 Aralık tabanı 9; F14 ve F18 düştü, F13, F15, R3, B1 geldi), yanlış gösterilen 0. 13 arayüz sorusu üçer kez: doğru gösterilen 8 soru (önce 8), yanlış gösterilen 0, veto 1 (2737), süre aşımı 2 (2738, 2754; ikisi de doğru cümle gizledi). Taban 7 ve 11 hakemli: 40/40 ve 40/40. Testler 2471 geçti, 17 xfail ([0065](kararlar/olcum.md#karar-0065)).
 - Önce/sonra tabanları:
   - 33 V2 sorusu: 8 Aralık tabanı (doğru gösterilen 9, yanlış 0) ve 9 Aralık ölçümü (yukarıda). Dosya repo dışı: `~/va-denetim/v2/taban-20261208.json` ve `taban-20261208.duzeltme.md` (Mac ve Windows'ta aynı yol).
   - 13 arayüz sorusu: yukarıdaki satır.
@@ -30,7 +30,7 @@ V2 şu maddeler bitince kapanır (ürün sahibi, 2026-12-08; başlık onayı 202
 3. **Başlık onayı (tek soru B2):** V2'de yapılır, ayrı görev (ürün sahibi, 2026-12-09; [0065](kararlar/olcum.md#karar-0065)). Plan 01'e yazılıp onay beklenir.
 4. **Elle kapanış seti:** soruları ürün sahibi kendisi sorar ([açık notlar](acik-notlar.md), "Elle kapanış testi").
 
-- **Mac oturumundan sonraki ilk iş, bitti (2026-12-09):** doğrulamada kaybolan 10 vakanın tanısı; en büyük küme (alıntı şema sınırında kesik, 4 vaka) 0055 ile kapanmıştı, açık kalanlar beş kök nedene tek vaka olarak dağılıyor; dördü ekip kararı ister ([0065](kararlar/olcum.md#karar-0065), "Tanı").
+- **Mac oturumundan sonraki ilk iş, bitti (2026-12-09):** doğrulamada kaybolan 10 vakanın tanısı; en büyük küme (alıntı şema sınırında kesik, 4 vaka) 0055 ile kapanmıştı; açık kalan altı kümenin beşi ekip kararı ister. W'de alıntı metni yok, "iki koşu yan yana" ölçütü tutmadı ([0065](kararlar/olcum.md#karar-0065), "Tanı").
 - V2 listesinin kalanı (2–14) V2 dışı: [açık notlar](acik-notlar.md), "V2 dışı". Silinmedi.
 - Listenin 1. maddesi (anlam denetimi ve hakem) kapandı: hakem ölçüldü ve açıldı ([0057](kararlar/hakem.md#karar-0057)–[0061](kararlar/hakem.md#karar-0061), [0062](kararlar/olcum.md#karar-0062)); kalanı aşağıda izleme.
 
@@ -47,7 +47,7 @@ V2 şu maddeler bitince kapanır (ürün sahibi, 2026-12-08; başlık onayı 202
 2. Tolerans denetimi silinsin mi ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
 3. Ses yüklemesi 1 MB üstünde geçici dosyaya düşebilir; yükleme bellekte mi tutulsun ([açık notlar](acik-notlar.md), "Uygulama").
 4. Koruma testi olmayan geri alınmış kararlar: 0020, 0030, 0032, 0034 ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
-5. Tanının ekip kararları: B1 türü farklı metinli tekrarlanan alıntı (kural 1 gevşetmesi), F14 ve F18 türü için cevap istemi, hakem süre aşımında yeniden deneme ya da 3 sn ([0065](kararlar/olcum.md#karar-0065), "Tanı").
+5. Tanının ekip kararları: B3 türü şekil parçasında etiket–değer bağı ve B1 türü sayfa altbilgisi (okuma, yeniden işleme), B1 türü farklı metinli tekrarlanan alıntı (kural 1 gevşetmesi), F14 ve F18 türü için cevap istemi, hakem süre aşımında yeniden deneme ([0065](kararlar/olcum.md#karar-0065), "Tanı").
 
 Kapanan (2026-12-08): karar dosyaları daha da bölünsün mü (okuma-ocr, dogrulama, surec-ve-turlar, olcum, parcalama-ve-donusturme, dogrulama-niteleyici ve cevap-modeli ~10 bin token hedefini tutmuyor): şimdilik hayır (ürün sahibi, 2026-12-08). Ölçümde hakemin süre sınırı: 30 sn kalır ([0062](kararlar/olcum.md#karar-0062)).
 
