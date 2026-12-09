@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-09 / `main` `fb1406d` üstünde `tani-alinti-dogrulama` (tanı bitti).
+Son güncelleme: 2026-12-09 / `main` `cad7cde` üstünde `tani-kararlari` (tanının ekip kararları).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -30,24 +30,25 @@ V2 şu maddeler bitince kapanır (ürün sahibi, 2026-12-08; başlık onayı 202
 3. **Başlık onayı (tek soru B2):** V2'de yapılır, ayrı görev (ürün sahibi, 2026-12-09; [0065](kararlar/olcum.md#karar-0065)). Plan 01'e yazılıp onay beklenir.
 4. **Elle kapanış seti:** soruları ürün sahibi kendisi sorar ([açık notlar](acik-notlar.md), "Elle kapanış testi").
 
-- **Mac oturumundan sonraki ilk iş, bitti (2026-12-09):** doğrulamada kaybolan 10 vakanın tanısı; en büyük küme (alıntı şema sınırında kesik, 4 vaka) 0055 ile kapanmıştı; açık kalan altı kümenin beşi ekip kararı ister. W'de alıntı metni yok, "iki koşu yan yana" ölçütü tutmadı ([0065](kararlar/olcum.md#karar-0065), "Tanı").
+- **Mac oturumundan sonraki ilk iş, bitti (2026-12-09):** doğrulamada kaybolan 10 vakanın tanısı; en büyük küme (alıntı şema sınırında kesik, 4 vaka) 0055 ile kapanmıştı; açık kalan altı kümenin beşi için ürün sahibi 2026-12-09'da karar verdi ("Karar bekleyenler", Kapanan). W'de alıntı metni yok, "iki koşu yan yana" ölçütü tutmadı ([0065](kararlar/olcum.md#karar-0065), "Tanı").
 - V2 listesinin kalanı (2–14) V2 dışı: [açık notlar](acik-notlar.md), "V2 dışı". Silinmedi.
 - Listenin 1. maddesi (anlam denetimi ve hakem) kapandı: hakem ölçüldü ve açıldı ([0057](kararlar/hakem.md#karar-0057)–[0061](kararlar/hakem.md#karar-0061), [0062](kararlar/olcum.md#karar-0062)); kalanı aşağıda izleme.
 
 ## İzleme
 
-- Hakem: günlükte "hakem: süre aşımı" ve "hakem: hata" sayısı (gizlenen doğru cümle); Azure ZDR ucu listeden düşerse uygulama soru cevaplamaz ([açık notlar](acik-notlar.md), "Gerçek belgelerde izlenecekler").
+- Hakem: günlükte "hakem: süre aşımı" ve "hakem: hata" sayısı (gizlenen doğru cümle; yeniden deneme yok, [0065](kararlar/olcum.md#karar-0065)); Azure ZDR ucu listeden düşerse uygulama soru cevaplamaz ([açık notlar](acik-notlar.md), "Gerçek belgelerde izlenecekler").
 - Hakemin kaçırdığı iki tür: günlük 2564, "250 karakter" ([0059](kararlar/hakem.md#karar-0059)) ve günlük 2598, şablon satırı XS-5XL ([0062](kararlar/olcum.md#karar-0062)).
 - RL4, çeviri düşmesi, gizlenen ölçü oranı, WARNING satırları: [açık notlar](acik-notlar.md), "Gerçek belgelerde izlenecekler".
 
 ## Karar bekleyenler
 
-0. Sıradaki görev seçilmedi (başlık onayı ya da tanıdaki ekip kararları); plan 01'e yazılıp tek onay beklenir ([01](01_aktif_gorev.md)).
+0. Sıradaki görev: başlık onayı (tek soru B2); plan 01'e yazılıp tek onay beklenir ([01](01_aktif_gorev.md)).
 1. Qwen3-VL'in tek ZDR sağlayıcısı var; devre yeniden açılırsa seçenekler ([açık notlar](acik-notlar.md), "Okuma ve taranmış sayfalar").
 2. Tolerans denetimi silinsin mi ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
 3. Ses yüklemesi 1 MB üstünde geçici dosyaya düşebilir; yükleme bellekte mi tutulsun ([açık notlar](acik-notlar.md), "Uygulama").
 4. Koruma testi olmayan geri alınmış kararlar: 0020, 0030, 0032, 0034 ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
-5. Tanının ekip kararları: B3 türü şekil parçasında etiket–değer bağı ve B1 türü sayfa altbilgisi (okuma, yeniden işleme), B1 türü farklı metinli tekrarlanan alıntı (kural 1 gevşetmesi), F14 ve F18 türü için cevap istemi, hakem süre aşımında yeniden deneme ([0065](kararlar/olcum.md#karar-0065), "Tanı").
+
+Kapanan (2026-12-09, ürün sahibi): tanının ekip kararları. Küme 2 (B3) ve 3 (B1) V2 dışı; küme 4 ve 5 (F14, F18) bilinen sınır, cevap istemine dokunulmaz; küme 7 hakem süre aşımına yeniden deneme yok, izlemede; Windows günlük dökümü getirilmeyecek ([0065](kararlar/olcum.md#karar-0065)).
 
 Kapanan (2026-12-08): karar dosyaları daha da bölünsün mü (okuma-ocr, dogrulama, surec-ve-turlar, olcum, parcalama-ve-donusturme, dogrulama-niteleyici ve cevap-modeli ~10 bin token hedefini tutmuyor): şimdilik hayır (ürün sahibi, 2026-12-08). Ölçümde hakemin süre sınırı: 30 sn kalır ([0062](kararlar/olcum.md#karar-0062)).
 

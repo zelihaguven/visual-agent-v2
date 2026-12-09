@@ -23,5 +23,6 @@ evals/output/
 .DS_Store
 data-yedek-*/
 
-# Claude Code çalışma kopyaları
+# Claude Code yerel dosyaları (çalışma kopyaları, önizleme ayarı)
 .claude/worktrees/
+.claude/launch.json

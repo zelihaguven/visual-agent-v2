@@ -406,3 +406,10 @@ F14 ve F18, 0055'e göre 0054 koşusunda eski istemle de gizlenmişti (W2759, W2
 7. **Hakem süre aşımı** (2 vaka, 2 M): aynı alıntı öbür koşularda 1,5–1,7 sn'de geçti. Bugünkü uygulama çağrılarında 34'te 2; önceki ölçümlerde 36'da 1 ve 25'te 0 (hakem.md); 0065'in 1. adımında (30 sn sınır) 52'de 2 çağrı 2,5 sn'yi aştı, en uzunu 3,63 sn. Kök neden sağlayıcı gecikmesi. Öneri: süre aşımında bir yeniden deneme (bekleme ve hakem çağrısı başına ≈0,0025 $ ekler); sınırı 3 sn'ye çıkarmak 3,63 sn'lik çağrıyı da kaçırırdı. Hakem sınırı ürün sahibi kararı (hakem.md, 0059–0061): **ekip kararı**; cevap istemine dokunmaz.
 
 **Sonuç.** En büyük küme (1, dört vaka) 0055 ile zaten kapanmış; bu turda gösterilen 11 sorunun üçü ondan. Açık kalan altı küme (2–7) var; küme 7 iki vaka, öbürleri birer vaka, ama B3 sorusu bugün dört koşunun dördünde, B1 arayüzde üçünde de kayıp. Beş kümenin (2, 3, 4, 5, 7) çözümü ekip kararı ister: 4 ve 5 cevap isteminde, 2 ve 3 okumada (yeniden işleme), 3'ün öbür seçeneği kural 1 gevşetmesi, 7 hakem ayarı. Küme 6 kural 8'in açık işi.
+
+**Ürün sahibinin kararları (2026-12-09, tanıdan sonra).**
+- Küme 2 (B3, şekil parçasında etiket–değer bağı): V2 dışı, "Grafik ve şekil içeriği" maddesine bağlı ([açık notlar](../acik-notlar.md), "V2 dışı").
+- Küme 3 (B1): ne kural 1 gevşetmesi ne altbilgiyi ayırma; V2 dışı ([açık notlar](../acik-notlar.md), "V2 dışı").
+- Küme 4 ve 5 (F14 birim, F18 belirsiz hücre): kapandı, yapılmayacak: cevap istemine dokunulmaz; bilinen sınır ([açık notlar](../acik-notlar.md), "Cevap ve doğrulama").
+- Küme 7 (hakem süre aşımı): kapandı, yapılmayacak: yeniden deneme eklenmez; izleme listesinde kalır ([açık notlar](../acik-notlar.md), "Gerçek belgelerde izlenecekler"). Yeniden açılma koşulu: elle kapanış setinde yine görülürse yeniden konuşulur.
+- Windows günlük dökümü getirilmeyecek; tanı olduğu gibi kalır ("iki koşu yan yana" ölçütü tutmamış olarak).
