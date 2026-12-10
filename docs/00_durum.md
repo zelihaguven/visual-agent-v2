@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-10 / `v3-kaynak-etiketi` (kaynak etiketine sayfa ve sayfa bandı ölçüldü, şart tutmadı, kod geri alındı, 0072).
+Son güncelleme: 2026-12-10 / `v3-uyari-ozeti` (belge listesinde küçük görsel uyarıları tek özet satırında).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -41,6 +41,8 @@ Seçeneksiz netleştirme (V3 adım 5, `v3-netlestirme`, 2026-12-10): seçenekler
 Parçaya bağlam (V3 adım 6, ilk parça, `v3-parca-baglam`, 2026-12-10): arama metni belge adını ve bölüm yolunu zaten taşıyor; eksik olan ürün adı (sayfa bandı, 17 föy) eklenip altı koşuda (14, 18, 25; A ve B) yerelde ölçüldü, hedef parçanın sırası değişmedi; kod yazılmadı, yeniden vektörleme ve yeniden işleme yok. 14 şekil okuması, 25 B form satırı bölünmesi, 18 B modelin gördüğü bağlam (kaynak etiketinde sayfa yok). Yan bulgu: sorudaki sezon kodu (SS27, FW26) föylerin metniyle eşleşip kapsamı genişletiyor ([0071](kararlar/arama.md#karar-0071)).
 
 Kaynak etiketi (V3 adım 6, ikinci parça, `v3-kaynak-etiketi`, 2026-12-10): cevap modeline ve hakeme giden etikete sayfa numarası ve sayfa bandı (17 föyde ürün adı) eklendi; günlük tekrarı ana dalla bayt bayt aynı (gösterilen 673, gizlenen 212). Ölçüm (110 koşu ve V2 1, 12 ikişer kez; 0,271 $) birleştirme şartını tutmadı: cevaba ulaşan 72 → 66, uyarısız yanlış 0, gösterilen uydurma 0, QM 28/28; 18 A, 18 B ve V2 12 yine bulunamadı, V2 1 gizli (doğru ürün, yanlış satır). Kod geri alındı, ikinci tur yok; `src/` ana dalla aynı ([0072](kararlar/cevap-modeli.md#karar-0072)).
+
+Uyarı özeti (V3, `v3-uyari-ozeti`, 2026-12-10): belge listesinde "Sayfa N: görsel okunmadı" uyarıları belge başına tek satırda toplanır ("{sayfa} sayfada {görsel} küçük görsel okunmadı", tıklanınca ayrıntı); öbür uyarılar ayrı kalır, hiçbiri saklanmaz; yalnız web, arka uç ve veri değişmedi. Okunmayan yazılı küçük görseller kural 3 açığı ([açık notlar](acik-notlar.md), "Okuma ve taranmış sayfalar").
 
 ## İzleme
 

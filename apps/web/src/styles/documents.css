@@ -291,6 +291,10 @@
   color: var(--color-warn);
 }
 
+.document-notes summary {
+  cursor: pointer;
+}
+
 /* Eylemler sağda; dokunmatikte her zaman görünür ve parmak boyunda. */
 .document-actions {
   display: flex;

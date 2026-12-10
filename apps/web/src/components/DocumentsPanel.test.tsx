@@ -164,6 +164,35 @@ describe("DocumentsPanel", () => {
     fireEvent.change(screen.getByLabelText("Belge Yükle"), { target: { files: [second] } });
     await waitFor(() => expect(uploadedGroups(fetchMock)).toEqual(["Ölçü föyleri", "Dikim"]));
   });
+  it("collects unread-image warnings into one summary and leaves other warnings alone", async () => {
+    const images = [
+      "Sayfa 3: görsel okunmadı (kısa kenarı 17 pt, en az 50 pt gerekir).",
+      "Sayfa 3: görsel okunmadı (kısa kenarı 20 pt, en az 50 pt gerekir).",
+    ];
+    const other = "Sayfa 5: tablo başlığı okunamadı.";
+    const document: DocumentInfo = {
+      doc_id: "g",
+      title: "Föy",
+      filename: "foy.pdf",
+      status: "ready",
+      error: null,
+      report: { warnings: [images[0], other, images[1]], uncertain_values: 0 },
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify([document]))));
+    render(<DocumentsPanel onClose={() => undefined} />);
+
+    const notes = await screen.findByRole("list", { name: "Föy uyarıları" });
+    expect(notes.children).toHaveLength(2);
+    expect(notes.children[0]).toHaveTextContent(other);
+    const details = notes.children[1].querySelector("details") as HTMLElement;
+    expect(details.querySelector("summary")).toHaveTextContent(
+      /^1 sayfada 2 küçük görsel okunmadı$/,
+    );
+    for (const warning of images) {
+      expect(within(details).getByText(warning)).toBeInTheDocument();
+    }
+    expect(within(details).queryByText(other)).toBeNull();
+  });
   it("shows a document waiting for the page reader and lets it be reprocessed", async () => {
     const waiting: DocumentInfo = {
       doc_id: "w",
