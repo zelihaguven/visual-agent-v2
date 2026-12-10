@@ -349,3 +349,31 @@ Tarih: 2026-12-10. Ürün sahibi kararı (V3 adım 5). Dal: `v3-netlestirme`.
 **Yönlendirme (ürün sahibi, 2026-12-10, aynı dal).** İkinci çağrı cevap çıkaramadığında sonuç artık "bulunamadı" değil yönlendirmedir (`Redirect`, günlükte `redirect`): "Bu soruya net bir cevap çıkaramadım. Sorunuzu ürün, beden ya da bölüm belirterek yeniden sorun." ve en yakın bölüm başlıkları (metin bilginin belgede olduğunu iddia etmez: netleştirmeye düşen bir "belgede yok" sorusunda da doğru kalır); arayüze düğmesiz netleştirme olarak gider, soru sohbet bağlamında kalır. Modelin ilk çağrıda verdiği gerçek "bulunamadı" aynen kalır. Taban 7 ve 11'de `dikim-excel-netlestir`, `ik-netlestir` ve `dikim-sohbet-1-t4` beklentisi yönlendirme oldu (senaryolar; yerel `gold.json` üreticiden yeniden kuruldu, eski dosyadan farkı yalnız bu üç soru: bu bilgisayarda `dikim-sohbet-1-t4` 21 Kasım'dan beri eski beklentiyle, cevap bekleyerek duruyordu). Önbellekten yeniden puanlama (bulut 0 $): 38/40 ve 38/40, doğrulanmış yanlış 0; taban 7'de `ik-netlestir`'in ikinci çağrısı önbellekte yoktu, yönlendirmeye servis hatası yolundan düştü. Kalanlar bu değişiklikten değil: taban 7'de `dikim-tarama-etiket` ve `dikim-foto-olcu`, taban 11'de `dikim-foto-olcu` ve `dikim-revizyon-netlestir` (iki revizyonu listeledi). Yukarıdaki tabloda "bulunamadı 19"un 5'i bu kodla yönlendirme olur; 110 koşu yeniden koşulmadı. 110 koşuda Y soruları netleştirmeye düşmedi.
 
 **İncelemeden (code-reviewer) bilinen sınırlar.** İkinci çağrı akış olayı üretmez: sesli modda bu yoldan gelen doğru cevap okunmaz, yalnız ekranda görünür (ortak cevap yolunda da böyle). Günlükte bu soruların `raw_output` alanı iki satırdır (ilk ve ikinci çıktı); ikinci çağrının sağlayıcı bilgisi kayda girmez. Model iki belge arasında sorup soru adayı bire indirirse ikinci çağrı bütün kaynaklarla yapılır; ölçülmedi.
+
+<a id="karar-0074"></a>
+
+### 0074: İkinci çağrıya "sorma, koşuluyla yaz" talimatı; hedef koşular açıldı, QM şartı tutmadı, kod geri alındı (2026-12-10, Mac, `v3-ikinci-cagri`; ürün sahibi kararı, V3 6i)
+
+- **Sorun (gerçek tanı, adım 5 günlüğü):** [0070](#karar-0070)'in ikinci çağrısında (`_answer_without_asking`) istem "değerler farklıysa listeleme, sor" diyor, şema sormaya izin vermiyor; model `bulunamadi` seçiyordu: 8 A2, 9 A (iki koşu), 13 B2, 24 A1.
+- **Denenen (dalda `e03ea3b`, geri alındı `4af45d3`; `src/` ana dalla aynı):** yalnız ikinci çağrıda kullanıcı mesajının sonuna tek not: "Bu çağrıda netleştirme sorulamaz. Değerler koşula göre (ürün, marka grubu, seviye, sayfa) farklıysa her değeri kendi koşuluyla birlikte ayrı bir cümlede yaz. Kaynakta olmayanı yazma." İstem dosyası, ilk çağrı, doğrulayıcı ve hakem değişmedi; günlük tekrarı bu yüzden yapıya göre aynı (`verification/` ve `generation/` farkı boş).
+- **Ölçüm (Mac, `va-veri-20261205` aynı veri, uygulama yolundan, hakem açık, günlük 2769–2878, bulut 0,256 $; önce = adım 5, Windows; kayıt `~/Downloads/va-denetim/v3/olcum-20261210-6i/`):**
+
+  | | önce | sonra | şart |
+  |---|---|---|---|
+  | cevaba ulaşan (doğru ya da uyarılı) | 72 | 74 | ≥ 72: tuttu |
+  | uyarısız yanlış | 0 | 0 | 0: tuttu |
+  | gösterilen uydurma | 0 | 0 | 0: tuttu |
+  | QM gösterilen | 27/28 | 26/28 | ≥ 27/28: **tutmadı** |
+  | bulunamadı | 19 | 16 | |
+  | bir cümlesi gösterilen koşu | 76 | 78 | |
+  | hakem: geçti / veto / süre aşımı | 99 / 9 / 2 | 97 / 7 / 9 | |
+  | hakem süresi, ortalama | 1,58 sn | 1,93 sn | |
+
+  - *Hedef 5 koşu:* beşi de cevap. 8 A2: "çoğu ürün AQL 2.5", "Polo Refined Footwear (811) AQL 1.0", "lüks markalar AQL 0.65", her biri Tightened Level I ve ayrı cümlede; 9 A1 ve 9 A2: lüks markalarda ölçüm 0.65 TL I (9 A2 ayrıca işçilik 0.65 TL II); 13 B2: %50 ya da altı; 24 A1: SM 26 (s.15 doğrulanmış, s.16 uyarılı).
+  - *Her değer kendi koşuluyla mı:* ikinci çağrıya 11 koşu gitti (8 ×4, 9 A ×2, 11 B1, 13 B ×2, 24 A ×2); 10'u cevaba ulaştı, 11 B1 gizli kaldı (belirsiz okuma ve hücre bağı). Listelenen her değer kendi koşuluyla ve ayrı cümlede; RL s.74 ve s.77 sayfa görüntüsüyle karşılaştırıldı, yanlış 0. Hiçbir cümle sayfa numarası yazmadı. 8 B2'nin dördüncü cümlesini hakem veto etti.
+  - *QM kayıpları:* 4 B1 ve 5 A1, ikisi de hakem süre aşımı; ikisi de ikinci çağrıya girmedi (ilk çağrıdan cevap).
+  - *Değişikliğe bağlı olmayan oynama:* 10 A ikisi de düştü (A1: s.74 cümlesi "belgede olmayan bilgi", s.90 cümlesi süre aşımı; A2 bulunamadı); 24 B iki koşuda birleşik alıntıyla gizli. 11 A2 ve 12, 13 birer koşuda açıldı. Hakem süre aşımı 2 → 9: ölçüm bu kez Mac'ten; hakemin ortalama süresi 1,58 → 1,93 sn, 2,5 sn sınırı aynı.
+- **İnceleme (code-reviewer, tek tur):** değişikliğin açtığı kural 1 açığı 0 (not yalnız ikinci çağrının kullanıcı mesajına gidiyor; doğrulayıcı ve hakem aynı girdiyle). Ana dalda da açık, notun sıklığını artırabileceği yol: iki değer tek cümlede yer değiştirince hücre bağı denetimi geçiriyor ("S beden için 40,0, M beden için 38,0", kaynak `S: 38,0 | M: 40,0`); koşul varyant sütunu değilse (bölüm başlığı, marka grubu) bağ denetlenmiyor ([açık notlar](../acik-notlar.md)). Notun "sayfa" örneği modelin görmediği bir bilgi ([0072](cevap-modeli.md#karar-0072) geri alındı); bu ölçümde sayfa yazan cümle yok.
+- **Karar (görevin kuralı):** QM şartı tutmadı, kod geri alındı; ikinci tur yok.
+- **Yeniden açmak için:** kayıplar ikinci çağrıya girmeyen koşularda hakem süre aşımı; değişikliğin payı yok. Aynı notu yeniden ölçmek ya da QM şartını süre aşımından ayırmak ürün sahibinin kararıdır ([02](../02_calisma_kurallari.md), "Kapanan karar").
+- Yeniden işleme, yeniden okuma yok; istem dosyası değişmedi.
