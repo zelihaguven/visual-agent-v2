@@ -5,7 +5,7 @@ import pytest
 from visual_agent.domain.document import Chunk, ChunkKind, SourceLocation
 from visual_agent.domain.result import Hit
 from visual_agent.generation.prompts import load_answer_prompt, load_answer_schema
-from visual_agent.generation.sources import format_sources, to_prompt_sources
+from visual_agent.generation.sources import format_sources
 
 
 @pytest.mark.parametrize(
@@ -123,30 +123,3 @@ def test_table_row_quote_may_run_to_the_value_cell_beyond_the_plain_text_limit()
     assert f"en fazla {limit} karakter" in prompt
     assert "Düz metinde: cümlenin dayandığı en kısa kaynak parçası, en fazla 150 karakter" in prompt
     assert prompt.count("en kısa kaynak parçası") == 1
-
-
-def test_source_label_adds_page_and_band_only_when_the_chunk_has_them() -> None:
-    """Kararlar 0072: sayfa ve sayfa bandı etiketin sonunda; sayfasız ya da bantsız parçada
-    etiket eskisiyle aynı."""
-    paged = _hit("a", "Föy")
-    banded = paged.model_copy(update={"band": 'UA "W" Pant | Prod: 6026412'})
-    sheet = Hit(
-        chunk=paged.chunk.model_copy(update={"location": SourceLocation(sheet="S", row=3)}),
-        score=1.0,
-    )
-
-    assert '<kaynak no="1" belge="Föy" bölüm="" sayfa="1">\n' in format_sources([paged])
-    assert 'bölüm="" sayfa_bandı="UA \'W\' Pant | Prod: 6026412" sayfa="1">\n' in (
-        format_sources([banded])
-    )
-    assert '<kaynak no="1" belge="Föy" bölüm="">\n' in format_sources([sheet])
-
-
-def test_source_label_never_enters_the_verifier_source_or_the_quoted_text() -> None:
-    """Kural 1: etiket yalnız etikettir. Doğrulayıcının kaynağı (`to_prompt_sources`) bantlı ve
-    bantsız parçada aynıdır; modelin alıntıladığı kaynak metni de değişmez."""
-    plain = _hit("a", "Föy")
-    banded = plain.model_copy(update={"band": "UA W Pant"})
-
-    assert to_prompt_sources([banded], lambda _: "tr") == to_prompt_sources([plain], lambda _: "tr")
-    assert format_sources([banded]).split(">\n", 2)[2] == format_sources([plain]).split(">\n", 2)[2]

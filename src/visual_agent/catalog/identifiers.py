@@ -9,7 +9,6 @@ from typing import Protocol
 
 from visual_agent.catalog.memory import DocumentCatalog
 from visual_agent.domain.document import Chunk, ChunkKind, DocumentMeta
-from visual_agent.ingest.elements import EMPTY_CELL
 from visual_agent.verification.qualifier import table_labels
 from visual_agent.verification.text import compact_identifier, identifiers_in
 
@@ -19,9 +18,6 @@ _WORD_RE = re.compile(r"[^\W_]+")
 _MIN_PHRASE_WORDS = 2
 _MAX_PHRASE_WORDS = 8
 _MIN_PAGES = 2
-_BAND_MIN_PAGES = 3
-_BAND_PAGE_SHARE = 0.6
-_BAND_MIN_CHARS = 4
 
 
 def _words(text: str) -> list[str]:
@@ -41,23 +37,6 @@ def _on_most_pages(phrase: str, pages: Sequence[str]) -> bool:
         if found + len(pages) - index - 1 < needed:
             return False
     return False
-
-
-def _page_band(chunks: Sequence[Chunk]) -> str:
-    """Belgenin sayfalarının en az %60'ında (en az 3 sayfa) aynen yinelenen, harf içeren tablo
-    hücreleri; en çok sayfada geçen önce. Föyde ürün adıdır; yöntem ürünü değil yinelenen hücreyi
-    bulur (kararlar 0072). Yoksa boş."""
-    pages = {chunk.location.page for chunk in chunks if chunk.location.page is not None}
-    seen: defaultdict[str, set[int]] = defaultdict(set)
-    for chunk in chunks:
-        if chunk.kind is not ChunkKind.TABLE_ROW or chunk.location.page is None:
-            continue
-        for cell in map(str.strip, chunk.text.split(" | ")):
-            if len(cell) >= _BAND_MIN_CHARS and cell != EMPTY_CELL and any(map(str.isalpha, cell)):
-                seen[cell].add(chunk.location.page)
-    needed = max(_BAND_MIN_PAGES, _BAND_PAGE_SHARE * len(pages))
-    kept = [cell for cell, on_pages in seen.items() if len(on_pages) >= needed]
-    return " | ".join(sorted(kept, key=lambda cell: (-len(seen[cell]), cell)))
 
 
 def _phrase_re(phrase: str) -> re.Pattern[str]:
@@ -87,8 +66,6 @@ class IdentifierIndex:
     """Belge başına parçalar."""
     _labels: dict[str, dict[str, frozenset[str]]] = field(default_factory=dict, compare=False)
     """Belge başına tablo satırı etiketleri; ilk istenişte hesaplanır (görüntü değişmez)."""
-    _bands: dict[str, str] = field(default_factory=dict, compare=False)
-    """Belge başına sayfa bandı; ilk istenişte hesaplanır."""
 
     def _postings_of(self, identifier: str) -> tuple[Posting, ...]:
         keys = self._aliases.get(compact_identifier(identifier), ())
@@ -118,11 +95,6 @@ class IdentifierIndex:
 
     def chunks_of(self, doc_id: str) -> tuple[Chunk, ...]:
         return self._documents.get(doc_id, ())
-
-    def page_band(self, doc_id: str) -> str:
-        if doc_id not in self._bands:
-            self._bands[doc_id] = _page_band(self.chunks_of(doc_id))
-        return self._bands[doc_id]
 
     def _table_labels(self, doc_id: str) -> dict[str, frozenset[str]]:
         if doc_id not in self._labels:

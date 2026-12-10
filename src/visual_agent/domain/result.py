@@ -23,8 +23,6 @@ class ConversationContext(FrozenModel):
 class Hit(FrozenModel):
     chunk: Chunk
     score: float
-    band: str = ""
-    """Belgenin sayfa bandı (`IdentifierIndex.page_band`); yalnız kaynak etiketine girer."""
 
 
 class Citation(FrozenModel):
