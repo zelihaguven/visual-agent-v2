@@ -2965,3 +2965,66 @@ def test_a_disputed_cell_no_question_can_single_out_stays_marked(
 
     assert page_reader._third_reading(table, second, marks, unavailable) is None
     assert page_reader.row_mismatches(rows, second) == marks
+
+
+def test_figure_read_back_empty_is_counted_for_the_report(tmp_path: Path) -> None:
+    """Şekil okuması boş ya da JSON değilse blok düşer; sessiz kalmaz, belgenin raporuna yazılır
+    (B28 a; Bold s.9 boş JSON, s.25 JSON değil). Kesinti değildir: devre açılmaz."""
+    for reply in (_json(), "okunamadı"):
+        outage = CloudOutage()
+        token = CLOUD_OUTAGE.set(outage)
+        try:
+            assert _read_figure(tmp_path, lambda _, text=reply: text, _unavailable) == []
+        finally:
+            CLOUD_OUTAGE.reset(token)
+
+        assert outage.empty_figures == 1, reply
+        assert outage.unread_warning() == (
+            "1 şekil bloğunun okuması boş döndü; bloğun yazısı parçalara girmedi."
+        )
+        assert outage.warning() is None
+
+
+def _band_document(tmp_path: Path, pages: int) -> list[Any]:
+    """Föylerin sayfa bandının yapısı (önbellekteki ham okumadan; içerik uydurma): her sayfanın
+    başında iki satırlık tablo (basım saniyesi sayfaya göre değişir), altında sayfaya özgü
+    tablo. Gövdesi değişen tablonun başlığı her sayfada yinelense de gerçek başlıktır."""
+
+    def read_page(image: Path) -> dict[str, Any]:
+        width, height = Image.open(image).size
+        page = len(list(tmp_path.glob("okuyucu-s*.png")))
+        band = (
+            '<table><tr><td colspan="2">Acme Plant Sheet</td><td>Monday, May 4, 2026 at 9:15'
+            f":2{page} AM</td></tr><tr><td>7001</td><td>Training Short</td><td>7001-SS28-US</td>"
+            "</tr></table>"
+        )
+        own = (
+            "<table><tr><td>Point</td><td>S</td><td>M</td></tr>"
+            f"<tr><td>Waist {page}</td><td>3{page}</td><td>4{page}</td></tr></table>"
+        )
+        blocks = [
+            {**_block(0, "table", band), "block_bbox": [10, 10, 590, 60]},
+            {**_block(1, "table", own), "block_bbox": [10, 100, 590, 300]},
+        ]
+        return {"width": width, "height": height, "parsing_res_list": blocks}
+
+    scan = _scan_pages(tmp_path / "t.pdf", pages)
+    return read_scanned_pages(scan, list(range(1, pages + 1)), tmp_path, read_page, str)
+
+
+def test_page_band_is_not_read_as_a_table_header(tmp_path: Path) -> None:
+    """Belgenin sayfalarının çoğunda birebir yinelenen tablo (sayfa bandı) başlık sayılmaz: tarih
+    ve marka yazısı değerin adı olmaz (B31; 0066, 17 föyde 178 satır). Sayfaya özgü tablonun
+    yinelenen başlığı başlık kalır."""
+    texts = [e.text for e in _band_document(tmp_path, 3)]
+
+    assert not any("Acme Plant Sheet: 7001" in text for text in texts)
+    assert sum("7001 | Training Short | 7001-SS28-US" in text for text in texts) == 3
+    assert "Point: Waist 2 | S: 32 | M: 42" in texts
+
+
+def test_band_needs_at_least_three_pages(tmp_path: Path) -> None:
+    """İki sayfalık belgede yinelenen tablo bant sayılmaz: bugünkü gibi yazılır."""
+    texts = [e.text for e in _band_document(tmp_path, 2)]
+
+    assert any("Acme Plant Sheet: 7001" in text for text in texts)

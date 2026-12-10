@@ -922,6 +922,7 @@ def read_figures(
             _outage().skipped_figures += 1
             continue
         if not parts:
+            _outage().empty_figures += 1
             continue
         block_id = int(block["block_id"])
         figures[block_id] = parts
@@ -1032,6 +1033,37 @@ def _aligned(
     if rows[header] and rows[header][0].strip():
         return True
     return not any(start == 0 and down > 1 for row in spans[header + 1 :] for start, _, down in row)
+
+
+_BAND_SHARE = 0.6
+_BAND_MIN_PAGES = 3
+
+
+def page_band(reads: Sequence[Mapping[str, Any]]) -> frozenset[str]:
+    """Belgenin okunan sayfalarının en az %60'ında (en az 3 sayfada) aynen yinelenen tablo
+    hücreleri: sayfa üst bandı (föylerde marka yazısı, ürün adı, basım tarihi; 0066, 0071)."""
+    counts = Counter(
+        cell
+        for data in reads
+        for cell in {
+            canonical(text)
+            for block in data["parsing_res_list"]
+            if block.get("block_label") == "table"
+            for row in html_rows(str(block.get("block_content") or ""))
+            for text in row
+            if text.strip()
+        }
+    )
+    needed = max(_BAND_MIN_PAGES, math.ceil(_BAND_SHARE * len(reads)))
+    return frozenset(cell for cell, count in counts.items() if count >= needed)
+
+
+def _is_band(rows: Sequence[Sequence[str]], band: AbstractSet[str]) -> bool:
+    """Dolu hücrelerinin yarısından çoğu sayfa bandında olan tablo banttır: ilk satırı başlık
+    sayılmaz (tarih ve marka yazısı sütun adı olurdu; B31). Sayfaya özgü tablonun yinelenen
+    başlığı tek başına yetmez: gövdesi her sayfada değişir."""
+    cells = {cell for row in rows for cell in row if cell.strip()}
+    return len(cells & band) * 2 > len(cells)
 
 
 _HEADER_ROWS = 3
@@ -1299,8 +1331,11 @@ def _table_elements(
     location: SourceLocation,
     tokens: Sequence[str],
     row_marks: Mapping[int, Sequence[str]] | None = None,
+    band: AbstractSet[str] = frozenset(),
 ) -> list[Element]:
-    """row_marks: satır düzeyindeki işaretler (kaynak satır no); satırın değerleri yalnız kendi
+    """band: belgenin sayfa bandı hücreleri (`page_band`); çoğu bant olan tablo başlıksız yazılır.
+
+    row_marks: satır düzeyindeki işaretler (kaynak satır no); satırın değerleri yalnız kendi
     satırında belirsizdir. Satıra dönüşmeyen kaynak satırın (başlık, etiket, not) sayı ve kod
     işaretleri bütün tabloya uygulanır: o metin her satırın başlığında ya da bağlamında geçer.
     Eşi olmayan böyle bir satırın sayısız sözcükleri tabloya yayılmaz: sütun adı her satırda
@@ -1315,9 +1350,11 @@ def _table_elements(
     rows = [[canonical(text) for text in row] for row in html_rows(content)]
     spans = html_spans(content)
     structural = len(rows) > 1 and _first_row_is_header(rows)
-    grid = _grid_header(rows, spans, row_marks)
+    banded = _is_band(rows, band)
+    grid = None if banded else _grid_header(rows, spans, row_marks)
     has_header = (
-        grid is None
+        not banded
+        and grid is None
         and len(rows) > 1
         and header_fits(rows[0], rows[1:])
         and structural
@@ -1330,7 +1367,7 @@ def _table_elements(
     if grid is not None:
         found: tuple[int, int] | None = (0, grid)
     else:
-        found = None if has_header else _later_header(rows, spans, row_marks)
+        found = None if has_header or banded else _later_header(rows, spans, row_marks)
     if found is not None:
         first, last = found
         header = _combined_header(rows, spans, first, last)
@@ -1404,8 +1441,11 @@ def page_elements(
     region: Box | None = None,
     figures: Mapping[int, Sequence[FigurePart]] | None = None,
     tables: TableMarks | None = None,
+    band: AbstractSet[str] = frozenset(),
 ) -> list[Element]:
-    """tables: tablo parçalarının satır düzeyindeki işaretleri (`_cloud_marks`, `read_figures`).
+    """band: belgenin sayfa bandı hücreleri (`page_band`).
+
+    tables: tablo parçalarının satır düzeyindeki işaretleri (`_cloud_marks`, `read_figures`).
 
     Okuyucunun sayfa sonucu, okuma sırasıyla öğelere çevrilir. Metin karşılaştırılan yazımla
     yazılır ("14⅞" → "14 7/8"): belirsiz değerler cevap denetiminde aynı yazımla aranır.
@@ -1464,7 +1504,7 @@ def page_elements(
                 continue
             if label == "table":
                 rows = (tables or {}).get((block_id, index))
-                elements += _table_elements(part, location, tokens, rows)
+                elements += _table_elements(part, location, tokens, rows, band)
                 continue
             text = canonical(part)
             heading = region is None and label in _HEADING_LABELS
@@ -1816,7 +1856,7 @@ def read_scanned_pages(
     çevrilmiş kopyası değil, kendi pikselleri verilir (yalnız çekim yönü düzeltilir)."""
     document = pypdfium2.PdfDocument(path)
     try:
-        elements: list[Element] = []
+        reads: list[tuple[int, tuple[float, float], _Reading]] = []
         report_progress("pages", 0, len(pages))
         for done, number in enumerate(pages, start=1):
             page = document[number - 1]
@@ -1828,11 +1868,15 @@ def read_scanned_pages(
             source = work / f"okuyucu-s{number}.png"
             read = _read_image(image, source, read_page, second, cloud, whole_page=True)
             if read is not None:  # boş sayfada okunacak bir şey yok, okuyucu da gerekmez
-                data, marks, shapes, tables = read
-                elements += page_elements(
-                    data, number, page.get_size(), marks, figures=shapes, tables=tables
-                )
+                reads.append((number, page.get_size(), read))
             report_progress("pages", done, len(pages))
-        return elements
+        band = page_band([data for _, _, (data, *_) in reads])
+        return [
+            element
+            for number, size, (data, marks, shapes, tables) in reads
+            for element in page_elements(
+                data, number, size, marks, figures=shapes, tables=tables, band=band
+            )
+        ]
     finally:
         document.close()
