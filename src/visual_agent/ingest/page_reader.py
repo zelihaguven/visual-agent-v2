@@ -873,7 +873,7 @@ def _third_reading(
             table, other, row_marks, _fraction_answers(primary, other, row_marks, disputed, read)
         )
     confirmed = False
-    if ask is not None and (left := _asked_cells(html_rows(result), other, row_marks, disputed)):
+    if ask is not None and (left := _asked_cells(result, other, row_marks, disputed)):
         lines = [
             f'{number}. satır "{_row_label(primary[row])}", sütun "{canonical(primary[0][column])}"'
             for number, (row, column) in enumerate(left, start=1)
@@ -935,7 +935,9 @@ def _majority(
         cell = next((k for k, (start, _, _) in enumerate(spans[row]) if start == column), None)
         if cell is None or not third.strip():
             continue
-        if second.strip() and canonical(second) == canonical(third):
+        if not second.strip():
+            continue  # ikinci okuma hücreyi boş gördü: hiza şüpheli, çoğunluk aranmaz
+        if canonical(second) == canonical(third):
             table = _replace_cell(table, row, cell, second)
         elif primary is not None and canonical(primary[row][column]) == canonical(third):
             other[match][column] = primary[row][column]
@@ -944,26 +946,48 @@ def _majority(
 
 
 def _asked_cells(
-    rows: Sequence[Sequence[str]],
+    table: str,
     other: Sequence[Sequence[str]],
     row_marks: RowMarks,
     disputed: Sequence[tuple[int, int]],
 ) -> list[tuple[int, int]]:
-    """Veri satırında üçüncü okumaya sorulacak hücreler: kesir aşamasından sonra hâlâ uyuşmayan,
-    sütun adı olan, veri satırındaki hücreler. Sütun adı ilk satırdır: yapıdan başlık olmalı ve
-    ikinci okumada hizalı, işaretsiz eşi bulunmalı (iki okuma sütun adlarında anlaşıyor); yoksa
-    hiçbir hücre sorulmaz. Başlık satırları sorulmaz: veri satırı, ilk sütunu dışında sayısal
-    hücresi olan satırdır (çok katlı başlığın alt katı böyle değildir)."""
+    """Veri satırında üçüncü okumaya sorulacak hücreler: kesir aşamasından sonra hâlâ uyuşmayan
+    hücrelerden, soruda tek anlamlı tarif edilebilenler (satır kodu + sütun adı).
+
+    Sütun adı ilk satırdır: yapıdan başlık olmalı, birleşik hücre taşımamalı (çok katlı başlıkta
+    üst katın adı birden çok sütunu kaplar) ve ikinci okumadaki eşiyle hücre hücre aynı olmalı
+    (`_header_name`: harf büyüklüğü, boşluk ve sondaki ":" dışında; işaret korunur); yoksa hiçbir
+    hücre sorulmaz. Adı boş ya da ilk satırda tekrar eden sütun sorulmaz (iki "Acc": üçüncü
+    okuma komşu sütunu okuyup kaymayı onaylardı).
+
+    Satır kodu boş olan ya da kod hücresi iki okumada uyuşmayan satır sorulmaz: soru satırı
+    okuyucunun yazdığı kodla tarif eder, cevap o okumayı yankılayabilir. Başlık satırları
+    sorulmaz: veri satırı, ilk sütunu dışında sayısal hücresi olan satırdır."""
+    rows, match = html_rows(table), row_marks.bound.get(0)
     canon = [[canonical(text) for text in row] for row in rows]
-    if len(rows) < 2 or 0 not in row_marks.bound or 0 in row_marks:
+    if len(rows) < 2 or match is None or 0 in row_marks or 0 in row_marks.signed:
         return []
-    if not _first_row_is_header(canon):
+    if any(end - start != 1 or down != 1 for start, end, down in html_spans(table)[0]):
         return []
+    if not _first_row_is_header(canon) or any(
+        _header_name(name) != _header_name(second)
+        for name, second in zip(rows[0], other[match], strict=True)
+    ):
+        return []
+    names = Counter(_header_name(name) for name in rows[0])
+    unsure = {
+        row
+        for row in {row for row, _ in disputed}
+        if not _row_label(rows[row])
+        or (row, rows[row].index(_row_label(rows[row]))) in set(disputed)
+    }
     return [
         (row, column)
         for row, column in disputed
         if row > 0
-        and canon[0][column].strip()
+        and row not in unsure
+        and names[_header_name(rows[0][column])] == 1
+        and _header_name(rows[0][column])
         and any(_numeric_cell(cell) for cell in rows[row][1:])
         and count_mismatches(rows[row][column], other[row_marks.bound[row]][column])
     ]

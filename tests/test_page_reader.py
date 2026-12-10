@@ -3115,3 +3115,134 @@ def test_without_a_zero_retention_provider_the_third_reading_is_unavailable(
     with pytest.raises(page_reader.CloudUnavailable):
         cells(Image.new("RGB", (40, 20), "white"), "\n1.")
     assert server.bodies == []
+
+
+def _spanned(head: str, *rows: list[str]) -> str:
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows)
+    return f"<table><tr>{head}</tr>{body}</table>"
+
+
+@pytest.mark.parametrize(
+    ("table", "second", "reply"),
+    [
+        # Uyuşmayan hücre satır kodunun kendisi: soru okuyucunun kodunu taşır, cevap yankılar.
+        (
+            _html(
+                [
+                    ["Sort Order", "Dim", "Description", "MD"],
+                    ["2300", "RS005", "Front Rise", "12"],
+                    ["2340", "IO055", "Inseam", "7"],
+                ]
+            ),
+            [
+                ["Sort Order", "Dim", "Description", "MD"],
+                ["2300", "RS006", "Front Rise", "12"],
+                ["2340", "IO055", "Inseam", "7"],
+            ],
+            "RS005",
+        ),
+        # Kodu uyuşmayan satırın öbür hücresi de sorulmaz (ön ekle bağlanan etiket).
+        (
+            _html([["Code", "MD", "LG"], ["A1234", "12", "40"]]),
+            [["Code", "MD", "LG"], ["A12345", "13", "40"]],
+            "12",
+        ),
+        # Sütun adı tekrar ediyor: hangi "Acc" belli değil.
+        (
+            _html(
+                [
+                    ["Lot", "Acc", "Rej", "Acc", "Rej"],
+                    ["Small", "0", "1", "0", "2"],
+                    ["Large", "0", "1", "2", "3"],
+                ]
+            ),
+            [
+                ["Lot", "Acc", "Rej", "Acc", "Rej"],
+                ["Small", "0", "1", "1", "2"],
+                ["Large", "0", "1", "2", "3"],
+            ],
+            "0",
+        ),
+        # İki katlı başlık: üst katın adı iki sütunu kaplar.
+        (
+            _spanned(
+                "<td>Lot</td><td colspan='2'>Level I</td><td colspan='2'>Level II</td>",
+                ["", "Acc", "Rej", "Acc", "Rej"],
+                ["Small", "1", "1", "1", "2"],
+                ["Large", "0", "1", "2", "3"],
+            ),
+            [
+                ["Lot", "Level I", "", "Level II", ""],
+                ["", "Acc", "Rej", "Acc", "Rej"],
+                ["Small", "0", "1", "1", "2"],
+                ["Large", "0", "1", "2", "3"],
+            ],
+            "1",
+        ),
+        # Sayısal alt başlık (beden numaraları) veri satırı sanılmaz.
+        (
+            _spanned(
+                "<td>POM</td><td colspan='3'>Size</td>",
+                ["Code", "32", "34", "36"],
+                ["Waist", "12", "13", "14"],
+                ["Hip", "20", "21", "22"],
+            ),
+            [
+                ["POM", "Size", "", ""],
+                ["Code", "82", "34", "36"],
+                ["Waist", "12", "13", "14"],
+                ["Hip", "20", "21", "22"],
+            ],
+            "32",
+        ),
+        # Satır kodu boş: soru satırı tarif edemez.
+        (
+            _html([["POM", "MD", "LG"], ["Waist", "12", "40"], ["7", "15", "44"]]),
+            [["POM", "MD", "LG"], ["Waist", "12", "40"], ["7", "16", "44"]],
+            "15",
+        ),
+        # Başlıkta işaret çelişkisi: iki okuma sütun adında anlaşmıyor.
+        (
+            _html([["POM", "Tol (-)", "Tol (+)"], ["Waist", "-1 1/4", "1/4"]]),
+            [["POM", "Tol (+)", "Tol (-)"], ["Waist", "-1/4", "1/4"]],
+            "-1 1/4",
+        ),
+        # Başlıkta aynı adlar başka sırada.
+        (
+            _html([["POM", "Chest", "Waist"], ["A1", "12", "40"]]),
+            [["POM", "Waist", "Chest"], ["A1", "13", "40"]],
+            "12",
+        ),
+        # İkinci okuma hücreyi boş görmüş: okuyucu + üçüncü çoğunluk sayılmaz.
+        (
+            _html([["POM", "MD", "LG"], ["Waist", "12", "40"]]),
+            [["POM", "MD", "LG"], ["Waist", "", "40"]],
+            "12",
+        ),
+    ],
+    ids=[
+        "kod-hucresi",
+        "kodu-uyusmayan-satir",
+        "tekrar-eden-sutun",
+        "iki-katli-baslik",
+        "sayisal-alt-baslik",
+        "bos-kod",
+        "isareti-celisen-baslik",
+        "sirasi-farkli-baslik",
+        "ikinci-okuma-bos",
+    ],
+)
+def test_a_cell_the_question_cannot_single_out_keeps_its_mark(
+    table: str, second: list[list[str]], reply: str
+) -> None:
+    """0067 incelemesi (2026-12-10; C1, C2, R1, R2, R3): bu girdilerde üçüncü okumanın cevabı
+    okuyucuyla aynı olsa da işaret kalkmamalı. Kuralı değiştiren her deneme bunları korumalı."""
+    rows = page_reader.html_rows(table)
+    before = page_reader.row_mismatches(rows, second)
+    assert before
+    replies = {str(number): reply for number in range(1, 6)}
+
+    fixed = page_reader._third_reading(table, second, before, None, _asked(replies, []))
+
+    assert fixed is None
+    assert page_reader.row_mismatches(rows, second) == before
