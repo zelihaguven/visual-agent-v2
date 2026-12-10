@@ -28,15 +28,19 @@ function isOnlyScanned(result: AnsweredResult): boolean {
 }
 
 /** Kısmi durumun tek nedeni taranmış kaynaksa rozet bunu söyler; akışı yarıda kalan cevap sorun
- * taşır ve "Kısmen doğrulandı" kalır. Doğrulanamayan cevapta en az bir cümle gösterildiyse rozet
- * gizlenen cümle sayısını söyler (yalnız görünüm; durum aynı). */
+ * taşır ve "Kısmen doğrulandı" kalır. Doğrulanamayan cevapta en az bir cümle doğrulandıysa rozet
+ * gizlenen cümle sayısını söyler (yalnız görünüm; durum aynı). Yalnız uyarılı cümlelerden oluşan
+ * cevabın rozeti "Doğrulanamadı" kalır. */
 function badgeFor(result: AnsweredResult) {
   if (isOnlyScanned(result)) {
     return OCR_BADGE;
   }
-  const hidden = result.items.filter((item) => !item.verified).length;
-  if (result.status === "failed" && hidden > 0 && hidden < result.items.length) {
-    return { label: `Kısmen doğrulandı · ${hidden} cümle gizlendi`, tone: "warn" } as const;
+  const hidden = result.items.filter((item) => !item.verified && !item.warned).length;
+  if (result.status === "failed" && result.items.some((item) => item.verified)) {
+    // Gizlenen yoksa doğrulanmayanların hepsi uyarıyla gösteriliyor.
+    return hidden > 0
+      ? ({ label: `Kısmen doğrulandı · ${hidden} cümle gizlendi`, tone: "warn" } as const)
+      : BADGES.partial;
   }
   return BADGES[result.status];
 }
@@ -82,14 +86,26 @@ export const SOURCE_LINE_SPOKEN = "Kaynaktaki satır ekranda gösteriliyor.";
 /** Cümle yalnız kaynakta yazmayan birim yüzünden gizlendiyse kaynağın kendi yazdığı gösterilir. */
 export const SOURCE_QUOTE_LABEL = "Kaynaktaki metin";
 
-/** Kaynak alıntısı nötr metin; gizleme mesajı (sunucudan, cevabın dilinde) uyarı rengiyle. */
-export function HiddenText({ quote, notice }: { quote?: string | null; notice?: string }) {
+/** Kaynak alıntısı nötr metin; gizleme mesajı (sunucudan, cevabın dilinde) uyarı rengiyle.
+ * text: uyarıyla gösterilen cümle; uyarı cümlenin önünde, kaynak bağlantısı hemen altında. */
+export function HiddenText({
+  quote,
+  notice,
+  text,
+}: {
+  quote?: string | null;
+  notice?: string;
+  text?: string;
+}) {
   return quote ? (
     <span className="source-quote">
       <span className="quote-label">{SOURCE_QUOTE_LABEL}</span> <q>{quote}</q>
     </span>
   ) : (
-    <span className="hidden-note">{notice}</span>
+    <>
+      <span className="hidden-note">{notice}</span>
+      {text}
+    </>
   );
 }
 
@@ -102,6 +118,8 @@ function mergeHidden(items: AnsweredItem[]): AnsweredItem[] {
       last !== undefined &&
       !item.verified &&
       !last.verified &&
+      !item.warned &&
+      !last.warned &&
       !item.source_quote &&
       !last.source_quote &&
       item.notice === last.notice;
@@ -197,7 +215,11 @@ export function FinalAnswer({
         {mergeHidden(result.items).map((item, index) => (
           <li key={index} className={`answer-item ${item.verified ? "is-verified" : "is-unverified"}`}>
             {!item.verified && (
-              <HiddenText quote={item.source_quote} notice={item.notice} />
+              <HiddenText
+                quote={item.source_quote}
+                notice={item.notice}
+                text={item.warned ? item.text : undefined}
+              />
             )}
             {shouldShowText(item, value) && item.text}
             {item.code !== null && (

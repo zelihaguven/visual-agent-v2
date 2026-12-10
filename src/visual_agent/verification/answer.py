@@ -5,6 +5,7 @@ from collections.abc import Mapping
 
 from visual_agent.domain.answer import (
     MIN_CLARIFY_OPTIONS,
+    OCR_UNCERTAIN,
     AnswerKind,
     AnswerVerification,
     ItemCheck,
@@ -138,7 +139,7 @@ def _ocr_problems(item: ModelItem, sources: Sources) -> list[str]:
     uncertain = sorted(
         token for token in tokens if any(contains_token(text, normalize(token)) for text in texts)
     )
-    return [f"OCR değeri belirsiz: {uncertain}"] if uncertain else []
+    return [f"{OCR_UNCERTAIN}: {uncertain}"] if uncertain else []
 
 
 def _absence_problems(item: ModelItem, language: str) -> list[str]:

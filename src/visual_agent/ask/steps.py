@@ -12,7 +12,7 @@ import httpx
 from visual_agent.ask.agreement import agreed_answer, candidate_documents
 from visual_agent.ask.deps import AskDeps, AskRequest
 from visual_agent.ask.language import detect_language
-from visual_agent.ask.streaming import StreamAssembler
+from visual_agent.ask.streaming import StreamAssembler, judgeable
 from visual_agent.domain.answer import (
     AnswerKind,
     ItemCheck,
@@ -552,7 +552,10 @@ def _answered_item(
         code=code_hit.chunk.text if check.ok and code_hit is not None else None,
         problems=check.problems,
         source_quote=check.quote,
-        notice="" if check.ok else hidden_notice(language, bool(numbers), check.from_ocr),
+        notice=""
+        if check.ok
+        else hidden_notice(language, bool(numbers), check.from_ocr, check.warned),
+        warned=check.warned,
     )
 
 
@@ -618,20 +621,23 @@ def _hidden_by_judge(check: ItemCheck, judgement: Judgement) -> ItemCheck:
     kind = JUDGE_VETO if judgement.status == "veto" else JUDGE_PREFIX + judgement.status
     detail = f"{judgement.reason}{source}".strip()
     problem = f"{kind}: {detail}" if detail else kind
-    return check.model_copy(update={"ok": False, "problems": (problem,)})
+    return check.model_copy(update={"ok": False, "problems": (*check.problems, problem)})
 
 
 async def _judged(
     run: JudgeRun, items: Sequence[ModelItem], checks: Sequence[ItemCheck]
 ) -> tuple[ItemCheck, ...]:
-    """Doğrulayıcıdan geçen cümleler hakeme paralel gider; gizlenen cümleye istek gitmez. Hakemin
-    geçirmediği cümle gizlenir: veto, süre aşımı ve hata."""
-    shown = [index for index, check in enumerate(checks) if check.ok]
-    judgements = await asyncio.gather(*(run.start(items[index]) for index in shown))
+    """Doğrulayıcıdan geçen ve tek sorunu belirsiz okuma olan cümleler hakeme paralel gider;
+    başka sorunla gizlenen cümleye istek gitmez. Hakemin geçirmediği cümle gizlenir: veto, süre
+    aşımı ve hata. Belirsiz okunan cümle hakemden geçerse uyarıyla gösterilir (0068)."""
+    sent = [index for index, check in enumerate(checks) if judgeable(items[index], check)]
+    judgements = await asyncio.gather(*(run.start(items[index]) for index in sent))
     judged = list(checks)
-    for index, judgement in zip(shown, judgements, strict=True):
+    for index, judgement in zip(sent, judgements, strict=True):
         if judgement.hides:
             judged[index] = _hidden_by_judge(checks[index], judgement)
+        elif not checks[index].ok:
+            judged[index] = checks[index].model_copy(update={"warned": True})
     return tuple(judged)
 
 

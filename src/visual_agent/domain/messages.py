@@ -24,6 +24,7 @@ class Message(StrEnum):
     HIDDEN = "hidden"
     HIDDEN_SEE_SOURCE = "hidden_see_source"
     HIDDEN_OCR = "hidden_ocr"
+    UNCONFIRMED = "unconfirmed"
     MISSING_KEY = "missing_key"
     GENERIC_ERROR = "generic_error"
 
@@ -87,6 +88,10 @@ _TEXTS: dict[Message, dict[str, str]] = {
         "tr": "Bu değeri doğrulayamadım. Kaynağı aşağıda; değeri oradan okuyun.",
         "en": "I could not verify this value. The source is below; read the value there.",
     },
+    Message.UNCONFIRMED: {
+        "tr": "Doğrulanamadı, kaynaktan kontrol edin.",
+        "en": "Not verified, check it in the source.",
+    },
 }
 
 VOICE_NOTICES: dict[str, dict[str, str]] = {
@@ -145,8 +150,11 @@ def all_texts(message: Message) -> frozenset[str]:
     return frozenset(_TEXTS[message].values())
 
 
-def hidden_notice(language: str, has_sources: bool, from_ocr: bool) -> str:
-    """Gizlenen cümlenin yerindeki metin; taramadan okunan değerde kullanıcı kaynağa yönelir."""
+def hidden_notice(language: str, has_sources: bool, from_ocr: bool, warned: bool = False) -> str:
+    """Gizlenen cümlenin yerindeki metin; taramadan okunan değerde kullanıcı kaynağa yönelir.
+    warned: cümle gizlenmedi, uyarıyla gösteriliyor; metin cümlenin yanındaki uyarıdır."""
+    if warned:
+        return localized(Message.UNCONFIRMED, language)
     if has_sources and from_ocr:
         return localized(Message.HIDDEN_OCR, language)
     return localized(Message.HIDDEN_SEE_SOURCE if has_sources else Message.HIDDEN, language)

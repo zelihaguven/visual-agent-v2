@@ -193,15 +193,16 @@ def _result_payload(result: AskResult) -> dict[str, object]:
 
 
 def _for_client(result: AskResult) -> AskResult:
-    """Doğrulanmamış cümlenin metni ve tanıların ayrıntısı (sayı, kod, alıntı) cihaza gitmez:
-    arayüz zaten göstermez, ama doğrulanmamış değer istemciye hiç ulaşmamalı (kural 1).
-    Kaynak alıntısı (`source_quote`) doğrulanmış kaynak metnidir, kalır."""
+    """Gizlenen cümlenin metni ve tanıların ayrıntısı (sayı, kod, alıntı) cihaza gitmez:
+    arayüz zaten göstermez, ama gizlenen değer istemciye hiç ulaşmamalı (kural 1). Uyarıyla
+    gösterilen cümlenin (`warned`) metni gider. Kaynak alıntısı (`source_quote`) doğrulanmış
+    kaynak metnidir, kalır."""
     if not isinstance(result, Answered):
         return result
     items = tuple(
         item.model_copy(
             update={
-                "text": item.text if item.verified else "",
+                "text": item.text if item.verified or item.warned else "",
                 "problems": problem_kinds(item.problems),
             }
         )

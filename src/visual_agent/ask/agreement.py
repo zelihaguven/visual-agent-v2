@@ -44,7 +44,7 @@ def candidate_documents(hits: Sequence[Hit], option_numbers: Sequence[int]) -> l
 
 def _unreliable(quote: str, hit: Hit) -> bool:
     """Alıntıdaki değeri belirsiz okunmuş parça eşleşme sayılmaz: tek belgeden gelseydi cümle
-    gizlenirdi, burada netleştirme kalır."""
+    doğrulanmazdı (en çok uyarıyla gösterilirdi, 0068), burada netleştirme kalır."""
     text = normalize(quote)
     return any(contains_token(text, normalize(t)) for t in hit.chunk.ocr_uncertain)
 

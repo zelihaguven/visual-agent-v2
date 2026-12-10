@@ -42,7 +42,10 @@ class AnsweredItem(FrozenModel):
     source_quote: str | None = None
     """Cümle yalnız birim yüzünden gizlendiyse yerine gösterilen kaynak alıntısı."""
     notice: str = ""
-    """Gizlenen cümlenin yerindeki metin, cevabın dilinde (`domain.messages`)."""
+    """Gizlenen cümlenin yerindeki ya da uyarılı cümlenin yanındaki metin, cevabın dilinde
+    (`domain.messages`)."""
+    warned: bool = False
+    """Doğrulanamadı ama hakem geçirdi: metin uyarıyla gösterilir, seslendirilmez (0068)."""
 
 
 class Answered(FrozenModel):

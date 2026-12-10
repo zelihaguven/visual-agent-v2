@@ -71,7 +71,7 @@ export function applyEvent(turn: Turn, event: AskEvent): Turn {
     case "item_unverified":
       return withItem(turn, event.index, {
         state: "unverified",
-        text: "",
+        text: event.text ?? "",
         sourceNumbers: event.source_numbers,
         quote: event.quote ?? null,
         notice: event.notice ?? "",

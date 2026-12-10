@@ -18,6 +18,7 @@ from visual_agent.domain.document import Box, Chunk, ChunkKind, DocumentMeta, So
 from visual_agent.domain.messages import Message, localized
 from visual_agent.domain.result import (
     Answered,
+    AnsweredItem,
     AskOutcome,
     Clarify,
     ClarifyChoice,
@@ -1857,6 +1858,67 @@ def test_judge_is_off_without_the_setting() -> None:
 
     assert isinstance(outcome.result, Answered)
     assert outcome.result.items[0].verified and outcome.judgements == ()
+
+
+# --- Kural 1 (0068): tek sorunu belirsiz okuma olan cümle hakeme gider; geçerse uyarıyla
+# gösterilir, geçmezse ya da hakem kapalıysa gizli kalır. ---
+
+UNCERTAIN_HIT = CHUNKS[0].model_copy(update={"from_ocr": True, "ocr_uncertain": ("76,5",)})
+WARNING = "Doğrulanamadı, kaynaktan kontrol edin."
+
+
+def _uncertain_answer(
+    judge: FakeJudge | None, text: str = "İç paça 76,5."
+) -> tuple[AnsweredItem, list[dict[str, object]]]:
+    deps = make_deps(FakeClient(answer_payload(text)), FakeRetriever(hits=[UNCERTAIN_HIT]))
+    outcome, events = _with_events(replace(deps, judge=judge), "İç paça kaç?")
+    assert isinstance(outcome, AskOutcome) and isinstance(outcome.result, Answered)
+    assert outcome.result.status.value == "failed"  # rozet "Doğrulandı" olamaz
+    assert not any(event["type"] == "item_verified" for event in events)  # seslendirilmez
+    return outcome.result.items[0], [e for e in events if e["type"] == "item_unverified"]
+
+
+def test_uncertain_reading_the_judge_passes_is_shown_with_a_warning() -> None:
+    judge = FakeJudge()
+
+    item, events = _uncertain_answer(judge)
+
+    assert judge.asked == ["İç paça 76,5."]
+    assert (item.verified, item.warned, item.text) == (False, True, "İç paça 76,5.")
+    assert item.notice == WARNING and item.citations
+    assert item.problems == ("OCR değeri belirsiz: ['76,5']",)
+    assert [(e.get("text"), e["notice"], e["source_numbers"]) for e in events] == [
+        ("İç paça 76,5.", WARNING, [1])
+    ]
+
+
+@pytest.mark.parametrize(
+    "judge",
+    [
+        FakeJudge(vetoes=("İç paça 76,5.",)),
+        FakeJudge(silent={"İç paça 76,5.": "süre aşımı"}),
+        FakeJudge(silent={"İç paça 76,5.": "hata"}),
+        None,
+    ],
+    ids=["veto", "süre aşımı", "hata", "hakem kapalı"],
+)
+def test_uncertain_reading_stays_hidden_unless_the_judge_passes_it(judge: FakeJudge | None) -> None:
+    item, events = _uncertain_answer(judge)
+
+    assert not item.verified and not item.warned and item.notice != WARNING
+    assert item.problems[0] == "OCR değeri belirsiz: ['76,5']"
+    assert len(item.problems) == (1 if judge is None else 2)  # hakemin gerekçesi günlükte ayrı
+    assert [e["type"] for e in events] == ["item_unverified"] and "text" not in events[0]
+
+
+@pytest.mark.parametrize("text", ["İç paça 76,5 ve 99.", "  "], ids=["başka sorun", "boş cümle"])
+def test_uncertain_reading_with_another_problem_never_reaches_the_judge(text: str) -> None:
+    judge = FakeJudge()
+
+    item, events = _uncertain_answer(judge, text)
+
+    assert judge.asked == [] and not item.warned
+    assert "text" not in events[0]
 
 
 def test_sentences_are_judged_in_parallel_and_revealed_in_order() -> None:
