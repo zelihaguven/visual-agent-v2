@@ -4,31 +4,25 @@ Değişmez kuralların tam metni ve çalışma kuralları. Giriş ve yönlendirm
 
 ## Değişmez kurallar
 
-1. **Kaynakta yazmayan değer asla gösterilmez; kaynakta yazan ama doğrulanamayan değer uyarıyla gösterilir; hakem itiraz ederse cümle gizlenir.** Her değer kaynağıyla gösterilir (ürün sahibi kararı, 2026-12-10; proje belgesi "VA V3 ürün tanımı").
-   - **Güvence:** gösterilen her sayı, kod ve teknik ad cümlenin kendi alıntısında birebir geçer; geçmeyen değer uyarıyla da gösterilmez. Uyarısız gösterilen değer doğrulanmıştır: taramadan ya da görselden okunduysa iki okumada aynıdır ve ikinci bir model (hakem), bütün kaynaklara bakarak değerin, cümlenin andığı ve sorunun sorduğu şeyin değeri olduğuna itiraz etmemiştir. Hakemin itiraz ettiği cümle gösterilmez; hakem süre içinde cevap vermezse ya da hata verirse de cümle gizlenir (2026-12-08 kararı, [hakem](kararlar/hakem.md), "Değişen karar"; neden günlük 3135).
-   - **Güvence değil:** uyarıyla gösterilen değerin doğru olduğu. Uyarı "değer kaynakta yazıyor ama doğrulanamadı" der: yalnız hakemin itiraz etmediği, doğrulayıcının doğrulayamadığı değer uyarıyla gösterilir (ör. iki okuma aynı değil); kullanıcı kaynağa bakmalıdır. Cümlenin, sorunun kastettiği satırı ya da anlamı seçtiği. Gerçek belgelerde iki vaka görüldü: RL Level 4 "%100" ve 56mm sorusu (açık notlar). Hakemin yanılmaması. Rozet "değer kaynakta yazıyor ve hakem itiraz etmedi" der; "cevap doğru" demez.
-   - **Senin için anlamı:**
-     - Doğrulanamayan bir değeri uyarısız gösteren ya da kaynakta yazmayan bir değeri gösterebilen her değişiklik (belirsiz işareti silmek, muafiyet eklemek, karşılaştırmayı gevşetmek, uyarıyı kaldırmak) kural 1 değişikliğidir; önce ekibe sor. "Değer kaynakta var" uyarılı gösterimin gerekçesidir, uyarısız gösterimin değil.
-     - Anlam hatası görürsen kural yazma: günlük numarasıyla açık notlara yaz ve raporun başında bildir.
-     - Raporda "doğrulanmış yanlış 0" yalnız o koşuda ölçülen sorular için söylenir.
-2. **Alana bağımsız ve otomatik.** Şu anki test belgeleri üretimde kullanılmayacak. Gerçek belgeler elle düzeltilemez. Her kural, hiç görülmemiş belgelerde de kendiliğinden çalışmalı. Belgeye, soruya ya da belirli bir modele özel yama yazma. Tek bir belge vakasından doğan kural en az iki belgede ölçülür.
+1. **Kaynakta yazmayan değer asla gösterilmez; kaynakta yazan ama doğrulanamayan değer uyarıyla gösterilir; hakem itiraz ederse, cevap vermezse ya da hata verirse cümle gizlenir.** Doğrulanamayan değeri uyarısız gösteren ya da kaynakta yazmayan değeri gösterebilen her değişiklik (belirsiz işareti silmek, muafiyet eklemek, karşılaştırmayı gevşetmek, uyarıyı kaldırmak) önce ekibe sorulur; güvence, sınırı ve rozetin anlamı: [0068](kararlar/dogrulama.md#karar-0068).
+2. **Alana bağımsız ve otomatik.** Test belgeleri üretimde kullanılmaz, gerçek belgeler elle düzeltilemez; her kural hiç görülmemiş belgelerde de kendiliğinden çalışmalı. Belgeye, soruya ya da belirli bir modele özel yama yazma; tek bir belge vakasından doğan kural en az iki belgede ölçülür.
 3. **Karışık belge türleri.** Gerçek belgeler ham (PDF, taranmış PDF, Word, Excel) ya da hazır Markdown olarak gelebilir. Dönüştürmede içerik kaybı olmamalı.
-4. **Bulut kullanımı.** Bulut yalnız ZDR ile; ZDR'siz model çağrılmaz. Soru anında buluta yalnız soru ve ilgili parçalar gider. Belge okumada taranmış ve görsel sayfaların yazı bölgesi kırpıntıları ve gerektiğinde tam sayfa görüntüsü ZDR'li VLM'e gidebilir (27 Kasım şirket onayı, 0035). Tek sayfalık görsel bir belgede bu, belgenin tamamı demektir; onay bunu kapsıyor.
+4. **Bulut kullanımı.** Bulut yalnız ZDR ile (ZDR'siz model çağrılmaz); soru anında buluta yalnız soru ve ilgili parçalar gider. Belge okumada taranmış ve görsel sayfaların yazı bölgesi kırpıntıları ve gerektiğinde tam sayfa görüntüsü (tek sayfalık görsel belgede belgenin tamamı) ZDR'li VLM'e gidebilir ([0035](kararlar/okuma-ocr.md#karar-0035)).
 5. **Maliyet / kalite dengesi.** Ucuz ama zayıf model kabul edilmez; maliyet de uçmamalı. Model değişikliği ölçümle gerekçelendirilir.
 6. **Uygulama boş açılmaz.** Repodaki örnek belgeler ve FastReact belgeleri uygulamada yüklü kalır.
 7. **Gerçek belgeler repoya girmez.** Gerçek müşteri belgeleri, okuma önbelleği, gizli ölçüm setleri ve veri paketleri `data/` altında, repo dışında kalır; depo herkese açık (0039). Veri paketi GitHub'a konmaz.
-8. **Bağlamı sistem getirir.** Kullanıcı belgedeki sözle sormaz. Hedef: modele giden her parça, değerin satır adını, sütun adını, bölümünü ve belge ya da ürün adını taşır. Bu bugün tutmuyor (tablo satırlarının %23,8'i sütun adı taşımıyor, 2026-12-04 denetimi; 2026-12-09'da yakın tanımla 1.044/4.295, %24,3; "ad taşıyor" sayılan 178 satır aslında sayfa üst bandı: tarih ve marka yazısı sütun adı olmuş). Açık iş, V2 dışı. Asıl engel form satırları (≈705 satır); iki deneme kural 1 açığıyla geri alındı ([0050](kararlar/parcalama-ve-donusturme.md#karar-0050), [0064](kararlar/parcalama-ve-donusturme.md#karar-0064)). Sütun adı yolu (ii: iki okumada aynı başlık, iii: sayfa devamı) ölçüldü: 109 satır, 5 belge; F1, S1/F2, F16, Q1'e etkisi yok; seçilmedi (ürün sahibi, 2026-12-09; [0066](kararlar/parcalama-ve-donusturme.md#karar-0066)). "Bulunamadı", gereksiz netleştirme ya da yanlış satır görürsen önce doğru parçanın modele gidip gitmediğine ve ne taşıdığına bak; doğrulamaya kural ekleme.
+8. **Bağlamı sistem getirir.** Kullanıcı belgedeki sözle sormaz; modele giden her parça değerin satır adını, sütun adını, bölümünü ve belge ya da ürün adını taşımalı (bugün tutmuyor; açık iş, V2 dışı: [0066](kararlar/parcalama-ve-donusturme.md#karar-0066)). "Bulunamadı", gereksiz netleştirme ya da yanlış satır görürsen önce doğru parçanın modele gidip gitmediğine ve ne taşıdığına bak; doğrulamaya kural ekleme.
 
 ## Harcama ve yeniden işleme
 
 API limiti sınırlı. Gereksiz çağrı ve gereksiz işleme yapma.
 
-- **Yeniden işleme** (önbellekten; okuyucu ve bulut çağrısı beklenmez): oturum başına en çok bir kez, oturumun sonunda, yalnız kural sürümü değişen belgelerde. Önce değişiklik okuma setiyle önbellekten ölçülür ve kabul ölçütü tutar (bkz. "Ölçüm"). Belge sayısı, süre ve bulut isteği sayısı rapora yazılır.
+- **Yeniden işleme** (önbellekten; okuyucu ve bulut çağrısı beklenmez): oturum başına en çok bir kez, oturumun sonunda, yalnız kural sürümü değişen belgelerde ve değişiklik okuma setiyle önbellekten ölçülüp kabul ölçütü tuttuktan sonra (bkz. "Ölçüm"). Belge sayısı, süre ve bulut isteği sayısı rapora yazılır.
 - **Yeniden okuma** (önbellekte olmayan sayfa için okuyucu ya da bulut VLM çağrısı): ekip açıkça istemedikçe yapma. Bir değişiklik bunu gerektiriyorsa gerektiğini ve tahmini süresini/maliyetini rapora yaz.
 - Ölçümler ve testler mevcut indeksle çalışır.
 - Aynı soru + aynı istem + aynı model için API'yi ikinci kez çağırma; önbelleği kullan.
 - Bir ölçüm turu beklenenden pahalıya gidecekse dur ve sor.
-- Her soruyu ölçümde bir kez çalıştır. Sonuç beklendiği gibi değilse istemi tekrar tekrar değiştirip yeniden ölçme; nedenini yaz ve geç. İstisna: 13 arayüz sorusu üçer kez koşulabilir (model aynı bağlamda farklı cevap verebiliyor).
+- Her soruyu ölçümde bir kez çalıştır (istisna: 13 arayüz sorusu üçer kez koşulabilir; model aynı bağlamda farklı cevap verebiliyor). Sonuç beklendiği gibi değilse istemi tekrar tekrar değiştirip yeniden ölçme; nedenini yaz ve geç.
 - İndeks kopyaları, vektör önbellekleri ve büyük ölçüm çıktıları repoya girmez (`.gitignore`).
 
 ## Kod hijyeni
@@ -48,8 +42,9 @@ Repo sade kalmalı. Daha önce "overengineered" bulundu; bunu tekrarlama.
 - **Bir giren bir çıkar.** Yeni kural ancak eski bir kuralın yerine ya da birleştirilmesiyle girer (0039).
 - **İstisna: gösterilmiş yanlış değer.** Canlıda ya da ölçümde gösterilmiş yanlış değeri kapatan sıkılaştırma hemen girer (kural 1 önceliklidir); çıkarılacak kural aynı raporda aday olarak yazılır.
 - **Gevşetme yalnız gerçek tanıyla.** Muafiyet ya da gevşetme yalnız soru günlüğündeki gerçek tanıya (`problem_details`) dayanır; yeniden kurguya ya da tahmine dayanmaz.
-- **Birleştirme ve kaldırma.** Kaldırılan ya da birleştirilen kuralın mevcut testleri değiştirilmeden geçmeli. Eski kuralları tek adla çağıran sarmalayıcı birleştirme sayılmaz: denetim sayısı ve satır sayısı düşmeli. Gizleme gerekçesi günlükte ayırt edilebilir kalmalı.
-- **Tek düzeltme turu.** İnceleme bir değişiklikte kural 1 açığı bulursa bir kez düzeltilir. İkinci açıkta değişiklik geri alınır, açıklar koruma testi olarak kalır, karar ilgili `docs/kararlar/<konu>.md` dosyasına yazılır. Bu kural değişikliğin açtığı açıklar içindir; incelemenin bulduğu, ana dalda da var olan açıklar açık notlara yazılır ve geri almaya gerekçe olmaz. Değişiklik ana daldaki bir açığın görülme yolunu genişletiyorsa, açığı değişiklik açmış sayılır.
+- **Birleştirme ve kaldırma.** Kaldırılan ya da birleştirilen kuralın mevcut testleri değiştirilmeden geçmeli ve gizleme gerekçesi günlükte ayırt edilebilir kalmalı. Eski kuralları tek adla çağıran sarmalayıcı birleştirme sayılmaz: denetim sayısı ve satır sayısı düşmeli.
+- **Tek düzeltme turu.** İnceleme değişikliğin açtığı bir kural 1 açığını bulursa bir kez düzeltilir; ikinci açıkta değişiklik geri alınır, açıklar koruma testi olarak kalır ve karar ilgili `docs/kararlar/<konu>.md` dosyasına yazılır. Ana dalda da var olan açıklar açık notlara yazılır ve geri almaya gerekçe olmaz; değişiklik böyle bir açığın görülme yolunu genişletiyorsa açığı değişiklik açmış sayılır ([0053](kararlar/surec-ve-turlar.md#karar-0053)).
+- **Anlam hatası.** Anlam hatası görürsen kural yazma: günlük numarasıyla açık notlara yaz ve raporun başında bildir.
 - **Kapanan karar.** `docs/kararlar/` altında "yapılmayacak", "geri çekildi" ya da "elendi" yazan bir şeyi yeniden önermek için yeni kanıt gerekir: yeni ölçüm, yeni belge türü ya da değişen gereksinim.
 
 ## Ölçüm
@@ -93,9 +88,7 @@ Repo sade kalmalı. Daha önce "overengineered" bulundu; bunu tekrarlama.
 ## Çalışma biçimi
 
 - Her iş kendi dalında yapılır. Ana dala doğrudan yazma.
-- Birleştirme (ekip izni, 2026-11-22; yalnız Mac'te): CI yeşil, code-reviewer bitmiş, kabul ölçütleri
-  tutmuş ve ekipten beklenen açık bir karar yoksa PR'ı kendin birleştirebilirsin. Karar, onay ya da
-  istisna gerektiren her şeyde yine dur ve sor. Windows'ta PR'ı ürün sahibi birleştirir.
+- Birleştirme (ekip izni, 2026-11-22; yalnız Mac'te): CI yeşil, code-reviewer bitmiş, kabul ölçütleri tutmuş ve ekipten beklenen açık bir karar yoksa PR'ı kendin birleştirebilirsin; karar, onay ya da istisna gerektiren her şeyde yine dur ve sor. Windows'ta PR'ı ürün sahibi birleştirir.
 - PR'lar her zaman `main`'e açılır. Bir dal başka bir açık dala dayanıyorsa, önceki PR birleştikten sonra dalı `main`'e taşı ve PR'ın tabanını `main` yap.
 - Aynı hatanın etrafında tur atma. Bir yaklaşım işe yaramazsa nedenini yaz, açık notlara ekle, sıradaki işe geç.
 - Ertelenen fikirler ve öneriler `docs/acik-notlar.md`'ye yazılır; oradan kendiliğinden iş seçme.
@@ -114,7 +107,7 @@ Her iş sonunda kısa ve dürüst bir rapor ver. Sorunlar ve tutmayan ölçütle
 
 - Ne yapıldı, hangi dalda
 - **Hedeflenen sorun gerçekten çözüldü mü** — çözülmediyse açıkça yaz
-- Testler ve ölçümler (önce / sonra), doğrulanmış yanlış değer sayısı
+- Testler ve ölçümler (önce / sonra), doğrulanmış yanlış değer sayısı; "doğrulanmış yanlış 0" yalnız o koşuda ölçülen sorular için söylenir
 - Kural değişikliğinde: denetim ve kural yolu sayısı, günlük tekrarında gizlenen doğru ve yanlış cümle sayısı (önce / sonra), incelemede bulunan kural 1 açığı sayısı
 - Maliyet ve süre değişimi; yeniden işleme yapıldıysa belge sayısı ve bulut isteği sayısı
 - Net satır değişimi (eklenen / silinen) ve açılan yeni dosyalar

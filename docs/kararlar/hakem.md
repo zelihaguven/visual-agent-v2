@@ -130,7 +130,7 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
 
 **Ürün sahibinin kararları (2026-12-08).**
 - Hakem açılır: `VA_JUDGE_MODEL` varsayılanı `openai/gpt-6.1-terra` (Azure, ZDR). Boş verilerek kapatılabilir; boşken hiçbir istek gitmez.
-- Süre aşımı (2,5 sn) ve hata: cümle gizlenir ([0058](#karar-0058)'deki "bugünkü gibi göster" kararı değişti; neden 3135). Sorun türleri "hakem: süre aşımı" ve "hakem: hata" gizleme sayılır. Bu bir sıkılaştırma.
+- Süre aşımı (2,5 sn; 2026-12-10'dan beri 4 sn, [0075](#karar-0075)) ve hata: cümle gizlenir ([0058](#karar-0058)'deki "bugünkü gibi göster" kararı değişti; neden 3135). Sorun türleri "hakem: süre aşımı" ve "hakem: hata" gizleme sayılır. Bu bir sıkılaştırma.
 - Veto sorun türünün adı: "hakem: değer sorulan şeyin değeri değil" (eski kayıtlarda "hakem: değer başka şeyin değeri").
 - CLAUDE.md kural 1: "Güvence"ye hakem cümlesi, "Güvence değil"e hakemin yanılabileceği ve rozetin yeni sözü ("değer kaynakta yazıyor ve hakem itiraz etmedi") eklendi; "LLM hakem yok" cümlesi kalktı. Ayrı "Rozet" maddesi yeni cümleyle birleşti.
 - "Bir giren bir çıkar": hakem için ürün sahibi istisnası sürüyor (0058); çıkarılacak kural adayı Kural E (şablon satırı; hakem 2193 ve 2701'i yakalıyor), ayrıca değerlendirilecek.
