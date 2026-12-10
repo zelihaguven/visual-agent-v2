@@ -8,7 +8,7 @@ Bugüne kadar alınmış kararlar konusuna göre ayrı dosyalarda. Bir görevde 
 | [parcalama-ve-donusturme.md](parcalama-ve-donusturme.md) | Parçalama ve dönüştürme | 0029, 0048, 0050, 0064, 0066 |
 | [okuma-ocr.md](okuma-ocr.md) | Okuma ve OCR | 0005, 0006, 0007, 0010, 0011, 0012, 0013, 0015, 0018, 0024, 0025, 0028, 0030, 0034, 0035, 0047, 0049 |
 | [cevap-modeli.md](cevap-modeli.md) | Cevap modeli ve istem | 0002, 0016, 0055 |
-| [dogrulama.md](dogrulama.md) | Doğrulama | 0021, 0032, 0041, 0045, 0046, 0052, 0054, 0056, 0063 |
+| [dogrulama.md](dogrulama.md) | Doğrulama | 0021, 0032, 0041, 0045, 0046, 0052, 0054, 0056, 0063, 0068, 0069 |
 | [dogrulama-niteleyici.md](dogrulama-niteleyici.md) | Doğrulama: niteleyici denetimi | 0019 |
 | [hakem.md](hakem.md) | Hakem | 0057, 0058, 0059, 0060, 0061 |
 | [netlestirme-ve-sohbet.md](netlestirme-ve-sohbet.md) | Netleştirme ve sohbet | 0020 |

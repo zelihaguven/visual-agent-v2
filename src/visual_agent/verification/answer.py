@@ -1,6 +1,7 @@
 """Model cevabının kaynaklara karşı öğe öğe denetimi."""
 
 import re
+from collections import Counter
 from collections.abc import Mapping
 
 from visual_agent.domain.answer import (
@@ -44,9 +45,11 @@ from visual_agent.verification.text import (
     normalize,
     numbers_in,
     numbers_with_next_word,
+    plus_minus_numbers,
     prefixed_codes_in,
     turkish_lower,
     turkish_tens,
+    whole_values,
     word_numbers,
 )
 
@@ -169,6 +172,23 @@ def _tolerance_problems(text: str, evidence: str) -> list[str]:
 
 # Dayanak parçaları: (metin, belgenin dili). Yazıyla sayı ve birim, parçanın kendi diliyle okunur.
 Evidence = list[tuple[str, str]]
+
+
+def _whole_value_problems(text: str, evidence: Evidence) -> list[str]:
+    """Kaynakta yazmayan değer: cümledeki değer dayanakta yalnız bir kesrin parçasıysa ("12" ile
+    "12 1/4", "1/4" ile "1 1/4"; bütün olarak geçtiğinden çok söylenmişse de) ya da cümledeki
+    ± dayanakta o sayıyla yazmıyorsa ("±2" ile "-2") eşleşme sayılmaz."""
+    whole: Counter[str] = Counter()
+    pieces: set[str] = set()
+    for part, _ in evidence:
+        part_whole, part_pieces = whole_values(part)
+        whole += part_whole
+        pieces |= part_pieces
+    partial = sorted(v for v, n in whole_values(text)[0].items() if v in pieces and n > whole[v])
+    problems = [f"cümledeki değer kaynakta daha uzun değerin parçası: {partial}"] if partial else []
+    backed = {number for part, _ in evidence for number in plus_minus_numbers(part)}
+    unsigned = sorted(plus_minus_numbers(text) - backed)
+    return problems + ([f"cümledeki ± kaynakta yok: {unsigned}"] if unsigned else [])
 
 
 def _evidence(item: ModelItem, sources: Sources, code_source: PromptSource | None) -> Evidence:
@@ -397,6 +417,7 @@ def verify_item(
     user = f"{qualifiers.asked} {qualifiers.previous}"
     problems += _token_problems(item, evidence, sources, language, user)
     problems += _tolerance_problems(item.text, " ".join(text for text, _ in evidence))
+    problems += _whole_value_problems(item.text, evidence)
     problems += _absence_problems(item, language)
     problems += cell_bond_problems(item, sources, qualifiers, parts)
     units = _unit_problems(item, evidence, sources)
