@@ -2132,10 +2132,19 @@ def test_no_crop_candidate_without_a_table_box(change: dict[str, object]) -> Non
     assert outcome.result.items[0].crop is None and judge.asked == []
 
 
-@pytest.mark.parametrize("vetoed", [False, True])
-def test_streamed_hidden_sentence_waits_for_the_judge_before_its_crop(vetoed: bool) -> None:
-    judge = FakeJudge(vetoes=(_HEM_SENTENCE,) if vetoed else (), delays={_HEM_SENTENCE: 0.02})
-
+@pytest.mark.parametrize(
+    ("judge", "vetoed"),
+    [
+        (FakeJudge(delays={_HEM_SENTENCE: 0.02}), False),
+        (FakeJudge(vetoes=(_HEM_SENTENCE,), delays={_HEM_SENTENCE: 0.02}), True),
+        (FakeJudge(silent={_HEM_SENTENCE: "süre aşımı"}), True),
+        (FakeJudge(silent={_HEM_SENTENCE: "hata"}), True),
+    ],
+    ids=["geçti", "veto", "süre aşımı", "hata"],
+)
+def test_streamed_hidden_sentence_waits_for_the_judge_before_its_crop(
+    judge: FakeJudge, vetoed: bool
+) -> None:
     outcome, events = _with_events(_crop_deps(judge, _scanned_row()), "MD bedende paça kaç?")
 
     hidden = [event for event in events if event["type"] == "item_unverified"]
@@ -2146,3 +2155,80 @@ def test_streamed_hidden_sentence_waits_for_the_judge_before_its_crop(vetoed: bo
     assert (final.crop is None) is vetoed
     assert hidden[0]["notice"] == final.notice
     assert judge.asked == [_HEM_SENTENCE]  # akış ve doğrulama adımı aynı kararı kullanır
+
+
+def test_streamed_hidden_sentence_has_no_crop_without_a_judge() -> None:
+    outcome, events = _with_events(_crop_deps(None, _scanned_row()), "MD bedende paça kaç?")
+
+    hidden = [event for event in events if event["type"] == "item_unverified"]
+    assert [event["crop"] for event in hidden] == [None]
+    assert hidden[0]["notice"] == localized(Message.HIDDEN_OCR, "tr")
+
+
+def test_no_crop_candidate_when_the_uncertain_value_is_in_two_sources() -> None:
+    judge = FakeJudge()
+    rows = [_scanned_row(), _scanned_row().model_copy(update={"chunk_id": "a:2"})]
+    payload = {
+        "tur": "cevap",
+        "cevap": [
+            {
+                "metin": _HEM_SENTENCE,
+                "alintilar": [
+                    {"kaynak_no": 1, "metin": _HEM_TEXT},
+                    {"kaynak_no": 2, "metin": _HEM_TEXT},
+                ],
+            }
+        ],
+        "celiski_var": False,
+    }
+    deps = replace(make_deps(FakeClient(payload), FakeRetriever(hits=rows)), judge=judge)
+
+    outcome = ask(deps, "MD bedende paça kıvırma kaç?")
+
+    assert isinstance(outcome.result, Answered)
+    assert all(item.crop is None and not item.verified for item in outcome.result.items)
+    assert judge.asked == []
+
+
+@pytest.mark.parametrize("candidate_first", [True, False])
+@pytest.mark.parametrize("stream", [True, False])
+def test_candidate_and_shown_sentence_with_the_same_text_are_judged_apart(
+    candidate_first: bool, stream: bool
+) -> None:
+    """Aynı cümle bir kez kesin hücreyle (gösterilir), bir kez belirsiz hücreli satırın tamamıyla
+    (aday) yazıldı: gösterilen cümle kendi alıntısıyla, aday kendi alıntısıyla sorulur."""
+    seen: list[tuple[int, ...]] = []
+
+    async def judge(question: str, item: ModelItem, hits: Sequence[Hit]) -> Judgement:
+        cited = tuple(quote.source_no for quote in item.quotes)
+        seen.append(cited)
+        return Judgement(text=item.text, status="veto" if cited == (2,) else "geçti")
+
+    other = _scanned_row(_HEM_TEXT + " | LG: 9").model_copy(update={"chunk_id": "a:2"})
+    shown = {"metin": _HEM_SENTENCE, "alintilar": [{"kaynak_no": 1, "metin": "MD: 3 3/4"}]}
+    candidate = {"metin": _HEM_SENTENCE, "alintilar": [{"kaynak_no": 2, "metin": other.text}]}
+    items = [candidate, shown] if candidate_first else [shown, candidate]
+    client = FakeClient({"tur": "cevap", "cevap": items, "celiski_var": False})
+    retriever = FakeRetriever(hits=[_scanned_row(), other])
+    deps = replace(make_deps(client, retriever), judge=judge)
+
+    outcome = _with_events(deps, "MD bedende paça kaç?")[0] if stream else ask(deps, "MD paça?")
+
+    assert isinstance(outcome, AskOutcome) and isinstance(outcome.result, Answered)
+    by_source = {item.citations[0].chunk_id: item for item in outcome.result.items}
+    assert by_source["a:1"].verified  # hakem bu cümleyi kendi alıntısıyla (kaynak 1) geçirdi
+    assert not by_source["a:2"].verified and by_source["a:2"].crop is None  # aday veto edildi
+    assert sorted(seen) == [(1,), (2,)]
+
+
+def test_crop_shown_before_the_stream_broke_stays_in_the_answer_and_the_log() -> None:
+    client = FakeClient(answer_payload(_HEM_SENTENCE, _HEM_TEXT), incomplete=True)
+    deps = replace(make_deps(client, FakeRetriever(hits=[_scanned_row()])), judge=FakeJudge())
+
+    outcome, events = _with_events(deps, "MD bedende paça kaç?")
+
+    assert isinstance(outcome, AskOutcome) and isinstance(outcome.result, Answered)
+    shown = [event["crop"] for event in events if event["type"] == "item_unverified"]
+    assert outcome.result.status is VerificationStatus.PARTIAL
+    assert [item.crop.model_dump() for item in outcome.result.items if item.crop] == shown
+    assert shown and not any(item.verified for item in outcome.result.items)

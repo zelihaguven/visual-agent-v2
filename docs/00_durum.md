@@ -34,7 +34,7 @@ V2 (8–10 Aralık 2026), ürün sahibinin onayıyla 2026-12-10'da kapandı.
 
 V3: C1 (OCR belirsiz gizlemede hakem onaylı tablo kırpıntısı + satır yazısı; 9 soru, kabul ≥7/9, gösterilen yanlış 0) → ölçüm → gerekirse C2 kararı (satır bandı, yeniden işleme) → A ön ölçümü (F2, F16); B yok.
 
-- **C1 kodu yazıldı (2026-12-10, `v3-c1`; [0067](kararlar/hakem.md#karar-0067)):** günlük tekrarında gösterilen 39 → 39, gerekçesi değişen 0; yalnız OCR belirsiz gizli 6 cümlenin 3'ü kırpıntı adayı; testler 2496 geçti, 17 xfail. **9 soruluk canlı ölçüm yapılmadı** (ürün sahibi ayrı oturumda soracak).
+- **C1 kodu yazıldı (2026-12-10, `v3-c1`; [0067](kararlar/hakem.md#karar-0067)):** günlük tekrarında gösterilen 39 → 39, gerekçesi değişen 0; yalnız OCR belirsiz gizli 6 cümlenin 3'ü kırpıntı adayı; incelemede bulunan 3 kural 1 açığı aynı turda kapandı; testler 2514 geçti, 17 xfail. **9 soruluk canlı ölçüm yapılmadı** (ürün sahibi ayrı oturumda soracak).
 
 ## İzleme
 

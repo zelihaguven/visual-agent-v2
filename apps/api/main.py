@@ -570,7 +570,7 @@ def _document_router(app: FastAPI) -> APIRouter:
             )
             return Response(content=image, media_type="image/png")
         box = next((box for box in boxes if box.page == page), None)
-        if box is None:
+        if box is None or box.right <= box.left or box.bottom <= box.top:
             raise HTTPException(status_code=404, detail="Sayfa bulunamadı.")
         image = await asyncio.to_thread(render_cropped_box, Path(document.display_pdf), box)
         return Response(content=image, media_type="image/png")

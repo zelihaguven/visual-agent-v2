@@ -19,5 +19,8 @@ _Kaçınılacak_: yanlış gösterilen
 **Canlıda doğrulanmış yanlış**:
 Uygulamada, ölçüm seti dışında görülmüş ve kaynağıyla elle karşılaştırılıp yanlışlığı kesinleşmiş **gösterilen yanlış**.
 
+**Tablo kırpıntısı**, **Kırpıntı adayı**, **Satır yazısı**:
+Yalnız "OCR değeri belirsiz" ile gizlenen cümlenin yerine gösterilen kaynak tablo görüntüsü; değeri kullanıcı okur, **gösterilen** sayılmaz. Aday: koşulu tutan, hakem kararı bekleyen gizli cümle. Satır yazısı: kırpıntının yanında, satırı tanıtan sayısız hücreler ([0067](kararlar/hakem.md#karar-0067)).
+
 **Doğru gösterilen**:
 Kullanıcıya gösterilmiş ve kaynağına göre doğru olan cevap; bir sorunun sonucu olarak sayılır.

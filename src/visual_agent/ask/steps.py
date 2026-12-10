@@ -75,15 +75,19 @@ Translation = tuple[str, bool, str | None]
 class JudgeRun:
     """Bir cevabın hakem çağrıları: cümle hazır olur olmaz başlar; akış ve doğrulama adımı aynı
     kararı kullanır. Aynı cümle (yazımı normalleştirilmiş) bir kez sorulur, ilk alıntılarıyla:
-    cümle bir alıntıyla veto edilip başka alıntıyla gösterilemez."""
+    cümle bir alıntıyla veto edilip başka alıntıyla gösterilemez. Kırpıntı adayı (candidate)
+    ayrı sorulur, kendi alıntılarıyla: gösterilen cümlenin kararı adayın alıntısıyla, adayın
+    kırpıntısı da başka alıntının kararıyla verilmez."""
 
     judge: Judge
     question: str
     hits: Sequence[Hit]
     tasks: dict[str, "asyncio.Task[Judgement]"] = field(default_factory=dict)
 
-    def start(self, item: ModelItem) -> "asyncio.Task[Judgement]":
+    def start(self, item: ModelItem, candidate: bool = False) -> "asyncio.Task[Judgement]":
         key = normalize(item.text)
+        if candidate:
+            key = repr(("kırpıntı", key, [(quote.source_no, quote.text) for quote in item.quotes]))
         if key not in self.tasks or self.tasks[key].cancelled():
             call = self.judge(self.question, item, self.hits)
             self.tasks[key] = asyncio.ensure_future(call)
@@ -463,9 +467,8 @@ def source_crop(
     chunk = hit.chunk
     if not any(box.page == chunk.location.page for box in chunk.location.boxes):
         return None
-    return SourceCrop(
-        chunk_id=chunk.chunk_id, row=identifying_cells(chunk.text, chunk.ocr_uncertain)
-    )
+    row = identifying_cells(chunk.text, chunk.ocr_uncertain, sources[numbers[0]].language)
+    return SourceCrop(chunk_id=chunk.chunk_id, row=row)
 
 
 def _stream_callbacks(
@@ -493,8 +496,8 @@ def _partial_result(
     return Answered(
         status=VerificationStatus.PARTIAL,
         items=tuple(
-            _answered_item(item, check, hits, sources, language)
-            for item, check in assembler.verified
+            _answered_item(item, check, hits, sources, language, crop)
+            for item, check, crop in assembler.revealed
         ),
         problems=(localized(Message.INCOMPLETE, language),),
     )
@@ -665,7 +668,9 @@ async def _judged(
     gösterilmez: veto, süre aşımı ve hata. Adayın kendisi her durumda gizli kalır; sorunu
     değişmez, hakemin kararı kayıttadır (`AskOutcome.judgements`)."""
     asked = [index for index, check in enumerate(checks) if check.ok or crops[index] is not None]
-    judgements = await asyncio.gather(*(run.start(items[index]) for index in asked))
+    judgements = await asyncio.gather(
+        *(run.start(items[index], crops[index] is not None) for index in asked)
+    )
     judged, kept = list(checks), list(crops)
     for index, judgement in zip(asked, judgements, strict=True):
         if judgement.hides:

@@ -44,11 +44,12 @@ from visual_agent.verification.quote import (
 from visual_agent.verification.text import (
     UNIT_PATTERN,
     canonical_number,
-    contains_token,
     identifiers_in,
     normalize,
     numbers_in,
     turkish_lower,
+    turkish_tens,
+    word_numbers,
 )
 
 _CELL_SEPARATOR = "|"
@@ -164,18 +165,30 @@ def _columns(line: str) -> list[_Column]:
     return [_column(label, value) for label, value in labeled_cells(line, last=True) if value]
 
 
-def identifying_cells(row: str, uncertain: Sequence[str]) -> str:
+_ROW_CODE_RE = re.compile(r"[^\W\d_]{2,5}-?\d{2,}[^\W\d_]*")
+
+
+def _carries_number(cell: str, language: str) -> bool:
+    """Hücrede rakam (kesir, üst simge dahil) ya da yazıyla sayı var. Tek istisna: değerin
+    tamamı en az iki harfle başlayıp en az iki rakam taşıyan tek bir kodsa ("Dim: LG040") ve
+    etiketinde rakam yoksa."""
+    label, _, value = cell.rpartition(": ")
+    if _ROW_CODE_RE.fullmatch(value.strip()) and ":" not in label:
+        cell = label
+    numeric = any(character.isnumeric() for character in cell)
+    return numeric or bool(word_numbers(cell)) or bool(turkish_tens(cell, language))
+
+
+def identifying_cells(row: str, uncertain: Sequence[str], language: str) -> str:
     """Tablo satırını tanıtan hücreler (kod, açıklama), parçadaki yazımı ve sırasıyla (V3 C1).
-    Değer hücresi girmez: değerinde rakamlı ve harfle başlamayan bir sözcük olan hücre ("Tol (-):
-    -3/8", "XS: 7", "Lot Size: 281-500", "5XL"; "Dim: LG040" kalır). Belirsiz işaretli bir sözcük
-    taşıyan hücre de girmez. Bu yazı sayı göstermez; hiçbir hücre kalmazsa boştur."""
+    Sayı taşıyan hücre girmez (`_carries_number`): yazı değer göstermez. Belirsiz işaretli bir
+    değerin harf düzeyinde geçtiği hücre de girmez (alt dize; fazla ayıklamak gizleme yönüdür).
+    Hiçbir hücre kalmazsa boştur."""
+    marks = [token.casefold() for token in uncertain if token.strip()]
     kept = []
     for cell in (part.strip() for part in row.split(_CELL_SEPARATOR)):
-        words = cell.rpartition(": ")[2].split()
-        is_value = any(not word[0].isalpha() and any(c.isnumeric() for c in word) for word in words)
-        normalized = normalize(cell)
-        marked = any(contains_token(normalized, normalize(token)) for token in uncertain)
-        if cell and not is_value and not marked:
+        marked = any(mark in cell.casefold() for mark in marks)
+        if cell and not marked and not _carries_number(cell, language):
             kept.append(cell)
     return " | ".join(kept)
 

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
 import { WAITING_DELAY_MS } from "./components/ConversationMode";
-import { citationDetail, citationLabel } from "./components/TurnView";
+import { citationDetail, citationLabel, TurnView } from "./components/TurnView";
 import { applyEvent, newTurn } from "./turn";
 
 /** Sunucunun gizlenen cümle yerine gönderdiği metinler (Türkçe soru). */
@@ -567,6 +567,28 @@ describe("App", () => {
     expect(screen.queryByText(/3 3\/4/)).not.toBeInTheDocument();
     expect(screen.getByText("Doğrulanamadı")).toBeInTheDocument();
     expect(screen.queryByText("Doğrulandı")).not.toBeInTheDocument();
+    // Kırpıntılı cümle sesle okunmaz: okunacak cümle yok, düğme de yok.
+    expect(screen.queryByRole("button", { name: "Cevabı Seslendir" })).not.toBeInTheDocument();
+  });
+
+  it("shows the crop while the answer is still streaming", () => {
+    const crop = { chunk_id: "d1:0", row: "Dim: DE141" };
+    const turn = applyEvent(newTurn("t", "soru"), {
+      type: "item_unverified",
+      index: 0,
+      source_numbers: [1],
+      notice: "Değeri siz okuyorsunuz.",
+      crop,
+    });
+
+    render(<TurnView turn={turn} onOpenSource={() => {}} onAskAgain={() => {}} />);
+
+    expect(screen.getByRole("img", { name: "Kaynak tablonun görüntüsü" })).toHaveAttribute(
+      "src",
+      "/api/chunks/d1%3A0/preview.png?crop=true",
+    );
+    expect(screen.getByText("Dim: DE141")).toBeInTheDocument();
+    expect(screen.getByText("Değeri siz okuyorsunuz.")).toBeInTheDocument();
   });
 
   it("says a sentence was hidden, without claiming there was a value", async () => {
