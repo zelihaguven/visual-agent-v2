@@ -642,6 +642,15 @@ async def _judged(
     return tuple(judged)
 
 
+# İstem "değerler farklıysa sor" der, ikinci çağrının şeması sormaya izin vermez; talimatsız model
+# "bulunamadı" seçiyordu (V3 6i). İstem dosyası ve ilk çağrı değişmez.
+_NO_CLARIFY_NOTE = (
+    "<not>Bu çağrıda netleştirme sorulamaz. Değerler koşula göre (ürün, marka grubu, seviye, "
+    "sayfa) farklıysa her değeri kendi koşuluyla birlikte ayrı bir cümlede yaz. Kaynakta "
+    "olmayanı yazma.</not>"
+)
+
+
 async def _answer_without_asking(state: AskState, deps: AskDeps) -> AskState:
     """Seçenekleri tek belgeye düşen netleştirme gösterilmez (düğmesi olmaz; kararlar 0070). Aynı
     kaynaklarla, şemasında netleştirme türü olmayan istemciye bir kez daha sorulur; cevap
@@ -650,9 +659,10 @@ async def _answer_without_asking(state: AskState, deps: AskDeps) -> AskState:
     redirect = Redirect(question=localized(Message.REDIRECT, state.language))
     if deps.answer_only_client is None:
         return replace(state, result=redirect)
+    user = build_user_message(state.hits, state.question, state.language)
     messages = [
         {"role": "system", "content": deps.system_prompt},
-        {"role": "user", "content": build_user_message(state.hits, state.question, state.language)},
+        {"role": "user", "content": f"{user}\n\n{_NO_CLARIFY_NOTE}"},
     ]
     try:
         stream = await deps.answer_only_client.stream(messages)
