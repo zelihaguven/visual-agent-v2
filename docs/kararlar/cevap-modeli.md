@@ -255,3 +255,40 @@ Açık kalanlar (koruma testi ya da not olarak duruyor; ikinci düzeltme turu ya
   | Toplam (35) | 25 / 9 / 1 / 0 | 28 / 6 / 1 / 0 |
 
   Kural: yanlış gösterilen yazım elenir; kalanlarda doğru gösterileni çok olan girer. **(b) girdi** (dalda zaten oydu; doğrulayıcı değişmedi, günlük tekrarı ana dalla aynı). Üçer koşuda görülen B7 farkı (1/3'e 3/3) onar koşuda yok: iki yazımda da 9/10. RL4 iki yazımda da çoğunlukla gizli, gerekçe hep aynı: model satırı "Lot Size: 10,001-35,000" hücresinden değil değerin hücresinden alıntılıyor, cümledeki lot aralığı dayanaksız kalıyor ("cümlede kendi alıntısında olmayan sayı"); ana dalda önceki dört koşuda gösteriliyordu, 13 soruluk sette izlenecek. (b) ile cevaplar kısalıyor ("315", "32", "MD bedende 34"); ilk doğrulanmış cümle ortancası (a) 2,48 sn (25 cevap), (b) 3,08 sn (28 cevap); cevap başına maliyet 0,00031 $, aynı.
+
+<a id="karar-0072"></a>
+
+### 0072: Kaynak etiketine sayfa numarası ve sayfa bandı eklendi, ölçüm birleştirme şartını tutmadı; kod geri alındı (2026-12-10, Windows, `v3-kaynak-etiketi`, ürün sahibi kararı; V3 adım 6, ikinci parça; kural 8)
+
+- **Soru:** [0071](arama.md#karar-0071)'in bıraktığı yol: 18 B ve V2 elle kapanış 1 ve 12'de doğru parça modele gidiyor, model parçanın sayfasını ve ürününü bilmiyor. Cevap modeline ve hakeme giden kaynak etiketine sayfa numarası ve ürün adı eklemek bunları açar mı?
+- **Denenen (dalda `bec864f`, geri alındı `git revert` ile; ana dal değişmedi):** etiketin ek alanları tek işlevde üretildi, cevap modeli ve hakem aynısını gördü: `<kaynak no="1" belge="…" bölüm="…" sayfa_bandı="…" sayfa="15">` ve `[1] Belge: … | Bölüm: … | Sayfa bandı: … | Sayfa: 15`. Sayfa bandı: belgenin sayfalarının en az %60'ında (en az 3 sayfa) aynen yinelenen, harf içeren tablo hücresi; belgenin kendi metninden, sorgu anında, belge başına bir kez; bulunamazsa hiçbir şey eklenmez. Parça kaydı, indeks, vektörler, istem metinleri ve şema değişmedi; yeniden işleme ve yeniden vektörleme yok.
+- **Niteliğin adı neden "ürün" değil:** yöntem yinelenen hücreyi buluyor, ürünü değil; başka bir belgede "Gizli" gibi bir hücre ürün diye gitmesin (ürün sahibi, 2026-12-10).
+- **Bant çıkan belgeler:** 399 belgenin 17'si (17 föy, hepsinde ürün adı; altısında ikinci hücre olarak "Under Armour App/Accys Prod: <model>"); öbür 382 belgede hiçbir şey. Kural 2 açısından kanıt dar: 17 föy tek şablon.
+- **Doğrulayıcı:** etiket alıntı metnine ve doğrulayıcının kaynağına (`to_prompt_sources`) girmedi. Günlük tekrarı (867 cevap, 885 cümle; 256 cevabın kaynağı bantlı belgeden; deponun kendi `to_prompt_sources` yolundan): gösterilen 673 → 673, gizlenen 212 → 212, çıktı ana dalla bayt bayt aynı.
+- **Ölçüm (uygulama yolundan, hakem açık, günlük 3047–3162, bulut 0,271 $; önce = adım 5, [0070](netlestirme-ve-sohbet.md#karar-0070)):** V3 seti 110 koşu ve V2 elle kapanış 1 ve 12 ikişer kez.
+
+  | | önce | sonra | şart |
+  |---|---|---|---|
+  | cevaba ulaşan (doğru ya da uyarılı) | 72 | 65 | 72'den geri gitmez: **tutmadı** |
+  | uyarısız yanlış | 0 | 1 (11 A, ikinci koşu; günlük 3122) | 0: **tutmadı** |
+  | gösterilen uydurma | 0 | 0 | 0: tuttu |
+  | QM gösterilen | 27/28 | 28/28 | en az 27/28: tuttu |
+  | bir cümlesi gösterilen koşu | 76 | 71 | |
+  | hakem: geçti / veto / süre aşımı | 99 / 9 / 2 | 91 / 18 / 6 | |
+  | hakem süresi, ortalama | 1,57 sn | 1,65 sn | |
+
+  - *Kaybedilen 10 koşu:* 8 A1 (ikinci çağrı cevap çıkaramadı, yönlendirme), 8 B2 (AQL 2.5 cümlesi hakem süre aşımıyla gizli; 1.0 ve 0.65 cümleleri gösterildi), 9 B1 ve 23 A1 (hakem süre aşımı), 10 A1, 10 A2 ve 10 B2 (model yalnız s.74 cümlesini verdi, o da gizlendi; önce s.90 cümlesi gösteriliyordu), 17 A1 (alıntı birebir değil), 17 B1 (hakem süre aşımı), 19 A1 (alıntı birebir değil). *Kazanılan 3:* 5 B1, 12 A1, 24 A1. Sayım elle, adım 5'in koşularıyla cümle cümle karşılaştırılarak yapıldı.
+  - *Uyarısız yanlış (11 A2):* "501 -1200 lot büyüklüğü için numune boyutu 32'dir." (QM s.29) gösterildi, hakem geçirdi; beklenen RL s.76'dan 80 / 3 / 4. Aynı cümle adım 3 ve 4 ölçümlerinde de gösterilmişti, adım 5'te hücre bağıyla gizliydi; doğrulayıcı aynı, fark modelin alıntıyı kesişinde. Etiketin açtığı söylenemez, kapattığı da.
+  - *Hedef sorular:*
+
+    | Soru | önce | sonra |
+    |---|---|---|
+    | 18 A (iki koşu) | bulunamadı, bulunamadı | bulunamadı, bulunamadı |
+    | 18 B (iki koşu) | bulunamadı, bulunamadı | bulunamadı, bulunamadı (`:41` ve `:42` yine modele gitti, 6. ve 3. sıra) |
+    | V2 1, 6026412 seçili | bulunamadı (2026-12-10 elle kapanış) | gizli, iki koşu: model ürün adını etiketten alıp cümleye yazdı ama "Chart Size Range \| XXS-4XL" satırını seçti (beklenen "XS-XXL(4)", s.1); hücre bağıyla gizlendi, gösterilmedi (3158, 3161) |
+    | V2 12 | bulunamadı, üç koşu (2710–2712) | bulunamadı, iki koşu (3159, 3162) |
+
+  - *Etiketin görülen etkisi:* 24 A'da ve V2 1'de model cümleye model numarasını ya da ürün adını yazmaya başladı; 24'te s.15 ve s.16'yı ayrı ayrı kaynak gösterdi. Hedef dört sorunun hiçbirini açmadı.
+- **Ölçümün sınırı:** her koşu bir kez; kayıpların dördü hakem süre aşımı; öbürleri model değişkenliğiyle de açıklanabilir (4, 12, 13 gibi etiketin ilgisiz olduğu sorularda da cümleler koşudan koşuya değişti). Etiketin payı bu ölçümden ayrılamıyor; şart ölçüme bağlı olduğu için ayrım aranmadı.
+- **Karar (ürün sahibinin kuralı, 2026-12-10):** şart tutmadı, kod geri alındı; ikinci tur yok. `src/`, testler ve kural sürümleri ana dalla aynı.
+- **Yeniden açmak için:** reddedilen, kaynak etiketine sayfa numarası ve sayfa bandı eklemektir; yeniden önerilmesi yeni kanıt ister ([02](../02_calisma_kurallari.md), "Kapanan karar"), ör. aynı kaynaklarla, model değişkenliğini ayıran çok koşulu bir karşılaştırma. V2 1'in yeni hali (doğru ürün, yanlış satır) ve 18 B kural 8'in form satırı ve şekil okuması tarafındadır; etiket onları açmıyor.

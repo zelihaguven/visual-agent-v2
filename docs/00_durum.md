@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-10 / `v3-parca-baglam` (arama metnine ürün adı ölçüldü, kodsuz kapandı, 0071).
+Son güncelleme: 2026-12-10 / `v3-kaynak-etiketi` (kaynak etiketine sayfa ve sayfa bandı ölçüldü, şart tutmadı, kod geri alındı, 0072).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -39,6 +39,8 @@ Kural 1 uygulandı (V3 adım 4, `v3-kural1-uygulama`, 2026-12-10): tek sorunu be
 Seçeneksiz netleştirme (V3 adım 5, `v3-netlestirme`, 2026-12-10): seçenekleri tek belgeye düşen netleştirme gösterilmez; netleştirme türü olmayan şemayla bir kez cevap istenir, gelmezse "bulunamadı". V3 seti 110 koşu: netleştirme 10 → 0, cevaba ulaşan 69 → 72, uyarısız yanlış 0, gösterilen uydurma 0; **QM 27/28** (5 B1, hakem süre aşımı; yeni yoldan geçmeyen koşu). Eski on koşunun 3'ü cevap, 2'si gizli, 5'inde ikinci çağrı cevap çıkaramadı; bu durumda sonuç "bulunamadı" değil yönlendirmedir (günlükte `redirect`: "net bir cevap çıkaramadım, soruyu daraltın" ve en yakın başlıklar). Bu bilgisayarda taban 7 ve 11: 38/40 ve 38/40, doğrulanmış yanlış 0 (üç sorunun beklentisi yönlendirme oldu) ([0070](kararlar/netlestirme-ve-sohbet.md#karar-0070)).
 
 Parçaya bağlam (V3 adım 6, ilk parça, `v3-parca-baglam`, 2026-12-10): arama metni belge adını ve bölüm yolunu zaten taşıyor; eksik olan ürün adı (sayfa bandı, 17 föy) eklenip altı koşuda (14, 18, 25; A ve B) yerelde ölçüldü, hedef parçanın sırası değişmedi; kod yazılmadı, yeniden vektörleme ve yeniden işleme yok. 14 şekil okuması, 25 B form satırı bölünmesi, 18 B modelin gördüğü bağlam (kaynak etiketinde sayfa yok). Yan bulgu: sorudaki sezon kodu (SS27, FW26) föylerin metniyle eşleşip kapsamı genişletiyor ([0071](kararlar/arama.md#karar-0071)).
+
+Kaynak etiketi (V3 adım 6, ikinci parça, `v3-kaynak-etiketi`, 2026-12-10): cevap modeline ve hakeme giden etikete sayfa numarası ve sayfa bandı (17 föyde ürün adı) eklendi; günlük tekrarı ana dalla bayt bayt aynı (gösterilen 673, gizlenen 212). Ölçüm (110 koşu ve V2 1, 12 ikişer kez; 0,271 $) birleştirme şartını tutmadı: cevaba ulaşan 72 → 65, uyarısız yanlış 0 → 1 (11 A, günlük 3122), gösterilen uydurma 0, QM 28/28; 18 A, 18 B ve V2 12 yine bulunamadı, V2 1 gizli (doğru ürün, yanlış satır). Kod geri alındı, ikinci tur yok; `src/` ana dalla aynı ([0072](kararlar/cevap-modeli.md#karar-0072)).
 
 ## İzleme
 
