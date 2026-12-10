@@ -11,7 +11,7 @@ Bugüne kadar alınmış kararlar konusuna göre ayrı dosyalarda. Bir görevde 
 | [dogrulama.md](dogrulama.md) | Doğrulama | 0021, 0032, 0041, 0045, 0046, 0052, 0054, 0056, 0063, 0068, 0069 |
 | [dogrulama-niteleyici.md](dogrulama-niteleyici.md) | Doğrulama: niteleyici denetimi | 0019 |
 | [hakem.md](hakem.md) | Hakem | 0057, 0058, 0059, 0060, 0061 |
-| [netlestirme-ve-sohbet.md](netlestirme-ve-sohbet.md) | Netleştirme ve sohbet | 0020 |
+| [netlestirme-ve-sohbet.md](netlestirme-ve-sohbet.md) | Netleştirme ve sohbet | 0020, 0070 |
 | [altyapi.md](altyapi.md) | Altyapı | 0001, 0003, 0004, 0017, 0036 |
 | [arayuz.md](arayuz.md) | Arayüz | (numaralı karar yok) |
 | [ses.md](ses.md) | Ses | 0023 |
