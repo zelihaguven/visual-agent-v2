@@ -288,8 +288,9 @@ def make_rewriter(client: JsonModel) -> Rewriter:
 
 
 # --- judge -------------------------------------------------------------------------------------
-# Hakem (kararlar 0058-0061): doğrulayıcıdan geçen cümlenin değeri, cümlenin ve sorunun andığı
-# şeyin değeri mi? Girdi: soru, cümle, alıntılar ve cevap modeline giden bütün kaynaklar.
+# Hakem (kararlar 0058-0061, 0068): doğrulayıcıdan geçen ya da tek sorunu belirsiz okuma olan
+# cümlenin değeri, cümlenin ve sorunun andığı şeyin değeri mi? Girdi: soru, cümle, alıntılar ve
+# cevap modeline giden bütün kaynaklar.
 # Hakem yalnız gizler; süresinde cevap vermezse ya da hata verirse cümle de gizlenir.
 
 Judge = Callable[[str, ModelItem, Sequence[Hit]], Awaitable[Judgement]]

@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-10 / `main` `6d1593c` üstünde `v3-yonu` `8c5421b` (V3 yönü seçildi; V2 sırası yerine V3 satırı).
+Son güncelleme: 2026-12-10 / `v3-kural1-uygulama` (kural 1 uygulaması, 0068).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -34,7 +34,7 @@ V2 (8–10 Aralık 2026), ürün sahibinin onayıyla 2026-12-10'da kapandı.
 
 V3: C1 (tablo kırpıntısı) denendi, ürün sahibi ekranda uygun bulmadı, birleştirilmedi; kod v3-c1 dalında kayıt olarak durur. Okuma (`v3-okuma`, 2026-12-10): veri satırında üçüncü okuma (Opus 5.5) iki incelemede kural 1 açığı verdi, geri alındı; başlık işareti ve şekilde varlık adımları düştü; kod ve kural sürümleri değişmedi, on koruma testi kaldı ([0067](kararlar/okuma-ocr.md#karar-0067)).
 
-Kural 1 metni değişti (2026-12-10, ürün sahibi: doğrulanamayan değer gizlenmez, uyarıyla gösterilir; [02](02_calisma_kurallari.md), kural 1); kod bugün doğrulanamayan değeri hâlâ gizliyor, uygulama V3 adım 3'te.
+Kural 1 uygulandı (V3 adım 4, `v3-kural1-uygulama`, 2026-12-10): tek sorunu belirsiz okuma olan cümle hakemden geçerse "Doğrulanamadı, kaynaktan kontrol edin." uyarısıyla gösterilir, seslendirilmez; başka sorunu olan ya da hakemin geçirmediği cümle gizli kalır. V3 seti 110 koşu: uyarıyla gösterilen 0 → 16 (değerlerin hepsi sayfada doğru, 0/21 yanlış), gizli 27 → 12, doğru 55 → 53, gösterilen uydurma 0, QM 28/28 ([0068](kararlar/dogrulama.md#karar-0068)).
 
 ## İzleme
 

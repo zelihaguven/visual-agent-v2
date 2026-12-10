@@ -621,8 +621,7 @@ def test_warned_sentence_reaches_the_screen_but_is_never_spoken(tmp_path: Path) 
     events = ask_events(make_client(tmp_path, voice, stream, result))
 
     assert voice.spoken == ["Bu değeri doğrulayamadım; değeri ekrandaki kaynaktan okuyun."]
-    done = events[-1]["result"] if events[-1]["type"] == "done" else None
-    done = done or next(e["result"] for e in events if e["type"] == "done")
+    done = next(e["result"] for e in events if e["type"] == "done")
     assert isinstance(done, dict)
     assert [(i["text"], i["verified"], i["warned"]) for i in done["items"]] == [
         ("SM 24 1/2.", False, True)

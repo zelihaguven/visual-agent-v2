@@ -173,9 +173,11 @@ def _complete_words(text: str, is_open: bool) -> str:
     return text[:last_space] if last_space >= 0 else ""
 
 
-def _judgeable(check: ItemCheck | None) -> bool:
-    """Hakeme giden cümle: doğrulanan ya da tek sorunu belirsiz okuma olan (`steps._judged`)."""
-    return check is not None and (check.ok or check.only_uncertain)
+def judgeable(item: ModelItem | None, check: ItemCheck | None) -> bool:
+    """Hakeme giden cümle: doğrulanan ya da tek sorunu belirsiz okuma olan; boş cümle gitmez."""
+    if item is None or check is None:
+        return False
+    return check.ok or (check.only_uncertain and bool(item.text.strip()))
 
 
 class StreamAssembler:
@@ -247,7 +249,7 @@ class StreamAssembler:
                 else None
             )
             self._checked.append((item, check))
-            if self._judging is not None and item is not None and _judgeable(check):
+            if self._judging is not None and item is not None and judgeable(item, check):
                 self._judging(item).add_done_callback(self._judged)
 
     def _judged(self, task: "asyncio.Task[Judgement]") -> None:
@@ -264,7 +266,7 @@ class StreamAssembler:
         pending = [
             self._judging(item)
             for item, check in self._checked
-            if item is not None and _judgeable(check)
+            if item is not None and judgeable(item, check)
         ]
         if pending:
             await asyncio.gather(*pending)
@@ -276,7 +278,7 @@ class StreamAssembler:
             index = self._cursor
             item, check = self._checked[index]
             passed = shown = item is not None and check is not None and check.ok
-            if self._judging is not None and item is not None and _judgeable(check):
+            if self._judging is not None and item is not None and judgeable(item, check):
                 judgement = self._judging(item)
                 if not judgement.done():
                     return

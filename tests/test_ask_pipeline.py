@@ -1911,10 +1911,11 @@ def test_uncertain_reading_stays_hidden_unless_the_judge_passes_it(judge: FakeJu
     assert [e["type"] for e in events] == ["item_unverified"] and "text" not in events[0]
 
 
-def test_uncertain_reading_with_another_problem_never_reaches_the_judge() -> None:
+@pytest.mark.parametrize("text", ["İç paça 76,5 ve 99.", "  "], ids=["başka sorun", "boş cümle"])
+def test_uncertain_reading_with_another_problem_never_reaches_the_judge(text: str) -> None:
     judge = FakeJudge()
 
-    item, events = _uncertain_answer(judge, "İç paça 76,5 ve 99.")
+    item, events = _uncertain_answer(judge, text)
 
     assert judge.asked == [] and not item.warned
     assert "text" not in events[0]

@@ -12,7 +12,7 @@ import httpx
 from visual_agent.ask.agreement import agreed_answer, candidate_documents
 from visual_agent.ask.deps import AskDeps, AskRequest
 from visual_agent.ask.language import detect_language
-from visual_agent.ask.streaming import StreamAssembler
+from visual_agent.ask.streaming import StreamAssembler, judgeable
 from visual_agent.domain.answer import (
     AnswerKind,
     ItemCheck,
@@ -630,7 +630,7 @@ async def _judged(
     """Doğrulayıcıdan geçen ve tek sorunu belirsiz okuma olan cümleler hakeme paralel gider;
     başka sorunla gizlenen cümleye istek gitmez. Hakemin geçirmediği cümle gizlenir: veto, süre
     aşımı ve hata. Belirsiz okunan cümle hakemden geçerse uyarıyla gösterilir (0068)."""
-    sent = [index for index, check in enumerate(checks) if check.ok or check.only_uncertain]
+    sent = [index for index, check in enumerate(checks) if judgeable(items[index], check)]
     judgements = await asyncio.gather(*(run.start(items[index]) for index in sent))
     judged = list(checks)
     for index, judgement in zip(sent, judgements, strict=True):
