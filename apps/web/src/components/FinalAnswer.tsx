@@ -1,6 +1,6 @@
-import { useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 
-import { cropUrl, type AskResult, type SourceCrop, type SpokenItem } from "../api";
+import type { AskResult, SpokenItem } from "../api";
 import { CitationList, type OpenSource } from "./Citations";
 
 /* Bitmiş cevabın gösterimi: doğrulama rozeti, büyük değer, gizlenen cümleler ve seslendirme.
@@ -82,50 +82,8 @@ export const SOURCE_LINE_SPOKEN = "Kaynaktaki satır ekranda gösteriliyor.";
 /** Cümle yalnız kaynakta yazmayan birim yüzünden gizlendiyse kaynağın kendi yazdığı gösterilir. */
 export const SOURCE_QUOTE_LABEL = "Kaynaktaki metin";
 
-/** Kırpıntının yanındaki satır yazısı: satırı tanıtan hücreler, değer taşımaz. */
-export const CROP_ROW_LABEL = "Kaynaktaki satır";
-export const CROP_ALT = "Kaynak tablonun görüntüsü";
-/** Görüntü gelmezse uyarının ("aşağıdaki görüntü…") yerine geçer. */
-export const CROP_FAILED = "Görüntü yüklenemedi; kaynak sayfasını açın.";
-
-/** Değeri sistem göstermez: uyarı bunu söyler, kullanıcı tablonun görüntüsünden okur. */
-function CropView({ crop, notice }: { crop: SourceCrop; notice?: string }) {
-  const [hasFailed, setHasFailed] = useState(false);
-  return (
-    <span className="source-crop">
-      <span className="hidden-note">{hasFailed ? CROP_FAILED : notice}</span>
-      {crop.row && (
-        <span className="source-quote">
-          <span className="quote-label">{CROP_ROW_LABEL}</span> <q>{crop.row}</q>
-        </span>
-      )}
-      {!hasFailed && (
-        <span className="crop-frame">
-          <img
-            src={cropUrl(crop)}
-            alt={CROP_ALT}
-            loading="lazy"
-            onError={() => setHasFailed(true)}
-          />
-        </span>
-      )}
-    </span>
-  );
-}
-
 /** Kaynak alıntısı nötr metin; gizleme mesajı (sunucudan, cevabın dilinde) uyarı rengiyle. */
-export function HiddenText({
-  quote,
-  notice,
-  crop,
-}: {
-  quote?: string | null;
-  notice?: string;
-  crop?: SourceCrop | null;
-}) {
-  if (crop) {
-    return <CropView crop={crop} notice={notice} />;
-  }
+export function HiddenText({ quote, notice }: { quote?: string | null; notice?: string }) {
   return quote ? (
     <span className="source-quote">
       <span className="quote-label">{SOURCE_QUOTE_LABEL}</span> <q>{quote}</q>
@@ -146,8 +104,6 @@ function mergeHidden(items: AnsweredItem[]): AnsweredItem[] {
       !last.verified &&
       !item.source_quote &&
       !last.source_quote &&
-      !item.crop &&
-      !last.crop &&
       item.notice === last.notice;
     if (!repeats) {
       merged.push(item);
@@ -241,7 +197,7 @@ export function FinalAnswer({
         {mergeHidden(result.items).map((item, index) => (
           <li key={index} className={`answer-item ${item.verified ? "is-verified" : "is-unverified"}`}>
             {!item.verified && (
-              <HiddenText quote={item.source_quote} notice={item.notice} crop={item.crop} />
+              <HiddenText quote={item.source_quote} notice={item.notice} />
             )}
             {shouldShowText(item, value) && item.text}
             {item.code !== null && (

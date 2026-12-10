@@ -124,31 +124,21 @@ def code_source_number(item: ModelItem, sources: Sources) -> int | None:
     return None
 
 
-OCR_UNCERTAIN = "OCR değeri belirsiz"
-"""Belirsiz okunan değerin sorun türü; ardından değerler."""
-
-
-def uncertain_by_source(item: ModelItem, sources: Sources) -> dict[int, set[str]]:
-    """Cümlenin dayandığı kaynakların, cümlede ya da alıntılarda geçen belirsiz değerleri."""
-    numbers = [quote.source_no for quote in item.quotes]
-    if item.code_source_no is not None:
-        numbers.append(item.code_source_no)
-    texts = [normalize(text) for text in (item.text, *(quote.text for quote in item.quotes))]
-    found: dict[int, set[str]] = {}
-    for number in numbers:
-        tokens = sources[number].ocr_uncertain if number in sources else ()
-        said = {t for t in tokens if any(contains_token(text, normalize(t)) for text in texts)}
-        if said:
-            found[number] = said
-    return found
-
-
 def _ocr_problems(item: ModelItem, sources: Sources) -> list[str]:
     """Belirsiz okunan değer ne alıntıda ne cümlede geçebilir: satırın bağlamından ya da
     başlıktan gelen kod alıntılanmadan cümleye yazılabiliyor (satır bağlamı ve bölüm adı
     cümlenin teknik adlarına izin verir)."""
-    uncertain = sorted(set().union(*uncertain_by_source(item, sources).values()))
-    return [f"{OCR_UNCERTAIN}: {uncertain}"] if uncertain else []
+    numbers = [quote.source_no for quote in item.quotes]
+    if item.code_source_no is not None:
+        numbers.append(item.code_source_no)
+    tokens = {
+        token for number in numbers if number in sources for token in sources[number].ocr_uncertain
+    }
+    texts = [normalize(text) for text in (item.text, *(quote.text for quote in item.quotes))]
+    uncertain = sorted(
+        token for token in tokens if any(contains_token(text, normalize(token)) for text in texts)
+    )
+    return [f"OCR değeri belirsiz: {uncertain}"] if uncertain else []
 
 
 def _absence_problems(item: ModelItem, language: str) -> list[str]:

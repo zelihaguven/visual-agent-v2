@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-10 / `main` `2d7f5cd` üstünde `v3-c1` (V3 C1 kodu; canlı ölçüm bekliyor).
+Son güncelleme: 2026-12-10 / `main` `6d1593c` üstünde `v3-yonu` `8c5421b` (V3 yönü seçildi; V2 sırası yerine V3 satırı).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -32,9 +32,7 @@ V2 (8–10 Aralık 2026), ürün sahibinin onayıyla 2026-12-10'da kapandı.
 - **Bilinen sınırlar (elle kapanıştan):** form satırları ürün adını taşımıyor (1, 12; kural 8); seçeneksiz netleştirme (4, 7); tolerans hücresinin belirsiz işareti doğru değeri gizliyor (3; 0065 küme 5); model alıntıyı koşudan koşuya farklı kesiyor (2, kararsız); çelişki notu İngilizce cevapta Türkçe (9) ([açık notlar](acik-notlar.md)).
 - **V2 dışı:** kural 8 form satırları, başlık onayı (B2), küme 2 ve 3, hakem yeniden denemesi ([açık notlar](acik-notlar.md), "V2 dışı").
 
-V3: C1 (OCR belirsiz gizlemede hakem onaylı tablo kırpıntısı + satır yazısı; hedef 6 soru: F3, F4, F5, F6, F7, F18; kabul en az 5/6, yanlış satır görüntüsü 0, 33 soruda doğru gösterilen 11'den geri gitmez) → ölçüm → C2 kararı (satır bandı, yeniden işleme) yalnız 6 sorudan 5'in altı çıkarsa ve düşen soru satırı bulamama yüzündense → A ön ölçümü (F2, F16); B yok. C1 dışı: R1, R2 (hücre bağı) ve B3 (alıntıda olmayan sayı); gizleme nedenleri kırpıntının kapısından geçmiyor, C2 de bunları açmaz (ürün sahibi, 2026-12-10; [0067](kararlar/hakem.md#karar-0067)).
-
-- **C1 kodu yazıldı (2026-12-10, `v3-c1`; [0067](kararlar/hakem.md#karar-0067)):** günlük tekrarında gösterilen 39 → 39, gerekçesi değişen 0; yalnız OCR belirsiz gizli 6 cümlenin 3'ü kırpıntı adayı; incelemede bulunan 3 kural 1 açığı aynı turda kapandı; testler 2514 geçti, 17 xfail. **6 soruluk canlı ölçüm yapılmadı** (ürün sahibi ayrı oturumda soracak).
+V3: C1 (tablo kırpıntısı) denendi, ürün sahibi ekranda uygun bulmadı, birleştirilmedi; kod v3-c1 dalında kayıt olarak durur. A ön ölçümü bekliyor.
 
 ## İzleme
 
@@ -44,7 +42,7 @@ V3: C1 (OCR belirsiz gizlemede hakem onaylı tablo kırpıntısı + satır yazı
 
 ## Karar bekleyenler
 
-0. V3 C1'in 6 soruluk canlı ölçümü (F3–F7, F18; kabul en az 5/6, yanlış satır görüntüsü 0, 33 soruda doğru gösterilen 11'den geri gitmez): ürün sahibi soracak; sonuca göre C2 kararı ([0067](kararlar/hakem.md#karar-0067)). [01](01_aktif_gorev.md) şablonda.
+0. Aktif görev yok; V2 kapandı (2026-12-10). Sıradaki işi ürün sahibi seçer ([01](01_aktif_gorev.md) şablonda).
 1. Qwen3-VL'in tek ZDR sağlayıcısı var; devre yeniden açılırsa seçenekler ([açık notlar](acik-notlar.md), "Okuma ve taranmış sayfalar").
 2. Koruma testi olmayan geri alınmış kararlar: 0020, 0030, 0032, 0034 ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
 

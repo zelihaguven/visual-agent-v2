@@ -21,13 +21,9 @@ from apps.api.question_log import (
 )
 from tests.test_api_documents import FakeRepository, _events
 from tests.test_ask_pipeline import (
-    _HEM_SENTENCE,
     CHUNKS,
     FakeClient,
-    FakeJudge,
     FakeRetriever,
-    _crop_deps,
-    _scanned_row,
     answer_payload,
     ask,
     make_deps,
@@ -677,30 +673,6 @@ def test_older_log_table_gains_the_new_columns(tmp_path: Path) -> None:
     )
     assert oldest.provider_errors == ()
     assert oldest.problem_details == ()
-
-
-def test_shown_crop_and_its_judge_decision_are_written_to_the_diagnosis() -> None:
-    passed = ask(_crop_deps(FakeJudge(), _scanned_row()), "MD bedende paça kaç?")
-    vetoed = ask(
-        _crop_deps(FakeJudge(vetoes=(_HEM_SENTENCE,)), _scanned_row()), "MD bedende paça kaç?"
-    )
-
-    shown = record_for("s", "text", "answered", passed, 1.0, None)
-    hidden = record_for("s", "text", "answered", vetoed, 1.0, None)
-
-    assert shown.diagnosis["crops"] == [
-        {
-            "text": _HEM_SENTENCE,
-            "chunk_id": "a:1",
-            "row": "Dim: DE141 | Description: Bottom Hem Height",
-        }
-    ]
-    assert [j.status for j in passed.judgements] == ["geçti"]
-    assert shown.diagnosis["judge"] == [j.model_dump() for j in passed.judgements]
-    assert "crops" not in hidden.diagnosis
-    assert hidden.diagnosis["judge"] == [j.model_dump() for j in vetoed.judgements]
-    # Sorun türleri hakemsiz hâliyle aynı: izleme sayımları ("hakem: ...") değişmez.
-    assert shown.problems == hidden.problems == ("OCR değeri belirsiz",)
 
 
 def test_judge_decisions_are_written_to_the_diagnosis_per_sentence() -> None:

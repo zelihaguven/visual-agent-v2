@@ -1,4 +1,4 @@
-import type { AskEvent, AskResult, Citation, SourceCrop } from "./api";
+import type { AskEvent, AskResult, Citation } from "./api";
 
 export type ItemState = "streaming" | "verified" | "unverified";
 
@@ -8,7 +8,6 @@ export type TurnItem = {
   sourceNumbers: number[];
   quote?: string | null;
   notice?: string;
-  crop?: SourceCrop | null;
 };
 
 export type Turn = {
@@ -76,7 +75,6 @@ export function applyEvent(turn: Turn, event: AskEvent): Turn {
         sourceNumbers: event.source_numbers,
         quote: event.quote ?? null,
         notice: event.notice ?? "",
-        crop: event.crop ?? null,
       });
     case "item_repeat":
       return {
