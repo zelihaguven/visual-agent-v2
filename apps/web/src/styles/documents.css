@@ -295,6 +295,11 @@
   cursor: pointer;
 }
 
+.document-notes ul {
+  margin: 0;
+  padding-left: var(--space-2);
+}
+
 /* Eylemler sağda; dokunmatikte her zaman görünür ve parmak boyunda. */
 .document-actions {
   display: flex;

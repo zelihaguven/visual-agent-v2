@@ -67,7 +67,7 @@ const CONFIRMATIONS = {
 } as const;
 
 // Sunucunun küçük görsel uyarısı (ingest/pipeline.py, embedded_images); belge başına tek özette toplanır.
-const IMAGE_WARNING = /^Sayfa (\d+): görsel okunmadı \(/;
+const IMAGE_WARNING = /^Sayfa (\d+): görsel okunmadı \(kısa kenarı /;
 
 function DocumentNotes({ title, report }: { title: string; report: DocumentReport }) {
   if (report.warnings.length === 0 && report.uncertain_values === 0) {

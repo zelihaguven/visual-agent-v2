@@ -949,6 +949,7 @@ describe("App", () => {
 
     const notes = await screen.findByRole("list", { name: "Föy uyarıları" });
     expect(within(notes).getByText(warning)).toBeInTheDocument();
+    expect(within(notes).getByText("1 sayfada 1 küçük görsel okunmadı")).toBeInTheDocument();
     expect(within(notes).getByText(/6 değer net okunamadı/)).toBeInTheDocument();
   });
 
