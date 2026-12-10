@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-10 / `main` `252d089` üstünde `elle-kapanis-v2` (elle kapanış, V2 kapandı; Windows'a 5 Aralık paketi kuruldu).
+Son güncelleme: 2026-12-10 / `main` `6d1593c` üstünde `v3-yonu` `8c5421b` (V3 yönü seçildi; V2 sırası yerine V3 satırı).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
