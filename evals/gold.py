@@ -43,6 +43,7 @@ class QuestionKind(StrEnum):
 class Outcome(StrEnum):
     ANSWERED = "answered"
     CLARIFY = "clarify"
+    REDIRECT = "redirect"
     NOT_FOUND = "not_found"
     FAILED = "failed"
 

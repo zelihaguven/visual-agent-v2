@@ -159,7 +159,8 @@ def test_values_differ_where_clarification_is_required(generated: tuple[GoldSet,
 
     assert clarify
     for question in clarify:
-        assert question.outcome is Outcome.CLARIFY
+        # Tek belgede beklenen yönlendirme, belgeler arasında netleştirmedir (kararlar 0070).
+        assert question.outcome in (Outcome.CLARIFY, Outcome.REDIRECT)
         assert len(set(question.differing_values)) >= 2
 
 

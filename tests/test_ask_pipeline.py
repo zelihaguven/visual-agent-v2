@@ -26,6 +26,7 @@ from visual_agent.domain.result import (
     Hit,
     Judgement,
     NotFound,
+    Redirect,
 )
 from visual_agent.generation.helpers import HELPER_PROVIDERS, JsonModel, Judge, make_judge
 from visual_agent.generation.openrouter import (
@@ -506,8 +507,9 @@ def test_same_named_documents_get_the_names_the_model_saw_on_their_buttons() -> 
 
 
 def test_clarification_within_one_document_is_not_shown() -> None:
-    """Düğmesi olmayan netleştirme gösterilmez (kararlar 0070); cevap isteyecek istemci yoksa
-    sonuç "bulunamadı"dır. İkinci çağrının testleri test_ask_agreement.py'de."""
+    """Düğmesi olmayan netleştirme gösterilmez (kararlar 0070); cevap çıkmazsa sonuç "bulunamadı"
+    değil yönlendirmedir: sabit metin ve en yakın başlıklar. İkinci çağrının testleri
+    test_ask_agreement.py'de."""
     client = FakeClient(
         {
             "tur": "netlestirme",
@@ -522,7 +524,11 @@ def test_clarification_within_one_document_is_not_shown() -> None:
 
     result = ask(make_deps(client, retriever), "soru nedir").result
 
-    assert isinstance(result, NotFound)
+    assert isinstance(result, Redirect) and result.options == ()
+    assert result.question == (
+        "Bu bilgi belgede birden çok yerde geçiyor; sorunuzu ürün, beden ya da bölüm belirterek "
+        "yeniden sorun. En yakın bölüm başlıkları: PNT-4417 ölçü föyü; Belge."
+    )
 
 
 def _measure_deps(client: FakeClient, codes: Sequence[str]) -> AskDeps:

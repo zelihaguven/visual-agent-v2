@@ -154,11 +154,12 @@ def _single_questions(spec: Spec, document: ScenarioDocument, rng: Random) -> li
 
 
 def _clarify(spec: Spec, measure: str) -> GoldQuestion:
+    """Bedenler tek belgede: düğmeli netleştirme olmaz, beklenen yönlendirmedir (0070)."""
     return make_question(
         question_id=f"{spec.doc_id}-netlestir",
         text=f"{spec.model} modelinde {measure.lower()} kaç?",
         kind=QuestionKind.CLARIFY,
-        outcome=Outcome.CLARIFY,
+        outcome=Outcome.REDIRECT,
         differing_values=tuple(spec.value(size, measure) for size in SIZES),
     )
 

@@ -35,6 +35,7 @@ from visual_agent.domain.result import (
     Hit,
     Judgement,
     NotFound,
+    Redirect,
 )
 from visual_agent.generation.helpers import Judge
 from visual_agent.generation.openrouter import AttemptRecord, ServiceUnavailable, StreamCallbacks
@@ -644,9 +645,11 @@ async def _judged(
 async def _answer_without_asking(state: AskState, deps: AskDeps) -> AskState:
     """Seçenekleri tek belgeye düşen netleştirme gösterilmez (düğmesi olmaz; kararlar 0070). Aynı
     kaynaklarla, şemasında netleştirme türü olmayan istemciye bir kez daha sorulur; cevap
-    herkesinki gibi doğrulanır. Cevap gelmezse sonuç "bulunamadı"dır."""
+    herkesinki gibi doğrulanır. Cevap çıkmazsa sonuç "bulunamadı" değil yönlendirmedir: bilgi
+    belgede var, kullanıcı soruyu daraltıp yeniden sorar."""
+    redirect = Redirect(question=localized(Message.REDIRECT, state.language))
     if deps.answer_only_client is None:
-        return replace(state, result=NotFound())
+        return replace(state, result=redirect)
     messages = [
         {"role": "system", "content": deps.system_prompt},
         {"role": "user", "content": build_user_message(state.hits, state.question, state.language)},
@@ -654,8 +657,8 @@ async def _answer_without_asking(state: AskState, deps: AskDeps) -> AskState:
     try:
         stream = await deps.answer_only_client.stream(messages)
     except ServiceUnavailable:
-        logger.warning("Netleştirme yerine cevap istenemedi; bulunamadı")
-        return replace(state, result=NotFound())
+        logger.warning("Netleştirme yerine cevap istenemedi; yönlendirme")
+        return replace(state, result=redirect)
     state = replace(
         state,
         cost_usd=state.cost_usd + stream.cost_usd,
@@ -663,8 +666,9 @@ async def _answer_without_asking(state: AskState, deps: AskDeps) -> AskState:
     )
     parsed = parse_answer(stream.content, stream.finish)
     if stream.incomplete or isinstance(parsed, ParseFailure) or parsed.kind is AnswerKind.CLARIFY:
-        return replace(state, result=NotFound())
-    return await verify(replace(state, answer=parsed), deps)
+        return replace(state, result=redirect)
+    final = await verify(replace(state, answer=parsed), deps)
+    return replace(final, result=redirect) if isinstance(final.result, NotFound) else final
 
 
 async def verify(state: AskState, deps: AskDeps) -> AskState:

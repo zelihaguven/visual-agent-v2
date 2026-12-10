@@ -1,15 +1,19 @@
 """Netleştirme adayları aynı cevabı veriyorsa sormadan cevaplanır; emin olunamazsa sorulur."""
 
+import asyncio
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
+from apps.api.main import _log_kind, _result_payload
 from tests.test_ask_pipeline import FakeRetriever, ask, chunk, make_deps
 from visual_agent.ask.clients import without_clarify
+from visual_agent.ask.deps import AskRequest
+from visual_agent.ask.orchestrator import answer_question
 from visual_agent.catalog.identifiers import build_identifier_index
 from visual_agent.domain.answer import ModelItem
 from visual_agent.domain.document import Chunk, ChunkKind, DocumentMeta
-from visual_agent.domain.result import Answered, Clarify, Hit, Judgement, NotFound
+from visual_agent.domain.result import Answered, Clarify, Hit, Judgement, Redirect
 from visual_agent.generation.openrouter import ServiceUnavailable, StreamCallbacks, StreamResult
 from visual_agent.generation.prompts import load_answer_schema
 
@@ -43,6 +47,8 @@ class SequenceClient:
         reply = self.replies[min(len(self.calls), len(self.replies)) - 1]
         if isinstance(reply, Exception):
             raise reply
+        if isinstance(reply, StreamResult):
+            return reply
         return StreamResult(
             content=json.dumps(reply),
             provider="p",
@@ -189,17 +195,51 @@ def test_second_answer_within_one_document_is_verified_like_any_other() -> None:
     assert not outcome.result.items[0].verified
 
 
-def test_no_second_answer_within_one_document_is_not_found() -> None:
+def test_no_second_answer_within_one_document_redirects_instead_of_not_found() -> None:
+    """Bilgi belgede var: "bulunamadı" denmez, kullanıcı soruyu daraltmaya yönlendirilir. Günlükte
+    ayrı türdür; arayüze düğmesiz netleştirme olarak gider."""
+    cut = StreamResult(
+        content="{", provider="p", finish=None, cost_usd=0, attempts=(), incomplete=True
+    )
     for reply in (
         CLARIFY,
         {"tur": "bulunamadi", "cevap": [], "celiski_var": False},
         "json değil",
+        cut,
         ServiceUnavailable("yok", ()),
     ):
         outcome, _, answer_only = _ask_one_document(reply)
 
-        assert isinstance(outcome.result, NotFound), reply
+        assert isinstance(outcome.result, Redirect), reply
+        assert outcome.result.question.startswith("Bu bilgi belgede birden çok yerde geçiyor;")
         assert len(answer_only.calls) == 1
+        assert _log_kind(outcome.result) == "redirect"
+        assert _result_payload(outcome.result)["kind"] == "clarify"
+
+
+def test_second_answer_within_one_document_goes_through_the_judge() -> None:
+    """İkinci cevap da hakemden geçer (kural 1): hakemin geçirmediği cümle gösterilmez."""
+    asked: list[int] = []
+
+    def run(status: str):  # type: ignore[no-untyped-def]
+        async def judge(question: str, item: ModelItem, hits: Sequence[Hit]) -> Judgement:
+            asked.append(len(hits))
+            return Judgement(text=item.text, status=status)
+
+        deps = make_deps(SequenceClient([CLARIFY]), FakeRetriever(hits=ONE_DOCUMENT))  # type: ignore[arg-type]
+        deps = replace(deps, judge=judge, answer_only_client=SequenceClient([_answer(SHARED)]))
+        request = AskRequest(
+            question="Teslim tarihini nasıl değiştiririm?", on_event=lambda _: None
+        )
+        return asyncio.run(answer_question(request, deps)).result
+
+    for status in ("veto", "süre aşımı", "hata"):
+        hidden = run(status)
+        assert isinstance(hidden, Answered) and not hidden.items[0].verified, status
+        assert hidden.items[0].problems[0].startswith("hakem")
+    passed = run("geçti")
+    assert isinstance(passed, Answered) and passed.items[0].verified
+    assert asked == [2] * 4
 
 
 def _many(texts: Sequence[str]) -> list[Chunk]:

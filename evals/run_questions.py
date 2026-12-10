@@ -35,6 +35,7 @@ from visual_agent.domain.result import (
     Clarify,
     ConversationContext,
     NotFound,
+    Redirect,
 )
 from visual_agent.generation.openrouter import StreamCallbacks, StreamResult
 from visual_agent.retrieval.encoders import BgeM3Dense, Bm25Sparse
@@ -114,7 +115,8 @@ def _source(citation: Citation) -> GoldSource:
 
 def to_record(question_id: str, result: AskResult) -> AnswerRecord:
     if isinstance(result, Clarify):
-        return AnswerRecord(question_id=question_id, outcome=Outcome.CLARIFY, badge=Badge.NONE)
+        outcome = Outcome.REDIRECT if isinstance(result, Redirect) else Outcome.CLARIFY
+        return AnswerRecord(question_id=question_id, outcome=outcome, badge=Badge.NONE)
     if isinstance(result, NotFound):
         return AnswerRecord(question_id=question_id, outcome=Outcome.NOT_FOUND, badge=Badge.NONE)
     if not isinstance(result, Answered):

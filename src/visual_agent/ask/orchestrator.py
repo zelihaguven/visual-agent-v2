@@ -9,7 +9,7 @@ from visual_agent.ask.deps import AskDeps, AskRequest
 from visual_agent.ask.intent import resolve_intent
 from visual_agent.ask.steps import AskState, generate, resolve_scope, retrieve, verify
 from visual_agent.domain.messages import Message, localized
-from visual_agent.domain.result import AskOutcome, AskResult, Failed, Hit, NotFound
+from visual_agent.domain.result import AskOutcome, AskResult, Failed, Hit, NotFound, Redirect
 from visual_agent.generation.helpers import HELPER_PROVIDERS
 
 __all__ = ["AskDeps", "AskRequest", "answer_question"]
@@ -110,9 +110,12 @@ def _heading(hit: Hit) -> str:
 
 
 def with_related_headings(result: AskResult, hits: Sequence[Hit], language: str) -> AskResult:
-    """Gerekçesiz "bulunamadı" sonucuna en fazla dört başlık ve belgesi eklenir."""
+    """Gerekçesiz "bulunamadı" sonucuna ve yönlendirmeye en fazla dört başlık eklenir."""
+    headings = list(dict.fromkeys(_heading(hit) for hit in hits))[:MAX_RELATED]
+    if isinstance(result, Redirect) and hits:
+        lead = localized(Message.REDIRECT_LEAD, language)
+        return Redirect(question=result.question + lead + "; ".join(headings) + ".")
     if not isinstance(result, NotFound) or result.reason or not hits:
         return result
-    headings = list(dict.fromkeys(_heading(hit) for hit in hits))[:MAX_RELATED]
     lead = localized(Message.RELATED_LEAD, language)
     return NotFound(reason=lead + "; ".join(headings) + ".", suggestions=result.suggestions)
