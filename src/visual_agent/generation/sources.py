@@ -65,6 +65,15 @@ def _document_names(hits: Sequence[Hit]) -> dict[str, str]:
     return distinct_names((hit.chunk.doc_id, hit.chunk.title) for hit in hits)
 
 
+def label_fields(hit: Hit) -> list[tuple[str, str]]:
+    """Kaynak etiketinin belge adı ve bölümden sonraki alanları; cevap modeli ve hakem aynısını
+    görür (kararlar 0072). Yalnız etikettir: alıntı metnine ve doğrulayıcının kaynağına
+    (`to_prompt_sources`) girmez."""
+    page = hit.chunk.location.page
+    fields = [("sayfa_bandı", hit.band), ("sayfa", "" if page is None else str(page))]
+    return [(name, value) for name, value in fields if value]
+
+
 def format_sources(hits: Sequence[Hit]) -> str:
     parts = []
     names = _document_names(hits)
@@ -73,9 +82,10 @@ def format_sources(hits: Sequence[Hit]) -> str:
         label = _PART_LABELS.get(chunk.kind)
         part = f' parça="{label}"' if label else ""
         text = chunk.text.replace(_CLOSING_TAG, _NEUTRAL_CLOSING_TAG)
+        extra = "".join(f' {name}="{_attribute(value)}"' for name, value in label_fields(hit))
         parts.append(
             f'<kaynak no="{number}" belge="{_attribute(names[chunk.doc_id])}"{part} '
-            f'bölüm="{_attribute(chunk.section)}">\n{text}\n</kaynak>'
+            f'bölüm="{_attribute(chunk.section)}"{extra}>\n{text}\n</kaynak>'
         )
     return "<kaynaklar>\n" + "\n".join(parts) + "\n</kaynaklar>"
 

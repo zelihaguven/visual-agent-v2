@@ -423,6 +423,10 @@ async def retrieve(state: AskState, deps: AskDeps) -> AskState:
     hits = _without_relative_tables(
         state.question, _with_exact_chunks(state, found, candidates), deps.identifiers.chunk
     )[: deps.top_k]
+    hits = tuple(
+        hit.model_copy(update={"band": deps.identifiers.page_band(hit.chunk.doc_id)})
+        for hit in hits
+    )
     if not hits:
         return replace(state, result=NotFound())
     if state.request.on_event is not None:

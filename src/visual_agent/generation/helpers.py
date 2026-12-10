@@ -20,6 +20,7 @@ import httpx
 from visual_agent.domain.answer import ModelItem
 from visual_agent.domain.result import Hit, Judgement
 from visual_agent.generation.openrouter import ZERO_RETENTION
+from visual_agent.generation.sources import label_fields
 
 logger = logging.getLogger(__name__)
 
@@ -306,8 +307,12 @@ def judge_message(question: str, item: ModelItem, hits: Sequence[Hit]) -> str:
     lines.append("Kaynak parçaları:")
     for number, hit in enumerate(hits, start=1):
         section = f" | Bölüm: {hit.chunk.section}" if hit.chunk.section else ""
+        extra = "".join(
+            f" | {name.replace('_', ' ').capitalize()}: {value}"
+            for name, value in label_fields(hit)
+        )
         mark = " | ALINTILANAN" if number in cited else ""
-        lines += [f"[{number}] Belge: {hit.chunk.title}{section}{mark}", hit.chunk.text]
+        lines += [f"[{number}] Belge: {hit.chunk.title}{section}{extra}{mark}", hit.chunk.text]
     return "\n".join(lines)
 
 

@@ -1843,8 +1843,8 @@ def test_judge_request_carries_question_sentence_marked_quotes_and_all_sources()
     assert body["messages"][1]["content"] == (
         "Soru: İç paça kaç?\nCümle: İç paça 76,5.\nCümlenin alıntıları:\n"
         "- (kaynak 1) Beden M: 76,5\nKaynak parçaları:\n"
-        f"[1] Belge: PNT-4417 ölçü föyü | Bölüm: POMs | ALINTILANAN\n{ROW}\n"
-        "[2] Belge: Kılavuz\nHata E050 motor arızasıdır."
+        f"[1] Belge: PNT-4417 ölçü föyü | Bölüm: POMs | Sayfa: 2 | ALINTILANAN\n{ROW}\n"
+        "[2] Belge: Kılavuz | Sayfa: 2\nHata E050 motor arızasıdır."
     )
     assert isinstance(outcome.result, Answered)
     assert outcome.result.items[0].problems == (
@@ -2086,3 +2086,61 @@ def test_helper_requests_do_not_ask_for_usage() -> None:
 
     assert "usage" not in bodies[0] and bodies[1]["usage"] == {"include": True}
     assert used == ["Azure"]
+
+
+def _paged(doc_id: str, page: int, text: str, kind: ChunkKind = ChunkKind.TABLE_ROW) -> Chunk:
+    located = {"location": SourceLocation(page=page), "chunk_id": f"{doc_id}:{page}:{text}"}
+    return chunk("", doc_id, text, kind).model_copy(update=located)
+
+
+def test_page_band_is_the_table_cell_repeated_on_most_pages() -> None:
+    """Kararlar 0072: sayfaların en az %60'ında (en az 3 sayfa) aynen yinelenen, harf içeren
+    tablo hücresi. İki ayrı belge biçimi: föyün ürün adı bandı ve bir kılavuzun üst bilgisi."""
+    sheet = [_paged("f", page, f"UA W Train Pant | 2026 | Satır {page}") for page in range(1, 6)]
+    sheet.append(_paged("f", 1, "Prod: 60264 | UA W Train Pant"))
+    sheet += [_paged("f", page, "Prod: 60264 | (boş) | 12/2026") for page in (2, 3)]
+    manual = [_paged("k", page, f"Bakım kılavuzu | Rev. C | Adım {page}") for page in range(1, 4)]
+    index = build_identifier_index([*sheet, *manual])
+
+    assert index.page_band("f") == "UA W Train Pant | Prod: 60264"  # en çok sayfada geçen önce
+    assert index.page_band("k") == "Bakım kılavuzu | Rev. C"
+
+
+def test_page_band_is_empty_when_nothing_repeats_or_the_document_is_short() -> None:
+    """Bulunamazsa hiçbir şey eklenmez: iki sayfalı belge, yalnız düz metinde yinelenen satır,
+    sayfaların yarısında geçen hücre, sayfasız belge ve bilinmeyen belge."""
+    short = [_paged("s", page, "Ürün adı | Değer") for page in (1, 2)]
+    prose = [_paged("p", page, "Gizli | belge", ChunkKind.TEXT) for page in range(1, 5)]
+    half = [_paged("h", page, "Ürün adı" if page < 3 else f"Satır {page}") for page in range(1, 5)]
+    index = build_identifier_index([*short, *prose, *half, *CHUNKS])
+
+    assert [index.page_band(doc) for doc in ("s", "p", "h", "a", "yok")] == [""] * 5
+
+
+def test_source_label_carries_page_and_page_band_to_the_model_and_the_judge() -> None:
+    """Kararlar 0072: model hangi parçanın hangi sayfaya ve ürüne ait olduğunu etiketten görür.
+    Etiket yalnız etikettir: doğrulama, bantsız koşuyla aynı sonucu verir."""
+
+    async def passes(request: httpx.Request) -> httpx.Response:
+        body = {"choices": [{"message": {"content": '{"veto": false}'}}], "usage": {"cost": 0}}
+        return httpx.Response(200, json=body)
+
+    judge, requests = _real_judge(passes, 2.0)
+    client = FakeClient(answer_payload("İç paça 76,5."))
+    banded = [_paged("a", page, f"UA W Train Pant | Satır {page}") for page in (3, 4, 5)]
+    deps = replace(
+        make_deps(client), judge=judge, identifiers=build_identifier_index([*CHUNKS, *banded])
+    )
+
+    outcome = ask(deps, "İç paça kaç?")
+    plain = ask(make_deps(FakeClient(answer_payload("İç paça 76,5."))), "İç paça kaç?")
+
+    assert 'bölüm="" sayfa_bandı="UA W Train Pant" sayfa="2">\n' in client.calls[0][1]["content"]
+    judged = json.loads(requests[0].content)["messages"][1]["content"]
+    assert (
+        "[1] Belge: PNT-4417 ölçü föyü | Sayfa bandı: UA W Train Pant | Sayfa: 2 | ALINT" in judged
+    )
+    assert isinstance(outcome.result, Answered) and isinstance(plain.result, Answered)
+    assert [(item.text, item.verified, item.problems) for item in outcome.result.items] == [
+        (item.text, item.verified, item.problems) for item in plain.result.items
+    ]
