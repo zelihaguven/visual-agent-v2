@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-10 / `main` `6d1593c` üstünde `v3-yonu` `8c5421b` (V3 yönü seçildi; V2 sırası yerine V3 satırı).
+Son güncelleme: 2026-12-10 / `main` `2d7f5cd` üstünde `v3-c1` (V3 C1 kodu; canlı ölçüm bekliyor).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -34,6 +34,8 @@ V2 (8–10 Aralık 2026), ürün sahibinin onayıyla 2026-12-10'da kapandı.
 
 V3: C1 (OCR belirsiz gizlemede hakem onaylı tablo kırpıntısı + satır yazısı; 9 soru, kabul ≥7/9, gösterilen yanlış 0) → ölçüm → gerekirse C2 kararı (satır bandı, yeniden işleme) → A ön ölçümü (F2, F16); B yok.
 
+- **C1 kodu yazıldı (2026-12-10, `v3-c1`; [0067](kararlar/hakem.md#karar-0067)):** günlük tekrarında gösterilen 39 → 39, gerekçesi değişen 0; yalnız OCR belirsiz gizli 6 cümlenin 3'ü kırpıntı adayı; testler 2496 geçti, 17 xfail. **9 soruluk canlı ölçüm yapılmadı** (ürün sahibi ayrı oturumda soracak).
+
 ## İzleme
 
 - Hakem: günlükte "hakem: süre aşımı" ve "hakem: hata" sayısı (gizlenen doğru cümle; yeniden deneme yok, [0065](kararlar/olcum.md#karar-0065)); Azure ZDR ucu listeden düşerse uygulama soru cevaplamaz ([açık notlar](acik-notlar.md), "Gerçek belgelerde izlenecekler").
@@ -42,7 +44,7 @@ V3: C1 (OCR belirsiz gizlemede hakem onaylı tablo kırpıntısı + satır yazı
 
 ## Karar bekleyenler
 
-0. Aktif görev yok; V2 kapandı (2026-12-10). Sıradaki işi ürün sahibi seçer ([01](01_aktif_gorev.md) şablonda).
+0. V3 C1'in 9 soruluk canlı ölçümü (F3–F7, F18, R1, R2, B3; kabul ≥7/9, gösterilen yanlış 0): ürün sahibi soracak; sonuca göre C2 kararı ([0067](kararlar/hakem.md#karar-0067)). [01](01_aktif_gorev.md) şablonda.
 1. Qwen3-VL'in tek ZDR sağlayıcısı var; devre yeniden açılırsa seçenekler ([açık notlar](acik-notlar.md), "Okuma ve taranmış sayfalar").
 2. Koruma testi olmayan geri alınmış kararlar: 0020, 0030, 0032, 0034 ([açık notlar](acik-notlar.md), "Cevap ve doğrulama").
 

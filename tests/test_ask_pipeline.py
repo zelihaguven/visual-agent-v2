@@ -25,6 +25,7 @@ from visual_agent.domain.result import (
     Hit,
     Judgement,
     NotFound,
+    SourceCrop,
 )
 from visual_agent.generation.helpers import HELPER_PROVIDERS, JsonModel, Judge, make_judge
 from visual_agent.generation.openrouter import (
@@ -2011,3 +2012,137 @@ def test_helper_requests_do_not_ask_for_usage() -> None:
 
     assert "usage" not in bodies[0] and bodies[1]["usage"] == {"include": True}
     assert used == ["Azure"]
+
+
+# --- V3 C1: yalnız belirsiz okuma yüzünden gizlenen cümlede hakem onaylı tablo kırpıntısı ---------
+
+_TABLE_BOX = Box(page=2, left=40, top=100, right=500, bottom=400, page_width=600, page_height=800)
+_HEM_TEXT = "Dim: DE141 | Description: Bottom Hem Height | Tol (-): -1 1/8 | MD: 3 3/4"
+_HEM_SENTENCE = "MD bedende Bottom Hem Height 3 3/4."
+_OCR_ONLY = ("OCR değeri belirsiz: ['-1 1/8']",)
+
+
+def _scanned_row(text: str = _HEM_TEXT, uncertain: tuple[str, ...] = ("-1 1/8",)) -> Chunk:
+    return CHUNKS[0].model_copy(
+        update={
+            "text": text,
+            "from_ocr": True,
+            "ocr_uncertain": uncertain,
+            "location": SourceLocation(page=2, boxes=(_TABLE_BOX,)),
+        }
+    )
+
+
+def _crop_deps(judge: Judge | None, row: Chunk, text: str = _HEM_SENTENCE) -> AskDeps:
+    """Model satırın tamamını alıntılar: belirsiz hücre alıntıya girer (F18 biçimi)."""
+    client = FakeClient(answer_payload(text, row.text))
+    return replace(make_deps(client, FakeRetriever(hits=[row])), judge=judge)
+
+
+def test_sentence_hidden_only_by_an_uncertain_reading_shows_the_table_crop() -> None:
+    judge = FakeJudge()
+
+    outcome = ask(_crop_deps(judge, _scanned_row()), "MD bedende paça kıvırma kaç?")
+
+    assert isinstance(outcome.result, Answered)
+    item = outcome.result.items[0]
+    assert item.crop == SourceCrop(
+        chunk_id="a:1", row="Dim: DE141 | Description: Bottom Hem Height"
+    )
+    # Cümle gizli kalır: değer gösterilmez, rozet "Doğrulandı" olmaz, sorun kaydı değişmez.
+    assert not item.verified and item.problems == _OCR_ONLY
+    assert outcome.result.status is VerificationStatus.FAILED
+    assert item.notice == localized(Message.HIDDEN_CROP, "tr")
+    assert judge.asked == [_HEM_SENTENCE]
+    assert [j.status for j in outcome.judgements] == ["geçti"]
+
+
+@pytest.mark.parametrize(
+    "judge",
+    [
+        FakeJudge(vetoes=(_HEM_SENTENCE,)),
+        FakeJudge(silent={_HEM_SENTENCE: "süre aşımı"}),
+        FakeJudge(silent={_HEM_SENTENCE: "hata"}),
+        None,
+    ],
+    ids=["veto", "süre aşımı", "hata", "hakem kapalı"],
+)
+def test_no_crop_unless_the_judge_passed_the_sentence(judge: FakeJudge | None) -> None:
+    outcome = ask(_crop_deps(judge, _scanned_row()), "MD bedende paça kıvırma kaç?")
+
+    assert isinstance(outcome.result, Answered)
+    item = outcome.result.items[0]
+    # Bugünkü gizli gösterim: kırpıntı yok, uyarı ve sorun kaydı hakemsiz hâliyle aynı.
+    assert item.crop is None and not item.verified
+    assert item.notice == localized(Message.HIDDEN_OCR, "tr")
+    assert item.problems == _OCR_ONLY and outcome.result.problems == _OCR_ONLY
+    expected = [] if judge is None else [judge.silent.get(_HEM_SENTENCE, "veto")]
+    assert [j.status for j in outcome.judgements] == expected
+
+
+def test_no_crop_and_no_judge_request_when_another_check_also_hid_the_sentence() -> None:
+    # Beden adı cümlede de soruda da yok: hücre bağı da gizler.
+    judge = FakeJudge()
+
+    row = _scanned_row(_HEM_TEXT + " | LG: 4")
+
+    outcome = ask(_crop_deps(judge, row, "Bottom Hem Height 3 3/4."), "Paça kaç?")
+
+    assert isinstance(outcome.result, Answered)
+    item = outcome.result.items[0]
+    assert len(item.problems) > 1 and any(p.startswith("OCR") for p in item.problems)
+    assert item.crop is None and judge.asked == []
+
+
+def test_cell_carrying_an_uncertain_mark_is_left_out_of_the_row_text() -> None:
+    row = _scanned_row(uncertain=("-1 1/8", "Hem"))
+
+    outcome = ask(_crop_deps(FakeJudge(), row), "MD bedende paça kıvırma kaç?")
+
+    assert isinstance(outcome.result, Answered)
+    assert outcome.result.items[0].crop == SourceCrop(chunk_id="a:1", row="Dim: DE141")
+
+
+def test_crop_is_shown_alone_when_no_cell_is_left_for_the_row_text() -> None:
+    row = _scanned_row("Lot Size: 281-500 | Sample Pull: 20 | Acc: 1", uncertain=("1",))
+    deps = _crop_deps(FakeJudge(), row, "281-500 lot için örnek sayısı 20.")
+
+    outcome = ask(deps, "281-500 lot için kaç örnek?")
+
+    assert isinstance(outcome.result, Answered)
+    assert outcome.result.items[0].problems == ("OCR değeri belirsiz: ['1']",)
+    assert outcome.result.items[0].crop == SourceCrop(chunk_id="a:1", row="")
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"location": SourceLocation(page=2)},  # tablonun kutusu yok
+        {"kind": ChunkKind.TEXT},  # tablo satırı değil
+    ],
+)
+def test_no_crop_candidate_without_a_table_box(change: dict[str, object]) -> None:
+    judge = FakeJudge()
+    row = _scanned_row().model_copy(update=change)
+
+    outcome = ask(_crop_deps(judge, row), "MD bedende paça kıvırma kaç?")
+
+    assert isinstance(outcome.result, Answered)
+    assert outcome.result.items[0].problems == _OCR_ONLY
+    assert outcome.result.items[0].crop is None and judge.asked == []
+
+
+@pytest.mark.parametrize("vetoed", [False, True])
+def test_streamed_hidden_sentence_waits_for_the_judge_before_its_crop(vetoed: bool) -> None:
+    judge = FakeJudge(vetoes=(_HEM_SENTENCE,) if vetoed else (), delays={_HEM_SENTENCE: 0.02})
+
+    outcome, events = _with_events(_crop_deps(judge, _scanned_row()), "MD bedende paça kaç?")
+
+    hidden = [event for event in events if event["type"] == "item_unverified"]
+    assert isinstance(outcome, AskOutcome) and isinstance(outcome.result, Answered)
+    final = outcome.result.items[0]
+    assert len(hidden) == 1 and not [e for e in events if e["type"] == "item_verified"]
+    assert hidden[0]["crop"] == (final.crop.model_dump() if final.crop else None)
+    assert (final.crop is None) is vetoed
+    assert hidden[0]["notice"] == final.notice
+    assert judge.asked == [_HEM_SENTENCE]  # akış ve doğrulama adımı aynı kararı kullanır

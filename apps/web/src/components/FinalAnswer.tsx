@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import type { AskResult, SpokenItem } from "../api";
+import { cropUrl, type AskResult, type SourceCrop, type SpokenItem } from "../api";
 import { CitationList, type OpenSource } from "./Citations";
 
 /* Bitmiş cevabın gösterimi: doğrulama rozeti, büyük değer, gizlenen cümleler ve seslendirme.
@@ -82,8 +82,36 @@ export const SOURCE_LINE_SPOKEN = "Kaynaktaki satır ekranda gösteriliyor.";
 /** Cümle yalnız kaynakta yazmayan birim yüzünden gizlendiyse kaynağın kendi yazdığı gösterilir. */
 export const SOURCE_QUOTE_LABEL = "Kaynaktaki metin";
 
-/** Kaynak alıntısı nötr metin; gizleme mesajı (sunucudan, cevabın dilinde) uyarı rengiyle. */
-export function HiddenText({ quote, notice }: { quote?: string | null; notice?: string }) {
+/** Kırpıntının yanındaki satır yazısı: satırı tanıtan hücreler, değer taşımaz. */
+export const CROP_ROW_LABEL = "Kaynaktaki satır";
+export const CROP_ALT = "Kaynak tablonun görüntüsü";
+
+/** Kaynak alıntısı nötr metin; gizleme mesajı (sunucudan, cevabın dilinde) uyarı rengiyle.
+ * Kırpıntı: değeri sistem göstermez; uyarı bunu söyler, kullanıcı tablonun görüntüsünden okur. */
+export function HiddenText({
+  quote,
+  notice,
+  crop,
+}: {
+  quote?: string | null;
+  notice?: string;
+  crop?: SourceCrop | null;
+}) {
+  if (crop) {
+    return (
+      <span className="source-crop">
+        <span className="hidden-note">{notice}</span>
+        {crop.row && (
+          <span className="source-quote">
+            <span className="quote-label">{CROP_ROW_LABEL}</span> <q>{crop.row}</q>
+          </span>
+        )}
+        <span className="crop-frame">
+          <img src={cropUrl(crop)} alt={CROP_ALT} loading="lazy" />
+        </span>
+      </span>
+    );
+  }
   return quote ? (
     <span className="source-quote">
       <span className="quote-label">{SOURCE_QUOTE_LABEL}</span> <q>{quote}</q>
@@ -104,6 +132,8 @@ function mergeHidden(items: AnsweredItem[]): AnsweredItem[] {
       !last.verified &&
       !item.source_quote &&
       !last.source_quote &&
+      !item.crop &&
+      !last.crop &&
       item.notice === last.notice;
     if (!repeats) {
       merged.push(item);
@@ -197,7 +227,7 @@ export function FinalAnswer({
         {mergeHidden(result.items).map((item, index) => (
           <li key={index} className={`answer-item ${item.verified ? "is-verified" : "is-unverified"}`}>
             {!item.verified && (
-              <HiddenText quote={item.source_quote} notice={item.notice} />
+              <HiddenText quote={item.source_quote} notice={item.notice} crop={item.crop} />
             )}
             {shouldShowText(item, value) && item.text}
             {item.code !== null && (

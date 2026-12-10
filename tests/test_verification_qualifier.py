@@ -17,6 +17,7 @@ from visual_agent.verification.qualifier import (
     DocumentLabels,
     Qualifiers,
     build_qualifiers,
+    identifying_cells,
     table_labels,
 )
 
@@ -1290,3 +1291,26 @@ def test_mixed_fraction_from_a_second_quote_does_not_escape_the_named_cell() -> 
     sources = _sources(row)
 
     assert not verify_item(model_item, sources, "tr", build_qualifiers(sources, "")).ok
+
+
+@pytest.mark.parametrize(
+    ("row", "uncertain", "kept"),
+    [
+        (
+            "Sort Order: 2155 | Dim: LG040 | Description: Knee Width | Tol (-): -3/8 | XS: -3 1/8",
+            ("-3", "1/8"),
+            "Dim: LG040 | Description: Knee Width",
+        ),
+        # Belirsiz işaretli sözcük taşıyan hücre, değeri olmasa da girmez.
+        ("Dim: LG040 | Description: Knee Width | MD: 7", ("Knee",), "Dim: LG040"),
+        ("Dim: LG040 | Description: Knee Width | MD: 7", ("LG040", "Width"), ""),
+        # Değer hücresi: kesir, birimli sayı, aralık, yüzde, rakamla başlayan beden.
+        ("Ölçü: Bel | Tol: ¼ | En: 7cm | Lot: 281-500 | Oran: %95 | Beden: 5XL", (), "Ölçü: Bel"),
+        ("Size Range | XS-4XL | Fit Type Regular", (), "Size Range | XS-4XL | Fit Type Regular"),
+        ("19", ("19",), ""),
+    ],
+)
+def test_row_text_keeps_identifying_cells_and_never_a_number(
+    row: str, uncertain: tuple[str, ...], kept: str
+) -> None:
+    assert identifying_cells(row, uncertain) == kept

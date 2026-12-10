@@ -35,6 +35,7 @@ from visual_agent.domain.result import (
     Hit,
     Judgement,
     NotFound,
+    SourceCrop,
 )
 from visual_agent.generation.helpers import Judge
 from visual_agent.generation.openrouter import AttemptRecord, ServiceUnavailable, StreamCallbacks
@@ -47,12 +48,14 @@ from visual_agent.generation.sources import (
 )
 from visual_agent.verification.answer import (
     ABSENCE_CLAIM,
+    OCR_UNCERTAIN,
     Sources,
     code_source_number,
     safe_clarify_question,
+    uncertain_by_source,
     verify_answer,
 )
-from visual_agent.verification.qualifier import DocumentLabels
+from visual_agent.verification.qualifier import DocumentLabels, identifying_cells
 from visual_agent.verification.text import identifiers_in, marked_tokens, normalize
 
 logger = logging.getLogger(__name__)
@@ -444,6 +447,27 @@ def document_labels(hits: Sequence[Hit], deps: AskDeps) -> DocumentLabels:
     return deps.identifiers.document_labels(hit.chunk for hit in hits)
 
 
+def source_crop(
+    item: ModelItem, check: ItemCheck, sources: Sources, hits: Sequence[Hit]
+) -> SourceCrop | None:
+    """Cümleyi yalnız belirsiz okunan değer gizlediyse ve o değer sayfadaki tek bir tablo
+    satırındaysa, cümlenin yerine o tablonun kırpıntısı gösterilebilir (V3 C1). Bu yalnız
+    adaydır: kırpıntı ancak hakem cümleyi geçirirse gösterilir (`_judged`, `StreamAssembler`).
+    Satırın kendi kutusu yok; parça tablonun kutusunu taşır."""
+    if not check.problems or not all(p.startswith(OCR_UNCERTAIN) for p in check.problems):
+        return None
+    numbers = list(uncertain_by_source(item, sources))
+    hit = _hit_at(numbers[0], hits) if len(numbers) == 1 else None
+    if hit is None or hit.chunk.kind is not ChunkKind.TABLE_ROW:
+        return None
+    chunk = hit.chunk
+    if not any(box.page == chunk.location.page for box in chunk.location.boxes):
+        return None
+    return SourceCrop(
+        chunk_id=chunk.chunk_id, row=identifying_cells(chunk.text, chunk.ocr_uncertain)
+    )
+
+
 def _stream_callbacks(
     state: AskState, sources: Sources, deps: AskDeps
 ) -> tuple[StreamAssembler | None, StreamCallbacks | None]:
@@ -456,6 +480,7 @@ def _stream_callbacks(
         *user_text(state),
         document_labels=document_labels(state.hits, deps),
         judging=state.judge_runs[0].start if state.judge_runs else None,
+        cropping=lambda item, check: source_crop(item, check, sources, state.hits),
     )
     return assembler, StreamCallbacks(
         on_delta=assembler.feed, may_retry=assembler.may_retry, on_reset=assembler.reset
@@ -539,7 +564,12 @@ def _hit_at(number: int, hits: Sequence[Hit]) -> Hit | None:
 
 
 def _answered_item(
-    item: ModelItem, check: ItemCheck, hits: Sequence[Hit], sources: Sources, language: str
+    item: ModelItem,
+    check: ItemCheck,
+    hits: Sequence[Hit],
+    sources: Sources,
+    language: str,
+    crop: SourceCrop | None = None,
 ) -> AnsweredItem:
     numbers = [n for n in check.source_numbers if 1 <= n <= len(hits)]
     number = code_source_number(item, sources)
@@ -552,7 +582,10 @@ def _answered_item(
         code=code_hit.chunk.text if check.ok and code_hit is not None else None,
         problems=check.problems,
         source_quote=check.quote,
-        notice="" if check.ok else hidden_notice(language, bool(numbers), check.from_ocr),
+        notice=""
+        if check.ok
+        else hidden_notice(language, bool(numbers), check.from_ocr, crop is not None),
+        crop=crop,
     )
 
 
@@ -621,18 +654,25 @@ def _hidden_by_judge(check: ItemCheck, judgement: Judgement) -> ItemCheck:
     return check.model_copy(update={"ok": False, "problems": (problem,)})
 
 
+Crops = tuple[SourceCrop | None, ...]
+
+
 async def _judged(
-    run: JudgeRun, items: Sequence[ModelItem], checks: Sequence[ItemCheck]
-) -> tuple[ItemCheck, ...]:
-    """Doğrulayıcıdan geçen cümleler hakeme paralel gider; gizlenen cümleye istek gitmez. Hakemin
-    geçirmediği cümle gizlenir: veto, süre aşımı ve hata."""
-    shown = [index for index, check in enumerate(checks) if check.ok]
-    judgements = await asyncio.gather(*(run.start(items[index]) for index in shown))
-    judged = list(checks)
-    for index, judgement in zip(shown, judgements, strict=True):
+    run: JudgeRun, items: Sequence[ModelItem], checks: Sequence[ItemCheck], crops: Crops
+) -> tuple[tuple[ItemCheck, ...], Crops]:
+    """Doğrulayıcıdan geçen cümleler ve kırpıntı adayları (`source_crop`) hakeme paralel gider;
+    öbür gizlenen cümleye istek gitmez. Hakemin geçirmediği cümle gizlenir, adayın kırpıntısı
+    gösterilmez: veto, süre aşımı ve hata. Adayın kendisi her durumda gizli kalır; sorunu
+    değişmez, hakemin kararı kayıttadır (`AskOutcome.judgements`)."""
+    asked = [index for index, check in enumerate(checks) if check.ok or crops[index] is not None]
+    judgements = await asyncio.gather(*(run.start(items[index]) for index in asked))
+    judged, kept = list(checks), list(crops)
+    for index, judgement in zip(asked, judgements, strict=True):
         if judgement.hides:
-            judged[index] = _hidden_by_judge(checks[index], judgement)
-    return tuple(judged)
+            kept[index] = None
+            if checks[index].ok:
+                judged[index] = _hidden_by_judge(checks[index], judgement)
+    return tuple(judged), tuple(kept)
 
 
 async def verify(state: AskState, deps: AskDeps) -> AskState:
@@ -687,12 +727,17 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
     if checks and all(ABSENCE_CLAIM in check.problems for check in checks):
         # Cevabın tamamı "belgede yok" diyor: bu iddia yalnız "bulunamadı" olarak verilir.
         return replace(state, result=NotFound())
+    crops: Crops = (None,) * len(checks)
     if state.judge_runs:
-        checks = await _judged(state.judge_runs[0], answer.items, checks)
+        candidates = tuple(
+            source_crop(item, check, sources, state.hits)
+            for item, check in zip(answer.items, checks, strict=True)
+        )
+        checks, crops = await _judged(state.judge_runs[0], answer.items, checks, candidates)
     by_judge = tuple(p for check in checks for p in check.problems if p.startswith(JUDGE_PREFIX))
     items = _without_repeats(
-        _answered_item(item, check, state.hits, sources, state.language)
-        for item, check in zip(answer.items, checks, strict=True)
+        _answered_item(item, check, state.hits, sources, state.language, crop)
+        for item, check, crop in zip(answer.items, checks, crops, strict=True)
     )
     result = Answered(
         status=VerificationStatus.FAILED if by_judge else verification.status,

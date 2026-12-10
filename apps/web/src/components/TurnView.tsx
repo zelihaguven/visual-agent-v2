@@ -69,7 +69,7 @@ function StreamedItems({
             {item.state === "streaming" && <MaskedText text={item.text} />}
             {item.state === "verified" && item.text}
             {item.state === "unverified" && (
-              <HiddenText quote={item.quote} notice={item.notice} />
+              <HiddenText quote={item.quote} notice={item.notice} crop={item.crop} />
             )}
             {item.state !== "streaming" && (
               <CitationList citations={citations} onOpenSource={onOpenSource} />

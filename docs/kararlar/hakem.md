@@ -159,3 +159,21 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
 - Terra'nın Azure ZDR ucu listeden düşerse uygulama hiçbir soruyu cevaplamaz ("ZDR uç noktası yok"); kapatmak için `VA_JUDGE_MODEL` boş verilir.
 - Cevap seti ölçümleri (`evals.run_questions`, `evals.run_documents`) artık hakemle koşar: önbellekte hakem cevabı olmadığı için çevrimdışı koşuda cümleler "hakem: hata" ile gizlenir ve sorular ıska sayılır. Önbelleğin bir kez ücretli yenilenmesi ya da ölçümde hakemin kapatılması ekip kararı; bu turda yapılmadı (açık notlar).
 - Rozet medyanı kapalıya göre ≈1,3 sn uzun; cevap başına maliyet ≈3 kat (0,0003 → 0,0009 $).
+
+<a id="karar-0067"></a>
+
+### 0067: V3 C1: yalnız "OCR değeri belirsiz" ile gizlenen cümlede hakem onaylı tablo kırpıntısı ve satır yazısı (2026-12-10, Windows, `v3-c1`; ürün sahibinin kararı)
+
+**Karar (ürün sahibi, 2026-12-10).** Cümle gizli kalır; değeri sistem göstermez. Gizleme gerekçesi yalnız "OCR değeri belirsiz" ise ve hakem cümleyi geçirirse, cümlenin yerine kaynak tablonun 130 dpi kırpıntısı ve satır yazısı gösterilir; değeri kullanıcı görüntüden okur. Veto, süre aşımı, hata ya da hakem kapalı: kırpıntı yok, bugünkü gizli gösterim. Hücre bağı, birim ve öbür gerekçelerde davranış aynı. Yeniden işleme, yeniden okuma, yeni bağımlılık, cevap istemi değişikliği yok. Kapsam istisnası: [netleştirme ve sohbet](netlestirme-ve-sohbet.md), "Kapsam: ilk sürüm yalnız yazılı cevap verir".
+
+**Aday koşulu (`steps.source_crop`).** Cümlenin bütün sorunları "OCR değeri belirsiz"; belirsiz değer cümlenin dayandığı tek bir kaynakta; o kaynak sayfada kutusu olan bir tablo satırı. Satırın kendi kutusu yok (satır bandı C2, yeniden işleme ister): kırpıntı tablonun tamamıdır. Aday hakeme gider (doğrulanan cümleyle aynı çağrı, aynı süre sınırı); öbür gizli cümlelere istek gitmez.
+
+**Satır yazısı (`qualifier.identifying_cells`).** Satırı tanıtan hücreler, parçadaki yazımı ve sırasıyla. Girmeyenler: değerinde rakamlı ve harfle başlamayan bir sözcük olan hücre ("Tol (-): -3/8", "XS: 7", "Sort Order: 2155", "5XL"); belirsiz işaretli bir sözcük taşıyan hücre. Yazı sayı göstermez; hücre kalmazsa yalnız kırpıntı. Neden: F7'de indeksteki değer yanlış okuma ("3 3/4"; görüntüde "¾"), hakem bunu göremez; satır yazısı değer taşısaydı yanlış değer gösterilirdi.
+
+**Gösterim.** Uyarı (cevabın dilinde): "Bu değeri doğrulayamadım. Aşağıdaki görüntü kaynak tablodan kesildi; değeri sistem değil, siz okuyorsunuz." Cümle doğrulanmamış sayılır: rozet "Doğrulanamadı" ya da "Kısmen doğrulandı · n cümle gizlendi"; "Doğrulandı" çıkmaz, sesle okunmaz. Uç: `/api/chunks/{id}/preview.png?crop=true` (mevcut uç; `preview.render_cropped_box`).
+
+**Günlük.** Sorun türleri değişmez (kırpıntılı cümlenin sorunu yine "OCR değeri belirsiz"; hakemin adaya verdiği veto ya da süre aşımı `problems`a girmez, izleme sayımları aynı kalır). `diagnosis.judge` adayın kararını, `diagnosis.crops` gösterilen kırpıntıyı (cümle, parça, satır yazısı) taşır.
+
+**Ölçüm (kod; bulut yok).** Günlük tekrarı (kayma düzeltmeli; 5 Aralık paketiyle özeti tutan kayıtlar: 68 cümle, 464 kayıt kayma yüzünden dışarıda): gösterilen 39 → 39, gizlenen 29 → 29, gerekçesi değişen 0. Yalnız "OCR değeri belirsiz" ile gizli 6 cümlenin 3'ü aday (2685, 2701, 2702; F3, satır yazısı "Dim: RS005 | Description: Front Rise from Top Edge - Straight"); öbür 3'ünün belirsiz değeri düz metin parçasında (2652, 2654, 2680; Bold). Başka gerekçeli cümlede aday 0. Testler 2496 geçti, 17 xfail. 9 soruluk canlı ölçüm (F3–F7, F18, R1, R2, B3; kabul ≥7/9, gösterilen yanlış 0) ayrı oturumda.
+
+**Bilinen sınırlar.** (1) Harfle başlayan rakamlı sözcük kod sayılır ve yazıya girer ("M8x1,25", "XS-5XL"); iki okumada aynı okunmuş, parçadan birebir. (2) Belirsiz değer iki kaynakta ya da düz metin parçasındaysa kırpıntı yok. (3) Hakem değerin doğru okunduğunu değil, cümlenin doğru satırı andığını denetler; hakem yanılırsa yanlış tablonun kırpıntısı gösterilebilir, değer yine gösterilmez. (4) Aday cümleler hakeme gittiği için hakem çağrısı sayısı artar; akışta aday cümle hakemi bekler (en çok 2,5 sn).

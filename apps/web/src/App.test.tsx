@@ -533,6 +533,42 @@ describe("App", () => {
     ]);
   });
 
+  it("shows the table crop and row text in place of a sentence hidden by an uncertain reading", async () => {
+    const notice = "Bu değeri doğrulayamadım. Aşağıdaki görüntü kaynak tablodan kesildi.";
+    const crop = { chunk_id: "d1:0", row: "Dim: DE141 | Description: Bottom Hem Height" };
+    const hidden = {
+      ...answered.result.items[0],
+      text: "MD bedende 3 3/4.",
+      verified: false,
+      from_ocr: true,
+      notice,
+      crop,
+    };
+    stubApi({
+      "/api/documents": () => jsonResponse([]),
+      "/api/ask": () =>
+        sse([
+          { type: "item_unverified", index: 0, source_numbers: [1], notice, crop },
+          {
+            ...answered,
+            result: { ...answered.result, status: "failed", items: [hidden, { ...hidden, crop: { ...crop, row: "" } }] },
+          },
+        ]),
+    });
+    render(<App />);
+    await ask("soru");
+
+    const images = await screen.findAllByRole("img", { name: "Kaynak tablonun görüntüsü" });
+    expect(images).toHaveLength(2); // aynı uyarıyı taşısalar da kırpıntılı cümleler birleşmez
+    expect(images[0]).toHaveAttribute("src", "/api/chunks/d1%3A0/preview.png?crop=true");
+    expect(screen.getAllByText(notice)).toHaveLength(2);
+    expect(screen.getAllByText("Kaynaktaki satır")).toHaveLength(1); // hücre kalmadıysa yalnız kırpıntı
+    expect(screen.getByText("Dim: DE141 | Description: Bottom Hem Height")).toBeInTheDocument();
+    expect(screen.queryByText(/3 3\/4/)).not.toBeInTheDocument();
+    expect(screen.getByText("Doğrulanamadı")).toBeInTheDocument();
+    expect(screen.queryByText("Doğrulandı")).not.toBeInTheDocument();
+  });
+
   it("says a sentence was hidden, without claiming there was a value", async () => {
     stubApi({
       "/api/documents": () => jsonResponse([]),

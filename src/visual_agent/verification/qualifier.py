@@ -44,6 +44,7 @@ from visual_agent.verification.quote import (
 from visual_agent.verification.text import (
     UNIT_PATTERN,
     canonical_number,
+    contains_token,
     identifiers_in,
     normalize,
     numbers_in,
@@ -161,6 +162,22 @@ def _column(raw_label: str, raw_value: str) -> _Column:
 
 def _columns(line: str) -> list[_Column]:
     return [_column(label, value) for label, value in labeled_cells(line, last=True) if value]
+
+
+def identifying_cells(row: str, uncertain: Sequence[str]) -> str:
+    """Tablo satırını tanıtan hücreler (kod, açıklama), parçadaki yazımı ve sırasıyla (V3 C1).
+    Değer hücresi girmez: değerinde rakamlı ve harfle başlamayan bir sözcük olan hücre ("Tol (-):
+    -3/8", "XS: 7", "Lot Size: 281-500", "5XL"; "Dim: LG040" kalır). Belirsiz işaretli bir sözcük
+    taşıyan hücre de girmez. Bu yazı sayı göstermez; hiçbir hücre kalmazsa boştur."""
+    kept = []
+    for cell in (part.strip() for part in row.split(_CELL_SEPARATOR)):
+        words = cell.rpartition(": ")[2].split()
+        is_value = any(not word[0].isalpha() and any(c.isnumeric() for c in word) for word in words)
+        normalized = normalize(cell)
+        marked = any(contains_token(normalized, normalize(token)) for token in uncertain)
+        if cell and not is_value and not marked:
+            kept.append(cell)
+    return " | ".join(kept)
 
 
 DocumentLabels = Mapping[str, Mapping[str, frozenset[str]]]
