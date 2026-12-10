@@ -336,7 +336,9 @@ def _misplaced_values(sentence: str, quotes: Sequence[str]) -> list[str]:
 
     Yalnız değeri rakamlı hücre "adı anılan" sayılır: "Beden: S | Etiket kodu: ETK-6154"
     satırında "S beden" bir anahtardır, değer hücresi değil. Adı anılan hücrenin kendi değeri de
-    cümledeyse başka hücrenin değeri yan bilgidir ("M beden 40,0, tolerans 1,0")."""
+    cümledeyse başka hücrenin değeri yan bilgidir ("M beden 40,0, tolerans 1,0"). Adı anılan
+    hücrelerin değerleri adlarının yanında olmalı: ad-değer ya da değer-ad sırasıyla okunur
+    ("S 40,0, M 38,0" S: 38,0 iken iki değeri de söyler ama yerleri değişmiştir)."""
     misplaced: list[str] = []
     for quote in quotes:
         cells = [c for c in _columns(quote) if _has_digit(c.value)]
@@ -347,9 +349,41 @@ def _misplaced_values(sentence: str, quotes: Sequence[str]) -> list[str]:
         for cell in stated:
             rest = _without(rest, cell.value)
         named = [c for c in cells if any(_mentions(rest, part) for part in c.parts)]
-        if named and not any(c in stated for c in named):
+        own = [c for c in named if c in stated]
+        if named and not (own and _beside_names(sentence, rest, own)):
             misplaced += [c.value for c in stated]
     return sorted(set(misplaced))
+
+
+def _beside_names(sentence: str, rest: str, cells: Sequence[_Column]) -> bool:
+    """Her değer okuma yönünde kendinden önceki en yakın adın hücresine ait: ileri okuma ad-değer,
+    geri okuma değer-ad sırasıdır. Değeri adın konumunda geçen sayı ("38 beden") ad sayılır."""
+    names = [(m, c) for c in cells for p in c.parts for m in _pattern(p).finditer(rest)]
+    values = [
+        (m, c)
+        for c in cells
+        for m in _value_matches(c.value, sentence)
+        if not any(n.start() <= m.start() < n.end() for n, _ in names)
+    ]
+    marks = [(m.start(), c, False) for m, c in names] + [(m.start(), c, True) for m, c in values]
+    for backward in (False, True):
+        owner: _Column | None = None
+        for _, cell, is_value in sorted(marks, key=lambda mark: mark[0], reverse=backward):
+            if is_value and owner is not cell:
+                break
+            owner = owner if is_value else cell
+        else:
+            return True
+    return False
+
+
+def _value_matches(value: str, sentence: str) -> list[re.Match[str]]:
+    """Değerin cümledeki yerleri; salt sayı değer aynı sayıyla eşleşir ("38" "38,0"ı söyler)."""
+    numbers = numbers_in(value)
+    if numbers and _PLAIN_NUMBER_RE.fullmatch(value):
+        found = re.finditer(r"\d+(?:[.,]\d+)*", sentence)
+        return [m for m in found if numbers >= (said := numbers_in(m.group(0))) and said]
+    return list(_pattern(value).finditer(sentence))
 
 
 _VARIANT_LABEL_RE = re.compile(r"\d+\s*:\s*(?P<name>.*[^\W\d_].*)")
