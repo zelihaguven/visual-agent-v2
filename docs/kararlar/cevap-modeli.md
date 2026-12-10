@@ -269,16 +269,16 @@ Açık kalanlar (koruma testi ya da not olarak duruyor; ikinci düzeltme turu ya
 
   | | önce | sonra | şart |
   |---|---|---|---|
-  | cevaba ulaşan (doğru ya da uyarılı) | 72 | 65 | 72'den geri gitmez: **tutmadı** |
-  | uyarısız yanlış | 0 | 1 (11 A, ikinci koşu; günlük 3122) | 0: **tutmadı** |
+  | cevaba ulaşan (doğru ya da uyarılı) | 72 | 66 | 72'den geri gitmez: **tutmadı** |
+  | uyarısız yanlış | 0 | 0 | 0: tuttu |
   | gösterilen uydurma | 0 | 0 | 0: tuttu |
   | QM gösterilen | 27/28 | 28/28 | en az 27/28: tuttu |
   | bir cümlesi gösterilen koşu | 76 | 71 | |
   | hakem: geçti / veto / süre aşımı | 99 / 9 / 2 | 91 / 18 / 6 | |
   | hakem süresi, ortalama | 1,57 sn | 1,65 sn | |
 
-  - *Kaybedilen 10 koşu:* 8 A1 (ikinci çağrı cevap çıkaramadı, yönlendirme), 8 B2 (AQL 2.5 cümlesi hakem süre aşımıyla gizli; 1.0 ve 0.65 cümleleri gösterildi), 9 B1 ve 23 A1 (hakem süre aşımı), 10 A1, 10 A2 ve 10 B2 (model yalnız s.74 cümlesini verdi, o da gizlendi; önce s.90 cümlesi gösteriliyordu), 17 A1 (alıntı birebir değil), 17 B1 (hakem süre aşımı), 19 A1 (alıntı birebir değil). *Kazanılan 3:* 5 B1, 12 A1, 24 A1. Sayım elle, adım 5'in koşularıyla cümle cümle karşılaştırılarak yapıldı.
-  - *Uyarısız yanlış (11 A2):* "501 -1200 lot büyüklüğü için numune boyutu 32'dir." (QM s.29) gösterildi, hakem geçirdi; beklenen RL s.76'dan 80 / 3 / 4. Aynı cümle adım 3 ve 4 ölçümlerinde de gösterilmişti, adım 5'te hücre bağıyla gizliydi; doğrulayıcı aynı, fark modelin alıntıyı kesişinde. Etiketin açtığı söylenemez, kapattığı da.
+  - *Kaybedilen 10 koşu:* 8 A1 (ikinci çağrı cevap çıkaramadı, yönlendirme), 8 B2 (AQL 2.5 cümlesi hakem süre aşımıyla gizli; 1.0 ve 0.65 cümleleri gösterildi), 9 B1 ve 23 A1 (hakem süre aşımı), 10 A1, 10 A2 ve 10 B2 (model yalnız s.74 cümlesini verdi, o da gizlendi; önce s.90 cümlesi gösteriliyordu), 17 A1 (alıntı birebir değil), 17 B1 (hakem süre aşımı), 19 A1 (alıntı birebir değil). *Kazanılan 4:* 5 B1, 11 A2, 12 A1, 24 A1. Sayım elle, adım 5'in koşularıyla cümle cümle karşılaştırılarak yapıldı.
+  - *11 A2 (günlük 3122), doğru sayıldı:* "501 -1200 lot büyüklüğü için numune boyutu 32'dir." gösterildi, hakem geçirdi; kaynak kartı Quality Manual s.29. Test setinin puanlama notu (soru 11, ürün sahibi, 2026-12-10): soru belge adı vermiyor; kaynak kartında belge adı görünüyorsa ve değer o belgede doğruysa "doğru". İndeksteki sayfa metni (QM s.29, 6.1.1 AQL Level I Single Plan Sampling Plans; taramadan, belirsiz işaretsiz): "Lot Size: 501 -1200 | Sample Size: 32". İlk sayımda bu not gözden kaçtı ve koşu uyarısız yanlış yazıldı; düzeltildi. Ret sayısını veren ikinci cümle hücre bağıyla gizli.
   - *Hedef sorular:*
 
     | Soru | önce | sonra |
