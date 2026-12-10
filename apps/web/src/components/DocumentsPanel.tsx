@@ -267,7 +267,7 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
       </header>
       <div className="upload-group">
         <label>
-          <span>Yükleneceği grup</span>
+          <span>Yeni belgenin ekleneceği grup</span>
           <select
             value={groupChoice}
             disabled={isUploading}
