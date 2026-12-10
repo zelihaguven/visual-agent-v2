@@ -308,3 +308,44 @@ Tarih: 2026-11-20 (karar), 2026-11-21 (deneme ve geri çekme). Ürün sahibi kar
 **Karar.** A yolu geri çekildi; `varyant-listeleme` birleştirilmedi. Düğme etiketli netleştirme de reddedilmişti (2026-11-20: kaynaktan türetilen etiketler kullanıcıya bir şey söylemiyordu, plan büyüktü, her tıklama ikinci bir model çağrısı istiyordu). Netleştirme bugünkü hâliyle kalır: iki ve daha çok belgede düğmeli, tek belgede seçeneksiz soru. `#a2eaf46` ve `#2ad898d`'nin kuralları geçerli.
 
 **Dalda kalan, ileride işe yarayabilecekler.** Aynı adlı belgeleri modele ayrı gösteren `format_sources` değişikliği ("Ad (2)"; `ayni-adli-belgeler` dalında yapıldı); puanlayıcıdaki `listed_variants`; istem metni.
+
+<a id="karar-0070"></a>
+
+### 0070: Seçenekleri tek belgeye düşen netleştirme gösterilmez; bir kez cevap istenir
+Tarih: 2026-12-10. Ürün sahibi kararı (V3 adım 5). Dal: `v3-netlestirme`.
+
+**Sorun.** Model netleştirme isteyip seçenekleri tek belgenin parçalarından verince düğme çıkmıyordu (düğme belgedir); kullanıcı düğmesiz bir soruyla kalıyordu. V3 setinde 110 koşunun 10'u (adım 4 ölçümü, günlük 2841–2928); elle kapanışta 4. ve 7. sorular. On koşunun hiçbirinde iki belge farklı değer vermiyordu; dokuzunda cevabı taşıyan parça 1. sıradaydı.
+
+**Karar.** Seçenekler ikiden az belgeye düşerse soru gösterilmez. Aynı kaynaklarla, şemasında netleştirme türü olmayan istemciye bir kez daha sorulur (`_answer_without_asking`, `ask/steps.py`; `without_clarify`, `ask/clients.py`). Cevap herkesinki gibi doğrulanır ve hakemden geçer. Model yine sorarsa, "bulunamadı" derse, çıktı okunamazsa ya da servis düşerse sonuç "bulunamadı" ve en yakın başlıklardır. Sistem istemi değişmedi. İki ve daha çok belgeli netleştirme düğmeleriyle aynen kalır.
+
+**Kapsam (ürün sahibi).** Kullanıcının elle seçtiği tek belgede (netleştirme düğmesine basınca da) ikinci çağrı yapılır. Kapsam dışı: sistemin kendi sorduğu düğmesiz sorular (takip sorusu birleştirilemeyince, bağlamın belgeleri silinince). Bilinen sınır: iki ve daha çok belge elle seçiliyken model aralarında sorarsa soru eskisi gibi düğmesiz gösterilir (`_clarification`).
+
+**Yeniden açılan kararlar ve fark.**
+- 0020 (A yolu): orada sistem isteminin 7. ve 9. kuralı bütün sorular için yeniden yazılmıştı; tek değerli cevapların biçimi bozulmuş, davranış kararsız çıkmıştı. Burada istem aynı, ilk çağrı aynı; ikinci çağrı yalnız çıkmaza girmiş soruda çalışır ve kararsızlığın sonucu kodda "bulunamadı"dır. Düğme etiketli netleştirme yine önerilmedi.
+- 2 Aralık "gereksiz netleştirmeler olduğu gibi kalır": yalnız ikinci madde (beden yazılıyken tek belgede "Hangi Inseam ölçüsü için?") açıldı. Rev A / Rev B (iki belge) ve ürün adını taşımayan üçüncü aday aynen kalır.
+- Ürün değişince beden taşınmaz kararının bedeli ("tek belgede 'Hangi beden için?' sorulur") artık şöyle: soru gösterilmez, cevap ya da "bulunamadı" gelir.
+
+**Ölçüm (Windows, `va-veri-20261205`, hakem açık; `~/va-denetim/v3/olcum-20261210-adim5/`, günlük 2937–3046).** Aynı 110 koşu, önce = adım 4.
+
+| | önce | sonra |
+|---|---|---|
+| netleştirme | 10 | 0 |
+| seçeneksiz netleştirme | 10 | 0 |
+| bulunamadı | 15 | 19 |
+| bir cümlesi gösterilen koşu | 73 | 76 |
+| cevaba ulaşan (doğru ya da uyarılı) | 69 | 72 |
+| uyarısız yanlış, gösterilen uydurma | 0 | 0 |
+| QM gösterilen | 28/28 | **27/28** |
+
+- Eski on netleştirme koşusu: 3 doğru cevap (8 A1 ve 8 B2: üç marka grubunun değeri adlarıyla; 24 A2: 26), 2 gizli (11 B iki koşu: model 80/3/4 dedi, s.76 başlığı belirsiz işaretli ve hücre bağı), 5 "bulunamadı" (8 A2, 9 A iki koşu, 13 B2, 24 A1: cevap kaynaktayken ikinci çağrı "bulunamadı" dedi).
+- İkinci çağrıların hiçbirinde model yeniden sormadı ve tek bir varyantı seçmedi.
+- QM 27/28: 5 B1 (günlük 2946) doğru cümlesi hakem süre aşımıyla gizlendi; bu koşu yeni yoldan geçmedi (netleştirme yok). 12 A1 de aynı nedenle gizlendi (2959). Yeniden sorulmadı.
+- Öbür değişimler koşudan koşuya model ve hakem farkı: 10 A iki koşu ve 24 B1 açıldı; 11 A2'nin "numune 32" cümlesi gizlendi.
+- Taban 7 ve 11 (bu bilgisayarın önceki kaydına göre): 37/40 → 35/40 ve 37/40 → 35/40, doğrulanmış yanlış 0. Düşen ikişer soru `dikim-excel-netlestir` ve `ik-netlestir`: netleştirme bekleniyor, ikinci çağrı ikisinde de "bulunamadı" dedi (listeleme yok, tek seçim yok). `dikim-sohbet-1-t4` önce de kalıyordu; o da netleştirmeden "bulunamadı"ya döndü. İki belgeli `sql-netlestir` ve `dikim-revizyon-netlestir` değişmedi. Beklentiler değiştirilmedi (ürün sahibi).
+- Bulut: 110 koşu 0,232 $, taban 7 ve 11 0,071 $; toplam 0,303 $.
+
+**Bilinen sınırlar.** (1) İkinci çağrı 16 denemenin 11'inde "bulunamadı" dedi; şema `strict: false`, istem hâlâ "sor" diyor. İstemle tur atılmadı. (2) Bedeni söylenmemiş soruda kullanıcı artık "Hangi beden?" yerine "bulunamadı" ve başlıkları görür; bedeni yazarak yeniden sormalıdır. (3) Tutmazsa: ikinci çağrı silinir, seçeneksiz netleştirme doğrudan "bulunamadı" olur.
+
+**Yönlendirme (ürün sahibi, 2026-12-10, aynı dal).** İkinci çağrı cevap çıkaramadığında sonuç artık "bulunamadı" değil yönlendirmedir (`Redirect`, günlükte `redirect`): "Bu soruya net bir cevap çıkaramadım. Sorunuzu ürün, beden ya da bölüm belirterek yeniden sorun." ve en yakın bölüm başlıkları (metin bilginin belgede olduğunu iddia etmez: netleştirmeye düşen bir "belgede yok" sorusunda da doğru kalır); arayüze düğmesiz netleştirme olarak gider, soru sohbet bağlamında kalır. Modelin ilk çağrıda verdiği gerçek "bulunamadı" aynen kalır. Taban 7 ve 11'de `dikim-excel-netlestir`, `ik-netlestir` ve `dikim-sohbet-1-t4` beklentisi yönlendirme oldu (senaryolar; yerel `gold.json` üreticiden yeniden kuruldu, eski dosyadan farkı yalnız bu üç soru: bu bilgisayarda `dikim-sohbet-1-t4` 21 Kasım'dan beri eski beklentiyle, cevap bekleyerek duruyordu). Önbellekten yeniden puanlama (bulut 0 $): 38/40 ve 38/40, doğrulanmış yanlış 0; taban 7'de `ik-netlestir`'in ikinci çağrısı önbellekte yoktu, yönlendirmeye servis hatası yolundan düştü. Kalanlar bu değişiklikten değil: taban 7'de `dikim-tarama-etiket` ve `dikim-foto-olcu`, taban 11'de `dikim-foto-olcu` ve `dikim-revizyon-netlestir` (iki revizyonu listeledi). Yukarıdaki tabloda "bulunamadı 19"un 5'i bu kodla yönlendirme olur; 110 koşu yeniden koşulmadı. 110 koşuda Y soruları netleştirmeye düşmedi.
+
+**İncelemeden (code-reviewer) bilinen sınırlar.** İkinci çağrı akış olayı üretmez: sesli modda bu yoldan gelen doğru cevap okunmaz, yalnız ekranda görünür (ortak cevap yolunda da böyle). Günlükte bu soruların `raw_output` alanı iki satırdır (ilk ve ikinci çıktı); ikinci çağrının sağlayıcı bilgisi kayda girmez. Model iki belge arasında sorup soru adayı bire indirirse ikinci çağrı bütün kaynaklarla yapılır; ölçülmedi.

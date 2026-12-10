@@ -26,6 +26,7 @@ from visual_agent.domain.result import (
     Hit,
     Judgement,
     NotFound,
+    Redirect,
 )
 from visual_agent.generation.helpers import HELPER_PROVIDERS, JsonModel, Judge, make_judge
 from visual_agent.generation.openrouter import (
@@ -505,7 +506,10 @@ def test_same_named_documents_get_the_names_the_model_saw_on_their_buttons() -> 
     assert 'belge="Föy (3)"' in client.calls[0][1]["content"]
 
 
-def test_clarification_within_one_document_offers_no_document_buttons() -> None:
+def test_clarification_within_one_document_is_not_shown() -> None:
+    """Düğmesi olmayan netleştirme gösterilmez (kararlar 0070); cevap çıkmazsa sonuç "bulunamadı"
+    değil yönlendirmedir: sabit metin ve en yakın başlıklar. İkinci çağrının testleri
+    test_ask_agreement.py'de."""
     client = FakeClient(
         {
             "tur": "netlestirme",
@@ -520,8 +524,11 @@ def test_clarification_within_one_document_offers_no_document_buttons() -> None:
 
     result = ask(make_deps(client, retriever), "soru nedir").result
 
-    assert isinstance(result, Clarify)
-    assert result.options == ()
+    assert isinstance(result, Redirect) and result.options == ()
+    assert result.question == (
+        "Bu soruya net bir cevap çıkaramadım. Sorunuzu ürün, beden ya da bölüm belirterek "
+        "yeniden sorun. En yakın bölüm başlıkları: PNT-4417 ölçü föyü; Belge."
+    )
 
 
 def _measure_deps(client: FakeClient, codes: Sequence[str]) -> AskDeps:
@@ -575,11 +582,15 @@ def test_clarification_keeps_all_candidates_when_the_question_names_none() -> No
     assert len(result.options) == 2
 
 
+TWO_DOCUMENTS = FakeRetriever(hits=CHUNKS[:2])
+"""Netleştirme yalnız en az iki aday belgede gösterilir (kararlar 0070)."""
+
+
 def _clarify_client(question: str) -> FakeClient:
     return FakeClient(
         {
             "tur": "netlestirme",
-            "netlestirme": {"soru": question, "secenekler": [{"kaynak_no": 1}]},
+            "netlestirme": {"soru": question, "secenekler": [{"kaynak_no": 1}, {"kaynak_no": 2}]},
             "cevap": [],
         }
     )
@@ -595,23 +606,25 @@ def _clarify_client(question: str) -> FakeClient:
     ],
 )
 def test_clarification_cannot_carry_a_value_the_user_did_not_say(model_question: str) -> None:
-    result = ask(make_deps(_clarify_client(model_question)), "iç paça kaç?").result
+    result = ask(make_deps(_clarify_client(model_question), TWO_DOCUMENTS), "iç paça kaç?").result
 
     assert isinstance(result, Clarify)
     assert result.question == "Hangisi için soruyorsunuz?"
 
 
 def test_clarification_may_repeat_what_the_user_said() -> None:
-    question = "PNT-4417 için hangi beden?"
+    question = "30 numara için hangi belge?"
 
-    result = ask(make_deps(_clarify_client(question)), "PNT-4417 iç paça kaç?").result
+    result = ask(make_deps(_clarify_client(question), TWO_DOCUMENTS), "30 numara kaç?").result
 
     assert isinstance(result, Clarify)
     assert result.question == question
 
 
 def test_clarification_fallback_follows_the_question_language() -> None:
-    result = ask(make_deps(_clarify_client("Is it 76.5?")), "What is the inseam?").result
+    deps = make_deps(_clarify_client("Is it 76.5?"), TWO_DOCUMENTS)
+
+    result = ask(deps, "What is the inseam?").result
 
     assert isinstance(result, Clarify)
     assert result.question == "Which one do you mean?"

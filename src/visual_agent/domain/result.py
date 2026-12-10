@@ -67,6 +67,12 @@ class Clarify(FrozenModel):
     options: tuple[ClarifyChoice, ...] = ()
 
 
+class Redirect(Clarify):
+    """Yönlendirme: model belge içinde sormak istedi, düğme yok ve net cevap çıkmadı; kullanıcı
+    soruyu daraltıp yeniden sorar (kararlar 0070). Metin bilginin belgede olduğunu iddia etmez.
+    Arayüzde düğmesiz netleştirme gibi görünür, günlükte ve ölçümde ayrı türdür ("redirect")."""
+
+
 class NotFound(FrozenModel):
     reason: str = ""
     suggestions: tuple[ClarifyChoice, ...] = ()
@@ -99,7 +105,7 @@ class SmallTalk(FrozenModel):
     text: str
 
 
-AskResult = Answered | Clarify | NotFound | Failed | Inventory | SmallTalk
+AskResult = Answered | Clarify | Redirect | NotFound | Failed | Inventory | SmallTalk
 
 
 JUDGE_PREFIX = "hakem: "

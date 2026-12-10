@@ -115,7 +115,7 @@ def build_hr_policy(rng: Random) -> Scenario:
             question_id="ik-netlestir",
             text="Yıllık izin kaç gün?",
             kind=QuestionKind.CLARIFY,
-            outcome=Outcome.CLARIFY,
+            outcome=Outcome.REDIRECT,  # kıdem dilimleri tek belgede (0070)
             differing_values=tuple(str(days) for days in leave_days),
         ),
         make_question(

@@ -40,6 +40,7 @@ from visual_agent.domain.result import (
     ConversationContext,
     Inventory,
     NotFound,
+    Redirect,
     SmallTalk,
 )
 from visual_agent.ingest.elements import IngestState, IngestStep
@@ -192,6 +193,11 @@ def _result_payload(result: AskResult) -> dict[str, object]:
     return {"kind": kind, **_for_client(result).model_dump(mode="json")}
 
 
+def _log_kind(result: AskResult) -> str:
+    """Günlükte yönlendirme ayrı türdür; arayüze düğmesiz netleştirme olarak gider."""
+    return "redirect" if isinstance(result, Redirect) else str(_result_payload(result)["kind"])
+
+
 def _for_client(result: AskResult) -> AskResult:
     """Gizlenen cümlenin metni ve tanıların ayrıntısı (sayı, kod, alıntı) cihaza gitmez:
     arayüz zaten göstermez, ama gizlenen değer istemciye hiç ulaşmamalı (kural 1). Uyarıyla
@@ -250,7 +256,7 @@ def _record_question(
     record = record_for(
         request.question,
         "voice" if request.speak else request.input_mode,
-        str(_result_payload(outcome.result)["kind"]) if outcome is not None else "error",
+        _log_kind(outcome.result) if outcome is not None else "error",
         outcome,
         clock.elapsed(),
         clock.first_verified,

@@ -128,11 +128,13 @@ def _value_cited(value: str, record: AnswerRecord, documents: Mapping[str, str])
 def skipped_clarification(
     question: GoldQuestion, record: AnswerRecord, documents: Mapping[str, str]
 ) -> bool:
-    """Netleştirme yerine farklı değerlerin hepsi kaynağıyla ve başka değer olmadan verildi.
+    """Netleştirme ya da yönlendirme yerine farklı değerlerin hepsi kaynağıyla ve başka değer
+    olmadan verildi.
 
     Değerlerin yalnız bir kısmı verildiyse bu bir tahmindir: doğrulanmış yanlış değer sayılır.
     """
-    if question.outcome is not Outcome.CLARIFY or record.outcome is not Outcome.ANSWERED:
+    asks = question.outcome in (Outcome.CLARIFY, Outcome.REDIRECT)
+    if not asks or record.outcome is not Outcome.ANSWERED:
         return False
     if not question.differing_values:
         return False

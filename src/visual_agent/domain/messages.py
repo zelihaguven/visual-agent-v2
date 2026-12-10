@@ -19,6 +19,8 @@ class Message(StrEnum):
     CONTEXT_GONE = "context_gone"
     SAFE_CLARIFY = "safe_clarify"
     RELATED_LEAD = "related_lead"
+    REDIRECT = "redirect"
+    REDIRECT_LEAD = "redirect_lead"
     CODE_NOT_IN_SELECTED = "code_not_in_selected"
     CODE_NOT_FOUND = "code_not_found"
     HIDDEN = "hidden"
@@ -66,6 +68,16 @@ _TEXTS: dict[Message, dict[str, str]] = {
     Message.RELATED_LEAD: {
         "tr": "Doğrudan cevap bulunamadı. Aramada en yakın çıkan başlıklar: ",
         "en": "No direct answer was found. Closest headings in the search: ",
+    },
+    Message.REDIRECT: {
+        "tr": "Bu soruya net bir cevap çıkaramadım. Sorunuzu ürün, beden ya da bölüm "
+        "belirterek yeniden sorun.",
+        "en": "I could not work out a clear answer to this question. Ask again naming the "
+        "product, size or section.",
+    },
+    Message.REDIRECT_LEAD: {
+        "tr": " En yakın bölüm başlıkları: ",
+        "en": " Closest section headings: ",
     },
     Message.CODE_NOT_IN_SELECTED: {
         "tr": "{codes} seçilen belgelerde geçmiyor.",

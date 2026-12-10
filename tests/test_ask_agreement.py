@@ -1,15 +1,21 @@
 """Netleştirme adayları aynı cevabı veriyorsa sormadan cevaplanır; emin olunamazsa sorulur."""
 
+import asyncio
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
+from apps.api.main import _log_kind, _result_payload
 from tests.test_ask_pipeline import FakeRetriever, ask, chunk, make_deps
+from visual_agent.ask.clients import without_clarify
+from visual_agent.ask.deps import AskRequest
+from visual_agent.ask.orchestrator import answer_question
 from visual_agent.catalog.identifiers import build_identifier_index
 from visual_agent.domain.answer import ModelItem
 from visual_agent.domain.document import Chunk, ChunkKind, DocumentMeta
-from visual_agent.domain.result import Answered, Clarify, Hit, Judgement
+from visual_agent.domain.result import Answered, Clarify, Hit, Judgement, Redirect
 from visual_agent.generation.openrouter import ServiceUnavailable, StreamCallbacks, StreamResult
+from visual_agent.generation.prompts import load_answer_schema
 
 SHARED = "Right click on the order and select Change delivery date."
 CLARIFY = {
@@ -41,6 +47,8 @@ class SequenceClient:
         reply = self.replies[min(len(self.calls), len(self.replies)) - 1]
         if isinstance(reply, Exception):
             raise reply
+        if isinstance(reply, StreamResult):
+            return reply
         return StreamResult(
             content=json.dumps(reply),
             provider="p",
@@ -157,12 +165,94 @@ def test_unverified_or_unclear_second_answer_keeps_the_clarification() -> None:
         assert isinstance(_ask(client, TWO_SAME).result, Clarify), reply
 
 
-def test_clarification_within_one_document_asks_the_model_once() -> None:
-    hits = [_text("a:1", "a", f"S beden. {SHARED}"), _text("a:2", "a", f"M beden. {SHARED}")]
-    client = SequenceClient([CLARIFY, _answer(SHARED)])
+ONE_DOCUMENT = [_text("a:1", "a", f"S beden. {SHARED}"), _text("a:2", "a", f"M beden. {SHARED}")]
 
-    assert isinstance(_ask(client, hits).result, Clarify)
-    assert len(client.calls) == 1
+
+def _ask_one_document(second: object, hits: list[Chunk] = ONE_DOCUMENT):  # type: ignore[no-untyped-def]
+    """Model tek belgenin parçaları arasında netleştirme ister; ikinci çağrı `second` döner."""
+    first, answer_only = SequenceClient([CLARIFY]), SequenceClient([second])
+    deps = make_deps(first, FakeRetriever(hits=hits))  # type: ignore[arg-type]
+    outcome = ask(
+        replace(deps, answer_only_client=answer_only), "Teslim tarihini nasıl değiştiririm?"
+    )
+    return outcome, first, answer_only
+
+
+def test_clarification_within_one_document_is_answered_instead() -> None:
+    """Seçenekleri tek belgeye düşen netleştirmenin düğmesi olmaz; soru gösterilmez, netleştirme
+    türü olmayan istemciye aynı kaynaklarla bir kez daha sorulur (kararlar 0070)."""
+    outcome, first, answer_only = _ask_one_document(_answer(SHARED))
+
+    assert isinstance(outcome.result, Answered) and outcome.result.items[0].verified
+    assert len(first.calls) == 1 and answer_only.calls == first.calls
+    assert outcome.cost_usd == 0.002
+
+
+def test_document_picked_by_the_user_is_answered_the_same_way() -> None:
+    """Kullanıcı tek belge seçmişse (ya da netleştirme düğmesine basmışsa) da düğmesiz soru
+    gösterilmez; İngilizce soruda yönlendirme İngilizcedir."""
+    deps = make_deps(SequenceClient([CLARIFY]), FakeRetriever(hits=ONE_DOCUMENT))  # type: ignore[arg-type]
+    answered = replace(deps, answer_only_client=SequenceClient([_answer(SHARED)]))
+    stuck = replace(deps, answer_only_client=SequenceClient([CLARIFY]))
+
+    assert isinstance(ask(answered, "Teslim tarihi?", doc_ids=("a",)).result, Answered)
+    redirect = ask(stuck, "How do I change the delivery date?", doc_ids=("a",)).result
+    assert isinstance(redirect, Redirect)
+    assert redirect.question.startswith("I could not work out a clear answer to this question.")
+
+
+def test_second_answer_within_one_document_is_verified_like_any_other() -> None:
+    outcome, _, _ = _ask_one_document(_answer("Bu cümle kaynakta yok ama uzun."))
+
+    assert isinstance(outcome.result, Answered)
+    assert not outcome.result.items[0].verified
+
+
+def test_no_second_answer_within_one_document_redirects_instead_of_not_found() -> None:
+    """ "Bulunamadı" denmez, bilginin var olduğu da iddia edilmez: kullanıcı soruyu daraltmaya
+    yönlendirilir. Günlükte ayrı türdür; arayüze düğmesiz netleştirme olarak gider."""
+    cut = StreamResult(
+        content="{", provider="p", finish=None, cost_usd=0, attempts=(), incomplete=True
+    )
+    for reply in (
+        CLARIFY,
+        {"tur": "bulunamadi", "cevap": [], "celiski_var": False},
+        "json değil",
+        cut,
+        ServiceUnavailable("yok", ()),
+    ):
+        outcome, _, answer_only = _ask_one_document(reply)
+
+        assert isinstance(outcome.result, Redirect), reply
+        assert outcome.result.question.startswith("Bu soruya net bir cevap çıkaramadım.")
+        assert len(answer_only.calls) == 1
+        assert _log_kind(outcome.result) == "redirect"
+        assert _result_payload(outcome.result)["kind"] == "clarify"
+
+
+def test_second_answer_within_one_document_goes_through_the_judge() -> None:
+    """İkinci cevap da hakemden geçer (kural 1): hakemin geçirmediği cümle gösterilmez."""
+    asked: list[int] = []
+
+    def run(status: str):  # type: ignore[no-untyped-def]
+        async def judge(question: str, item: ModelItem, hits: Sequence[Hit]) -> Judgement:
+            asked.append(len(hits))
+            return Judgement(text=item.text, status=status)
+
+        deps = make_deps(SequenceClient([CLARIFY]), FakeRetriever(hits=ONE_DOCUMENT))  # type: ignore[arg-type]
+        deps = replace(deps, judge=judge, answer_only_client=SequenceClient([_answer(SHARED)]))
+        request = AskRequest(
+            question="Teslim tarihini nasıl değiştiririm?", on_event=lambda _: None
+        )
+        return asyncio.run(answer_question(request, deps)).result
+
+    for status in ("veto", "süre aşımı", "hata"):
+        hidden = run(status)
+        assert isinstance(hidden, Answered) and not hidden.items[0].verified, status
+        assert hidden.items[0].problems[0].startswith("hakem")
+    passed = run("geçti")
+    assert isinstance(passed, Answered) and passed.items[0].verified
+    assert asked == [2] * 4
 
 
 def _many(texts: Sequence[str]) -> list[Chunk]:
@@ -240,3 +330,10 @@ def test_judge_veto_on_the_agreed_answer_keeps_the_clarification() -> None:
     assert isinstance(passed.result, Answered) and passed.result.items[0].verified
     # Hakem ortak cevabı, cevabın üretildiği ilk belgenin parçalarıyla görür.
     assert asked == [("Siparişe sağ tıklayıp Change delivery date seçilir.", 1)] * 4
+
+
+def test_answer_only_schema_has_no_clarification_kind() -> None:
+    schema = without_clarify(load_answer_schema())
+
+    assert schema["properties"]["tur"]["enum"] == ["cevap", "bulunamadi"]
+    assert "netlestirme" not in schema["properties"] and "cevap" in schema["properties"]

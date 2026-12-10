@@ -524,14 +524,14 @@ def test_not_found_keeps_the_previous_context() -> None:
 
 
 def test_clarification_keeps_the_question_it_is_waiting_on() -> None:
-    hits = [chunk("a:1", "a", "Beden M: 76,5"), chunk("a:2", "a", "Beden S: 72,5")]
+    hits = [chunk("a:1", "a", "Beden M: 76,5"), chunk("b:1", "b", "Beden M: 72,5")]
     client = FakeClient(
         {
             "tur": "netlestirme",
             "cevap": [],
             "celiski_var": False,
             "netlestirme": {
-                "soru": "Hangi beden?",
+                "soru": "Hangi belge?",
                 "secenekler": [{"kaynak_no": 1}, {"kaynak_no": 2}],
             },
         }
