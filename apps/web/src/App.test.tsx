@@ -258,6 +258,56 @@ describe("App", () => {
     expect(screen.queryByText(/Taramadan okundu/)).not.toBeInTheDocument();
   });
 
+  // Kural 1 (0068): hakemin geçirdiği belirsiz okuma uyarıyla gösterilir; rozet "Doğrulandı" değil.
+  const WARNING = "Doğrulanamadı, kaynaktan kontrol edin.";
+  const warned = {
+    ...answered.result.items[0],
+    text: "SM 24 1/2.",
+    verified: false,
+    from_ocr: true,
+    warned: true,
+    notice: WARNING,
+  };
+
+  it("shows a warned sentence with its warning and source link, never as verified", async () => {
+    stubApi({
+      "/api/documents": () => jsonResponse([]),
+      "/api/ask": () =>
+        sse([
+          { type: "sources", sources: [CITATION] },
+          { type: "item_unverified", index: 0, source_numbers: [1], notice: WARNING, text: warned.text },
+          { ...answered, result: { ...answered.result, status: "failed", items: [warned] } },
+        ]),
+    });
+    render(<App />);
+
+    await ask("SM kaç?");
+
+    expect(await screen.findByText("Doğrulanamadı")).toBeInTheDocument();
+    expect(screen.getByText(WARNING)).toHaveClass("hidden-note");
+    expect(screen.getByText("SM 24 1/2.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /PNT-4417 ölçü föyü · s\.2/ })).toBeInTheDocument();
+    expect(screen.queryByText("Doğrulandı")).not.toBeInTheDocument();
+    expect(document.querySelector(".answer-value")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cevabı Seslendir" })).not.toBeInTheDocument();
+  });
+
+  it("counts a warned sentence as shown, not hidden, next to a verified one", async () => {
+    const items = [answered.result.items[0], warned, { ...warned, text: "MD 25." }];
+    stubApi({
+      "/api/documents": () => jsonResponse([]),
+      "/api/ask": () =>
+        sse([{ ...answered, result: { ...answered.result, status: "failed", items } }]),
+    });
+    render(<App />);
+
+    await ask("SM kaç?");
+
+    expect(await screen.findByText("Kısmen doğrulandı")).toBeInTheDocument();
+    expect(screen.getByText("SM 24 1/2.")).toBeInTheDocument();
+    expect(screen.getByText("MD 25.")).toBeInTheDocument(); // uyarılı cümleler birleştirilmez
+  });
+
   function answeredWith(items: object[], status = "failed") {
     return { ...answered, result: { ...answered.result, status, items } };
   }

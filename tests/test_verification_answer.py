@@ -112,6 +112,20 @@ def test_uncertain_ocr_value_blocks_the_item() -> None:
     assert "OCR" in check.problems[0]
 
 
+def test_only_an_uncertain_reading_alone_can_go_to_the_judge() -> None:
+    """Kural 1 (0068): tek sorun belirsiz okumaysa cümle hakeme gidebilir; kaynakta yazmayan
+    değer ihtimali taşıyan başka bir sorun varsa ya da cümle doğrulandıysa gitmez."""
+    alone = verify_item(item("Debi 299.999%.", quote="299.999%", source_no=5), SOURCES, "tr")
+    with_stray = verify_item(
+        item("Debi 299.999% ve 7.", quote="299.999%", source_no=5), SOURCES, "tr"
+    )
+    passed = verify_item(item("M beden 76,5."), SOURCES, "tr")
+
+    assert alone.only_uncertain and not alone.ok and not alone.warned
+    assert len(with_stray.problems) == 2 and not with_stray.only_uncertain
+    assert passed.ok and not passed.only_uncertain
+
+
 OCR_ROW = "Dış paça | S: 100,5 | M: 102,5 | Tolerans (cm): 10"
 OCR_SOURCES = {1: PromptSource(number=1, text=OCR_ROW, ocr_uncertain=("10",), from_ocr=True)}
 

@@ -86,6 +86,10 @@ class PromptSource(_Frozen):
     """Belgenin adı; adındaki model numarası kullanıcı da söylediyse cümlede geçebilir."""
 
 
+OCR_UNCERTAIN = "OCR değeri belirsiz"
+"""Belirsiz okunan değerin sorunu bununla başlar; değer kaynakta yazıyor, iki okuma aynı değil."""
+
+
 class ItemCheck(_Frozen):
     ok: bool
     from_ocr: bool
@@ -93,6 +97,14 @@ class ItemCheck(_Frozen):
     source_numbers: tuple[int, ...]
     quote: str | None = None
     """Cümle yalnız kaynakta yazmayan birim yüzünden geçemediyse doğrulanmış alıntısı."""
+    warned: bool = False
+    """Doğrulanamadı ama hakem geçirdi: cümle uyarıyla gösterilir (kural 1, kararlar 0068)."""
+
+    @property
+    def only_uncertain(self) -> bool:
+        """Tek sorun belirsiz okuma: cümle hakeme gider, geçerse uyarıyla gösterilir. Kaynakta
+        yazmayan değer ihtimali taşıyan her başka sorun cümleyi hakemsiz gizler."""
+        return bool(self.problems) and all(p.startswith(OCR_UNCERTAIN) for p in self.problems)
 
 
 class AnswerVerification(_Frozen):

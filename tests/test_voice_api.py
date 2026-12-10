@@ -600,6 +600,35 @@ def test_hidden_scanned_value_tells_the_user_to_read_it_from_the_source(tmp_path
     assert voice.spoken == ["Bu değeri doğrulayamadım; değeri ekrandaki kaynaktan okuyun."]
 
 
+def test_warned_sentence_reaches_the_screen_but_is_never_spoken(tmp_path: Path) -> None:
+    """Kural 1 (0068): hakemin geçirdiği belirsiz okuma uyarıyla ekrana gider, sesle okunmaz."""
+    voice = FakeVoice()
+    warned = _hidden_scan_item().model_copy(
+        update={"warned": True, "notice": "Doğrulanamadı, kaynaktan kontrol edin."}
+    )
+    stream: list[dict[str, object]] = [
+        {
+            "type": "item_unverified",
+            "index": 0,
+            "source_numbers": [1],
+            "quote": None,
+            "notice": warned.notice,
+            "text": warned.text,
+        }
+    ]
+    result = Answered(status=VerificationStatus.FAILED, items=(warned,))
+
+    events = ask_events(make_client(tmp_path, voice, stream, result))
+
+    assert voice.spoken == ["Bu değeri doğrulayamadım; değeri ekrandaki kaynaktan okuyun."]
+    done = events[-1]["result"] if events[-1]["type"] == "done" else None
+    done = done or next(e["result"] for e in events if e["type"] == "done")
+    assert isinstance(done, dict)
+    assert [(i["text"], i["verified"], i["warned"]) for i in done["items"]] == [
+        ("SM 24 1/2.", False, True)
+    ]
+
+
 def test_unverified_text_and_diagnosis_details_never_reach_the_client(tmp_path: Path) -> None:
     shown = AnsweredItem(text="Bel 38,0.", citations=(), verified=True)
     result = Answered(

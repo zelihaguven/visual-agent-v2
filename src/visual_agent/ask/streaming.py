@@ -173,11 +173,18 @@ def _complete_words(text: str, is_open: bool) -> str:
     return text[:last_space] if last_space >= 0 else ""
 
 
+def _judgeable(check: ItemCheck | None) -> bool:
+    """Hakeme giden cümle: doğrulanan ya da tek sorunu belirsiz okuma olan (`steps._judged`)."""
+    return check is not None and (check.ok or check.only_uncertain)
+
+
 class StreamAssembler:
     """Metin hemen akar; öğeler sırayla ve yalnız doğrulandıktan sonra açılır.
 
     Hakem açıksa (judging) doğrulanan cümle hakemin kararını da bekler: çağrılar cümle kapanır
-    kapanmaz paralel başlar, açılış sırası korunur. Hakemin geçirmediği cümle gizlenir."""
+    kapanmaz paralel başlar, açılış sırası korunur. Hakemin geçirmediği cümle gizlenir. Tek sorunu
+    belirsiz okuma olan cümle de hakeme gider; geçerse `item_unverified` olayında metni ve
+    uyarısıyla açılır (doğrulanmış sayılmaz, seslendirilmez), hakem kapalıysa gizli kalır."""
 
     def __init__(
         self,
@@ -240,7 +247,7 @@ class StreamAssembler:
                 else None
             )
             self._checked.append((item, check))
-            if self._judging is not None and item is not None and check is not None and check.ok:
+            if self._judging is not None and item is not None and _judgeable(check):
                 self._judging(item).add_done_callback(self._judged)
 
     def _judged(self, task: "asyncio.Task[Judgement]") -> None:
@@ -257,7 +264,7 @@ class StreamAssembler:
         pending = [
             self._judging(item)
             for item, check in self._checked
-            if item is not None and check is not None and check.ok
+            if item is not None and _judgeable(check)
         ]
         if pending:
             await asyncio.gather(*pending)
@@ -268,12 +275,15 @@ class StreamAssembler:
         while self._cursor < len(self._checked):
             index = self._cursor
             item, check = self._checked[index]
-            passed = item is not None and check is not None and check.ok
-            if self._judging is not None and item is not None and passed:
+            passed = shown = item is not None and check is not None and check.ok
+            if self._judging is not None and item is not None and _judgeable(check):
                 judgement = self._judging(item)
                 if not judgement.done():
                     return
-                passed = not judgement.result().hides
+                shown = not judgement.result().hides
+                passed = passed and shown
+            # Hakemin geçirdiği belirsiz okuma: doğrulanmış sayılmaz, uyarıyla gösterilir (0068).
+            warned = shown and not passed
             if item is not None and check is not None and passed and self._repeats(item):
                 # Son cevapta da bir kez gösterilir (steps._without_repeats); akışta tekrar
                 # ekrandan kalkar, seslendirilmez.
@@ -305,7 +315,9 @@ class StreamAssembler:
                             self._language,
                             any(number in self._sources for number in numbers),
                             check is not None and check.from_ocr,
+                            warned,
                         ),
+                        **({"text": item.text} if warned and item is not None else {}),
                     }
                 )
             self._cursor += 1

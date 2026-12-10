@@ -19,8 +19,10 @@ export type AnsweredItem = {
   from_ocr: boolean;
   code: string | null;
   source_quote?: string | null;
-  /** Gizlenen cümlenin yerindeki metin; sunucudan, cevabın dilinde. */
+  /** Gizlenen cümlenin yerindeki ya da uyarılı cümlenin yanındaki metin; sunucudan. */
   notice?: string;
+  /** Doğrulanamadı ama hakem geçirdi: metin uyarıyla gösterilir, seslendirilmez. */
+  warned?: boolean;
 };
 
 /** Kullanıcının tek tıkla o belgede yeniden sorabileceği belge. */
@@ -76,6 +78,8 @@ export type AskEvent =
       source_numbers: number[];
       quote?: string | null;
       notice?: string;
+      /** Yalnız uyarıyla gösterilen cümlede gelir; gizlenen cümlenin metni cihaza gitmez. */
+      text?: string;
     }
   | { type: "reset" }
   | { type: "incomplete"; message: string }
