@@ -447,3 +447,18 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
     - Yineleme: "Tol 1/4; yani artı 1/4." (dayanakta bir bütün "1/4", bir de parça olarak).
     - Alıntıda beden adı yokken cümlede "3XL" ve dayanakta "3/4" (günlük 2263; cümle başka gerekçeyle de gizli).
 - Yeniden işleme, yeniden okuma yok; istem değişmedi.
+
+<a id="karar-0073"></a>
+
+### 0073: Hücre bağı gerekçeli cümle hakeme gitmez; çevrimdışı denetimde hakem bilinen yanlışları geçirdi (2026-12-10, Mac, `v3-hucre-bagi-hakem`; V3 6h)
+
+- **Öneri (ürün sahibi, V3 6h):** gerekçeleri yalnız {`OCR değeri belirsiz`, `hücre bağı`} kümesinden olan cümle de hakeme gitsin; hakem geçirirse uyarıyla gösterilsin ([0068](#karar-0068) yolu). Şart: önce çevrimdışı hakem denetimi; hakem bilinen bir yanlışı geçirirse kod yazılmaz.
+- **Denetim (repo dışı, bulut 0,1017 $):** test paketi bir kayıt eklentisiyle koşuldu (2514 geçti, 15 xfail); sorunları yalnız bu kümeden olan ve en az bir hücre bağı içeren 132 benzersiz koruma girdisi (56'sı sorusuz) uygulamanın hakemine verildi (aynı istem, GPT-6.1 Terra, Azure ZDR, 30 sn). Sonuç: veto 85, **geçti 47**, süre aşımı 0.
+- **Hakemin geçirdiği bilinen yanlışlar:**
+    - Şablon aralığı ürünün beden aralığı diye (9 girdi; "Beden aralığı XS-5XL'dir."): hakemin kaçırdığı bilinen tür (günlük 2598, [0062](olcum.md#karar-0062)); bugün yalnız hücre bağı gizliyor.
+    - Komşu bedenin değeri başka beden diye (2 girdi; "XS beden 24 + 1/2.", "XS beden 24 (1/2)."; değer SM'in).
+    - Tek varyantın değeri varyantı söylenmeden (≈34 girdi; "İç paça 74,0." yalnız M bedenin, "Göğüs logosunun rengi Venom Red 690." yalnız 100 renk yolunun); koruma testleri bunları yanlış sayıyor.
+    - Geçen 47'nin 2'si doğru cümle (SM beden 24 1/2; aynı testte başka çağrıda gizli).
+- **Karar:** kod yazılmadı, `src/` ana dalla aynı; 110 koşu ölçümü yapılmadı (hakem süre aşımı önce/sonra alınmadı). [0068](#karar-0068)'in "hücre bağı bilerek gizli bırakıldı: okuma değil bağ sorunu" sınıflaması kalır; hücre bağı denetimi hakemin görmediği bağ hatalarını tutuyor. Koruma testleri değişmedi.
+- **Yeniden açma koşulu:** bu 132 girdide hakemin bilinen yanlışların hepsini veto etmesi (yeni hakem, yeni istem ya da hücre düzeyinde girdi; her biri ayrı ekip kararı).
+- Yeniden işleme, yeniden okuma yok; istem değişmedi. Test seti bu oturumda kullanılmadı (Mac'te `~/Downloads/va-denetim/v3/test-seti.json`; görev metnindeki `~/va-denetim/v3/` yolunda yok).
