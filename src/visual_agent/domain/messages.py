@@ -90,9 +90,9 @@ _TEXTS: dict[Message, dict[str, str]] = {
     },
     Message.HIDDEN_CROP: {
         "tr": "Bu değeri doğrulayamadım. Aşağıdaki görüntü kaynak tablodan kesildi; değeri "
-        "sistem değil, siz okuyorsunuz.",
+        "tablodan siz okuyun.",
         "en": "I could not verify this value. The image below is cut from the source table; "
-        "you are reading the value, not the system.",
+        "read the value from the table yourself.",
     },
 }
 

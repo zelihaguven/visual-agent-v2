@@ -591,6 +591,24 @@ describe("App", () => {
     expect(screen.getByText("Değeri siz okuyorsunuz.")).toBeInTheDocument();
   });
 
+  it("replaces the label when the crop image cannot be loaded", () => {
+    const turn = applyEvent(newTurn("t", "soru"), {
+      type: "item_unverified",
+      index: 0,
+      source_numbers: [1],
+      notice: "Aşağıdaki görüntü kaynak tablodan kesildi.",
+      crop: { chunk_id: "d1:0", row: "Dim: DE141" },
+    });
+    render(<TurnView turn={turn} onOpenSource={() => {}} onAskAgain={() => {}} />);
+
+    fireEvent.error(screen.getByRole("img", { name: "Kaynak tablonun görüntüsü" }));
+
+    expect(screen.getByText("Görüntü yüklenemedi; kaynak sayfasını açın.")).toBeInTheDocument();
+    expect(screen.queryByText(/Aşağıdaki görüntü/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByText("Dim: DE141")).toBeInTheDocument();
+  });
+
   it("says a sentence was hidden, without claiming there was a value", async () => {
     stubApi({
       "/api/documents": () => jsonResponse([]),
