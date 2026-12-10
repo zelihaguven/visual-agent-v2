@@ -4,11 +4,11 @@ Değişmez kuralların tam metni ve çalışma kuralları. Giriş ve yönlendirm
 
 ## Değişmez kurallar
 
-1. **Gösterilen her değer kaynağında birebir yazar ve kaynağıyla gösterilir.** Ölçü, ayar değeri, vida değeri gibi sayılar kaynakta doğrulanmadan kullanıcıya gösterilmez. Emin olunamıyorsa cevap vermemek, yanlış vermekten iyidir.
-   - **Güvence:** gösterilen her sayı, kod ve teknik ad cümlenin kendi alıntısında birebir geçer. Taramadan ya da görselden okunan değer iki okumada aynıdır; değilse gizlenir. İkinci bir model (hakem) bütün kaynaklara bakarak değerin, cümlenin andığı ve sorunun sorduğu şeyin değeri olduğunu denetler. Hakem cevap vermezse cümle gösterilmez.
-   - **Güvence değil:** cümlenin, sorunun kastettiği satırı ya da anlamı seçtiği. Gerçek belgelerde iki vaka görüldü: RL Level 4 "%100" ve 56mm sorusu (açık notlar). Hakemin yanılmaması. Rozet "değer kaynakta yazıyor ve hakem itiraz etmedi" der; "cevap doğru" demez.
+1. **Kaynakta yazmayan değer asla gösterilmez; kaynakta yazan ama doğrulanamayan değer uyarıyla gösterilir; hakem itiraz ederse cümle gizlenir.** Her değer kaynağıyla gösterilir (ürün sahibi kararı, 2026-12-10; proje belgesi "VA V3 ürün tanımı").
+   - **Güvence:** gösterilen her sayı, kod ve teknik ad cümlenin kendi alıntısında birebir geçer; geçmeyen değer uyarıyla da gösterilmez. Uyarısız gösterilen değer doğrulanmıştır: taramadan ya da görselden okunduysa iki okumada aynıdır ve ikinci bir model (hakem), bütün kaynaklara bakarak değerin, cümlenin andığı ve sorunun sorduğu şeyin değeri olduğuna itiraz etmemiştir. Hakemin itiraz ettiği cümle gösterilmez.
+   - **Güvence değil:** uyarıyla gösterilen değerin doğru olduğu. Uyarı "değer kaynakta yazıyor ama doğrulanamadı" der (ör. iki okuma aynı değil, hakem cevap vermedi); kullanıcı kaynağa bakmalıdır. Cümlenin, sorunun kastettiği satırı ya da anlamı seçtiği. Gerçek belgelerde iki vaka görüldü: RL Level 4 "%100" ve 56mm sorusu (açık notlar). Hakemin yanılmaması. Rozet "değer kaynakta yazıyor ve hakem itiraz etmedi" der; "cevap doğru" demez.
    - **Senin için anlamı:**
-     - Gizlemeyi azaltan her değişiklik (belirsiz işareti silmek, muafiyet eklemek, karşılaştırmayı gevşetmek) kural 1 değişikliğidir; önce ekibe sor. "Değer kaynakta var" tek başına gösterme gerekçesi değildir.
+     - Doğrulanamayan bir değeri uyarısız gösteren ya da kaynakta yazmayan bir değeri gösterebilen her değişiklik (belirsiz işareti silmek, muafiyet eklemek, karşılaştırmayı gevşetmek, uyarıyı kaldırmak) kural 1 değişikliğidir; önce ekibe sor. "Değer kaynakta var" uyarılı gösterimin gerekçesidir, uyarısız gösterimin değil.
      - Anlam hatası görürsen kural yazma: günlük numarasıyla açık notlara yaz ve raporun başında bildir.
      - Raporda "doğrulanmış yanlış 0" yalnız o koşuda ölçülen sorular için söylenir.
 2. **Alana bağımsız ve otomatik.** Şu anki test belgeleri üretimde kullanılmayacak. Gerçek belgeler elle düzeltilemez. Her kural, hiç görülmemiş belgelerde de kendiliğinden çalışmalı. Belgeye, soruya ya da belirli bir modele özel yama yazma. Tek bir belge vakasından doğan kural en az iki belgede ölçülür.

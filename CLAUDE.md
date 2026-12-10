@@ -14,7 +14,7 @@ Raporlarını ve açıklamalarını Türkçe yaz.
 
 Burada birer satır; tam metin, güvencenin sınırı ve "senin için anlamı" [02](docs/02_calisma_kurallari.md), "Değişmez kurallar".
 
-1. **Gösterilen her değer kaynağında birebir yazar ve kaynağıyla gösterilir.** Emin değilsen gösterme. Gizlemeyi azaltan her değişiklik önce ekibe sorulur. Rozet "cevap doğru" demez ([02](docs/02_calisma_kurallari.md)).
+1. **Kaynakta yazmayan değer asla gösterilmez; yazan ama doğrulanamayan değer uyarıyla gösterilir; hakem itiraz ederse cümle gizlenir.** Uyarıyı kaldıran ya da doğrulanamayan değeri uyarısız gösteren her değişiklik önce ekibe sorulur. Rozet "cevap doğru" demez ([02](docs/02_calisma_kurallari.md)).
 2. **Alana bağımsız ve otomatik.** Belgeye, soruya ya da modele özel yama yok; tek vakadan doğan kural en az iki belgede ölçülür ([02](docs/02_calisma_kurallari.md)).
 3. **Karışık belge türleri.** PDF, taranmış PDF, Word, Excel, Markdown; dönüştürmede içerik kaybı olmaz ([02](docs/02_calisma_kurallari.md)).
 4. **Bulut yalnız ZDR ile.** Soru anında buluta yalnız soru ve ilgili parçalar gider ([02](docs/02_calisma_kurallari.md)).
