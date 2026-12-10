@@ -6,7 +6,7 @@ Değişmez kuralların tam metni ve çalışma kuralları. Giriş ve yönlendirm
 
 1. **Gösterilen her değer kaynağında birebir yazar ve kaynağıyla gösterilir.** Ölçü, ayar değeri, vida değeri gibi sayılar kaynakta doğrulanmadan kullanıcıya gösterilmez. Emin olunamıyorsa cevap vermemek, yanlış vermekten iyidir.
    - **Güvence:** gösterilen her sayı, kod ve teknik ad cümlenin kendi alıntısında birebir geçer. Taramadan ya da görselden okunan değer iki okumada aynıdır; değilse gizlenir. İkinci bir model (hakem) bütün kaynaklara bakarak değerin, cümlenin andığı ve sorunun sorduğu şeyin değeri olduğunu denetler. Hakem cevap vermezse cümle gösterilmez.
-   - **Güvence değil:** cümlenin, sorunun kastettiği satırı ya da anlamı seçtiği. Gerçek belgelerde iki vaka görüldü: RL Level 4 "%100" ve 56mm sorusu (açık notlar). Hakemin yanılmaması. Rozet "değer kaynakta yazıyor ve hakem itiraz etmedi" der; "cevap doğru" demez. OCR belirsiz diye gizlenen değerde gösterilen tablo kırpıntısı doğrulanmış değer değildir; değeri kullanıcı görüntüden okur.
+   - **Güvence değil:** cümlenin, sorunun kastettiği satırı ya da anlamı seçtiği. Gerçek belgelerde iki vaka görüldü: RL Level 4 "%100" ve 56mm sorusu (açık notlar). Hakemin yanılmaması. Rozet "değer kaynakta yazıyor ve hakem itiraz etmedi" der; "cevap doğru" demez.
    - **Senin için anlamı:**
      - Gizlemeyi azaltan her değişiklik (belirsiz işareti silmek, muafiyet eklemek, karşılaştırmayı gevşetmek) kural 1 değişikliğidir; önce ekibe sor. "Değer kaynakta var" tek başına gösterme gerekçesi değildir.
      - Anlam hatası görürsen kural yazma: günlük numarasıyla açık notlara yaz ve raporun başında bildir.

@@ -261,8 +261,7 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
 ### Kapsam: ilk sürüm yalnız yazılı cevap verir; görsel gösterme ve şekil yorumlama yok
 - **Ne zaman:** Ekip kararı, 2026-11-12.
 - **Karar:**
-  - Cevapta görsel yok. Tek istisna (V3 C1): OCR belirsiz diye gizlenen cümlede, hakem
-    onaylıysa kaynak tablonun kırpıntısı. Şekil yorumlamak kapsam dışında; ürün hedefinde
+  - Cevapta görsel yok. Şekil yorumlamak kapsam dışında; ürün hedefinde
     ("gerektiğinde görsel gösterme") var.
   - Pilottaki şekil açıklaması modeli taşınmadı; nedeni bilinmiyor (aşağıda).
   - Tasarım, pilot biriminin belgeleri görülünce sıfırdan yapılacak.

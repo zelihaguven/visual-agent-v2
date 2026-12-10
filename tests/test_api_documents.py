@@ -1,6 +1,5 @@
 import asyncio
 import hashlib
-import io
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -11,7 +10,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from apps.api.main import ApiServices, create_app
-from apps.api.preview import render_cropped_box, render_highlighted_page
+from apps.api.preview import render_highlighted_page
 from visual_agent.ask.deps import AskRequest
 from visual_agent.catalog.repository import DocumentStatus, StoredDocument
 from visual_agent.domain.document import UNDETECTED_LANGUAGE, Box, Chunk, ChunkKind, SourceLocation
@@ -391,7 +390,7 @@ def test_page_preview_draws_the_highlight(tmp_path: Path) -> None:
 
     png = render_highlighted_page(pdf, 1, (box,))
 
-    with Image.open(io.BytesIO(png)) as image:
+    with Image.open(__import__("io").BytesIO(png)) as image:
         rgb = image.convert("RGB")
         scale = rgb.width / 200
         assert rgb.getpixel((int(50 * scale), int(30 * scale))) != (255, 255, 255)
@@ -416,54 +415,6 @@ def test_page_source_points_to_the_preview(tmp_path: Path) -> None:
     assert body["page"] == 1
     assert image.status_code == 200
     assert image.headers["content-type"] == "image/png"
-
-
-def test_crop_is_the_chunks_table_box_alone(tmp_path: Path) -> None:
-    pdf = tmp_path / "a.pdf"
-    _write_pdf(pdf)
-    box = Box(page=1, left=20, top=30, right=120, bottom=80, page_width=200, page_height=300)
-    edge = box.model_copy(update={"left": 0, "top": 0, "right": 200, "bottom": 300})
-    boxed = CHUNK.model_copy(
-        update={"chunk_id": "d1:2", "location": SourceLocation(page=1, boxes=(box,))}
-    )
-    unboxed = CHUNK.model_copy(update={"chunk_id": "d1:3", "location": SourceLocation(page=1)})
-    document = stored().model_copy(update={"display_pdf": str(pdf)})
-    chunks = {boxed.chunk_id: boxed, unboxed.chunk_id: unboxed}
-    client = make_client(tmp_path, FakeRepository(documents=[document], chunks=chunks))
-
-    cropped = client.get("/api/chunks/d1:2/preview.png", params={"crop": "true"})
-
-    assert cropped.status_code == 200 and cropped.headers["content-type"] == "image/png"
-    with Image.open(io.BytesIO(cropped.content)) as image:
-        scale = 130 / 72
-        # Kutu ve çevresinde 6 pt pay.
-        assert image.size == (
-            round(126 * scale) - round(14 * scale),
-            round(86 * scale) - round(24 * scale),
-        )
-    with (
-        Image.open(io.BytesIO(render_cropped_box(pdf, edge))) as image,
-        Image.open(io.BytesIO(render_highlighted_page(pdf, 1, ()))) as page,
-    ):
-        assert image.size == page.size  # pay sayfayı aşmaz
-    assert client.get("/api/chunks/d1:3/preview.png", params={"crop": "true"}).status_code == 404
-
-
-def test_crop_of_a_broken_box_is_not_found(tmp_path: Path) -> None:
-    pdf = tmp_path / "a.pdf"
-    _write_pdf(pdf)
-    box = Box(page=1, left=120, top=30, right=20, bottom=80, page_width=200, page_height=300)
-    broken = CHUNK.model_copy(
-        update={"chunk_id": "d1:2", "location": SourceLocation(page=1, boxes=(box,))}
-    )
-    document = stored().model_copy(update={"display_pdf": str(pdf)})
-    repository = FakeRepository(documents=[document], chunks={broken.chunk_id: broken})
-
-    response = make_client(tmp_path, repository).get(
-        "/api/chunks/d1:2/preview.png", params={"crop": "true"}
-    )
-
-    assert response.status_code == 404
 
 
 def test_services_missing_returns_unavailable() -> None:

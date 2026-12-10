@@ -222,24 +222,6 @@
   letter-spacing: 0.01em;
 }
 
-/* Gizlenen cümlenin yerindeki tablo kırpıntısı: küçültülmez (değer okunmalı), sığmazsa kayar. */
-.source-crop {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.crop-frame {
-  display: block;
-  max-height: 70vh;
-  overflow: auto;
-  border: 1px solid var(--color-line);
-}
-
-.crop-frame img {
-  display: block;
-  max-width: none;
-}
-
 .value-mask {
   display: inline-block;
   width: 3.2em;

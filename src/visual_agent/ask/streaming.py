@@ -11,7 +11,7 @@ from pydantic import ValidationError
 
 from visual_agent.domain.answer import ItemCheck, ModelItem, PromptSource
 from visual_agent.domain.messages import Message, hidden_notice, localized
-from visual_agent.domain.result import Judgement, SourceCrop
+from visual_agent.domain.result import Judgement
 from visual_agent.verification.answer import code_source_number, verify_item
 from visual_agent.verification.qualifier import DocumentLabels, build_qualifiers
 from visual_agent.verification.text import (
@@ -23,11 +23,8 @@ from visual_agent.verification.text import (
 
 Event = dict[str, object]
 EventSink = Callable[[Event], None]
-Judging = Callable[[ModelItem, bool], "asyncio.Task[Judgement]"]
-"""Cümlenin hakem çağrısı (ikinci değer: kırpıntı adayı mı); aynı cümle için aynı görevi
-döndürür (`steps.JudgeRun.start`)."""
-Cropping = Callable[[ModelItem, ItemCheck], SourceCrop | None]
-"""Gizlenen cümlenin kırpıntı adayı (`steps.source_crop`); yalnız hakem geçirirse gösterilir."""
+Judging = Callable[[ModelItem], "asyncio.Task[Judgement]"]
+"""Cümlenin hakem çağrısı; aynı cümle için aynı görevi döndürür (`steps.JudgeRun.start`)."""
 
 _HIDDEN = "▒▒▒"
 _ANSWER_KEY = '"cevap"'
@@ -180,9 +177,7 @@ class StreamAssembler:
     """Metin hemen akar; öğeler sırayla ve yalnız doğrulandıktan sonra açılır.
 
     Hakem açıksa (judging) doğrulanan cümle hakemin kararını da bekler: çağrılar cümle kapanır
-    kapanmaz paralel başlar, açılış sırası korunur. Hakemin geçirmediği cümle gizlenir.
-    Kırpıntı adayı (cropping) gizli kalır ve o da hakemi bekler: hakem geçirirse yerine kaynak
-    tablonun kırpıntısı gider, geçirmezse bugünkü gizli gösterim."""
+    kapanmaz paralel başlar, açılış sırası korunur. Hakemin geçirmediği cümle gizlenir."""
 
     def __init__(
         self,
@@ -193,10 +188,8 @@ class StreamAssembler:
         previous: str = "",
         document_labels: DocumentLabels | None = None,
         judging: Judging | None = None,
-        cropping: Cropping | None = None,
     ) -> None:
         self._judging = judging
-        self._cropping = cropping if judging is not None else None
         self._clock = (0.0, time.perf_counter())
         self._sources = sources
         self._qualifiers = build_qualifiers(sources, asked, previous, document_labels)
@@ -208,11 +201,9 @@ class StreamAssembler:
     def _clear(self) -> None:
         self._shown: dict[int, str] = {}
         self._said: set[str] = set()
-        self._checked: list[tuple[ModelItem | None, ItemCheck | None, SourceCrop | None]] = []
+        self._checked: list[tuple[ModelItem | None, ItemCheck | None]] = []
         self._cursor = 0
         self.verified: list[tuple[ModelItem, ItemCheck]] = []
-        self.revealed: list[tuple[ModelItem, ItemCheck, SourceCrop | None]] = []
-        """Açılan cümleler ve kırpıntısı gösterilen gizli cümleler, sırayla."""
 
     def feed(self, content: str, seconds: float) -> None:
         self._clock = (seconds, time.perf_counter())
@@ -238,19 +229,6 @@ class StreamAssembler:
         except (ValueError, ValidationError):
             return None
 
-    def _crop(self, item: ModelItem | None, check: ItemCheck | None) -> SourceCrop | None:
-        if self._cropping is None or item is None or check is None or check.ok:
-            return None
-        return self._cropping(item, check)
-
-    def _judgement(
-        self, item: ModelItem | None, check: ItemCheck | None, crop: SourceCrop | None
-    ) -> "asyncio.Task[Judgement] | None":
-        """Hakeme giden cümlenin çağrısı: doğrulanan cümle ya da kırpıntı adayı."""
-        if self._judging is None or item is None or check is None:
-            return None
-        return self._judging(item, crop is not None) if check.ok or crop is not None else None
-
     def _check_closed_items(self, content: str) -> None:
         bounds = closed_item_bounds(content)
         while len(self._checked) < len(bounds):
@@ -261,10 +239,9 @@ class StreamAssembler:
                 if item is not None
                 else None
             )
-            crop = self._crop(item, check)
-            self._checked.append((item, check, crop))
-            if (judgement := self._judgement(item, check, crop)) is not None:
-                judgement.add_done_callback(self._judged)
+            self._checked.append((item, check))
+            if self._judging is not None and item is not None and check is not None and check.ok:
+                self._judging(item).add_done_callback(self._judged)
 
     def _judged(self, task: "asyncio.Task[Judgement]") -> None:
         """Hakem akış sürerken ya da bittikten sonra cevap verir; süre son parçadan sayılır."""
@@ -275,10 +252,12 @@ class StreamAssembler:
     async def settle(self) -> None:
         """Akış bitti: bekleyen hakem kararları gelir (her biri kendi süre sınırıyla) ve kalan
         cümleler açılır."""
+        if self._judging is None:
+            return
         pending = [
-            judgement
-            for checked in self._checked
-            if (judgement := self._judgement(*checked)) is not None
+            self._judging(item)
+            for item, check in self._checked
+            if item is not None and check is not None and check.ok
         ]
         if pending:
             await asyncio.gather(*pending)
@@ -288,13 +267,13 @@ class StreamAssembler:
     def _reveal(self, seconds: float) -> None:
         while self._cursor < len(self._checked):
             index = self._cursor
-            item, check, crop = self._checked[index]
+            item, check = self._checked[index]
             passed = item is not None and check is not None and check.ok
-            if (judgement := self._judgement(item, check, crop)) is not None:
+            if self._judging is not None and item is not None and passed:
+                judgement = self._judging(item)
                 if not judgement.done():
                     return
-                if judgement.result().hides:
-                    passed, crop = False, None
+                passed = not judgement.result().hides
             if item is not None and check is not None and passed and self._repeats(item):
                 # Son cevapta da bir kez gösterilir (steps._without_repeats); akışta tekrar
                 # ekrandan kalkar, seslendirilmez.
@@ -302,7 +281,6 @@ class StreamAssembler:
             elif item is not None and check is not None and passed:
                 self._said.add(normalize(item.text))
                 self.verified.append((item, check))
-                self.revealed.append((item, check, None))
                 if self.first_verified_seconds is None:
                     self.first_verified_seconds = seconds
                 self._emit(
@@ -316,8 +294,6 @@ class StreamAssembler:
                     }
                 )
             else:
-                if item is not None and check is not None and crop is not None:
-                    self.revealed.append((item, check, crop))
                 numbers = list(check.source_numbers) if check is not None else []
                 self._emit(
                     {
@@ -329,9 +305,7 @@ class StreamAssembler:
                             self._language,
                             any(number in self._sources for number in numbers),
                             check is not None and check.from_ocr,
-                            crop is not None,
                         ),
-                        "crop": crop.model_dump() if crop is not None else None,
                     }
                 )
             self._cursor += 1

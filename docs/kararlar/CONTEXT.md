@@ -10,7 +10,7 @@ Bugüne kadar alınmış kararlar konusuna göre ayrı dosyalarda. Bir görevde 
 | [cevap-modeli.md](cevap-modeli.md) | Cevap modeli ve istem | 0002, 0016, 0055 |
 | [dogrulama.md](dogrulama.md) | Doğrulama | 0021, 0032, 0041, 0045, 0046, 0052, 0054, 0056, 0063 |
 | [dogrulama-niteleyici.md](dogrulama-niteleyici.md) | Doğrulama: niteleyici denetimi | 0019 |
-| [hakem.md](hakem.md) | Hakem | 0057, 0058, 0059, 0060, 0061, 0067 |
+| [hakem.md](hakem.md) | Hakem | 0057, 0058, 0059, 0060, 0061 |
 | [netlestirme-ve-sohbet.md](netlestirme-ve-sohbet.md) | Netleştirme ve sohbet | 0020 |
 | [altyapi.md](altyapi.md) | Altyapı | 0001, 0003, 0004, 0017, 0036 |
 | [arayuz.md](arayuz.md) | Arayüz | (numaralı karar yok) |
