@@ -180,18 +180,11 @@ def _ask_one_document(second: object, hits: list[Chunk] = ONE_DOCUMENT):  # type
 
 def test_clarification_within_one_document_is_answered_instead() -> None:
     """Seçenekleri tek belgeye düşen netleştirmenin düğmesi olmaz; soru gösterilmez, netleştirme
-    türü olmayan istemciye aynı kaynaklarla bir kez daha sorulur (kararlar 0070); kullanıcı
-    mesajının sonunda yalnız "sorma, koşuluyla yaz" talimatı vardır (V3 6i)."""
+    türü olmayan istemciye aynı kaynaklarla bir kez daha sorulur (kararlar 0070)."""
     outcome, first, answer_only = _ask_one_document(_answer(SHARED))
 
     assert isinstance(outcome.result, Answered) and outcome.result.items[0].verified
-    assert len(first.calls) == 1 and len(answer_only.calls) == 1
-    (system, user), (second_system, second_user) = first.calls[0], answer_only.calls[0]
-    assert second_system == system
-    assert "netleştirme sorulamaz" not in user["content"]
-    assert second_user["content"].startswith(user["content"])
-    note = second_user["content"].removeprefix(user["content"])
-    assert "netleştirme sorulamaz" in note and "kendi koşuluyla" in note
+    assert len(first.calls) == 1 and answer_only.calls == first.calls
     assert outcome.cost_usd == 0.002
 
 
