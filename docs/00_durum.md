@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-10 / `v3-hakem-sure` (hakemin süre sınırı 2,5 → 4 sn).
+Son güncelleme: 2026-12-10 / `v3-ikinci-cagri-4sn` (ikinci çağrı talimatı hakem 4 sn ile yeniden ölçüldü, birleşti).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -49,6 +49,8 @@ Hücre bağı hakeme (V3 6h, `v3-hucre-bagi-hakem`, 2026-12-10, Mac): gerekçele
 İkinci çağrı talimatı (V3 6i, `v3-ikinci-cagri`, 2026-12-10, Mac): netleştirme sonrası ikinci çağrıya "sorma, değeri koşuluyla ayrı cümlede yaz" notu eklendi. 110 koşu (0,256 $): hedef 5 koşunun beşi cevap, cevaba ulaşan 72 → 74, uyarısız yanlış 0, uydurma 0; **QM 26/28** (4 B1 ve 5 A1 hakem süre aşımı, ikinci çağrıya girmeyen koşular), şart tutmadı; hakem süre aşımı 2 → 9. Kod geri alındı, ikinci tur yok; `src/` ana dalla aynı ([0074](kararlar/netlestirme-ve-sohbet.md#karar-0074)). Yeniden ölçüm (aynı gün, `v3-ikinci-cagri-olcum`, 0,216 $): cevaba ulaşan 63, QM 22/28, uyarısız yanlış 0, uydurma 0; hakem süre aşımı 22, QM'deki 6 kaybın hepsi süre aşımı ve ilk çağrıdan; kod yine geri alındı.
 
 Hakemin süre sınırı (V3, `v3-hakem-sure`, 2026-12-10, Mac): 2,5 → 4 sn, süre aşımı ve hata yine gizler. 110 koşu (0,20 $), aynı gün Mac'te 2,5 sn'ye göre: cevaba ulaşan 63 → 74, QM 22/28 → 26/28, uyarısız yanlış 0, uydurma 0; hakem süre aşımı 22 → 4. Bedel: ilk doğrulanmış cümle p95 7,05 → 9,87 sn. QM'nin iki kaybı: 5B2 alıntı birebir değil (hakemle ilgisiz), 7A2 hakem 4 sn'yi aştı. Sonraki ölçümlerin tabanı bu ölçüm ([0075](kararlar/hakem.md#karar-0075)).
+
+İkinci çağrı talimatı birleşti (V3, `v3-ikinci-cagri-4sn`, 2026-12-10, Mac): 6i'de geri alınan not hakem 4 sn ile yeniden ölçüldü. 110 koşu (0,21 $), taban 4 sn ölçümü: cevaba ulaşan 74 → 75, QM 26/28 → 26/28 (gösterilen 27), uyarısız yanlış 0, uydurma 0; ikinci çağrıya giden 10 koşunun 9'u cevap (8A, 9A, 13B açıldı); kayıpların hiçbiri ikinci çağrıdan değil ([0074](kararlar/netlestirme-ve-sohbet.md#karar-0074)).
 
 ## İzleme
 
