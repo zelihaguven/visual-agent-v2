@@ -46,7 +46,7 @@ Uyarı özeti (V3, `v3-uyari-ozeti`, 2026-12-10): belge listesinde "Sayfa N: gö
 
 Hücre bağı hakeme (V3 6h, `v3-hucre-bagi-hakem`, 2026-12-10, Mac): gerekçeleri yalnız belirsiz okuma ve hücre bağı olan cümlenin de hakeme gitmesi önerildi. Çevrimdışı denetimde (132 koruma girdisi, 0,10 $) hakem 47'sini geçirdi; aralarında bilinen yanlışlar var (şablon aralığı 9, komşu bedenin değeri 2, varyantı söylenmemiş değer ≈34). Şart gereği kod yazılmadı, 110 koşu yapılmadı; hücre bağı gizli kalır ([0073](kararlar/dogrulama.md#karar-0073)).
 
-İkinci çağrı talimatı (V3 6i, `v3-ikinci-cagri`, 2026-12-10, Mac): netleştirme sonrası ikinci çağrıya "sorma, değeri koşuluyla ayrı cümlede yaz" notu eklendi. 110 koşu (0,256 $): hedef 5 koşunun beşi cevap, cevaba ulaşan 72 → 74, uyarısız yanlış 0, uydurma 0; **QM 26/28** (4 B1 ve 5 A1 hakem süre aşımı, ikinci çağrıya girmeyen koşular), şart tutmadı; hakem süre aşımı 2 → 9. Kod geri alındı, ikinci tur yok; `src/` ana dalla aynı ([0074](kararlar/netlestirme-ve-sohbet.md#karar-0074)).
+İkinci çağrı talimatı (V3 6i, `v3-ikinci-cagri`, 2026-12-10, Mac): netleştirme sonrası ikinci çağrıya "sorma, değeri koşuluyla ayrı cümlede yaz" notu eklendi. 110 koşu (0,256 $): hedef 5 koşunun beşi cevap, cevaba ulaşan 72 → 74, uyarısız yanlış 0, uydurma 0; **QM 26/28** (4 B1 ve 5 A1 hakem süre aşımı, ikinci çağrıya girmeyen koşular), şart tutmadı; hakem süre aşımı 2 → 9. Kod geri alındı, ikinci tur yok; `src/` ana dalla aynı ([0074](kararlar/netlestirme-ve-sohbet.md#karar-0074)). Yeniden ölçüm (aynı gün, `v3-ikinci-cagri-olcum`, 0,216 $): cevaba ulaşan 63, QM 22/28, uyarısız yanlış 0, uydurma 0; hakem süre aşımı 22, QM'deki 6 kaybın hepsi süre aşımı ve ilk çağrıdan; kod yine geri alındı.
 
 ## İzleme
 
