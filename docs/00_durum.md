@@ -10,12 +10,12 @@ Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında
 - Veri: 399 belge, 8.576 parça; kural sürümü PDF/Office 35; Windows paketi `va-veri-20261205.zip` (Mac oturumunda yeniden işleme olmadı, paket geçerli; [0065](kararlar/olcum.md#karar-0065); [V1 özeti](_archive/v1-ozet.md), "Uygulama ne yapıyor").
 - Kurulu paket, bilgisayara göre: Windows'ta (ürün sahibinin bilgisayarı) 2026-12-10'dan beri `va-veri-20261205.zip` (o güne kadar 2 Aralık paketi, kural sürümü 29, kuruluydu; eski veri `data-20261202` klasöründe duruyor).
 - Hakem açık: GPT-6.1 Terra (Azure, ZDR), süre sınırı 4 sn (2026-12-10'a kadar 2,5 sn; [0075](kararlar/hakem.md#karar-0075)); cevap vermezse cümle gizlenir ([0061](kararlar/hakem.md#karar-0061)). Acil durumda `VA_JUDGE_MODEL` boş verilir ([açık notlar](acik-notlar.md), "Ekibe devredildi").
-- Neyi güvence ediyor, neyi etmiyor: [02](02_calisma_kurallari.md), kural 1.
+- Neyi güvence ediyor, neyi etmiyor: [0068](kararlar/dogrulama.md#karar-0068).
 - Ekibe devredilenler: [açık notlar](acik-notlar.md), "Ekibe devredildi" ([0036](kararlar/altyapi.md#karar-0036)).
 
 ## Son ölçüm
 
-- **Son ölçüm (2026-12-09, Mac, hakem açık, uygulama yolundan):** 33 V2 sorusu birer kez: doğru gösterilen 11 (8 Aralık tabanı 9; F14 ve F18 düştü, F13, F15, R3, B1 geldi), yanlış gösterilen 0. 13 arayüz sorusu üçer kez: doğru gösterilen 8 soru (önce 8), yanlış gösterilen 0, veto 1 (2737), süre aşımı 2 (2738, 2754; ikisi de doğru cümle gizledi). Taban 7 ve 11 hakemli: 40/40 ve 40/40. Testler 2471 geçti, 17 xfail ([0065](kararlar/olcum.md#karar-0065)).
+- **Son ölçüm (2026-12-09, Mac, hakem açık, uygulama yolundan):** 33 V2 sorusu birer kez: doğru gösterilen 11 (8 Aralık tabanı 9; F14 ve F18 düştü, F13, F15, R3, B1 geldi), yanlış gösterilen 0. 13 arayüz sorusu üçer kez: doğru gösterilen 8 soru (önce 8), yanlış gösterilen 0, veto 1 (2737), süre aşımı 2 (2738, 2754; ikisi de doğru cümle gizledi). Taban 7 ve 11 hakemli: 40/40 ve 40/40. Testler 2471 geçti, 17 xfail (o günün kaydı; bugün kodda 15 xfail) ([0065](kararlar/olcum.md#karar-0065)).
 - Önce/sonra tabanları:
   - 33 V2 sorusu: 8 Aralık tabanı (doğru gösterilen 9, yanlış 0) ve 9 Aralık ölçümü (yukarıda). Dosya repo dışı: `~/va-denetim/v2/taban-20261208.json` ve `taban-20261208.duzeltme.md` (Mac ve Windows'ta aynı yol).
   - 13 arayüz sorusu: yukarıdaki satır.
@@ -26,9 +26,9 @@ Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında
 
 V2 (8–10 Aralık 2026), ürün sahibinin onayıyla 2026-12-10'da kapandı.
 
-- **Yapılan:** hakem ölçüldü ve açıldı (GPT-6.1 Terra, 2,5 sn sınır; cevap vermezse cümle gizlenir; [0057](kararlar/hakem.md#karar-0057)–[0061](kararlar/hakem.md#karar-0061)); alıntı sınırı tablo satırında 150 → 600 karakter (0055); hakemli taban 7 ve 11 kuruldu; iki okuma denemesi kural 1 açığıyla geri alındı ([0063](kararlar/dogrulama.md#karar-0063), [0064](kararlar/parcalama-ve-donusturme.md#karar-0064)); doğrulamada kaybolan 10 vakanın tanısı ve kararları ([0065](kararlar/olcum.md#karar-0065)); kural 8 sütun adı yolu ölçüldü, seçilmedi ([0066](kararlar/parcalama-ve-donusturme.md#karar-0066)); "Bu belge zaten var" içeriğe bakıyor.
+- **Yapılan:** hakem ölçüldü ve açıldı (GPT-6.1 Terra, 2,5 sn sınır, bugün 4 sn ([0075](kararlar/hakem.md#karar-0075)); cevap vermezse cümle gizlenir; [0057](kararlar/hakem.md#karar-0057)–[0061](kararlar/hakem.md#karar-0061)); alıntı sınırı tablo satırında 150 → 600 karakter (0055); hakemli taban 7 ve 11 kuruldu; iki okuma denemesi kural 1 açığıyla geri alındı ([0063](kararlar/dogrulama.md#karar-0063), [0064](kararlar/parcalama-ve-donusturme.md#karar-0064)); doğrulamada kaybolan 10 vakanın tanısı ve kararları ([0065](kararlar/olcum.md#karar-0065)); kural 8 sütun adı yolu ölçüldü, seçilmedi ([0066](kararlar/parcalama-ve-donusturme.md#karar-0066)); "Bu belge zaten var" içeriğe bakıyor.
 - **Ölçümler:** 33 V2 sorusu doğru gösterilen 9 → 11, yanlış 0; 13 arayüz sorusu 8, yanlış 0; taban 7 ve 11 40/40. Elle kapanış (2026-12-10, Windows, `va-veri-20261205`, 8 soru): doğru 2, kararsız 1, gizli 3, bulunamadı 2, **yanlış gösterilen 0**, hakem süre aşımı 0. 5, 8 ve 10 yalnız eski veriyle (2 Aralık paketi) doğru, yeni veride sorulmadı; 11 doğrulanamadı ([açık notlar](acik-notlar.md), "Elle kapanış testi").
-- **Kural 1:** ölçülen sorularda gösterilen yanlış 0; güvencenin sınırı ve bilinen açıklar aşağıda ("Açık kural 1 riskleri") ve [02](02_calisma_kurallari.md), kural 1.
+- **Kural 1:** ölçülen sorularda gösterilen yanlış 0; güvencenin sınırı ve bilinen açıklar aşağıda ("Açık kural 1 riskleri") ve [0068](kararlar/dogrulama.md#karar-0068).
 - **Bilinen sınırlar (elle kapanıştan):** form satırları ürün adını taşımıyor (1, 12; kural 8); seçeneksiz netleştirme (4, 7); tolerans hücresinin belirsiz işareti doğru değeri gizliyor (3; 0065 küme 5); model alıntıyı koşudan koşuya farklı kesiyor (2, kararsız); çelişki notu İngilizce cevapta Türkçe (9) ([açık notlar](acik-notlar.md)).
 - **V2 dışı:** kural 8 form satırları, başlık onayı (B2), küme 2 ve 3, hakem yeniden denemesi ([açık notlar](acik-notlar.md), "V2 dışı").
 

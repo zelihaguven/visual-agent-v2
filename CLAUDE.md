@@ -12,16 +12,16 @@ Raporlarını ve açıklamalarını Türkçe yaz.
 
 ## Değişmez kurallar
 
-Burada birer satır; tam metin, güvencenin sınırı ve "senin için anlamı" [02](docs/02_calisma_kurallari.md), "Değişmez kurallar".
+Burada birer satır; tam metin [02](docs/02_calisma_kurallari.md), "Değişmez kurallar"; kural 1'in güvencesi ve sınırı [0068](docs/kararlar/dogrulama.md#karar-0068).
 
-1. **Kaynakta yazmayan değer asla gösterilmez; yazan ama doğrulanamayan değer uyarıyla gösterilir; hakem itiraz ederse, cevap vermezse ya da hata verirse cümle gizlenir.** Uyarıyı kaldıran ya da doğrulanamayan değeri uyarısız gösteren her değişiklik önce ekibe sorulur. Rozet "cevap doğru" demez ([02](docs/02_calisma_kurallari.md)).
+1. **Kaynakta yazmayan değer asla gösterilmez; yazan ama doğrulanamayan değer uyarıyla gösterilir; hakem itiraz ederse, cevap vermezse ya da hata verirse cümle gizlenir.** Uyarıyı kaldıran ya da doğrulanamayan değeri uyarısız gösteren her değişiklik önce ekibe sorulur; rozet "cevap doğru" demez ([02](docs/02_calisma_kurallari.md)).
 2. **Alana bağımsız ve otomatik.** Belgeye, soruya ya da modele özel yama yok; tek vakadan doğan kural en az iki belgede ölçülür ([02](docs/02_calisma_kurallari.md)).
 3. **Karışık belge türleri.** PDF, taranmış PDF, Word, Excel, Markdown; dönüştürmede içerik kaybı olmaz ([02](docs/02_calisma_kurallari.md)).
 4. **Bulut yalnız ZDR ile.** Soru anında buluta yalnız soru ve ilgili parçalar gider ([02](docs/02_calisma_kurallari.md)).
 5. **Maliyet / kalite dengesi.** Model değişikliği ölçümle gerekçelendirilir ([02](docs/02_calisma_kurallari.md)).
 6. **Uygulama boş açılmaz.** Örnek belgeler ve FastReact belgeleri yüklü kalır ([02](docs/02_calisma_kurallari.md)).
 7. **Gerçek belgeler repoya girmez.** Gerçek belgeler, okuma önbelleği, gizli setler ve veri paketleri repo dışında; depo herkese açık ([02](docs/02_calisma_kurallari.md)).
-8. **Bağlamı sistem getirir.** "Bulunamadı" ya da yanlış satır görürsen önce modele giden parçaya bak; doğrulamaya kural ekleme. Açık iş, V2 dışı. Asıl engel form satırları (≈705 satır); iki deneme kural 1 açığıyla geri alındı (0050, 0064). Sütun adı yolu (ii: iki okumada aynı başlık, iii: sayfa devamı) ölçüldü: 109 satır, 5 belge; F1, S1/F2, F16, Q1'e etkisi yok; seçilmedi (ürün sahibi, 2026-12-09; [02](docs/02_calisma_kurallari.md), [0066](docs/kararlar/parcalama-ve-donusturme.md#karar-0066)).
+8. **Bağlamı sistem getirir.** "Bulunamadı" ya da yanlış satır görürsen önce modele giden parçaya bak; doğrulamaya kural ekleme. Açık iş, V2 dışı ([02](docs/02_calisma_kurallari.md), [0066](docs/kararlar/parcalama-ve-donusturme.md#karar-0066)).
 
 ## Oturum protokolü
 
