@@ -32,18 +32,7 @@ V2 (8–10 Aralık 2026), ürün sahibinin onayıyla 2026-12-10'da kapandı.
 - **Bilinen sınırlar (elle kapanıştan):** form satırları ürün adını taşımıyor (1, 12; kural 8); seçeneksiz netleştirme (4, 7); tolerans hücresinin belirsiz işareti doğru değeri gizliyor (3; 0065 küme 5); model alıntıyı koşudan koşuya farklı kesiyor (2, kararsız); çelişki notu İngilizce cevapta Türkçe (9) ([açık notlar](acik-notlar.md)).
 - **V2 dışı:** kural 8 form satırları, başlık onayı (B2), küme 2 ve 3, hakem yeniden denemesi ([açık notlar](acik-notlar.md), "V2 dışı").
 
-## V2 sırası
-
-V2 şu maddeler bitince kapanır (ürün sahibi, 2026-12-08; başlık onayı 2026-12-09'da ayrı madde oldu, aynı gün V2 dışına çıktı). Dördü de bitti:
-
-1. **Mac oturumu, bitti (2026-12-09):** hakemli taban 7 ve 11 kuruldu (40/40, 40/40); iki okuma denemesi iki incelemede kural 1 açığı verdi, geri alındı ([0063](kararlar/dogrulama.md#karar-0063), [0064](kararlar/parcalama-ve-donusturme.md#karar-0064)); yeniden işleme ve yeni Windows paketi yok; değerlendirmede yanlış gösterilen 0 ([0065](kararlar/olcum.md#karar-0065)).
-2. **33 V2 sorusunun hakemli yeniden ölçümü, bitti (2026-12-09):** doğru gösterilen 9 → 11, yanlış gösterilen 0 ([0065](kararlar/olcum.md#karar-0065)).
-3. **Başlık onayı (tek soru B2): V2 dışı** (ürün sahibi, 2026-12-09; [0065](kararlar/olcum.md#karar-0065), "Başlık onayı"). Yalnız B2 / Bold s.12'yi kapsar; 0042'nin okumadaki başlık yolunu kastedip kastetmediği açık.
-4. **Elle kapanış seti, bitti (2026-12-10, Windows):** yeni veriyle 8 soru soruldu: doğru 2, kararsız 1, gizli 3, bulunamadı 2, yanlış gösterilen 0, hakem süre aşımı 0; 5, 8, 10 ve 11 yeni veride ölçülmedi, ürün sahibi bu hâliyle kapattı; aynı günün ilk koşusu eski veriyle yapıldı, geçersiz ([açık notlar](acik-notlar.md), "Elle kapanış testi").
-
-- **Mac oturumundan sonraki ilk iş, bitti (2026-12-09):** doğrulamada kaybolan 10 vakanın tanısı; en büyük küme (alıntı şema sınırında kesik, 4 vaka) 0055 ile kapanmıştı; açık kalan altı kümenin beşi için ürün sahibi 2026-12-09'da karar verdi ("Karar bekleyenler", Kapanan). W'de alıntı metni yok, "iki koşu yan yana" ölçütü tutmadı ([0065](kararlar/olcum.md#karar-0065), "Tanı").
-- V2 listesinin kalanı (2–14) V2 dışı: [açık notlar](acik-notlar.md), "V2 dışı". Silinmedi.
-- Listenin 1. maddesi (anlam denetimi ve hakem) kapandı: hakem ölçüldü ve açıldı ([0057](kararlar/hakem.md#karar-0057)–[0061](kararlar/hakem.md#karar-0061), [0062](kararlar/olcum.md#karar-0062)); kalanı aşağıda izleme.
+V3: C1 (OCR belirsiz gizlemede hakem onaylı tablo kırpıntısı + satır yazısı; 9 soru, kabul ≥7/9, gösterilen yanlış 0) → ölçüm → gerekirse C2 kararı (satır bandı, yeniden işleme) → A ön ölçümü (F2, F16); B yok.
 
 ## İzleme
 
