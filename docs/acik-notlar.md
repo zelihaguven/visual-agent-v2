@@ -198,7 +198,7 @@ Karar bekleyenlerin listesi [00_durum.md](00_durum.md)'de. Bu bölümün 2026-12
 
 ## V2 dışı
 
-V2 listesinin, V2 bitiş çizgisine girmeyen maddeleri (ürün sahibi, 2026-12-08; bitiş çizgisi [00_durum.md](00_durum.md), "V2 sırası"). Silinmedi; buradan iş seçmek ekip onayı ister. Numaralar [V1 özeti](_archive/v1-ozet.md), "V2 listesi"; numarasız maddeler tanıdan ve başlık onayı kararından eklendi (2026-12-09).
+V2 listesinin, V2 bitiş çizgisine girmeyen maddeleri (ürün sahibi, 2026-12-08; bitiş çizgisi [00_durum.md](00_durum.md), V3 satırı). Silinmedi; buradan iş seçmek ekip onayı ister. Numaralar [V1 özeti](_archive/v1-ozet.md), "V2 listesi"; numarasız maddeler tanıdan ve başlık onayı kararından eklendi (2026-12-09).
 
 - 2: Kural 8'in kalanı. Form satırları iki kez denendi (2026-12-05 ve V2 adım 3), ikisi de geri alındı ([0050](kararlar/parcalama-ve-donusturme.md#karar-0050), [0064](kararlar/parcalama-ve-donusturme.md#karar-0064)); satırlara sütun adı ölçüldü, seçilmedi ([0066](kararlar/parcalama-ve-donusturme.md#karar-0066); ürün sahibi, 2026-12-09).
 - 3: Para birimi "$"ın okuyucu parçasında kalması; deneme geri alındı, yeniden deneme koşulu kararda ([0048](kararlar/parcalama-ve-donusturme.md#karar-0048)).

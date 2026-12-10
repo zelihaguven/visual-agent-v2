@@ -136,7 +136,7 @@ Hepsi `uv run python -m` ile çalışır.
 | `apps/web` | Web arayüzü |
 | `src/visual_agent` | Çekirdek paket; katman sınırları testle korunur |
 | `evals` | Test belgesi üretimi ve ölçüm |
-| `docs/00_durum.md` | Durumun tek yeri: sürüm, son ölçüm, V2 sırası, karar bekleyenler |
+| `docs/00_durum.md` | Durumun tek yeri: sürüm, son ölçüm, V3 satırı, karar bekleyenler |
 | `docs/01_aktif_gorev.md` | Sürmekte olan görev |
 | `docs/02_calisma_kurallari.md` | Değişmez kuralların tam metni ve çalışma kuralları |
 | `docs/kararlar/` | Alınan kararlar, konusuna göre; dizin `CONTEXT.md` |

@@ -261,8 +261,9 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
 ### Kapsam: ilk sürüm yalnız yazılı cevap verir; görsel gösterme ve şekil yorumlama yok
 - **Ne zaman:** Ekip kararı, 2026-11-12.
 - **Karar:**
-  - Görsel göstermek ve şekil yorumlamak ilk sürümün kapsamı dışında. Ürün hedefinde
-    ("gerektiğinde görsel gösterme") var, ama v2'de yok.
+  - Cevapta görsel yok. Tek istisna (V3 C1): OCR belirsiz diye gizlenen cümlede, hakem
+    onaylıysa kaynak tablonun kırpıntısı. Şekil yorumlamak kapsam dışında; ürün hedefinde
+    ("gerektiğinde görsel gösterme") var.
   - Pilottaki şekil açıklaması modeli taşınmadı; nedeni bilinmiyor (aşağıda).
   - Tasarım, pilot biriminin belgeleri görülünce sıfırdan yapılacak.
 - **Beklenen davranış:** Şekildeki bilgi sorulursa cevap "bulunamadı" olur ya da yalnız
