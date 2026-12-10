@@ -136,8 +136,6 @@ async def agreed_answer(
     approve: Approve | None = None,
 ) -> tuple[Answered | None, float]:
     """Aday belgeler aynı cevabı veriyorsa cevap ve ek isteğin maliyeti; vermiyorsa None."""
-    if len(documents) < 2:
-        return None, 0.0
     first = [hit for hit in hits if hit.chunk.doc_id == documents[0]]
     others = [[hit for hit in hits if hit.chunk.doc_id == doc] for doc in documents[1:]]
     messages = [

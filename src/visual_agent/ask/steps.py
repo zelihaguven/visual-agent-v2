@@ -572,9 +572,9 @@ def _relevant_documents(documents: Sequence[str], state: AskState, deps: AskDeps
 def _clarification(
     answer: ModelAnswer, documents: Sequence[str], state: AskState, deps: AskDeps
 ) -> Clarify:
-    """Aday belgeler düğme olur: en az iki belge ve kapsam kullanıcı tarafından seçilmemişse.
-    Üst sınır yok; aday sayısı zaten arama sonucu sayısıyla sınırlıdır."""
-    show_choices = len(documents) >= _MIN_CLARIFY_DOCUMENTS and not state.request.doc_ids
+    """Aday belgeler (en az iki; azı `_answer_without_asking`) düğme olur: kapsam kullanıcı
+    tarafından seçilmemişse. Üst sınır yok; aday sayısı arama sonucu sayısıyla sınırlıdır."""
+    show_choices = not state.request.doc_ids
     return Clarify(
         question=safe_clarify_question(
             answer.clarify.question if answer.clarify else "", state.question, state.language
@@ -641,6 +641,32 @@ async def _judged(
     return tuple(judged)
 
 
+async def _answer_without_asking(state: AskState, deps: AskDeps) -> AskState:
+    """Seçenekleri tek belgeye düşen netleştirme gösterilmez (düğmesi olmaz; kararlar 0070). Aynı
+    kaynaklarla, şemasında netleştirme türü olmayan istemciye bir kez daha sorulur; cevap
+    herkesinki gibi doğrulanır. Cevap gelmezse sonuç "bulunamadı"dır."""
+    if deps.answer_only_client is None:
+        return replace(state, result=NotFound())
+    messages = [
+        {"role": "system", "content": deps.system_prompt},
+        {"role": "user", "content": build_user_message(state.hits, state.question, state.language)},
+    ]
+    try:
+        stream = await deps.answer_only_client.stream(messages)
+    except ServiceUnavailable:
+        logger.warning("Netleştirme yerine cevap istenemedi; bulunamadı")
+        return replace(state, result=NotFound())
+    state = replace(
+        state,
+        cost_usd=state.cost_usd + stream.cost_usd,
+        raw_output=f"{state.raw_output}\n{stream.content}",
+    )
+    parsed = parse_answer(stream.content, stream.finish)
+    if stream.incomplete or isinstance(parsed, ParseFailure) or parsed.kind is AnswerKind.CLARIFY:
+        return replace(state, result=NotFound())
+    return await verify(replace(state, answer=parsed), deps)
+
+
 async def verify(state: AskState, deps: AskDeps) -> AskState:
     assert state.answer is not None
     answer = state.answer
@@ -658,6 +684,8 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
         documents = _relevant_documents(
             candidate_documents(state.hits, verification.clarify_options), state, deps
         )
+        if len(documents) < _MIN_CLARIFY_DOCUMENTS:
+            return await _answer_without_asking(state, deps)
         asked, previous = user_text(state)
         runs: list[JudgeRun] = []
 
