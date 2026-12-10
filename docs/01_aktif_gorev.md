@@ -1,6 +1,6 @@
 # Aktif görev: Elle kapanış seti (V2'nin son görevi)
 
-**Durum: onaylandı** (ürün sahibinin isteği ve onayı, 2026-12-09; [00](00_durum.md), "V2 sırası" 4; onay "Karar bekleyenler" 0). Sorular henüz sorulmadı; ürün sahibi daha sonra soracak. Yeni oturumda: ürün sahibi soruları sorduğunu söyleyince günlük M2768'den sonrası okunur (aradaki başka kayıtlar soru metniyle ayıklanır), sonuç aşağıdaki "Bitti ölçütü"ne göre yazılır.
+**Durum: sürüyor** (ürün sahibinin isteği ve onayı, 2026-12-09; [00](00_durum.md), "V2 sırası" 4). 2026-12-10'da Windows'ta `va-veri-20261205` verisiyle 1, 2, 3, 4, 6, 7, 9 ve 12 soruldu; sonuç [açık notlar](acik-notlar.md), "Elle kapanış testi", V2 sütununda (günlük 2697–2712, bu bilgisayarın). **Kalan:** 5, 8, 10 ve 11 yeni veriyle sorulur (günlük 2712'den sonrası okunur; 11'de uygulama çıktısında yükleme isteğinin 409 cevabı aranır), 7. sorunun ekran görüntüsü alınır; sonra kapanış özeti ürün sahibinin onayıyla 00'a yazılır ve bu dosya şablona döner. Aşağıdaki "M2768" başlangıcı Mac günlüğü içindir; Windows'ta geçerli değil.
 
 Durum değerleri: plan | onaylandı | sürüyor | bitti. Görev bitince sonucu [00_durum.md](00_durum.md)'ye tek satır geçer ve bu dosya en alttaki şablona döner.
 
