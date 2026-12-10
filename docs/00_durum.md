@@ -34,6 +34,8 @@ V2 (8–10 Aralık 2026), ürün sahibinin onayıyla 2026-12-10'da kapandı.
 
 V3: C1 (tablo kırpıntısı) denendi, ürün sahibi ekranda uygun bulmadı, birleştirilmedi; kod v3-c1 dalında kayıt olarak durur. Okuma (`v3-okuma`, 2026-12-10): veri satırında üçüncü okuma (Opus 5.5) iki incelemede kural 1 açığı verdi, geri alındı; başlık işareti ve şekilde varlık adımları düştü; kod ve kural sürümleri değişmedi, on koruma testi kaldı ([0067](kararlar/okuma-ocr.md#karar-0067)).
 
+Kural 1 metni değişti (2026-12-10, ürün sahibi: doğrulanamayan değer gizlenmez, uyarıyla gösterilir; [02](02_calisma_kurallari.md), kural 1); kod bugün doğrulanamayan değeri hâlâ gizliyor, uygulama V3 adım 3'te.
+
 ## İzleme
 
 - Hakem: günlükte "hakem: süre aşımı" ve "hakem: hata" sayısı (gizlenen doğru cümle; yeniden deneme yok, [0065](kararlar/olcum.md#karar-0065)); Azure ZDR ucu listeden düşerse uygulama soru cevaplamaz ([açık notlar](acik-notlar.md), "Gerçek belgelerde izlenecekler").

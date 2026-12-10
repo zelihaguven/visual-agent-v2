@@ -60,7 +60,7 @@ Evaluate every change across these five dimensions.
 
 Treat a violation of these as at least Required, and as Critical when it can show the user a wrong value:
 
-- **No wrong values:** could the change let an unverified number, unit or setting reach the user as verified?
+- **No wrong values (rule 1):** could the change show a number, unit or setting that is not written verbatim in its source (never allowed, not even with a warning), or let an unverified value reach the user without the warning, as if verified? A value that is in the source but could not be verified may be shown with a warning; a sentence the judge objects to is hidden.
 - **Domain-agnostic:** no rules special-cased to a specific document, question, product or model.
 - **No silent re-indexing / chunking change:** if the change requires re-processing documents, is that stated, and was it approved?
 - **Cloud:** only chunks go to the cloud, only to ZDR providers.
