@@ -21,7 +21,7 @@ Burada birer satır; tam metin [02](docs/02_calisma_kurallari.md), "Değişmez k
 5. **Maliyet / kalite dengesi.** Model değişikliği ölçümle gerekçelendirilir ([02](docs/02_calisma_kurallari.md)).
 6. **Uygulama boş açılmaz.** Örnek belgeler ve FastReact belgeleri yüklü kalır ([02](docs/02_calisma_kurallari.md)).
 7. **Gerçek belgeler repoya girmez.** Gerçek belgeler, okuma önbelleği, gizli setler ve veri paketleri repo dışında; depo herkese açık ([02](docs/02_calisma_kurallari.md)).
-8. **Bağlamı sistem getirir.** "Bulunamadı" ya da yanlış satır görürsen önce modele giden parçaya bak; doğrulamaya kural ekleme. Açık iş, V2 dışı: asıl engel form satırları, iki deneme geri alındı, sütun adı yolu seçilmedi ([02](docs/02_calisma_kurallari.md), [0066](docs/kararlar/parcalama-ve-donusturme.md#karar-0066)).
+8. **Bağlamı sistem getirir.** "Bulunamadı" ya da yanlış satır görürsen önce modele giden parçaya bak; doğrulamaya kural ekleme. Açık iş, V2 dışı ([02](docs/02_calisma_kurallari.md), [0066](docs/kararlar/parcalama-ve-donusturme.md#karar-0066)).
 
 ## Oturum protokolü
 
