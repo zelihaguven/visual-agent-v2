@@ -171,9 +171,9 @@ class OfflineMiss(httpx.ConnectError):
 
 JUDGE_LIMIT_SECONDS = 30.0
 """Ölçümde hakemin süre sınırı. Hakem cevabı da önbelleğe girer (anahtar istek gövdesi: model,
-istem, soru, cümle, kaynaklar); süresi aşan çağrı önbelleğe yazılmadığı için uygulamanın 2,5 sn
-sınırıyla yenileme koşusu ile önbellekten koşu ayrışırdı. Ölçüm hakemin kararını ölçer, süresini
-değil."""
+istem, soru, cümle, kaynaklar); süresi aşan çağrı önbelleğe yazılmadığı için uygulamanın sınırıyla
+(`settings.JUDGE_LIMIT_SECONDS`) yenileme koşusu ile önbellekten koşu ayrışırdı. Ölçüm hakemin
+kararını ölçer, süresini değil."""
 
 
 class JudgeNotCached(RuntimeError):

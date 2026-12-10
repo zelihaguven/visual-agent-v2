@@ -159,3 +159,36 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
 - Terra'nın Azure ZDR ucu listeden düşerse uygulama hiçbir soruyu cevaplamaz ("ZDR uç noktası yok"); kapatmak için `VA_JUDGE_MODEL` boş verilir.
 - Cevap seti ölçümleri (`evals.run_questions`, `evals.run_documents`) artık hakemle koşar: önbellekte hakem cevabı olmadığı için çevrimdışı koşuda cümleler "hakem: hata" ile gizlenir ve sorular ıska sayılır. Önbelleğin bir kez ücretli yenilenmesi ya da ölçümde hakemin kapatılması ekip kararı; bu turda yapılmadı (açık notlar).
 - Rozet medyanı kapalıya göre ≈1,3 sn uzun; cevap başına maliyet ≈3 kat (0,0003 → 0,0009 $).
+
+<a id="karar-0075"></a>
+
+### 0075: Hakemin süre sınırı 2,5 sn → 4 sn; süre aşımı ve hata yine gizler (2026-12-10, Mac, `v3-hakem-sure`; ürün sahibinin kararı, V3)
+
+**Değişen.** `settings.py` içinde `JUDGE_LIMIT_SECONDS` 2,5 → 4,0. Kod mantığı değişmedi; süre aşımı ve hata yine cümleyi gizler ([0061](#karar-0061) aynen).
+
+**Sorun (gerçek tanı).** Aynı gün Mac'ten yapılan iki 110 koşuluk ölçümde hakem süre aşımı 9 ve 22 çıktı; QM kayıplarının hepsi süre aşımıydı ([0074](netlestirme-ve-sohbet.md#karar-0074)).
+
+**Ölçüm (V3 test seti, 110 koşu, Mac, uygulama yolundan, günlük 3016–3125, bulut 0,1995 $; kayıt `~/Downloads/va-denetim/v3/olcum-20261210-hakem4/`).** "Önce" aynı gün Mac'teki 2,5 sn ölçümüdür (0074 yeniden ölçümü, günlük 2906–3015). O dalda `e03ea3b` de vardı; yalnız netleştirme sonrası ikinci çağrıyı değiştiriyor, oradaki altı QM kaybının hepsi ilk çağrıdandı.
+
+| | adım 5 (Windows, 2,5 sn) | önce (Mac, 2,5 sn) | sonra (Mac, 4 sn) |
+|---|---|---|---|
+| cevaba ulaşan (doğru ya da uyarılı) | 72 | 63 | 74 |
+| QM gösterilen | 27/28 | 22/28 | 26/28 |
+| uyarısız yanlış / uydurma | 0 / 0 | 0 / 0 | 0 / 0 |
+| hakem geçti / veto / süre aşımı | 99 / 9 / 2 | 84 / 8 / 22 | 104 / 8 / 4 |
+| hakem süresi p50 / p95 | 1,56 / 1,82 sn | 2,02 / 2,50 sn (2,5 sn'de kesik) | 2,03 / 3,26 sn |
+| ilk doğrulanmış cümle p50 / p95 | 4,12 / 5,37 sn | 5,11 / 7,05 sn | 5,24 / 9,87 sn |
+
+- **İki QM kaybı.**
+  - 5B2 hakemle ilgisiz: model alıntıda `″` yerine `''` yazdı, alıntı birebir tutmadı ("alıntı kaynakta birebir değil"), cümle hakeme gitmedi.
+  - 7A2: hakem 4 sn'yi de aştı.
+- **Süre aşımları ve bedeli.**
+  - 2,5–4 sn arasında biten 27 hakem çağrısı artık süre aşımı sayılmıyor.
+  - 4 sn'yi aşan 4 çağrı var (7A2, 12A2, 16A1, 17A1); bunlardan 7A2 ve 17A1 koşunun bütün cevabını gizledi.
+  - **Gecikme bedeli:** ilk doğrulanmış cümlenin p95 süresi 7,05 → 9,87 sn; p50 hemen hemen aynı (5,11 → 5,24 sn). Hakem yavaşladığında cümle artık gizlenmiyor, kullanıcı bekliyor.
+- **Şart ve karar (ürün sahibi).**
+  - Görevin şartı uydurma 0, uyarısız yanlış 0, cevaba ulaşan ≥ 72, QM ≥ 27/28 idi.
+  - QM 26/28 çıktı. QM ≥ 27 şartı Windows tabanından (adım 5) geliyor; karşılaştırma aynı makinede yapılır. Aynı gün Mac'te 2,5 sn ile 63 ve 22/28, 4 sn ile 74 ve 26/28 alındı; uyarısız yanlış ve uydurma 0.
+  - "Bir önceki ana daldan geri gitmez" tuttuğu için birleşti.
+- **Sonraki ölçümlerin tabanı:** bu ölçüm (cevaba ulaşan 74, QM 26/28).
+- **Bilinen yan etki:** hakem 4 sn'yi aşarsa yine gizler. Ölçümlerde ayrıca raporlanan "uygulamanın sınırını aşan hakem çağrısı" sayımı ([0062](olcum.md#karar-0062)) artık 4 sn için tutulur.
