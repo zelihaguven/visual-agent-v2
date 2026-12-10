@@ -573,7 +573,7 @@ def _relevant_documents(documents: Sequence[str], state: AskState, deps: AskDeps
 def _clarification(
     answer: ModelAnswer, documents: Sequence[str], state: AskState, deps: AskDeps
 ) -> Clarify:
-    """Aday belgeler (en az iki; azı `_answer_without_asking`) düğme olur: kapsam kullanıcı
+    """Aday belgeler (en az iki; azında yönlendirme) düğme olur: kapsam kullanıcı
     tarafından seçilmemişse. Üst sınır yok; aday sayısı arama sonucu sayısıyla sınırlıdır."""
     show_choices = not state.request.doc_ids
     return Clarify(
@@ -642,45 +642,6 @@ async def _judged(
     return tuple(judged)
 
 
-# İstem "değerler farklıysa sor" der, ikinci çağrının şeması sormaya izin vermez; talimatsız model
-# "bulunamadı" seçiyordu (V3 6i). İstem dosyası ve ilk çağrı değişmez.
-_NO_CLARIFY_NOTE = (
-    "<not>Bu çağrıda netleştirme sorulamaz. Değerler koşula göre (ürün, marka grubu, seviye, "
-    "sayfa) farklıysa her değeri kendi koşuluyla birlikte ayrı bir cümlede yaz. Kaynakta "
-    "olmayanı yazma.</not>"
-)
-
-
-async def _answer_without_asking(state: AskState, deps: AskDeps) -> AskState:
-    """Seçenekleri tek belgeye düşen netleştirme gösterilmez (düğmesi olmaz; kararlar 0070). Aynı
-    kaynaklarla, şemasında netleştirme türü olmayan istemciye bir kez daha sorulur; cevap
-    herkesinki gibi doğrulanır. Cevap çıkmazsa sonuç "bulunamadı" değil yönlendirmedir:
-    kullanıcı soruyu daraltıp yeniden sorar. Kullanıcının elle seçtiği tek belgede de böyledir."""
-    redirect = Redirect(question=localized(Message.REDIRECT, state.language))
-    if deps.answer_only_client is None:
-        return replace(state, result=redirect)
-    user = build_user_message(state.hits, state.question, state.language)
-    messages = [
-        {"role": "system", "content": deps.system_prompt},
-        {"role": "user", "content": f"{user}\n\n{_NO_CLARIFY_NOTE}"},
-    ]
-    try:
-        stream = await deps.answer_only_client.stream(messages)
-    except ServiceUnavailable:
-        logger.warning("Netleştirme yerine cevap istenemedi; yönlendirme")
-        return replace(state, result=redirect)
-    state = replace(
-        state,
-        cost_usd=state.cost_usd + stream.cost_usd,
-        raw_output=f"{state.raw_output}\n{stream.content}",
-    )
-    parsed = parse_answer(stream.content, stream.finish)
-    if stream.incomplete or isinstance(parsed, ParseFailure) or parsed.kind is AnswerKind.CLARIFY:
-        return replace(state, result=redirect)
-    final = await verify(replace(state, answer=parsed), deps)
-    return replace(final, result=redirect) if isinstance(final.result, NotFound) else final
-
-
 async def verify(state: AskState, deps: AskDeps) -> AskState:
     assert state.answer is not None
     answer = state.answer
@@ -699,7 +660,10 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
             candidate_documents(state.hits, verification.clarify_options), state, deps
         )
         if len(documents) < _MIN_CLARIFY_DOCUMENTS:
-            return await _answer_without_asking(state, deps)
+            # Tek belgede seçenek düğmesi olmaz: soru gösterilmez, yönlendirilir (0070).
+            return replace(
+                state, result=Redirect(question=localized(Message.REDIRECT, state.language))
+            )
         asked, previous = user_text(state)
         runs: list[JudgeRun] = []
 

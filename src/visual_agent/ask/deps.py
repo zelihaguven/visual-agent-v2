@@ -52,9 +52,6 @@ class AskDeps:
     answer_client: AnswerStreamer
     system_prompt: str
     translator: Translator | None = None
-    answer_only_client: AnswerStreamer | None = None
-    """Şemasında netleştirme türü olmayan cevap istemcisi: seçenekleri tek belgeye düşen
-    netleştirmede bir kez daha sorulur (kararlar 0070); yoksa o soru "bulunamadı" olur."""
     top_k: int = DEFAULT_TOP_K
     translation_limit_seconds: float = DEFAULT_TRANSLATION_LIMIT_SECONDS
     rewriter: Rewriter | None = None

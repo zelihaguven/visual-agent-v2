@@ -1,15 +1,12 @@
 """Soru hattının model istemcileri ve bağımlılıkları; uygulama ve ölçüm aynı yerden kurar."""
 
-from collections.abc import Mapping
 from dataclasses import replace
-from typing import Any
 
 import httpx
 
 from visual_agent.ask.deps import AskDeps, Retriever
 from visual_agent.catalog.identifiers import IdentifierIndex
 from visual_agent.catalog.memory import DocumentCatalog
-from visual_agent.domain.answer import AnswerKind
 from visual_agent.generation.helpers import (
     JsonModel,
     Judge,
@@ -66,13 +63,6 @@ def judge_for(
     return make_judge(client, load_judge_prompt(), limit_seconds)
 
 
-def without_clarify(schema: Mapping[str, Any]) -> dict[str, Any]:
-    """Cevap şemasının netleştirme türü olmayan hâli: model cevap verir ya da "bulunamadı" der."""
-    kinds = [kind.value for kind in AnswerKind if kind is not AnswerKind.CLARIFY]
-    properties = {k: v for k, v in schema["properties"].items() if k != AnswerKind.CLARIFY.value}
-    return {**schema, "properties": {**properties, "tur": {"type": "string", "enum": kinds}}}
-
-
 async def build_ask_deps(
     http: httpx.AsyncClient,
     settings: Settings,
@@ -100,12 +90,6 @@ async def build_ask_deps(
         runaway_whitespace_limit=settings.stream_runaway_limit,
     )
     answer = AnswerClient(http, base_url=url, api_key=api_key, options=options)
-    answer_only = AnswerClient(
-        http,
-        base_url=url,
-        api_key=api_key,
-        options=replace(options, schema=without_clarify(options.schema)),
-    )
     # Tek yardımcı model üç işi yapar: BM25 çevirisi, takip sorusunu tamamlama, niyet.
     helper = helper_model(http, settings, api_key, index)
     return AskDeps(
@@ -113,7 +97,6 @@ async def build_ask_deps(
         identifiers=identifiers,
         retriever=retriever,
         answer_client=answer,
-        answer_only_client=answer_only,
         system_prompt=load_answer_prompt(),
         translator=make_translator(*translation_rivals(helper)),
         rewriter=make_rewriter(helper),

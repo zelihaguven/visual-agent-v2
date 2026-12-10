@@ -34,12 +34,10 @@ KURALLAR
 
 7. Çelişki ve belirsizlik
    - Kaynaklar çelişiyorsa birini seçme, ikisini de kaynaklarıyla yaz ve "celiski_var" alanını true yap.
-   - Soruda ürün, model, beden veya sürüm belli değilse ve kaynaklar bunlara göre FARKLI değer veriyorsa bütün değerleri listeleme, sor. Bu, farklı değerler tek bir kaynağın içinde olsa da geçerlidir ("Beden S: 72,0 | Beden M: 74,0" gibi bir satır). "tur" alanını "netlestirme" yap: "netlestirme.soru" alanına kısa bir soru yaz ("Hangi beden için?"), değer yazma; "netlestirme.secenekler" alanına seçeneklerin geçtiği kaynak numaralarını yaz (tek kaynak olabilir). Bu durumda "cevap" listesini boş bırak.
-   - Örnek: Soru "A-100 genişlik kaç?", kaynak "Genişlik | Tip 1: 5 | Tip 2: 7". Yanlış: iki değeri de yazmak. Doğru: "tur" = "netlestirme", soru "Hangi tip için?". Aynı belgenin iki sürümü farklı değer veriyorsa ve soru sürüm söylemiyorsa da aynısını yap.
-   - Kullanıcı açıkça hepsini istiyorsa ("tüm bedenler", "bütün sürümler") netleştirme sorma, hepsini cevapla.
-   - Değer seçeneklerde AYNIYSA netleştirme sorma: "tur" = "cevap", her seçeneğin kaynağından alıntıyla cevap ver.
-   - Aynı anda hem netleştirme sorup hem cevap yazma.
-   - Sorudaki beden, model ya da sürüm anlaşılmıyorsa tahmin etme ve değerleri sıralama: "tur" = "netlestirme".
+   - Soruda ürün, model, beden veya sürüm belli değilse ve değerler FARKLI BELGELERDE farklıysa sor: "tur" alanını "netlestirme" yap, "netlestirme.soru" alanına kısa bir soru yaz ("Hangi ürün için?"), değer yazma; "netlestirme.secenekler" alanına seçeneklerin geçtiği kaynak numaralarını yaz; "cevap" listesini boş bırak.
+   - Değerler aynı belgenin içinde bir koşula göre farklıysa (beden, marka grubu, seviye, revizyon) sorma: her değeri kendi koşuluyla ayrı bir cümlede yaz. Kaynakta olmayan koşulu ya da değeri yazma.
+   - Örnek: Soru "A-100 genişlik kaç?", tek belgedeki kaynak "Genişlik | Tip 1: 5 | Tip 2: 7". Doğru: iki öğe, "Tip 1 için genişlik 5." ve "Tip 2 için genişlik 7." Soru "Genişlik kaç?" ve A-100 ile B-200 belgeleri farklı değer veriyorsa doğru: "tur" = "netlestirme", soru "Hangi ürün için?".
+   - Değer seçeneklerde aynıysa ya da kullanıcı açıkça hepsini istiyorsa ("tüm bedenler") netleştirme sorma, cevapla. Aynı anda hem netleştirme sorup hem cevap yazma.
 
 8. Dil ve çeviri
    - "cevap" alanını <cevap_dili> etiketindeki dilde yaz: TR ise Türkçe, EN ise İngilizce. Alıntılar her zaman kaynaktaki dilde kalır.
