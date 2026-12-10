@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from collections import Counter
 from collections.abc import Iterable
 
 from markdown_it import MarkdownIt
@@ -249,10 +250,42 @@ def model_numbers(text: str) -> set[str]:
 
 def numbers_in(text: str) -> set[str]:
     """Değer sayıları: atıf, liste numarası ve kod içindeki rakamlar hariç."""
+    return {
+        canonical_number(match.group(0)) for match in _SIGNED_NUMBER_RE.finditer(_value_text(text))
+    }
+
+
+def _value_text(text: str) -> str:
     cleaned = strip_citations(_LINE_BREAK_RE.sub("\n", canon_chars(text)))
     cleaned = _LEADING_DECIMAL_RE.sub(r"0.\1", cleaned)
-    cleaned = _LETTER_PREFIXED_CODE_RE.sub(" ", _LIST_MARK_RE.sub("", cleaned))
-    return {canonical_number(match.group(0)) for match in _SIGNED_NUMBER_RE.finditer(cleaned)}
+    return _LETTER_PREFIXED_CODE_RE.sub(" ", _LIST_MARK_RE.sub("", cleaned))
+
+
+# Kesir ("1/4") ve boşlukla yazılmış karma kesir ("12 1/4") tek değerdir. Tarih ("12/08"), beş
+# ve daha çok haneli kod ("1361426 1/2 Zip") ve bileşik kesir ("3/2") kesir sayılmaz.
+_WHOLE_VALUE_RE = re.compile(
+    rf"(?<![\w.,/])(?:(\d{{1,4}}) )?([1-9]\d*)/([1-9]\d*)(?![\w/]|[.,]\d)|{NUMBER}"
+)
+_PLUS_MINUS_RE = re.compile(rf"±\s*({NUMBER})")
+
+
+def whole_values(text: str) -> tuple[Counter[str], set[str]]:
+    """(bütün değerlerin sayımı, kesirlerin parçaları). İşaret sayılmaz: "-1 1/4" ile "1 1/4"
+    aynı bütündür. `numbers_in`in okuması değişmez (0056); bu yalnız ek denetim içindir."""
+    whole: Counter[str] = Counter()
+    pieces: set[str] = set()
+    for match in _WHOLE_VALUE_RE.finditer(_value_text(text)):
+        head, top, bottom = match.groups()
+        if top is None or int(top) >= int(bottom):
+            whole.update(canonical_number(n) for n in re.findall(NUMBER, match.group(0)))
+            continue
+        whole[match.group(0)] += 1
+        pieces |= {top, bottom} | ({head, f"{top}/{bottom}"} if head else set())
+    return whole, pieces
+
+
+def plus_minus_numbers(text: str) -> set[str]:
+    return {canonical_number(n) for n in _PLUS_MINUS_RE.findall(canon_chars(text))}
 
 
 def list_marks(text: str) -> set[tuple[str, str]]:

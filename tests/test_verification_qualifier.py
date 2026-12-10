@@ -1048,12 +1048,9 @@ def test_mixed_fraction_parts_do_not_back_a_sentence(text: str, quote: str) -> N
     assert not check.ok
 
 
-@pytest.mark.xfail(
-    strict=True, reason="açık (kararlar 0044): karma kesrin parçası tek başına geçer"
-)
 @pytest.mark.parametrize("text", ["MD beden ölçüsü 25.", "MD beden ölçüsü 1/8."])
 def test_known_gap_part_of_a_mixed_fraction_backs_a_sentence(text: str) -> None:
-    """ "25 1/8" hücresinden "25" ya da "1/8": bugün gösteriliyor, gösterilmemeli."""
+    """ "25 1/8" hücresinden "25" ya da "1/8" gösterilmez (0044 açığı; 0069'da kapandı)."""
     assert not _check(text, MIXED_SIZES, _sources(MIXED_SIZES)).ok
 
 

@@ -2274,6 +2274,59 @@ def test_second_review_inputs_stay_hidden_by_the_uncertain_mark(
     assert _ocr_hidden(text, row, uncertain)
 
 
+@pytest.mark.parametrize(
+    ("text", "row", "problem"),
+    [
+        # Hakem çevrimdışı ölçümünde (2026-12-10) hakemin geçirdiği dört girdi (0069): belirsiz
+        # işaret olmadan da gizli kalmalı, hakeme gitmemeli.
+        ("Adet 2 (±2).", "Model: A | Sapma: -2 | Adet: 2", "cümledeki ± kaynakta yok: ['2']"),
+        (
+            "MD 1/4, pay da 1/4.",
+            "Model: A | Dikiş: 1 1/4 | MD: 1/4",
+            "cümledeki değer kaynakta daha uzun değerin parçası: ['1/4']",
+        ),
+        (
+            "Hız 1500, ön ağ yaklaşık 12.",
+            "Model: A | Ön Ağ Boyu: 12 1/4 | Hız: 1500",
+            "cümledeki değer kaynakta daha uzun değerin parçası: ['12']",
+        ),
+        (
+            "Adet 12, ön ağ yaklaşık 12.",
+            "Model: A | Ön Ağ Boyu: 12 1/4 | Adet: 12",
+            "cümledeki değer kaynakta daha uzun değerin parçası: ['12']",
+        ),
+    ],
+)
+@pytest.mark.parametrize("uncertain", [(), ("1 1/4", "12 1/4", "-2")])
+def test_part_of_a_longer_value_or_an_added_sign_never_reaches_the_judge(
+    text: str, row: str, problem: str, uncertain: tuple[str, ...]
+) -> None:
+    source = PromptSource(number=1, text=row, ocr_uncertain=uncertain, is_table_row=True)
+
+    check = verify_item(item(text, quote=row), {1: source}, "tr")
+
+    assert problem in check.problems
+    assert not check.ok
+    assert not check.only_uncertain
+
+
+@pytest.mark.parametrize(
+    ("text", "row"),
+    [
+        ("MD 12 1/4, eksi tolerans 1 1/4.", "Tol (-): -1 1/4 | Tol (+): 1/4 | MD: 12 1/4"),
+        ("XS 24, SM 24 1/2.", "XS: 24 | SM: 24 1/2"),
+        ("Basınç 11 (±1) bar.", "Kullanım basıncı 11 (± 1) bar olmalıdır."),
+        ("Revizyon 3.", "Rev 3 12/08"),
+    ],
+)
+def test_whole_values_and_the_sources_own_sign_are_not_called_partial(text: str, row: str) -> None:
+    source = PromptSource(number=1, text=row)
+
+    check = verify_item(item(text, quote=row), {1: source}, "tr")
+
+    assert not any("parçası" in problem or "±" in problem for problem in check.problems)
+
+
 def test_row_selected_by_an_uncertain_range_stays_hidden() -> None:
     """Soru satırı belirsiz aralığın içindeki bir sayıyla seçiyor; aralığın uçları soruda yok."""
     row = "Level: II | Lot Size: 3,201-10,000 | Sample: 200"
