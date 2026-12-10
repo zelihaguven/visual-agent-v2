@@ -429,6 +429,21 @@ Mutasyon testinde bulunan açık 4, 5, 6 ve 8 kapandı. Hepsi mevcut alıntı de
 - **Kapanan açık:** [0044](surec-ve-turlar.md#karar-0044)'teki "karma kesrin parçası tek başına geçer" açığı kapandı; `test_known_gap_part_of_a_mixed_fraction_backs_a_sentence` (2 girdi) beklenmedik geçti, xfail işareti kaldırıldı (testin gövdesi aynı).
 - **Kabul:** 84 girdi yalnız doğrulayıcıyla: hedef dört girdi (#39, #45, #47, #48) belirsiz işaret olmadan da gizli. Ayrıca #13 ("tolerans -1", kaynak -1 1/4) ve #25 ("(±1 1/4)", kaynak -1 1/4 ve +1/4) aynı iki kuralla gizlendi; ikisi de yanlış cümle, hakem de veto etmişti. Öbür 78 girdinin sorun listesi aynı. Günlük tekrarı (598 cevap, 739 cümle): gösterilen 568 → 568, tek sorunu belirsiz okuma olan 60 → 60, yeni gizlenen 0; bir gizli cümleye (2263) ikinci gerekçe eklendi. Adım 4'ün 21 uyarılı cümlesinin sorun listesi aynı.
 - **Koruma testleri:** dört hedef girdi, işaretli ve işaretsiz (8 vaka); yanlış gizlememesi gereken dört yazım (bütün karma kesir, kaynağın kendi ±'si, tarih).
-- **İnceleme (code-reviewer, tek tur):** değişikliğin açtığı kural 1 açığı 0 (denetim yalnız sorun ekler; `numbers_in` aynı). Ana dalda da gösterilen ve bu denetimin kapatmadığı yollar bulundu, düzeltilmedi ([0053](surec-ve-turlar.md#karar-0053); [açık notlar](../acik-notlar.md)): (1) alıntı değerin ortasında kesilirse (`Ön Ağ Boyu: 12`, kaynak 12 1/4) dayanakta kesir görünmez, "12" geçer; (2) aynı satır iki kez ya da örtüşen iki alıntıyla verilirse bütün değer sayımı şişer, "Adet 12, ön ağ yaklaşık 12." geçer; (3) kesre bitişik harf ("12 1/4in", "12 1/4x8 1/2"), çift boşluk ya da sekme, "12 (1/4)" kesir sayılmaz; (4) "(+/-2)" ± sayılmaz; (5) ters yön: `Adet: 12 | Tol: 1/4` ile "12 1/4" geçer.
-- **Bilinen sınırlar:** parçalı ya da bitişik yazım ("12-1/4", "12¼") ve yazıyla sayı ("on iki") bu denetimin dışında; "+N" işareti denetlenmez (`Tol (+): 1/4` ile "+1/4" doğru cümledir). Yanlış gizleme (günlük tekrarında görülmedi, kurgu): kaynak toleransı ± yazmadan ("Tolerans: 0,5"), başlıkta (`Tol (±): 1/4`) ya da "+/-" ile veriyorsa "±" diyen doğru cümle; payı paydasından küçük her `a/b` kesir sayıldığı için `Rev: 2/5` ile "Revizyon 2.", `Tarih: 5/12` ile "5 Aralık"; "Vida 5 1/4 inç" ile "Adet 5."; "Tol 1/4; yani artı 1/4." gibi yineleme.
+- **İnceleme (code-reviewer, tek tur):** değişikliğin açtığı kural 1 açığı 0 (denetim yalnız sorun ekler; `numbers_in` aynı). Ana dalda da gösterilen ve bu denetimin kapatmadığı beş yol bulundu; değişiklik onları genişletmedi, geri alma yok ([0053](surec-ve-turlar.md#karar-0053); ürün sahibi kararı, 2026-12-10). Yollar aşağıda (a–e).
+- **Bilinen sınırlar, kapanmayan yollar (ana dalda da açık; [açık notlar](../acik-notlar.md)):**
+    - (a) Kesik alıntı: alıntı değerin ortasında biterse (`Ön Ağ Boyu: 12`, kaynak "12 1/4") dayanakta kesir görünmez, "12" geçer.
+    - (b) Yinelenen alıntı: aynı satır iki kez ya da örtüşen iki alıntıyla verilirse bütün değer sayımı şişer; "Adet 12, ön ağ yaklaşık 12." geçer (tek alıntıyla gizli).
+    - (c) Kesir sayılmayan yazımlar: kesre bitişik harf ("12 1/4in", "12 1/4x8 1/2"), çift boşluk ya da sekme ("12  1/4"), ayraç ya da satır sonu ("12 (1/4)", "12<br>1/4"), tireli ve bitişik yazım ("12-1/4", "12¼").
+    - (d) "±" yerine "+/-": cümlede "(+/-2)", kaynakta `Sapma: -2` iken geçer; denetim yalnız "±" karakterine bakar.
+    - (e) Ters yön: cümledeki karma kesir dayanakta bütün olarak aranmaz; `Adet: 12 | Tol: 1/4` ile "Ön ağ 12 1/4.", `Adet: 1 | Kat: 4` ile "Tol 1/4." geçer.
+    - Ayrıca: yazıyla sayı ("on iki") bu denetimin dışında; "+N" işareti denetlenmez (`Tol (+): 1/4` ile "+1/4" doğru cümledir).
+- **Bilinen sınırlar, olası yanlış gizlemeler (doğru cümle gizlenir; günlük tekrarında görülmedi, kurgu):**
+    - Kaynak toleransı ± yazmadan veriyor: `Tolerans: 0,5` ile "±0,5".
+    - ± yalnız sütun başlığında: `Tol (±): 1/4` ile "Tolerans ±1/4."
+    - Kaynak "+/-" yazıyor: "11 +/- 1 bar" ile "11 ±1 bar".
+    - Payı paydasından küçük her `a/b` kesir sayılır: `Rev: 2/5` ile "Revizyon 2."; `Tarih: 5/12` ile "5 Aralık"; "oranı 1/3" ile "1'e 3".
+    - Boşlukla ayrılmış değerler: "Vida 5 1/4 inç" ile "Adet 5."
+    - Cümle tireli yazıyor: kaynak "12 1/4", cümle "MD 12-1/4."
+    - Yineleme: "Tol 1/4; yani artı 1/4." (dayanakta bir bütün "1/4", bir de parça olarak).
+    - Alıntıda beden adı yokken cümlede "3XL" ve dayanakta "3/4" (günlük 2263; cümle başka gerekçeyle de gizli).
 - Yeniden işleme, yeniden okuma yok; istem değişmedi.
