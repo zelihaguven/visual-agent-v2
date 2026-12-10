@@ -82,7 +82,7 @@ Repo sade kalmalı. Daha önce "overengineered" bulundu; bunu tekrarlama.
 
 **Önce ekibe sor:**
 - Yeniden okuma, oturumda ikinci bir yeniden işleme, parça boyutu / bölme mantığı değişikliği
-- Gizlemeyi azaltan her değişiklik (kural 1)
+- Doğrulanamayan değeri uyarısız gösteren ya da kaynakta yazmayan değeri gösterebilen her değişiklik, uyarıyı kaldırmak dahil (kural 1)
 - Yeni model, yeni bağımlılık, reranker gibi yeni bileşenler
 - Cevap modelinin istemindeki (prompt) değişiklikler
 - Para veya sunucu gerektiren her şey
