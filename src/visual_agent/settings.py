@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     # saklanır: aynı kırpıntı yeniden işlemede ikinci kez ödenmez.
     reader_model: str = "qwen/qwen3-vl-30b-a3b-instruct"
     reader_figure_check_model: str = "google/gemma-4-26b-a4b-it"
+    # Veri satırında üçüncü okuma (0067): yalnız bu sağlayıcıların ZDR uçları. Model boşsa
+    # bu okuma yapılmaz, hücreler bugünkü gibi işaretli kalır.
+    reader_third_model: str = "anthropic/claude-opus-5.5"
+    reader_third_providers: tuple[str, ...] = ("amazon-bedrock", "google-vertex")
     reader_cache_directory: str = "data/okuma-onbellegi"
     openrouter_api_key: SecretStr | None = None
     openrouter_url: AnyHttpUrl = AnyHttpUrl("https://openrouter.ai/api/v1")

@@ -17,6 +17,8 @@ from visual_agent.domain.document import Box, SourceLocation
 from visual_agent.ingest.elements import Element, ElementKind, carries_value
 from visual_agent.ingest.external import ExternalTools, locate_tools, tesseract_text
 from visual_agent.ingest.page_reader import (
+    CELLS_MAX_TOKENS,
+    CELLS_PROMPT,
     CHECK_MAX_TOKENS,
     CHECK_PROMPT,
     FIGURE_MAX_TOKENS,
@@ -25,6 +27,7 @@ from visual_agent.ingest.page_reader import (
     CloudReaders,
     ReadPage,
     SecondReader,
+    cell_answers,
     cloud_reader,
     figure_parts,
     is_ocr_layer,
@@ -224,6 +227,16 @@ def _cloud_readers(cloud: CloudConfig | None) -> CloudReaders | None:
             cloud, cloud.figure_check_model, FIGURE_PROMPT, FIGURE_MAX_TOKENS
         ),
         third=cloud_reader(cloud, cloud.figure_check_model, CHECK_PROMPT, CHECK_MAX_TOKENS),
+        cells=cloud_reader(
+            cloud,
+            cloud.third_model,
+            CELLS_PROMPT,
+            CELLS_MAX_TOKENS,
+            accept=lambda content: cell_answers(content) is not None,
+            providers=cloud.third_providers,
+        )
+        if cloud.third_model
+        else None,
     )
 
 

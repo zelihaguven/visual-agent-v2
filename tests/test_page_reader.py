@@ -2853,3 +2853,265 @@ def test_side_by_side_tables_read_block_by_block_bind_no_value_to_a_neighbour_la
 
     # Sağdaki tablonun etiketleri hiçbir satırda "etiket:" biçiminde geçmez.
     assert not any(label in text for text in texts for label in ("Pack:", "Qty:", "Price:"))
+
+
+# --- Veri satırında üçüncü okuma (V3, 2026-12-10, `v3-okuma`, 0067): Paddle ile Qwen'in hizalı
+# veri satırında anlaşamadığı hücreler tek istekte satır kodu ve sütun adıyla sorulur; üç
+# okumanın ikisi aynıysa işaret konmaz. Aşağıdaki 19 hücre o günkü ölçümün hücreleridir (sahte
+# cevaplarla). ---
+
+_SIZES = ["XS", "SM", "MD", "LG", "XL", "XXL", "3XL", "4XL", "5XL"]
+_POM_HEAD = ["Sort Order", "Dim", "Description", "Tol (-)", "Tol (+)"]
+# (belge, satır kodu, okuyucunun satırı, ikinci okumanın satırı): 18 veri hücresi.
+_DISPUTED_ROWS = [
+    (
+        "6026417 s.11",
+        "RS005",
+        ["2300", "RS005", "Front Rise", "-1 1/4", "1/4", *["12 1/4"] * 9],
+        ["2300", "RS005", "Front Rise", "-1/4", "1/4", *["12 1/4"] * 9],
+    ),
+    (
+        "6026417 s.11",
+        "IO055",
+        ["2340", "IO055", "Inseam - Shorts", "-1 1/4", "1/4", *["7"] * 9],
+        ["2340", "IO055", "Inseam - Shorts", "-1/4", "1/4", *["7"] * 9],
+    ),
+    (
+        "6026417 s.11",
+        "WA025",
+        ["2035", "WA025", "Waist Width at Edge - Relaxed", "-3 1/8", "3/8", *["18 1/2"] * 9],
+        ["2035", "WA025", "Waist Width at Edge - Relaxed", "-3/8", "3/8", *["18 1/2"] * 9],
+    ),
+    (
+        "6026417 s.11",
+        "LG130",
+        ["2230", "LG130", "Leg Opening at Edge", "-1 1/4", "1/4", *["11 3/4"] * 9],
+        ["2230", "LG130", "Leg Opening at Edge", "-1/4", "1/4", *["11 3/4"] * 9],
+    ),
+    (
+        "6026417 s.11",
+        "DE141",
+        ["2260", "DE141", "Bottom Hem Height (Bottoms)", "-1 1/8", "1/8", *["3 3/4"] * 9],
+        ["2260", "DE141", "Bottom Hem Height (Bottoms)", "-1/8", "1/8", *["3/4"] * 9],
+    ),
+    (
+        "6013448 s.24",
+        "BW005",
+        ["435", "BW005", "Chest Width 1 below Armhole", "-1 1/2", "1/2", *["25"] * 9],
+        ["435", "BW005", "Chest Width 1 below Armhole", "-1/2", "1/2", *["25"] * 9],
+    ),
+    (
+        "6026411 s.16",
+        "BL005",
+        ["5", "BL005", "Front Length from HPS", "-3 1/8", "3/8", "-1 1/2", "-1 1/2", *["5/8"] * 7],
+        ["5", "BL005", "Front Length from HPS", "-3/8", "3/8", "-1/2", "-1/2", *["5/8"] * 7],
+    ),
+]
+
+
+def _disputed(primary: list[str], second: list[str]) -> list[int]:
+    return [column for column, (a, b) in enumerate(zip(primary, second, strict=True)) if a != b]
+
+
+def _asked(reply: dict[str, str] | None, asks: list[str]) -> Any:
+    def ask(cells: str) -> str:
+        asks.append(cells)
+        if reply is None:
+            raise page_reader.CloudUnavailable("yok")
+        return json.dumps(reply)
+
+    return ask
+
+
+def test_the_measured_cells_are_eighteen() -> None:
+    assert sum(len(_disputed(primary, second)) for _, _, primary, second in _DISPUTED_ROWS) == 18
+
+
+@pytest.mark.parametrize(
+    ("code", "primary", "second"),
+    [row[1:] for row in _DISPUTED_ROWS],
+    ids=[f"{row[0]} {row[1]}" for row in _DISPUTED_ROWS],
+)
+def test_a_disputed_data_cell_takes_the_value_two_of_three_readings_agree_on(
+    code: str, primary: list[str], second: list[str]
+) -> None:
+    head = [*_POM_HEAD, *_SIZES]
+    table = _html([head, primary])
+    other = [list(head), list(second)]
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), other)
+    columns = _disputed(primary, second)
+    assert marks  # bugün satır işaretli
+    asks: list[str] = []
+    # Üçüncü okuma görüntüdeki değeri verir; ölçümde 18 hücrenin 18'inde ikinci okumayla aynıydı.
+    reply = {str(number): second[column] for number, column in enumerate(columns, start=1)}
+
+    fixed = page_reader._third_reading(table, other, marks, None, _asked(reply, asks))
+
+    assert len(asks) == 1  # tablo başına tek istek
+    for number, column in enumerate(columns, start=1):
+        assert f'{number}. satır "{code}", sütun "{head[column]}"' in asks[0]
+    assert fixed is not None
+    assert page_reader.html_rows(fixed)[1] == second
+    assert page_reader.row_mismatches(page_reader.html_rows(fixed), other) == {}
+
+
+def test_the_bottom_hem_height_row_reads_three_quarters_on_the_page(tmp_path: Path) -> None:
+    # F7: okuyucu "¾"ü "3 3/4" okuyordu; satır "3/4" ile ve işaretsiz yazılır.
+    head = [*_POM_HEAD, *_SIZES]
+    _, _, primary, second = _DISPUTED_ROWS[4]
+    qwen = "\n".join(" | ".join(row) for row in (head, second))
+    columns = _disputed(primary, second)
+    reply = json.dumps({str(number): second[c] for number, c in enumerate(columns, 1)})
+    cloud = page_reader.CloudReaders(
+        lambda _: qwen, _unavailable, _unavailable, None, lambda _image, _cells: reply
+    )
+
+    elements = _read(tmp_path, _paddle_table([head, primary]), lambda _: "", cloud)
+
+    [row] = [element for element in elements if "DE141" in element.text]
+    assert "MD: 3/4" in row.text and "3 3/4" not in row.text
+    assert row.ocr_uncertain == ()
+
+
+@pytest.mark.parametrize(
+    ("third", "shown", "hidden"),
+    [
+        ("12", "12", False),  # okuyucuyla aynı: hücre kalır, işaret kalkar
+        ("13", "13", False),  # ikinci okumayla aynı: hücre ikinci okumanın değerini alır
+        ("18", "12", True),  # üçü de farklı: çoğunluk yok
+        ("", "12", True),  # hücre okunamadı
+        (None, "12", True),  # üçüncü okuma alınamadı
+    ],
+    ids=["okuyucuyla", "ikinciyle", "ucu-farkli", "bos", "alinamadi"],
+)
+def test_without_a_majority_the_cell_stays_marked(
+    third: str | None, shown: str, hidden: bool
+) -> None:
+    table = _html([["POM", "MD", "LG"], ["Waist", "12", "40"]])
+    other = [["POM", "MD", "LG"], ["Waist", "13", "40"]]
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), other)
+    reply = None if third is None else {"1": third}
+
+    fixed = page_reader._third_reading(table, other, marks, None, _asked(reply, []))
+
+    rows = page_reader.html_rows(fixed or table)
+    assert rows[1][1] == shown
+    assert bool(page_reader.row_mismatches(rows, other)) is hidden
+    assert (fixed is None) is hidden
+
+
+def test_a_sign_or_a_joined_fraction_is_not_a_majority() -> None:
+    # Kesirdeki korumalar burada da geçerli: eksi işareti birebir, "1 1/2" ile "11/2" ayrı.
+    table = _html([["POM", "Tol (-)", "MD"], ["Waist", "-3 1/8", "1 1/2"]])
+    other = [["POM", "Tol (-)", "MD"], ["Waist", "-3/8", "11/2"]]
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), other)
+
+    fixed = page_reader._third_reading(
+        table, other, marks, None, _asked({"1": "3/8", "2": "1 1/2"}, [])
+    )
+
+    # "3/8" hiçbiriyle aynı değil; "1 1/2" okuyucuyla aynı (ikinci okumanın "11/2"si değil).
+    assert fixed == table
+    assert page_reader.row_mismatches(page_reader.html_rows(table), other) == {1: ["-3", "1/8"]}
+
+
+@pytest.mark.parametrize(
+    ("rows", "second"),
+    [
+        # 19. hücre (RL s.76): uyuşmayan hücre başlık satırında; başlık sorulmaz.
+        (
+            [["Lot Size", "AQL1.0 Acc", "Rej"], ["2-8", "0", "1"]],
+            [["Lot Size", "AQL 2.5 Acc", "Rej"], ["2-8", "0", "1"]],
+        ),
+        # Çok katlı başlığın alt katı veri satırı değildir.
+        (
+            [["Lot Size", "Level I", "Level II"], ["", "Acc 1", "Rej"], ["2-8", "0", "1"]],
+            [["Lot Size", "Level I", "Level II"], ["", "Acc 2", "Rej"], ["2-8", "0", "1"]],
+        ),
+        # Sütun adında iki okuma anlaşmıyor: veri hücresi de sorulmaz.
+        (
+            [["POM", "MD 1", "LG"], ["Waist", "12", "40"]],
+            [["POM", "MD 2", "LG"], ["Waist", "13", "40"]],
+        ),
+        # Başlıksız tablo (form): sütun adı yok.
+        (
+            [["Style", "6013448", "Season", "FW27"], ["Waist", "12", "Hip", "40"]],
+            [["Style", "6013448", "Season", "FW27"], ["Waist", "13", "Hip", "40"]],
+        ),
+        # Etiketi tekrar eden satır eşinden emin değil.
+        (
+            [["POM", "MD"], ["SL095", "12"], ["SL095", "14"]],
+            [["POM", "MD"], ["SL095", "13"], ["SL095", "14"]],
+        ),
+    ],
+    ids=["baslik-hucresi", "alt-kat", "sutun-adi-onaysiz", "form", "ayni-etiket"],
+)
+def test_header_cells_and_unsure_rows_are_not_asked(
+    rows: list[list[str]], second: list[list[str]]
+) -> None:
+    table = _html(rows)
+    marks = page_reader.row_mismatches(page_reader.html_rows(table), second)
+    asks: list[str] = []
+
+    fixed = page_reader._third_reading(table, second, marks, None, _asked({"1": "13"}, asks))
+
+    assert (fixed, asks) == (None, [])
+    assert marks
+
+
+def test_the_third_reader_is_asked_only_at_its_zero_retention_providers(tmp_path: Path) -> None:
+    from visual_agent.ingest import tools
+
+    opus = "anthropic/claude-opus-5.5"
+    bodies: list[dict[str, Any]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/endpoints/zdr"):
+            tags = ("amazon-bedrock", "google-vertex/global", "anthropic")
+            entries = [{"model_id": opus, "tag": tag, "safety_retention": False} for tag in tags]
+            return httpx.Response(200, json={"data": entries})
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"1": "13"}'}}]})
+
+    config = page_reader.CloudConfig(
+        base_url="https://openrouter.test/api/v1",
+        api_key="test",
+        cache=tmp_path,
+        reader_model=QWEN,
+        figure_check_model=GEMMA,
+        third_model=opus,
+        third_providers=("amazon-bedrock", "google-vertex"),
+        transport=httpx.MockTransport(handle),
+    )
+    readers = tools._cloud_readers(config)
+    assert readers is not None and readers.cells is not None
+    cells = readers.cells
+    image = Image.new("RGB", (40, 20), "white")
+
+    first = cells(image, '\n1. satır "Waist", sütun "MD"')
+    again = cells(image, '\n1. satır "Waist", sütun "MD"')
+    other = cells(image, '\n1. satır "Hip", sütun "MD"')
+
+    assert (first, again, other) == ('{"1": "13"}',) * 3
+    assert len(bodies) == 2  # aynı tablo ve aynı hücreler ikinci kez ödenmez
+    body = bodies[0]
+    assert body["model"] == opus
+    assert body["provider"]["only"] == ["amazon-bedrock", "google-vertex"]
+    assert body["provider"]["zdr"] is True
+    assert "cache_control" not in json.dumps(body)  # istem önbelleği yok
+    text = body["messages"][0]["content"][0]["text"]
+    assert text == page_reader.CELLS_PROMPT + '\n1. satır "Waist", sütun "MD"'
+
+
+def test_without_a_zero_retention_provider_the_third_reading_is_unavailable(
+    tmp_path: Path,
+) -> None:
+    server = _OpenRouter('{"1": "13"}')  # dizinde yalnız Qwen ve Gemma'nın sağlayıcısı var
+    config = server.config(tmp_path)
+    cells = page_reader.cloud_reader(
+        config, "anthropic/claude-opus-5.5", page_reader.CELLS_PROMPT, 100, providers=("x",)
+    )
+
+    with pytest.raises(page_reader.CloudUnavailable):
+        cells(Image.new("RGB", (40, 20), "white"), "\n1.")
+    assert server.bodies == []

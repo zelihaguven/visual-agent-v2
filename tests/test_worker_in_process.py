@@ -133,3 +133,18 @@ def test_cloud_reading_uses_the_configured_models() -> None:
     assert (config.reader_model, config.figure_check_model) == ("qwen/x", "google/y")
     assert cloud_config(Settings(_env_file=None, openrouter_api_key=None)) is None
     assert cloud_config(Settings(_env_file=None, openrouter_api_key="  ")) is None
+
+
+def test_cloud_reading_carries_the_third_reader_and_its_providers() -> None:
+    from apps.worker.run import cloud_config
+    from visual_agent.settings import Settings
+
+    default = cloud_config(Settings(_env_file=None, openrouter_api_key="anahtar"))
+    off = cloud_config(
+        Settings(_env_file=None, openrouter_api_key="anahtar", reader_third_model=" ")
+    )
+
+    assert default is not None and off is not None
+    assert default.third_model == "anthropic/claude-opus-5.5"
+    assert default.third_providers == ("amazon-bedrock", "google-vertex")
+    assert off.third_model == ""

@@ -78,4 +78,6 @@ def cloud_config(settings: Settings) -> "CloudConfig | None":
         cache=Path(settings.reader_cache_directory),
         reader_model=settings.reader_model,
         figure_check_model=settings.reader_figure_check_model,
+        third_model=settings.reader_third_model.strip(),
+        third_providers=settings.reader_third_providers,
     )
