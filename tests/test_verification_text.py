@@ -32,6 +32,9 @@ from visual_agent.verification.text import (
         ("ekipmanlar: [1, 5] 1. Gözlük takın. [1, 5] 2. Uygun ayakkabı giyin.", set()),
         ("Paneldeki düğmeler [1]:<br>1. Saat ekranı<br>2. Seçici düğme", set()),
         ("varsayılan 2.00, ayar 0,50 ve .5 mm", {"2", "0.5"}),
+        # Virgülden sonra dört hane ondalık değil: tarihteki yıl ("APR 23 RD ,2025").
+        ("APR 23 RD ,2025", {"23", "2025"}),
+        ("ayar ,5 ve ,125 mm", {"0.5", "0.125"}),
         ("Keep pressing the button ❶", {"1"}),
         ("Ceza tutarı 1.000 TL", {"1.000"}),
         ("Parti 1.500 adet, ayrıca 1,5 kg", {"1.500", "1.5"}),

@@ -24,7 +24,7 @@ _LETTER_PREFIXED_CODE_RE = re.compile(r"\b[A-Za-z]{1,5}-?\d+[A-Za-z]*\b")
 _LIST_MARK_RE = re.compile(r"(?:^\s*|(?<=[.:;])\s+)\d{1,2}[.)]\s+(?=[A-ZÇĞİÖŞÜ*])", re.MULTILINE)
 _LINE_BREAK_RE = re.compile(r"<br\s*/?>", re.IGNORECASE)
 _MARKED_WORD_RE = re.compile(r"\**(\w+)")
-_LEADING_DECIMAL_RE = re.compile(r"(?<![\d.,])[.,](\d)")
+_LEADING_DECIMAL_RE = re.compile(r"(?<![\d.,])(?:\.|,(?=\d{1,3}(?!\d)))(\d)")  # ",2025" yıl
 
 UPPER = "A-ZÇĞİÖŞÜ"
 _LOWER = "a-zçğıöşü"
