@@ -33,7 +33,7 @@ from datetime import UTC, datetime
 from functools import partial
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any, Protocol, cast
+from typing import Any, cast
 from urllib.parse import urlsplit
 
 import httpx
@@ -548,15 +548,8 @@ FIGURE_PROMPT = (
     " Yazı yoksa boş listeler ver."
 )
 """İki istem de ölçülen istemlerdir (docs/okuma-planlari.md, A-q1)."""
-CELLS_PROMPT = (
-    "Görüntüdeki tabloda aşağıda satır kodu ve sütun adıyla verilen hücrelerde yazanı olduğu"
-    " gibi aynen oku. Düzeltme, çeviri ya da yorum ekleme; okuyamadığın hücreyi boş bırak."
-    ' Yalnız JSON ver: {"1": "...", "2": "..."}.'
-)
-"""Veri satırında üçüncü okumanın istemi (`_third_reading`); hücre listesi sonuna eklenir."""
 CHECK_MAX_TOKENS = 4096
 FIGURE_MAX_TOKENS = 2048
-CELLS_MAX_TOKENS = 2048
 _CLOUD_SECONDS = 120.0
 _RATE_LIMIT_RETRIES = 3
 """429 (istek sınırı) alınan çağrı en çok bu kadar kez beklenip yeniden denenir."""
@@ -623,10 +616,6 @@ class CloudConfig:
     cache: Path
     reader_model: str
     figure_check_model: str
-    third_model: str = ""
-    """Veri satırında üçüncü okumanın modeli; boşsa bu okuma yapılmaz."""
-    third_providers: tuple[str, ...] = ()
-    """Üçüncü okuma modelinin izinli sağlayıcıları (ZDR dizininde de olmalı); boşsa hepsi."""
     transport: httpx.AsyncBaseTransport | None = None
     """Yalnız testler verir."""
 
@@ -673,10 +662,6 @@ def _store(path: Path, model: str, content: str) -> None:
     partial.replace(path)
 
 
-class CloudReader(Protocol):
-    def __call__(self, image: Image.Image, ask: str = "") -> str: ...
-
-
 def cloud_reader(
     config: CloudConfig,
     model: str,
@@ -684,8 +669,7 @@ def cloud_reader(
     max_tokens: int,
     accept: Callable[[str], bool] | None = None,
     paced: bool = False,
-    providers: Sequence[str] = (),
-) -> CloudReader:
+) -> SecondReader:
     """Bloğun kırpıntısını bulut modeli okur: buluta bütün sayfa değil blok gider, yalnız ZDR
     sağlayıcılarla (kural 4). Cevap diskte sha256(model + istem + görüntü) adıyla saklanır:
     aynı kırpıntı ikinci kez ödenmez. Okunamazsa `CloudUnavailable`; o modelin ilk hatasından
@@ -696,30 +680,27 @@ def cloud_reader(
     Boş cevap da önbelleğe yazılmaz.
 
     paced: istekler sırayla, aralıklı gider ve 429'da daha uzun denenir (okuyucu modeli, tek
-    ZDR sağlayıcısı); öbür modellerin çağrıları beklemez.
-
-    providers: verilirse yalnız bu sağlayıcıların ZDR olanları kullanılır. ask: çağrıya özel
-    istem eki (sorulan hücreler); önbellek anahtarına girer."""
+    ZDR sağlayıcısı); öbür modellerin çağrıları beklemez."""
     retries = _PACED_RETRIES if paced else _RATE_LIMIT_RETRIES
     chosen: list[tuple[tuple[str, ...], tuple[str, ...]]] = []
     own = CloudOutage()
 
-    async def call(text: str, png: bytes) -> str:
+    async def call(png: bytes) -> str:
         async with httpx.AsyncClient(transport=config.transport, timeout=_CLOUD_SECONDS) as http:
             if not chosen:
                 index = await _with_retries(
                     lambda: fetch_zdr_index(http, config.base_url, config.api_key), retries
                 )
-                chosen.append(select_providers(model, providers, index))
-            allowed, ignored = chosen[0]
-            client = JsonModel(http, config.base_url, config.api_key, model, allowed, ignored)
-            return await _with_retries(lambda: client.read_image(text, png, max_tokens), retries)
+                chosen.append(select_providers(model, (), index))
+            providers, ignored = chosen[0]
+            client = JsonModel(http, config.base_url, config.api_key, model, providers, ignored)
+            return await _with_retries(lambda: client.read_image(prompt, png, max_tokens), retries)
 
-    def read(image: Image.Image, ask: str = "") -> str:
+    def read(image: Image.Image) -> str:
         buffer = io.BytesIO()
         image.save(buffer, format="PNG")
-        png, text = buffer.getvalue(), prompt + ask
-        key = hashlib.sha256(b"\0".join([model.encode(), text.encode(), png])).hexdigest()
+        png = buffer.getvalue()
+        key = hashlib.sha256(b"\0".join([model.encode(), prompt.encode(), png])).hexdigest()
         cached = config.cache / f"{key}.json"
         if (stored := _cached_content(cached)) is not None:
             return stored
@@ -729,9 +710,7 @@ def cloud_reader(
         for _ in range(1 if accept is None else 2):
             try:
                 content = (
-                    _paced(lambda: asyncio.run(call(text, png)))
-                    if paced
-                    else asyncio.run(call(text, png))
+                    _paced(lambda: asyncio.run(call(png))) if paced else asyncio.run(call(png))
                 )
             except Exception as error:  # okuma durmaz; çağıran yedeğe geçer ya da değeri gizler
                 if _rejected_request(error):
@@ -768,9 +747,6 @@ class CloudReaders:
     third: SecondReader | None = None
     """Kesirde üçüncü okuma: tablo bloğunu `check` istemiyle Gemma
     okur (`_third_reading`)."""
-    cells: Callable[[Image.Image, str], str] | None = None
-    """Veri satırında üçüncü okuma: tablo kırpıntısında yalnız sorulan hücreler
-    (`CELLS_PROMPT` + hücre listesi; `_third_reading`)."""
 
 
 TableMarks = dict[tuple[int, int], Mapping[int, list[str]]]
@@ -806,9 +782,10 @@ def _cloud_marks(
             # Boş sözlük de yazılır: satırlar denetlendi, hepsi tuttu (başlık onayı buna bakar).
             checked = row_mismatches(html_rows(table), other)
             tables[(block_id, 0)] = checked
-            read = partial(cloud.third, crop) if cloud.third is not None else None
-            ask = partial(cloud.cells, crop) if cloud.cells is not None else None
-            if better := _third_reading(table, other, checked, read, ask):
+            third = cloud.third
+            if third is not None and (
+                better := _third_reading(table, other, checked, partial(third, crop))
+            ):
                 fixed[block_id] = better
                 tables[(block_id, 0)] = row_mismatches(html_rows(better), other)
                 marks.pop(block_id, None)
@@ -820,177 +797,46 @@ def _cloud_marks(
 _FRACTION_RE = re.compile(r"(?<![\w/])\d+/\d+(?![\w/])")  # tarih ve kod değil
 
 
-def cell_answers(content: str) -> dict[str, str] | None:
-    """Hücre okumasının JSON'u ({"1": "değer"}); JSON nesnesi yoksa None."""
-    match = _JSON_OBJECT_RE.search(content)
-    try:
-        parsed = json.loads(match.group(0)) if match else None
-    except json.JSONDecodeError:
-        return None
-    if not isinstance(parsed, dict):
-        return None
-    return {str(key): value for key, value in parsed.items() if isinstance(value, str)}
-
-
 def _third_reading(
-    table: str,
-    other: list[list[str]],
-    row_marks: RowMarks,
-    read: Callable[[], str] | None,
-    ask: Callable[[str], str] | None = None,
+    table: str, other: Sequence[Sequence[str]], row_marks: RowMarks, read: Callable[[], str]
 ) -> str | None:
-    """Üçüncü okuma, iki aşama; ikisi de yalnız hizası doğrulanan ve etiketi tabloda tek olan
-    satırın, okuyucu ile ikinci okumanın uyuşmadığı hücresine bakar (etiketi birden çok geçen
-    satır bağlanan eşinden emin olunamadığı için girmez: `_bind` ilk adayı alır).
-
-    Kesirde (`read`, Gemma): kesirli hücre için tablo bir kez üçüncü okumaya gider.
+    """Kesirde üçüncü okuma: hizası doğrulanan satırın kesirli
+    hücresinde okuyucu ile ikinci okuma uyuşmazsa tablo bir kez üçüncü okumaya (Gemma) gider.
     Üçüncü okumanın aynı hücresi ikinci okumanınkiyle birebir aynıysa hücre ikinci okumanın
     yazımıyla değişir; değilse hiçbir şey değişmez, değer bugünkü gibi gizli kalır. Karşılaştırma
     yalnız yazım biçimini eşitler (`canonical`: üst/alt simge ve kesir çizgisi türü, "³⁄₈" ile
     "³/₈" ve "3/8" aynı; boşluk tekleşir ama silinmez: "1 1/2" ≠ "11/2"); rakamlar ve eksi
-    işareti birebir. Şekil bloklarındaki Qwen + Gemma ilkesi.
-
-    Veri satırında (`ask`, 0067): hâlâ uyuşmayan hücreler tek istekte satır kodu ve sütun adıyla
-    sorulur (`_asked_cells`). Üç okumanın ikisi aynıysa (aynı karşılaştırma) hücre çoğunluğun
-    değerini taşır ve işaret konmaz: cevap ikinci okumayla aynıysa hücre ikinci okumanın
-    yazımıyla değişir; okuyucuyla aynıysa hücre kalır ve `other`'daki eşi okuyucunun yazımını
-    alır (`other` yerinde değişir: çağıran işaretleri onunla yeniden sayar). Çoğunluk yoksa ya da
-    cevap alınamazsa hücre bugünkü gibi işaretli kalır.
-
-    Döner: çağıranın işaretleri yeniden sayacağı tablo ya da None (hiçbir şey değişmedi)."""
+    işareti birebir. Etiketi tabloda birden çok geçen satır bağlanan eşinden emin olunamadığı için
+    (`_bind` ilk adayı alır) üçüncü okumaya girmez. Şekil
+    bloklarındaki Qwen + Gemma ilkesi. Döner: yeni tablo ya da None (değişiklik yok ya da
+    üçüncü okuma alınamadı)."""
     primary = html_rows(table)
     labels = Counter(_row_label(row) for row in primary)
-    disputed = [
+    wanted = [
         (row, column)
         for row, match in row_marks.bound.items()
         if row in row_marks and labels[_row_label(primary[row])] == 1
         for column, (cell, second) in enumerate(zip(primary[row], other[match], strict=True))
-        if count_mismatches(cell, second)
-    ]
-    result = table
-    if read is not None:
-        result, _ = _majority(
-            table, other, row_marks, _fraction_answers(primary, other, row_marks, disputed, read)
-        )
-    confirmed = False
-    if ask is not None and (left := _asked_cells(result, other, row_marks, disputed)):
-        lines = [
-            f'{number}. satır "{_row_label(primary[row])}", sütun "{canonical(primary[0][column])}"'
-            for number, (row, column) in enumerate(left, start=1)
-        ]
-        try:
-            replies = cell_answers(ask("\n" + "\n".join(lines))) or {}
-        except CloudUnavailable as error:
-            logger.warning("Veri satırında üçüncü okuma alınamadı; değerler gizli kalır: %s", error)
-            replies = {}
-        answers = {cell: replies.get(str(number), "") for number, cell in enumerate(left, start=1)}
-        result, confirmed = _majority(result, other, row_marks, answers, primary)
-    return result if result != table or confirmed else None
-
-
-def _fraction_answers(
-    primary: Sequence[Sequence[str]],
-    other: Sequence[Sequence[str]],
-    row_marks: RowMarks,
-    disputed: Sequence[tuple[int, int]],
-    read: Callable[[], str],
-) -> dict[tuple[int, int], str]:
-    """Kesirde üçüncü okumanın (tam tablo) uyuşmayan kesirli hücrelerdeki değerleri."""
-    wanted = [
-        (row, column)
-        for row, column in disputed
-        if _FRACTION_RE.search(
-            canonical(f"{primary[row][column]} {other[row_marks.bound[row]][column]}")
-        )
+        if _FRACTION_RE.search(canonical(f"{cell} {second}")) and count_mismatches(cell, second)
     ]
     if not wanted:
-        return {}
+        return None
     try:
         third_rows = text_rows(read())
     except CloudUnavailable as error:
         logger.warning("Kesirde üçüncü okuma alınamadı; değerler gizli kalır: %s", error)
-        return {}
+        return None
     third_bound = row_mismatches(primary, third_rows).bound
-    return {
-        (row, column): third_rows[third_bound[row]][column]
-        for row, column in wanted
-        if row in third_bound
-    }
-
-
-def _majority(
-    table: str,
-    other: list[list[str]],
-    row_marks: RowMarks,
-    answers: Mapping[tuple[int, int], str],
-    primary: Sequence[Sequence[str]] | None = None,
-) -> tuple[str, bool]:
-    """Üçüncü okumanın değeri ikinci okumanınkiyle aynıysa hücre ikinci okumanın yazımıyla
-    değişir. primary verilirse (veri satırı aşaması) okuyucununkiyle aynı olan değer de çoğunluktur:
-    hücre kalır, `other`'daki eşi okuyucunun yazımını alır. Döner: tablo ve `other` değişti mi."""
-    spans, confirmed = html_spans(table), False
-    for (row, column), third in answers.items():
-        match = row_marks.bound[row]
-        second = other[match][column]
-        cell = next((k for k, (start, _, _) in enumerate(spans[row]) if start == column), None)
-        if cell is None or not third.strip():
+    spans, result = html_spans(table), table
+    for row, column in wanted:
+        if row not in third_bound:
             continue
-        if not second.strip():
-            continue  # ikinci okuma hücreyi boş gördü: hiza şüpheli, çoğunluk aranmaz
-        if canonical(second) == canonical(third):
-            table = _replace_cell(table, row, cell, second)
-        elif primary is not None and canonical(primary[row][column]) == canonical(third):
-            other[match][column] = primary[row][column]
-            confirmed = True
-    return table, confirmed
-
-
-def _asked_cells(
-    table: str,
-    other: Sequence[Sequence[str]],
-    row_marks: RowMarks,
-    disputed: Sequence[tuple[int, int]],
-) -> list[tuple[int, int]]:
-    """Veri satırında üçüncü okumaya sorulacak hücreler: kesir aşamasından sonra hâlâ uyuşmayan
-    hücrelerden, soruda tek anlamlı tarif edilebilenler (satır kodu + sütun adı).
-
-    Sütun adı ilk satırdır: yapıdan başlık olmalı, birleşik hücre taşımamalı (çok katlı başlıkta
-    üst katın adı birden çok sütunu kaplar) ve ikinci okumadaki eşiyle hücre hücre aynı olmalı
-    (`_header_name`: harf büyüklüğü, boşluk ve sondaki ":" dışında; işaret korunur); yoksa hiçbir
-    hücre sorulmaz. Adı boş ya da ilk satırda tekrar eden sütun sorulmaz (iki "Acc": üçüncü
-    okuma komşu sütunu okuyup kaymayı onaylardı).
-
-    Satır kodu boş olan ya da kod hücresi iki okumada uyuşmayan satır sorulmaz: soru satırı
-    okuyucunun yazdığı kodla tarif eder, cevap o okumayı yankılayabilir. Başlık satırları
-    sorulmaz: veri satırı, ilk sütunu dışında sayısal hücresi olan satırdır."""
-    rows, match = html_rows(table), row_marks.bound.get(0)
-    canon = [[canonical(text) for text in row] for row in rows]
-    if len(rows) < 2 or match is None or 0 in row_marks or 0 in row_marks.signed:
-        return []
-    if any(end - start != 1 or down != 1 for start, end, down in html_spans(table)[0]):
-        return []
-    if not _first_row_is_header(canon) or any(
-        _header_name(name) != _header_name(second)
-        for name, second in zip(rows[0], other[match], strict=True)
-    ):
-        return []
-    names = Counter(_header_name(name) for name in rows[0])
-    unsure = {
-        row
-        for row in {row for row, _ in disputed}
-        if not _row_label(rows[row])
-        or (row, rows[row].index(_row_label(rows[row]))) in set(disputed)
-    }
-    return [
-        (row, column)
-        for row, column in disputed
-        if row > 0
-        and row not in unsure
-        and names[_header_name(rows[0][column])] == 1
-        and _header_name(rows[0][column])
-        and any(_numeric_cell(cell) for cell in rows[row][1:])
-        and count_mismatches(rows[row][column], other[row_marks.bound[row]][column])
-    ]
+        second = other[row_marks.bound[row]][column]
+        third = third_rows[third_bound[row]][column]
+        cell = next((k for k, (start, _, _) in enumerate(spans[row]) if start == column), None)
+        if cell is not None and second.strip() and canonical(second) == canonical(third):
+            result = _replace_cell(result, row, cell, second)
+    return result if result != table else None
 
 
 _ROW_RE = re.compile(r"<tr\b.*?</tr>", re.S | re.I)
