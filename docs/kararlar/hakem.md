@@ -191,4 +191,4 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
   - QM 26/28 çıktı. QM ≥ 27 şartı Windows tabanından (adım 5) geliyor; karşılaştırma aynı makinede yapılır. Aynı gün Mac'te 2,5 sn ile 63 ve 22/28, 4 sn ile 74 ve 26/28 alındı; uyarısız yanlış ve uydurma 0.
   - "Bir önceki ana daldan geri gitmez" tuttuğu için birleşti.
 - **Sonraki ölçümlerin tabanı:** bu ölçüm (cevaba ulaşan 74, QM 26/28).
-- **Bilinen yan etki:** hakem 4 sn'yi aşarsa yine gizler. [0061](#karar-0061)'deki "pilot ölçümlerinde 2,5 sn'yi aşan çağrı" sayımı artık 4 sn için tutulur.
+- **Bilinen yan etki:** hakem 4 sn'yi aşarsa yine gizler. Ölçümlerde ayrıca raporlanan "uygulamanın sınırını aşan hakem çağrısı" sayımı ([0062](olcum.md#karar-0062)) artık 4 sn için tutulur.

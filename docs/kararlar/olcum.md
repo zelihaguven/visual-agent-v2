@@ -336,7 +336,7 @@ Tarih: 2026-11-23. Ürün sahibi kararı.
 - Kural E'nin geçirdiği, "Size Range" / "Actual Sizes" / "Chart Size Range" alıntılı gösterilen cümleler: 10 ayrı girdi. Geçen 7 (hepsi doğru). Veto 3: 2193–2197'nin "The apparel chart size range is XS-5XL." cümlesi (doğru veto; bilinen gösterilmiş yanlış, Kural E geçiriyor) ve "Size Range" sorusuna "Actual Sizes XS-4XLT" diyen iki cümle (2530, 2562; [0059](hakem.md#karar-0059)'da "tartışmalı" sayıldı). Gerçek yanlış veto 0.
 - **Sonuç: Kural E çıkarılamaz** (ölçüt 7/7 ve yanlış veto 0; 6/7). Kural E ile hakem birbirini tamamlıyor: hakem Kural E'nin geçirdiği "apparel chart size range" biçimini yakalıyor, Kural E hakemin kaçırdığı 2598'i. "Bir giren bir çıkar" için hakemin ürün sahibi istisnası sürüyor; çıkarılacak kural adayı yok.
 - Maliyet 0,021 $ (11 yeni çağrı; 9 girdi ölçüm 3'te aynı istemle ölçülmüştü, yeniden çağrılmadı).
-- **Ölçümde hakemin süre sınırı (ürün sahibi, 2026-12-08):** 30 sn kalır; her koşuda 2,5 sn'yi aşan hakem çağrısı sayısı ayrıca raporlanır.
+- **Ölçümde hakemin süre sınırı (ürün sahibi, 2026-12-08):** 30 sn kalır; her koşuda uygulamanın sınırını (2026-12-10'a kadar 2,5 sn, sonra 4 sn; [0075](hakem.md#karar-0075)) aşan hakem çağrısı sayısı ayrıca raporlanır.
 
 <a id="karar-0065"></a>
 
