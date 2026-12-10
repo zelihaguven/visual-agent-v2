@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-10 / `v3-ikinci-cagri` (ikinci çağrı talimatı ölçüldü, QM şartı tutmadı, kod geri alındı).
+Son güncelleme: 2026-12-10 / `v3-hakem-sure` (hakemin süre sınırı 2,5 → 4 sn).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -9,7 +9,7 @@ Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında
 - V1 2026-12-06'da kapandı ([V1 özeti](_archive/v1-ozet.md)); **V2 2026-12-10'da kapandı** (ürün sahibi onayı; özet aşağıda, "V2 kapanış özeti").
 - Veri: 399 belge, 8.576 parça; kural sürümü PDF/Office 35; Windows paketi `va-veri-20261205.zip` (Mac oturumunda yeniden işleme olmadı, paket geçerli; [0065](kararlar/olcum.md#karar-0065); [V1 özeti](_archive/v1-ozet.md), "Uygulama ne yapıyor").
 - Kurulu paket, bilgisayara göre: Windows'ta (ürün sahibinin bilgisayarı) 2026-12-10'dan beri `va-veri-20261205.zip` (o güne kadar 2 Aralık paketi, kural sürümü 29, kuruluydu; eski veri `data-20261202` klasöründe duruyor).
-- Hakem açık: GPT-6.1 Terra (Azure, ZDR), süre sınırı 2,5 sn; cevap vermezse cümle gizlenir ([0061](kararlar/hakem.md#karar-0061)). Acil durumda `VA_JUDGE_MODEL` boş verilir ([açık notlar](acik-notlar.md), "Ekibe devredildi").
+- Hakem açık: GPT-6.1 Terra (Azure, ZDR), süre sınırı 4 sn (2026-12-10'a kadar 2,5 sn; [0075](kararlar/hakem.md#karar-0075)); cevap vermezse cümle gizlenir ([0061](kararlar/hakem.md#karar-0061)). Acil durumda `VA_JUDGE_MODEL` boş verilir ([açık notlar](acik-notlar.md), "Ekibe devredildi").
 - Neyi güvence ediyor, neyi etmiyor: [02](02_calisma_kurallari.md), kural 1.
 - Ekibe devredilenler: [açık notlar](acik-notlar.md), "Ekibe devredildi" ([0036](kararlar/altyapi.md#karar-0036)).
 
@@ -47,6 +47,8 @@ Uyarı özeti (V3, `v3-uyari-ozeti`, 2026-12-10): belge listesinde "Sayfa N: gö
 Hücre bağı hakeme (V3 6h, `v3-hucre-bagi-hakem`, 2026-12-10, Mac): gerekçeleri yalnız belirsiz okuma ve hücre bağı olan cümlenin de hakeme gitmesi önerildi. Çevrimdışı denetimde (132 koruma girdisi, 0,10 $) hakem 47'sini geçirdi; aralarında bilinen yanlışlar var (şablon aralığı 9, komşu bedenin değeri 2, varyantı söylenmemiş değer ≈34). Şart gereği kod yazılmadı, 110 koşu yapılmadı; hücre bağı gizli kalır ([0073](kararlar/dogrulama.md#karar-0073)).
 
 İkinci çağrı talimatı (V3 6i, `v3-ikinci-cagri`, 2026-12-10, Mac): netleştirme sonrası ikinci çağrıya "sorma, değeri koşuluyla ayrı cümlede yaz" notu eklendi. 110 koşu (0,256 $): hedef 5 koşunun beşi cevap, cevaba ulaşan 72 → 74, uyarısız yanlış 0, uydurma 0; **QM 26/28** (4 B1 ve 5 A1 hakem süre aşımı, ikinci çağrıya girmeyen koşular), şart tutmadı; hakem süre aşımı 2 → 9. Kod geri alındı, ikinci tur yok; `src/` ana dalla aynı ([0074](kararlar/netlestirme-ve-sohbet.md#karar-0074)). Yeniden ölçüm (aynı gün, `v3-ikinci-cagri-olcum`, 0,216 $): cevaba ulaşan 63, QM 22/28, uyarısız yanlış 0, uydurma 0; hakem süre aşımı 22, QM'deki 6 kaybın hepsi süre aşımı ve ilk çağrıdan; kod yine geri alındı.
+
+Hakemin süre sınırı (V3, `v3-hakem-sure`, 2026-12-10, Mac): 2,5 → 4 sn, süre aşımı ve hata yine gizler. 110 koşu (0,20 $), aynı gün Mac'te 2,5 sn'ye göre: cevaba ulaşan 63 → 74, QM 22/28 → 26/28, uyarısız yanlış 0, uydurma 0; hakem süre aşımı 22 → 4. Bedel: ilk doğrulanmış cümle p95 7,05 → 9,87 sn. QM'nin iki kaybı: 5B2 alıntı birebir değil (hakemle ilgisiz), 7A2 hakem 4 sn'yi aştı. Sonraki ölçümlerin tabanı bu ölçüm ([0075](kararlar/hakem.md#karar-0075)).
 
 ## İzleme
 
@@ -90,4 +92,4 @@ Kaynak: [V1 özeti](_archive/v1-ozet.md), "Bilinen kural 1 açıkları" (tam met
 - Kural 8: tablo satırlarının %23,8'i sütun adı taşımıyor, 2026-12-04 denetimi; 2026-12-09'da yakın tanımla 1.044/4.295, %24,3; "ad taşıyor" sayılan 178 satır aslında sayfa üst bandı: tarih ve marka yazısı sütun adı olmuş ([02](02_calisma_kurallari.md), kural 8). Açık iş, V2 dışı. Asıl engel form satırları (≈705 satır); iki deneme kural 1 açığıyla geri alındı (0050, 0064). Sütun adı yolu (ii: iki okumada aynı başlık, iii: sayfa devamı) ölçüldü: 109 satır, 5 belge; F1, S1/F2, F16, Q1'e etkisi yok; seçilmedi (ürün sahibi, 2026-12-09; [0066](kararlar/parcalama-ve-donusturme.md#karar-0066)).
 
 *Hakemden gelen:*
-- Hakem sağlayıcısı çökerse ya da 2,5 sn'de cevap vermezse değer gösterilmez (yanlış değil, gizleme; [0061](kararlar/hakem.md#karar-0061)).
+- Hakem sağlayıcısı çökerse ya da 4 sn'de cevap vermezse değer gösterilmez (yanlış değil, gizleme; [0061](kararlar/hakem.md#karar-0061)).
