@@ -216,3 +216,33 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
 - **Ne zaman:** `#a32170c` (kod başına en fazla 2 parça). Sesli yazımlar `#2ad898d`, takip soruları `#c41089d`.
 - **Neden:** Kod hiçbir belgede yoksa arama ve model çalışmadan "geçmiyor" denir.
   Parça sınırının (2) nedeni bilinmiyor.
+
+<a id="karar-0071"></a>
+
+### 0071: Parçanın arama metnine ürün adı eklemek ölçüldü, sıra değişmedi; kodsuz kapandı (2026-12-10, Windows, `v3-parca-baglam`, ürün sahibi kararı; V3 adım 6, ilk parça; kural 8)
+
+- **Soru:** V3 adım 3 ölçümünde "parçalama" aşamasına yazılan sekiz kaybı (14 A ve B ikişer koşu, 18 B iki koşu, 25 B iki koşu; `~/va-denetim/v3/olcum-20261210/sonuc.md`) parçanın arama metnine (yoğun vektör ve BM25) belge kimliği ve bölüm yolu eklemek açar mı? Bağlam alıntı metnine ve doğrulayıcının kaynak metnine girmeyecekti ([0066](parcalama-ve-donusturme.md#karar-0066)'daki risk).
+- **Bugünkü durum:** arama metni belge adını ve bölüm yolunu zaten taşıyor (`Chunk.embed_text`: "belge adı | bölüm yolu", altında parça metni); başlıklı tablo satırı sütun adını metninde taşıyor. Eksik olan tek şey ürün adı: föylerde belge adı dosya adıdır, model numarası var, ürün adı yok.
+- **Ölçülen ek:** belgenin sayfalarının en az %60'ında (en az 3 sayfa) aynen yinelenen, harf içeren tablo hücresi (sayfa bandı) belge adıyla bölüm yolu arasına yazıldı. 17 föyün 17'sinde ürün adını veriyor ("UA W Ch. Train Midlayer"); öbür 382 belgede hiçbir şey üretmiyor. Kural 2 açısından kanıt dar: 17 föy tek şablon.
+- **Yöntem (yerel, bulut 0, indekse ve veriye dokunulmadı; betik repo dışı, tek seferlik):** adım 5 ölçümünün günlüğündeki altı koşu (14 A/B, 18 A/B, 25 A/B, birinci koşular; günlükteki kapsam ve `bm25_query` ile). Kapsamdaki 5 belgenin 727 parçası üç arama metniyle bge-m3'te yeniden vektörlendi; BM25 ağırlıkları 8.576 parçanın tamamından, IDF Qdrant'ın formülüyle hesaplandı; kollar `rrf_fuse` ile birleştirildi. Sıra, kodla öne alınan parçalardan önceki hibrit sıradır. Bugünkü metinle benzetim günlükteki ilk 8'i 25 A ve B'de birebir veriyor; 14 A/B ve 18 B'de kodla öne alınan iki parçadan sonrası aynı; 18 A'da yalnız kısmen tutuyor (o koşunun sayıları yaklaşık).
+
+  | Koşu | Hedef parça | Bugün | + ürün adı | + ürün adı ve aynı sayfadaki komşu parçanın başı |
+  |---|---|---|---|---|
+  | 14 A | Bold `:12` (s.6) | 1 | 1 | 4 |
+  | 14 B | Bold `:12` (s.6) | 1 | 1 | 4 |
+  | 18 A | Bold `:41` (s.15) | 10 | 11 | 12 |
+  | 18 B | Bold `:41` (s.15) | 4 | 5 | 4 |
+  | 25 A | Föy B `:53` (s.8 BOM) | 1 | 1 | 1 |
+  | 25 B | Föy B `:53` (s.8 BOM) | ilk 20'de yok | ilk 20'de yok | ilk 20'de yok |
+  | 25 B | Föy B `:2` (s.1, "233gsm") | ilk 20'de yok | ilk 20'de yok | 6 |
+
+  Üçüncü sütun istenen tasarım değildi; 18'deki "kayıt ayrı parçada" sorununa bakmak için ölçüldü, o da açmıyor ve 14'ü geriletiyor.
+- **Neden açmıyor, vaka vaka:**
+  - *14 (Bold s.6):* arama sorunu değil; parça aramada 1. sırada, modele 3. sırada gidiyor. Kayıp şekil okumasında: değerler adsız düz satır ("BOLD ESSENTIAL / 14 / 7 / 56mm"), SS25–FW26 ve SS27 blokları aynı parçada, 14 ve 7 belirsiz işaretli.
+  - *18 B (Bold s.15):* iki parça da modele gidiyor (`:42` notu 3., `:41` yerleşimi 6. sırada). Model "Above 3S Placement standard applicable for BU Sportswear until FW26" notunu hangi yerleşime bağlayacağını bilemiyor: kaynak etiketi sayfa taşımıyor ve s.16'daki öbür yerleşim (`:46`) `:41` ile aynı bölüm adını taşıyor ("Shoulder seam: · PLACEMENT"). Eksik olan modelin gördüğü bağlamda; arama metni onu değiştirmez.
+  - *18 A:* `:41` yoğun kolda ilk 30'da yok; ürün adı ya da komşu parça bunu değiştirmiyor (Türkçe soru; adım 3'te bu koşu "arama" aşamasına yazılmıştı).
+  - *25 B (Föy B s.1):* form satırı bölünmesi. "Material Description" etiketi `:1`'de, "233gsm" değeri etiketsiz `:2`'de; `:2`'nin 17 sözcüğü belirsiz işaretli; sorgudaki "gsm" BM25'te "233gsm" ile eşleşmiyor; s.8 BOM satırı iki kolda da ilk 30'da yok. Konu [0050](parcalama-ve-donusturme.md#karar-0050) ve [0064](parcalama-ve-donusturme.md#karar-0064)'ün konusu.
+  - *V2 elle kapanış 1 ve 12 ([açık notlar](../acik-notlar.md), "Elle kapanış testi"):* doğru satır zaten modele gidiyordu (7. ve 1.–2. sıra); kayıp modelin satırı ürüne bağlayamaması. Yeniden ölçülmedi; arama metni modelin gördüğünü değiştirmediği için etkisi beklenmez. Belge içinde ürün adının ayırt edici olmadığı yukarıdaki öbek kararında da ölçülmüştü ("Belge düğmesiyle seçilen belgede…").
+- **Karar (ürün sahibi, 2026-12-10):** kod yazılmadı; arama metni değişmedi; yeniden vektörleme, yeniden işleme ve yeniden okuma yok. `src/` ve kural sürümleri ana dalla aynı.
+- **Yan bulgu (kapsam):** sorudaki sezon kodu kapsamı başka föylere genişletiyor. 14'te "SS27" iki föyün kendi metninde geçiyor (6029278 ve 6029322; "Season | SS27" satırı ve sayfa bandı; 20 ve 23 parça), kapsam Bold ile birlikte 3 belge oluyor ve modele giden ilk iki kaynak 6029278'in parçaları (`:7`, `:21`). 18'de "FW26" 6013448 föyünün üç parçasında geçiyor ("FW26 APPROVED"), kapsam 2 belge oluyor; ilk iki kaynak Bold s.12 satırı (`:28`, "Applicable unit: FW26") ve föyün s.7 parçası (`:38`). Eşleşme föyün metninden geliyor, dosya adından değil (dosya adı kod dizinine kod vermiyor). Ölçülen koşularda doğru parça yine ilk 8'de; etkisi iki kaynak yerinin harcanması. Değişiklik yapılmadı.
+- **Yeniden açmak için:** reddedilen, arama metnine belge kimliği (ürün adı, sayfa bandı) eklemektir; yeniden önerilmesi yeni kanıt ister ([02](../02_calisma_kurallari.md), "Kapanan karar"), ör. kodsuz ve ürün adıyla sorulan, kapsamı daralmayan sorularda ölçüm (bu altı koşunun hepsinde kapsam kodla 1–3 belgeye daralmıştı). Uygulanırsa: bağlam indeksleme anında hesaplanır, parça kaydı değişmez; yalnız 17 föyün 2.475 parçası yeniden vektörlenir (bu bilgisayarda 727 parça 271–430 sn sürdü; depoda yalnız yeniden vektörleyen yol yok); çıkma adayı yukarıdaki öbek kuralı (`without_repeated_phrases`), ölçülmedi. 18 B ve V2 1/12 için asıl yol modelin gördüğü bağlamdır (kaynak etiketinde sayfa ya da ürün adı): cevap modelinin girdisi, ekip kararı ister, ölçülmedi.

@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-10 / `v3-netlestirme` (seçeneksiz netleştirme, 0070).
+Son güncelleme: 2026-12-10 / `v3-parca-baglam` (arama metnine ürün adı ölçüldü, kodsuz kapandı, 0071).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -37,6 +37,8 @@ V3: C1 (tablo kırpıntısı) denendi, ürün sahibi ekranda uygun bulmadı, bir
 Kural 1 uygulandı (V3 adım 4, `v3-kural1-uygulama`, 2026-12-10): tek sorunu belirsiz okuma olan cümle hakemden geçerse "Doğrulanamadı, kaynaktan kontrol edin." uyarısıyla gösterilir, seslendirilmez; başka sorunu olan ya da hakemin geçirmediği cümle gizli kalır. V3 seti 110 koşu: uyarıyla gösterilen 0 → 16 (değerlerin hepsi sayfada doğru, 0/21 yanlış), gizli 27 → 12, doğru 55 → 53, gösterilen uydurma 0, QM 28/28 ([0068](kararlar/dogrulama.md#karar-0068)). Düzeltme turu: hakem çevrimdışı ölçümünde (84 koruma girdisi) hakemin geçirdiği yanlış cümleler doğrulayıcıda kapandı; kesrin parçası ve kaynakta olmayan ± eşleşme sayılmaz; günlük tekrarında gösterilen 568 → 568 ([0069](kararlar/dogrulama.md#karar-0069)).
 
 Seçeneksiz netleştirme (V3 adım 5, `v3-netlestirme`, 2026-12-10): seçenekleri tek belgeye düşen netleştirme gösterilmez; netleştirme türü olmayan şemayla bir kez cevap istenir, gelmezse "bulunamadı". V3 seti 110 koşu: netleştirme 10 → 0, cevaba ulaşan 69 → 72, uyarısız yanlış 0, gösterilen uydurma 0; **QM 27/28** (5 B1, hakem süre aşımı; yeni yoldan geçmeyen koşu). Eski on koşunun 3'ü cevap, 2'si gizli, 5'inde ikinci çağrı cevap çıkaramadı; bu durumda sonuç "bulunamadı" değil yönlendirmedir (günlükte `redirect`: "net bir cevap çıkaramadım, soruyu daraltın" ve en yakın başlıklar). Bu bilgisayarda taban 7 ve 11: 38/40 ve 38/40, doğrulanmış yanlış 0 (üç sorunun beklentisi yönlendirme oldu) ([0070](kararlar/netlestirme-ve-sohbet.md#karar-0070)).
+
+Parçaya bağlam (V3 adım 6, ilk parça, `v3-parca-baglam`, 2026-12-10): arama metni belge adını ve bölüm yolunu zaten taşıyor; eksik olan ürün adı (sayfa bandı, 17 föy) eklenip altı koşuda (14, 18, 25; A ve B) yerelde ölçüldü, hedef parçanın sırası değişmedi; kod yazılmadı, yeniden vektörleme ve yeniden işleme yok. 14 şekil okuması, 25 B form satırı bölünmesi, 18 B modelin gördüğü bağlam (kaynak etiketinde sayfa yok). Yan bulgu: sorudaki sezon kodu (SS27, FW26) föylerin metniyle eşleşip kapsamı genişletiyor ([0071](kararlar/arama.md#karar-0071)).
 
 ## İzleme
 

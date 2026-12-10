@@ -4,7 +4,7 @@ Bugüne kadar alınmış kararlar konusuna göre ayrı dosyalarda. Bir görevde 
 
 | Dosya | Konu | Numaralı kararlar |
 |---|---|---|
-| [arama.md](arama.md) | Arama | (numaralı karar yok) |
+| [arama.md](arama.md) | Arama | 0071 |
 | [parcalama-ve-donusturme.md](parcalama-ve-donusturme.md) | Parçalama ve dönüştürme | 0029, 0048, 0050, 0064, 0066 |
 | [okuma-ocr.md](okuma-ocr.md) | Okuma ve OCR | 0005, 0006, 0007, 0010, 0011, 0012, 0013, 0015, 0018, 0024, 0025, 0028, 0030, 0034, 0035, 0047, 0049 |
 | [cevap-modeli.md](cevap-modeli.md) | Cevap modeli ve istem | 0002, 0016, 0055 |
