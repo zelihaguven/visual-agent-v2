@@ -142,7 +142,8 @@ export async function openMicrophone(): Promise<Microphone> {
   };
 }
 
-/** Kullanıcı "bitti" dedi (halkaya bastı): o ana kadar söylenen, sessizlik beklenmeden alınır. */
+/** Kullanıcı "bitti" dedi (halkaya bastı): o ana kadar söylenen, sessizlik beklenmeden alınır.
+ * Dinlerken hiçbir şey söylenmeden basılırsa dinleme boş (null) döner. */
 export type FinishRequest = { requested: boolean };
 
 function takeFinish(finish: FinishRequest | undefined, vad: VadState | null): boolean {
@@ -179,7 +180,8 @@ export function record(stream: MediaStream): Recording {
   };
 }
 
-/** Bir konuşma bitene kadar dinler; iptal edilirse null döner. */
+/** Bir konuşma bitene kadar dinler; iptal edilirse ya da hiçbir şey söylenmeden "bitti"
+ * denirse null döner. */
 export function listenForUtterance(
   microphone: Microphone,
   onLevel: (level: number) => void,
@@ -190,6 +192,8 @@ export function listenForUtterance(
     takeFinish(finishRequest, null);
     let recording = record(microphone.stream);
     let vad = INITIAL_VAD;
+    // Eşiği bir an bile aşan ses: kısa ya da kısık söz yutulmasın, yazıya çevrilsin.
+    let hasHeardSound = false;
     const finish = (timer: number, result: Promise<Blob | null>) => {
       window.clearInterval(timer);
       void result.then(resolve);
@@ -204,15 +208,21 @@ export function listenForUtterance(
       onLevel(level);
       const step = stepVad(vad, level, TICK_MS);
       vad = step.state;
+      hasHeardSound ||= vad.speechMs > 0;
       // İstek her tikte okunur ve silinir: bayat kalan istek sonraki sözü yarıda keserdi.
-      const isFinished = takeFinish(finishRequest, vad);
-      if (step.decision === "end" || isFinished) {
+      const isAskedToFinish = finishRequest?.requested === true;
+      takeFinish(finishRequest, vad);
+      if (isAskedToFinish && !hasHeardSound && step.decision !== "end") {
+        recording.cancel();
+        finish(timer, Promise.resolve(null));
+      } else if (step.decision === "end" || isAskedToFinish) {
         microphone.noiseFloor = vad.noiseFloor;
         finish(timer, recording.stop());
       } else if (step.decision === "restart") {
         recording.cancel();
         recording = record(microphone.stream);
         vad = { ...INITIAL_VAD, noiseFloor: vad.noiseFloor };
+        hasHeardSound = false;
       }
     }, TICK_MS);
   });

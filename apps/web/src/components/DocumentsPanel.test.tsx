@@ -149,7 +149,7 @@ describe("DocumentsPanel", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     render(<DocumentsPanel onClose={() => undefined} />);
-    const picker = await screen.findByRole("combobox", { name: "Grup" });
+    const picker = await screen.findByRole("combobox", { name: "Yeni belgenin ekleneceği grup" });
     expect(await within(picker).findByRole("option", { name: "Ölçü föyleri" })).toBeInTheDocument();
 
     fireEvent.change(picker, { target: { value: "Ölçü föyleri" } });

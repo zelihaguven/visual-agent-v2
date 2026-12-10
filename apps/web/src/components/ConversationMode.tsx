@@ -16,8 +16,12 @@ import { TurnView } from "./TurnView";
 
 const LEVEL_GAIN = 7;
 export const WAITING_DELAY_MS = 2000;
-/** "Bitti, Gönder"in hemen ardından gelen ikinci dokunuş soruyu iptal etmesin. */
+/** Halkaya çift dokunuş iki komut sayılmasın: "Bitti, Gönder"in ardından gelen ikinci dokunuş
+ * soruyu iptal etmesin, "Sözünü Kes"in ardından gelen ikinci dokunuş sesli modu kapatmasın. */
 const DOUBLE_TAP_MS = 600;
+/** Dinleme başladıktan sonra bu süre dolmadan gelen boş dokunuş kapatmaz: geç kalan
+ * "Sözünü Kes" dokunuşu sesli modu bitirmesin. */
+export const CLOSE_GRACE_MS = 1500;
 
 type Phase = "starting" | "listening" | "thinking" | "speaking";
 /** Halkanın görünümü: akışın evresi, ya da dinlerken son kaydın yazıya çevrilememesi. */
@@ -33,11 +37,48 @@ const STATUS: Record<Ring, string> = {
 
 const HINTS: Record<Ring, string> = {
   starting: "Bir saniye.",
-  listening: "Sorunuzu bekliyorum. Bitince halkaya basarsanız hemen bakarım.",
+  listening:
+    "Sorunuzu bekliyorum. Bitince halkaya basın. Kapatmak için \"kapat\" deyin ya da bir şey söylemeden halkaya basın.",
   thinking: "Kaynaklarda arıyorum. Vazgeçmek için halkaya basın.",
   speaking: "Araya girip konuşursanız ya da halkaya basarsanız susarım.",
   "not-heard": "Bir daha söyler misiniz? Kodları harf harf söylemek işe yarar.",
 };
+
+/** Sesli modu bitiren sözcükler. Söylenenin tamamı bunlarla nezaket sözcüklerinden oluşmalı:
+ * "Kapak nasıl kapatılır?" bir sorudur, "Tamam, teşekkürler, kapatabilirsin" kapatır. */
+const GOODBYE_WORDS = new Set([
+  "kapat",
+  "kapatabilirsin",
+  "kapatabilirsiniz",
+  "kapatır",
+  "kapatın",
+  "kapatalım",
+  "görüşürüz",
+  "hoşçakal",
+  "hoşça",
+  "bye",
+]);
+const COURTESY_WORDS = new Set(
+  (
+    "tamam teşekkürler teşekkür ederim ediyorum sağol sağ ol sağolun olun eyvallah peki evet " +
+    "okey oldu şimdilik artık lütfen e ee eee kal sesli modu mod modunu sen bunu şimdi o zaman " +
+    "çok iyi güzel harika bitti mısın misin musun"
+  ).split(" "),
+);
+
+function isGoodbye(text: string): boolean {
+  const words = text
+    .normalize("NFC")
+    .toLocaleLowerCase("tr")
+    // Rakam sözcük kalır: "kapat 5" kapatma değildir.
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  return (
+    words.some((word) => GOODBYE_WORDS.has(word)) &&
+    words.every((word) => GOODBYE_WORDS.has(word) || COURTESY_WORDS.has(word))
+  );
+}
 
 /** Yeni konuşma başladı sayılan ses düzeyi: "Anlayamadım" görünümü kalkar. */
 const SPEECH_LEVEL = 0.3;
@@ -70,6 +111,8 @@ type Props = {
   ) => Promise<void>;
   onOpenSource: (citation: Citation) => void;
   onClose: () => void;
+  /** Kullanıcı sesle "kapat" dedi: sesli mod kapanır, ana sayfa açılır. */
+  onGoodbye: () => void;
   /** Sesli moddan çıkıp yazı kutusuna geçer. */
   onWrite: () => void;
 };
@@ -87,7 +130,7 @@ export function ConversationMode(props: Props) {
   const listenControl = useRef<AbortController | null>(null);
   const pendingChoice = useRef<Choice | null>(null);
   const finishRequest = useRef<FinishRequest>({ requested: false });
-  const finishedAt = useRef(0);
+  const ringTappedAt = useRef(0);
   const latest = useRef(props);
 
   useEffect(() => {
@@ -108,6 +151,12 @@ export function ConversationMode(props: Props) {
       if (notHeard.current && scaled > SPEECH_LEVEL) {
         markNotHeard(false);
       }
+    };
+
+    /** Döngü durur, sonra sesli mod kapanır; mikrofonu bileşenin temizliği kapatır. */
+    const endSession = (close: () => void) => {
+      session.abort();
+      close();
     };
 
     /** Cevabı verir; kullanıcı araya girdiyse onun kaydını döndürür. */
@@ -145,6 +194,12 @@ export function ConversationMode(props: Props) {
       }
       if (!text && !control.signal.aborted && !session.signal.aborted) {
         markNotHeard(true);
+      }
+      if (choice === null && isGoodbye(text) && !control.signal.aborted && !session.signal.aborted) {
+        turnControl.current = null;
+        monitorEnd.abort();
+        endSession(latest.current.onGoodbye);
+        return null;
       }
       if (text && !control.signal.aborted && !session.signal.aborted) {
         let waitingTimer: number | undefined;
@@ -223,6 +278,7 @@ export function ConversationMode(props: Props) {
           session.signal.addEventListener("abort", stopListening);
           listenControl.current = listen;
           setCanChoose(true);
+          const listeningSince = Date.now();
           recording = await listenForUtterance(mic, showLevel, listen.signal, finishRequest.current);
           setCanChoose(false);
           session.signal.removeEventListener("abort", stopListening);
@@ -233,6 +289,14 @@ export function ConversationMode(props: Props) {
           if (choice !== null && !session.signal.aborted) {
             recording = await handleTurn(mic, async () => choice.question, choice);
             continue;
+          }
+          // Hiçbir şey söylenmeden halkaya basıldı: "Sesli Modu Kapat" gibi.
+          if (recording === null && !listen.signal.aborted && !session.signal.aborted) {
+            if (Date.now() - listeningSince < CLOSE_GRACE_MS) {
+              continue;
+            }
+            endSession(latest.current.onClose);
+            return;
           }
         }
         if (recording !== null) {
@@ -265,17 +329,27 @@ export function ConversationMode(props: Props) {
   }
 
   function interrupt() {
-    if (Date.now() - finishedAt.current < DOUBLE_TAP_MS) {
-      return;
-    }
     turnControl.current?.abort();
     audio.stop();
   }
 
-  /** Dinlerken halkaya basmak "bitti" demektir: o ana kadar söylenen, sessizlik beklenmeden alınır. */
+  /** Dinlerken halkaya basmak "bitti" demektir: o ana kadar söylenen, sessizlik beklenmeden alınır;
+   * bir şey söylenmediyse sesli mod kapanır. */
   function finish() {
-    finishedAt.current = Date.now();
     finishRequest.current.requested = true;
+  }
+
+  function tapRing() {
+    const now = Date.now();
+    if (now - ringTappedAt.current < DOUBLE_TAP_MS) {
+      return;
+    }
+    ringTappedAt.current = now;
+    if (canInterrupt) {
+      interrupt();
+    } else {
+      finish();
+    }
   }
 
   const canInterrupt = error === null && (phase === "thinking" || phase === "speaking");
@@ -304,7 +378,7 @@ export function ConversationMode(props: Props) {
             aria-label={ringLabel}
             aria-describedby={error === null ? "talk-hint" : undefined}
             disabled={!canInterrupt && !canFinish}
-            onClick={canInterrupt ? interrupt : finish}
+            onClick={tapRing}
           >
             <Icon name={icon} />
             <span className="talk-wave" aria-hidden="true">
