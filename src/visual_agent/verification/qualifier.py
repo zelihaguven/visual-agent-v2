@@ -48,6 +48,8 @@ from visual_agent.verification.text import (
     normalize,
     numbers_in,
     turkish_lower,
+    turkish_tens,
+    word_numbers,
 )
 
 _CELL_SEPARATOR = "|"
@@ -161,6 +163,34 @@ def _column(raw_label: str, raw_value: str) -> _Column:
 
 def _columns(line: str) -> list[_Column]:
     return [_column(label, value) for label, value in labeled_cells(line, last=True) if value]
+
+
+_ROW_CODE_RE = re.compile(r"[^\W\d_]{2,5}-?\d{2,}[^\W\d_]*")
+
+
+def _carries_number(cell: str, language: str) -> bool:
+    """Hücrede rakam (kesir, üst simge dahil) ya da yazıyla sayı var. Tek istisna: değerin
+    tamamı en az iki harfle başlayıp en az iki rakam taşıyan tek bir kodsa ("Dim: LG040") ve
+    etiketinde rakam yoksa."""
+    label, _, value = cell.rpartition(": ")
+    if _ROW_CODE_RE.fullmatch(value.strip()) and ":" not in label:
+        cell = label
+    numeric = any(character.isnumeric() for character in cell)
+    return numeric or bool(word_numbers(cell)) or bool(turkish_tens(cell, language))
+
+
+def identifying_cells(row: str, uncertain: Sequence[str], language: str) -> str:
+    """Tablo satırını tanıtan hücreler (kod, açıklama), parçadaki yazımı ve sırasıyla (V3 C1).
+    Sayı taşıyan hücre girmez (`_carries_number`): yazı değer göstermez. Belirsiz işaretli bir
+    değerin harf düzeyinde geçtiği hücre de girmez (alt dize; fazla ayıklamak gizleme yönüdür).
+    Hiçbir hücre kalmazsa boştur."""
+    marks = [token.casefold() for token in uncertain if token.strip()]
+    kept = []
+    for cell in (part.strip() for part in row.split(_CELL_SEPARATOR)):
+        marked = any(mark in cell.casefold() for mark in marks)
+        if cell and not marked and not _carries_number(cell, language):
+            kept.append(cell)
+    return " | ".join(kept)
 
 
 DocumentLabels = Mapping[str, Mapping[str, frozenset[str]]]

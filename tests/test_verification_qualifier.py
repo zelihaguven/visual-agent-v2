@@ -17,6 +17,7 @@ from visual_agent.verification.qualifier import (
     DocumentLabels,
     Qualifiers,
     build_qualifiers,
+    identifying_cells,
     table_labels,
 )
 
@@ -1290,3 +1291,43 @@ def test_mixed_fraction_from_a_second_quote_does_not_escape_the_named_cell() -> 
     sources = _sources(row)
 
     assert not verify_item(model_item, sources, "tr", build_qualifiers(sources, "")).ok
+
+
+@pytest.mark.parametrize(
+    ("row", "uncertain", "kept"),
+    [
+        (
+            "Sort Order: 2155 | Dim: LG040 | Description: Knee Width | Tol (-): -3/8 | XS: -3 1/8",
+            ("-3", "1/8"),
+            "Dim: LG040 | Description: Knee Width",
+        ),
+        # Belirsiz işaretli sözcük taşıyan hücre girmez; tire ya da virgül komşuluğu kaçırmaz.
+        ("Dim: LG040 | Description: Knee Width | MD: 7", ("Knee",), "Dim: LG040"),
+        ("Dim: LG040 | Description: Knee Width | MD: 7", ("LG040", "Width"), ""),
+        (
+            "Dim: LG040 | Description: Front Rise from Top Edge - Straight | MD: 7",
+            ("Straight", "Edge"),
+            "Dim: LG040",
+        ),
+        ("Kod: AB12 - C | Açıklama: Diz, genişlik", ("AB12", "Diz"), ""),
+        # Sayı taşıyan hücre: kesir, birimli sayı, aralık, yüzde, beden, harfle başlayan ölçü.
+        ("Ölçü: Bel | Tol: ¼ | En: 7cm | Lot: 281-500 | Oran: %95 | Beden: 5XL", (), "Ölçü: Bel"),
+        ("Size Range | XS-4XL | Fit Type Regular", (), "Size Range | Fit Type Regular"),
+        ("Parça: Kapak | Vida: M8x1,25 | Tork: 25 Nm", (), "Parça: Kapak"),
+        ("Parça: Mil | Çap: Ø12 | Tol: h7 | Yüzey: Ra3.2 | Size: W32 L34", (), "Parça: Mil"),
+        ("Parça: Kazan | Basınç: max.5 bar | Sıcaklık: t=180°C | Boy: l=120mm", (), "Parça: Kazan"),
+        ("Parça: Kapak | Tork:25Nm | MD:7 | Not: 5 mm: standart", (), "Parça: Kapak"),
+        ("001: Black | Renk: Siyah", (), "Renk: Siyah"),
+        # Yazıyla sayı da değerdir.
+        (
+            "Parça: Kapak | Adet: iki | Qty: twelve | Tolerans: on iki | Oran: yüzde on",
+            (),
+            "Parça: Kapak",
+        ),
+        ("19", ("19",), ""),
+    ],
+)
+def test_row_text_keeps_identifying_cells_and_never_a_number(
+    row: str, uncertain: tuple[str, ...], kept: str
+) -> None:
+    assert identifying_cells(row, uncertain, "tr") == kept

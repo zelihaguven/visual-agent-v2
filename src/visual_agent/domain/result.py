@@ -32,6 +32,15 @@ class Citation(FrozenModel):
     location: SourceLocation
 
 
+class SourceCrop(FrozenModel):
+    """Gizlenen cümlenin yerine gösterilen kaynak tablo kırpıntısı (V3 C1): değeri sistem
+    göstermez, kullanıcı görüntüden okur."""
+
+    chunk_id: str
+    row: str = ""
+    """Satırı tanıtan hücreler, parçadan birebir (`qualifier.identifying_cells`); boş olabilir."""
+
+
 class AnsweredItem(FrozenModel):
     text: str
     citations: tuple[Citation, ...]
@@ -43,6 +52,8 @@ class AnsweredItem(FrozenModel):
     """Cümle yalnız birim yüzünden gizlendiyse yerine gösterilen kaynak alıntısı."""
     notice: str = ""
     """Gizlenen cümlenin yerindeki metin, cevabın dilinde (`domain.messages`)."""
+    crop: SourceCrop | None = None
+    """Cümleyi yalnız belirsiz okunan değer gizlediyse ve hakem geçirdiyse tablo kırpıntısı."""
 
 
 class Answered(FrozenModel):

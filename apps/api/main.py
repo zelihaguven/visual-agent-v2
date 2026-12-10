@@ -22,7 +22,7 @@ from starlette.types import Scope
 
 from apps.api.display_names import DocumentNames
 from apps.api.documents import RemoveVectors, delete_document
-from apps.api.preview import render_highlighted_page
+from apps.api.preview import render_cropped_box, render_highlighted_page
 from apps.api.question_log import InputMode, QuestionRecord, problem_kinds, record_for
 from apps.api.voice import SpokenAnswer, voice_router
 from visual_agent.ask.deps import AskRequest
@@ -552,7 +552,8 @@ def _document_router(app: FastAPI) -> APIRouter:
         return await _chunk_source(chunk, services)
 
     @router.get("/chunks/{chunk_id}/preview.png")
-    async def preview(chunk_id: str, services: ServicesDep) -> Response:
+    async def preview(chunk_id: str, services: ServicesDep, crop: bool = False) -> Response:
+        """crop: sayfanın tamamı yerine parçanın ilk kutusu (tablo satırında tablonun kutusu)."""
         chunk = await services.repository.get_chunk(chunk_id)
         document = await services.repository.get_document(chunk.doc_id) if chunk else None
         if (
@@ -562,12 +563,16 @@ def _document_router(app: FastAPI) -> APIRouter:
             or chunk.location.page is None
         ):
             raise HTTPException(status_code=404, detail="Sayfa bulunamadı.")
-        image = await asyncio.to_thread(
-            render_highlighted_page,
-            Path(document.display_pdf),
-            chunk.location.page,
-            chunk.location.boxes,
-        )
+        page, boxes = chunk.location.page, chunk.location.boxes
+        if not crop:
+            image = await asyncio.to_thread(
+                render_highlighted_page, Path(document.display_pdf), page, boxes
+            )
+            return Response(content=image, media_type="image/png")
+        box = next((box for box in boxes if box.page == page), None)
+        if box is None or box.right <= box.left or box.bottom <= box.top:
+            raise HTTPException(status_code=404, detail="Sayfa bulunamadı.")
+        image = await asyncio.to_thread(render_cropped_box, Path(document.display_pdf), box)
         return Response(content=image, media_type="image/png")
 
     return router

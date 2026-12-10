@@ -24,6 +24,7 @@ class Message(StrEnum):
     HIDDEN = "hidden"
     HIDDEN_SEE_SOURCE = "hidden_see_source"
     HIDDEN_OCR = "hidden_ocr"
+    HIDDEN_CROP = "hidden_crop"
     MISSING_KEY = "missing_key"
     GENERIC_ERROR = "generic_error"
 
@@ -87,6 +88,12 @@ _TEXTS: dict[Message, dict[str, str]] = {
         "tr": "Bu değeri doğrulayamadım. Kaynağı aşağıda; değeri oradan okuyun.",
         "en": "I could not verify this value. The source is below; read the value there.",
     },
+    Message.HIDDEN_CROP: {
+        "tr": "Bu değeri doğrulayamadım. Aşağıdaki görüntü kaynak tablodan kesildi; değeri "
+        "tablodan siz okuyun.",
+        "en": "I could not verify this value. The image below is cut from the source table; "
+        "read the value from the table yourself.",
+    },
 }
 
 VOICE_NOTICES: dict[str, dict[str, str]] = {
@@ -145,8 +152,11 @@ def all_texts(message: Message) -> frozenset[str]:
     return frozenset(_TEXTS[message].values())
 
 
-def hidden_notice(language: str, has_sources: bool, from_ocr: bool) -> str:
-    """Gizlenen cümlenin yerindeki metin; taramadan okunan değerde kullanıcı kaynağa yönelir."""
+def hidden_notice(language: str, has_sources: bool, from_ocr: bool, cropped: bool = False) -> str:
+    """Gizlenen cümlenin yerindeki metin; taramadan okunan değerde kullanıcı kaynağa yönelir.
+    cropped: yanında kaynak tablonun kırpıntısı gösteriliyor."""
+    if cropped:
+        return localized(Message.HIDDEN_CROP, language)
     if has_sources and from_ocr:
         return localized(Message.HIDDEN_OCR, language)
     return localized(Message.HIDDEN_SEE_SOURCE if has_sources else Message.HIDDEN, language)

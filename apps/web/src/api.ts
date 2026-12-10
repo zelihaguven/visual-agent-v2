@@ -12,6 +12,13 @@ export type Citation = {
   location: Location;
 };
 
+/** Gizlenen cümlenin yerindeki kaynak tablo kırpıntısı; row satırı tanıtan hücreler (boş olabilir). */
+export type SourceCrop = { chunk_id: string; row: string };
+
+export function cropUrl(crop: SourceCrop): string {
+  return `/api/chunks/${encodeURIComponent(crop.chunk_id)}/preview.png?crop=true`;
+}
+
 export type AnsweredItem = {
   text: string;
   citations: Citation[];
@@ -21,6 +28,7 @@ export type AnsweredItem = {
   source_quote?: string | null;
   /** Gizlenen cümlenin yerindeki metin; sunucudan, cevabın dilinde. */
   notice?: string;
+  crop?: SourceCrop | null;
 };
 
 /** Kullanıcının tek tıkla o belgede yeniden sorabileceği belge. */
@@ -76,6 +84,7 @@ export type AskEvent =
       source_numbers: number[];
       quote?: string | null;
       notice?: string;
+      crop?: SourceCrop | null;
     }
   | { type: "reset" }
   | { type: "incomplete"; message: string }

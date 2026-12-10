@@ -9,8 +9,10 @@ süreler. Sorunlar iki biçimde tutulur: `problems` yalnız türleri (özet ve s
 sorguları, cevap dili, modele giden soru, aramanın kapsamı (belgeler; önceki turdan mı geldi,
 sorudaki kodla mı daraldı), ilk 8 parça (her birinin metninin özetiyle: parça yeniden işlenince
 kimliği başka metne kayabilir, özet kaydın hangi metinle alındığını gösterir),
-modelin ham çıktısı (alıntılar dahil), doc_ids, sorunun nereden geldiği ve netleştirme
-adayları. Ham çıktı belge alıntısı taşır; saklama süresi "Canlıya alırken" kararına bağlıdır.
+modelin ham çıktısı (alıntılar dahil), doc_ids, sorunun nereden geldiği, netleştirme
+adayları, hakem kararları (`judge`) ve gizlenen cümlenin yerine gösterilen tablo kırpıntıları
+(`crops`; hakemin geçirmediği adayın kırpıntısı yoktur, kararı `judge`dadır). Ham çıktı belge
+alıntısı taşır; saklama süresi "Canlıya alırken" kararına bağlıdır.
 Ses kaydedilmez. Kayıt başarısız olursa cevap etkilenmez. Okumak için HTTP ucu yoktur:
 
     python -m apps.api.question_log --last 20 [--teshis]
@@ -194,6 +196,14 @@ def _diagnosis(
     }
     if outcome.judgements:
         found["judge"] = [judgement.model_dump() for judgement in outcome.judgements]
+    if isinstance(outcome.result, Answered):
+        crops = [
+            {"text": item.text, **item.crop.model_dump()}
+            for item in outcome.result.items
+            if item.crop is not None
+        ]
+        if crops:
+            found["crops"] = crops
     if outcome.ranking_query is not None:
         found["ranking_query"] = list(outcome.ranking_query)
     if isinstance(outcome.result, Clarify):
