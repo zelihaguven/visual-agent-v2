@@ -68,9 +68,9 @@ class Clarify(FrozenModel):
 
 
 class Redirect(Clarify):
-    """Yönlendirme: bilgi belgede birden çok yerde geçiyor ve seçenek düğmesi yok; kullanıcı
-    soruyu daraltıp yeniden sorar (kararlar 0070). Arayüzde düğmesiz netleştirme gibi görünür,
-    günlükte ve ölçümde ayrı türdür ("redirect"); "bulunamadı" değildir."""
+    """Yönlendirme: model belge içinde sormak istedi, düğme yok ve net cevap çıkmadı; kullanıcı
+    soruyu daraltıp yeniden sorar (kararlar 0070). Metin bilginin belgede olduğunu iddia etmez.
+    Arayüzde düğmesiz netleştirme gibi görünür, günlükte ve ölçümde ayrı türdür ("redirect")."""
 
 
 class NotFound(FrozenModel):

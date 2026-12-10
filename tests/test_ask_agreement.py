@@ -188,6 +188,19 @@ def test_clarification_within_one_document_is_answered_instead() -> None:
     assert outcome.cost_usd == 0.002
 
 
+def test_document_picked_by_the_user_is_answered_the_same_way() -> None:
+    """Kullanıcı tek belge seçmişse (ya da netleştirme düğmesine basmışsa) da düğmesiz soru
+    gösterilmez; İngilizce soruda yönlendirme İngilizcedir."""
+    deps = make_deps(SequenceClient([CLARIFY]), FakeRetriever(hits=ONE_DOCUMENT))  # type: ignore[arg-type]
+    answered = replace(deps, answer_only_client=SequenceClient([_answer(SHARED)]))
+    stuck = replace(deps, answer_only_client=SequenceClient([CLARIFY]))
+
+    assert isinstance(ask(answered, "Teslim tarihi?", doc_ids=("a",)).result, Answered)
+    redirect = ask(stuck, "How do I change the delivery date?", doc_ids=("a",)).result
+    assert isinstance(redirect, Redirect)
+    assert redirect.question.startswith("I could not work out a clear answer to this question.")
+
+
 def test_second_answer_within_one_document_is_verified_like_any_other() -> None:
     outcome, _, _ = _ask_one_document(_answer("Bu cümle kaynakta yok ama uzun."))
 
@@ -196,8 +209,8 @@ def test_second_answer_within_one_document_is_verified_like_any_other() -> None:
 
 
 def test_no_second_answer_within_one_document_redirects_instead_of_not_found() -> None:
-    """Bilgi belgede var: "bulunamadı" denmez, kullanıcı soruyu daraltmaya yönlendirilir. Günlükte
-    ayrı türdür; arayüze düğmesiz netleştirme olarak gider."""
+    """ "Bulunamadı" denmez, bilginin var olduğu da iddia edilmez: kullanıcı soruyu daraltmaya
+    yönlendirilir. Günlükte ayrı türdür; arayüze düğmesiz netleştirme olarak gider."""
     cut = StreamResult(
         content="{", provider="p", finish=None, cost_usd=0, attempts=(), incomplete=True
     )
@@ -211,7 +224,7 @@ def test_no_second_answer_within_one_document_redirects_instead_of_not_found() -
         outcome, _, answer_only = _ask_one_document(reply)
 
         assert isinstance(outcome.result, Redirect), reply
-        assert outcome.result.question.startswith("Bu bilgi belgede birden çok yerde geçiyor;")
+        assert outcome.result.question.startswith("Bu soruya net bir cevap çıkaramadım.")
         assert len(answer_only.calls) == 1
         assert _log_kind(outcome.result) == "redirect"
         assert _result_payload(outcome.result)["kind"] == "clarify"

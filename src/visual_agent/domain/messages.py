@@ -70,10 +70,10 @@ _TEXTS: dict[Message, dict[str, str]] = {
         "en": "No direct answer was found. Closest headings in the search: ",
     },
     Message.REDIRECT: {
-        "tr": "Bu bilgi belgede birden çok yerde geçiyor; sorunuzu ürün, beden ya da bölüm "
+        "tr": "Bu soruya net bir cevap çıkaramadım. Sorunuzu ürün, beden ya da bölüm "
         "belirterek yeniden sorun.",
-        "en": "This information appears in more than one place in the document; ask again "
-        "naming the product, size or section.",
+        "en": "I could not work out a clear answer to this question. Ask again naming the "
+        "product, size or section.",
     },
     Message.REDIRECT_LEAD: {
         "tr": " En yakın bölüm başlıkları: ",

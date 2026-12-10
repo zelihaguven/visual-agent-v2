@@ -526,7 +526,7 @@ def test_clarification_within_one_document_is_not_shown() -> None:
 
     assert isinstance(result, Redirect) and result.options == ()
     assert result.question == (
-        "Bu bilgi belgede birden çok yerde geçiyor; sorunuzu ürün, beden ya da bölüm belirterek "
+        "Bu soruya net bir cevap çıkaramadım. Sorunuzu ürün, beden ya da bölüm belirterek "
         "yeniden sorun. En yakın bölüm başlıkları: PNT-4417 ölçü föyü; Belge."
     )
 

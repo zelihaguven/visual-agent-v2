@@ -240,7 +240,7 @@ def test_follow_up_that_switches_the_product_expects_a_clarification(
     document = gold.document_texts["dikim-pdf"]
     model = document.split()[0]
 
-    assert turn.kind is QuestionKind.FOLLOW_UP and turn.outcome is Outcome.CLARIFY
+    assert turn.kind is QuestionKind.FOLLOW_UP and turn.outcome is Outcome.REDIRECT
     assert not turn.expected_values and not turn.sources
     assert len(set(turn.differing_values)) == 3
     # Değerler sorulan (ikinci) modelin belgesinden; ilk turun modeli başka.

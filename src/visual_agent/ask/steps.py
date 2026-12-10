@@ -645,8 +645,8 @@ async def _judged(
 async def _answer_without_asking(state: AskState, deps: AskDeps) -> AskState:
     """Seçenekleri tek belgeye düşen netleştirme gösterilmez (düğmesi olmaz; kararlar 0070). Aynı
     kaynaklarla, şemasında netleştirme türü olmayan istemciye bir kez daha sorulur; cevap
-    herkesinki gibi doğrulanır. Cevap çıkmazsa sonuç "bulunamadı" değil yönlendirmedir: bilgi
-    belgede var, kullanıcı soruyu daraltıp yeniden sorar."""
+    herkesinki gibi doğrulanır. Cevap çıkmazsa sonuç "bulunamadı" değil yönlendirmedir:
+    kullanıcı soruyu daraltıp yeniden sorar. Kullanıcının elle seçtiği tek belgede de böyledir."""
     redirect = Redirect(question=localized(Message.REDIRECT, state.language))
     if deps.answer_only_client is None:
         return replace(state, result=redirect)

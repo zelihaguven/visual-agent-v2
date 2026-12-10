@@ -199,13 +199,14 @@ def _conversation_with_model_switch(
         ),
         _not_found("dikim-sohbet-1-t3", "Peki kordon boyu kaç?", turn=3, **conversation),
         # Ürün değişince önceki turun bedeni taşınmaz: sorulmamış bir bedenin değeri verilmez,
-        # sistem bedeni sorar (ürün sahibi kararı, 2026-11-21).
+        # sistem bedeni sorar (ürün sahibi kararı, 2026-11-21). Bedenler tek belgede olduğu için
+        # soru düğmesizdir: beklenen yönlendirmedir (0070).
         make_question(
             question_id="dikim-sohbet-1-t4",
             text=f"Peki {second.model} modelinde iç paça kaç?",
             kind=QuestionKind.FOLLOW_UP,
             turn=4,
-            outcome=Outcome.CLARIFY,
+            outcome=Outcome.REDIRECT,
             differing_values=tuple(second.value(size, "İç paça") for size in SIZES),
             **conversation,
         ),
