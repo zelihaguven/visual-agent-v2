@@ -188,7 +188,54 @@ describe("listening with a working recorder", () => {
     expect(finish.requested).toBe(false);
   });
 
-  it("ignores being told it is done before anything was said", async () => {
+  it("ends with nothing when told it is done before anything was said", async () => {
+    // Hiçbir şey söylenmeden halkaya basmak sesli modu kapatır; dinleme boş döner.
+    vi.useFakeTimers();
+    vi.stubGlobal("MediaRecorder", FakeRecorder);
+    const finish = { requested: false };
+    const result = listenForUtterance(
+      microphoneAt({ value: 0 }),
+      () => undefined,
+      new AbortController().signal,
+      finish,
+    );
+    let heard: Blob | null | undefined;
+    void result.then((blob) => (heard = blob));
+
+    await vi.advanceTimersByTimeAsync(300);
+    expect(heard).toBeUndefined();
+    finish.requested = true;
+    await vi.advanceTimersByTimeAsync(60);
+
+    expect(heard).toBeNull();
+    expect(finish.requested).toBe(false);
+  });
+
+  it("keeps a short word said just before being told it is done", async () => {
+    // Kısa ya da kısık söz "hiçbir şey söylenmedi" sayılıp yutulmamalı.
+    vi.useFakeTimers();
+    vi.stubGlobal("MediaRecorder", FakeRecorder);
+    const level = { value: 0 };
+    const finish = { requested: false };
+    const result = listenForUtterance(
+      microphoneAt(level),
+      () => undefined,
+      new AbortController().signal,
+      finish,
+    );
+    let heard: Blob | null | undefined;
+    void result.then((blob) => (heard = blob));
+
+    await vi.advanceTimersByTimeAsync(300);
+    level.value = 0.3;
+    await vi.advanceTimersByTimeAsync(100);
+    finish.requested = true;
+    await vi.advanceTimersByTimeAsync(60);
+
+    expect(heard).toBeInstanceOf(Blob);
+  });
+
+  it("ignores a request left over from before listening began", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("MediaRecorder", FakeRecorder);
     const finish = { requested: true };

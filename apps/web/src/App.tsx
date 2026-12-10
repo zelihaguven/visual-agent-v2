@@ -430,6 +430,7 @@ export function App() {
             }
             onOpenSource={setSource}
             onClose={closeConversation}
+            onGoodbye={goHome}
             onWrite={() => {
               closeConversation();
               draftInput.current?.focus();

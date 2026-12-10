@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
-import { WAITING_DELAY_MS } from "./components/ConversationMode";
+import { CLOSE_GRACE_MS, WAITING_DELAY_MS } from "./components/ConversationMode";
 import { citationDetail, citationLabel } from "./components/TurnView";
 import { applyEvent, newTurn } from "./turn";
 
@@ -1700,6 +1700,80 @@ describe("App", () => {
 
       const finishRequest = listening.listen.mock.calls[0][3];
       expect(finishRequest).toEqual({ requested: true });
+    });
+
+    function closeOnEmptyFinish() {
+      listening.listen.mockImplementation(
+        (_mic: unknown, _level: unknown, _signal: AbortSignal, finish: { requested: boolean }) =>
+          new Promise((resolve) => {
+            const timer = setInterval(() => {
+              if (finish.requested) {
+                finish.requested = false;
+                clearInterval(timer);
+                resolve(null);
+              }
+            }, 5);
+          }),
+      );
+    }
+
+    it("keeps listening when an empty tap comes right after listening began", async () => {
+      // Geç kalan "Sözünü Kes" dokunuşu sesli modu kapatmamalı.
+      stubAudio();
+      closeOnEmptyFinish();
+      await open(conversationApi([]));
+
+      fireEvent.click(await screen.findByRole("button", { name: "Bitti, Gönder" }));
+
+      await waitFor(() => expect(listening.listen).toHaveBeenCalledTimes(2));
+      expect(screen.getByRole("region", { name: "Konuşma modu" })).toBeInTheDocument();
+      expect(listening.close).not.toHaveBeenCalled();
+    });
+
+    it("closes when the ring is pressed before anything was said", async () => {
+      stubAudio();
+      const realNow = Date.now.bind(Date);
+      let shift = 0;
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => realNow() + shift);
+      closeOnEmptyFinish();
+      const fetchMock = conversationApi([]);
+      await open(fetchMock);
+      const ring = await screen.findByRole("button", { name: "Bitti, Gönder" });
+      shift = CLOSE_GRACE_MS;
+
+      fireEvent.click(ring);
+
+      await waitFor(() => expect(listening.close).toHaveBeenCalled());
+      clock.mockRestore();
+      expect(screen.queryByRole("region", { name: "Konuşma modu" })).not.toBeInTheDocument();
+      expect(askBodiesOf(fetchMock)).toHaveLength(0);
+    });
+
+    it("goes home when told to close, without asking", async () => {
+      stubAudio();
+      hearInTurn("birinci", "ikinci");
+      const fetchMock = conversationApi(["PNT-1162 bel kaç", "Tamam, teşekkürler. Kapatabilirsin."]);
+
+      await open(fetchMock);
+
+      await waitFor(() => expect(listening.close).toHaveBeenCalled());
+      expect(askBodiesOf(fetchMock)).toHaveLength(1);
+      expect(screen.queryByRole("region", { name: "Konuşma modu" })).not.toBeInTheDocument();
+      expect(document.querySelector(".layout")).toHaveClass("is-landing");
+    });
+
+    it("treats thanks and questions about closing things as questions", async () => {
+      stubAudio();
+      hearInTurn("birinci", "ikinci");
+      const fetchMock = conversationApi(["Teşekkürler", "Kapak nasıl kapatılır"]);
+
+      await open(fetchMock);
+
+      await waitFor(() => expect(askBodiesOf(fetchMock)).toHaveLength(2));
+      expect(askBodiesOf(fetchMock).map((body) => body.question)).toEqual([
+        "Teşekkürler",
+        "Kapak nasıl kapatılır",
+      ]);
     });
 
     it("lets the greeting be interrupted by voice", async () => {
