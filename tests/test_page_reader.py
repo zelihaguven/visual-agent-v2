@@ -2853,3 +2853,115 @@ def test_side_by_side_tables_read_block_by_block_bind_no_value_to_a_neighbour_la
 
     # Sağdaki tablonun etiketleri hiçbir satırda "etiket:" biçiminde geçmez.
     assert not any(label in text for text in texts for label in ("Pack:", "Qty:", "Price:"))
+
+
+# --- Veri satırında üçüncü okuma (V3, 2026-12-10, `v3-okuma`, 0067): denendi, iki incelemede
+# kural 1 açığı verdi, geri alındı. Uyuşmayan hücre üçüncü bir modele "satır kodu + sütun adı" ile
+# soruluyordu; aşağıdaki girdilerde soru hücreyi tek anlamlı tarif etmiyor ve üçüncü okumanın
+# cevabı (`reply`) okuyucuyla aynı çıkınca işaret kalkıyordu. Kuralı yeniden deneyen her değişiklik
+# üçüncü okuyucusuna bu cevabı verip aynı sonucu korumalı: satır işaretli kalır. ---
+
+
+def _spanned(head: str, *rows: list[str]) -> str:
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows)
+    return f"<table><tr>{head}</tr>{body}</table>"
+
+
+_LEVELS = [["", "Acc", "Rej", "Acc", "Rej"], ["Small", "1", "1", "1", "2"]]
+_LEVELS_SECOND = [["", "Acc", "Rej", "Acc", "Rej"], ["Small", "0", "1", "1", "2"]]
+_SIZE_ROWS = [["Code", "32", "34", "36"], ["Waist", "13", "13", "14"], ["Hip", "20", "21", "22"]]
+
+
+@pytest.mark.parametrize(
+    ("table", "second", "reply"),
+    [
+        # Birinci inceleme. Uyuşmayan hücre satır kodunun kendisi: cevap soruyu yankılar.
+        (
+            _html([["Sort Order", "Dim", "MD"], ["2300", "RS005", "12"], ["2340", "IO055", "7"]]),
+            [["Sort Order", "Dim", "MD"], ["2300", "RS006", "12"], ["2340", "IO055", "7"]],
+            "RS005",
+        ),
+        # Kodu uyuşmayan satırın öbür hücresi (ön ekle bağlanan etiket).
+        (
+            _html([["Code", "MD", "LG"], ["A1234", "12", "40"]]),
+            [["Code", "MD", "LG"], ["A12345", "13", "40"]],
+            "12",
+        ),
+        # Sütun adı tekrar ediyor: hangi "Acc" belli değil.
+        (
+            _html([["Lot", "Acc", "Rej", "Acc", "Rej"], ["Small", "0", "1", "0", "2"]]),
+            [["Lot", "Acc", "Rej", "Acc", "Rej"], ["Small", "0", "1", "1", "2"]],
+            "0",
+        ),
+        # İki katlı başlık, üst kat birleşik hücre.
+        (
+            _spanned(
+                "<td>Lot</td><td colspan='2'>Level I</td><td colspan='2'>Level II</td>", *_LEVELS
+            ),
+            [["Lot", "Level I", "", "Level II", ""], *_LEVELS_SECOND],
+            "1",
+        ),
+        # Sayısal alt başlık (beden numaraları) veri satırı sanılıyordu.
+        (
+            _spanned("<td>POM</td><td colspan='3'>Size</td>", *_SIZE_ROWS),
+            [["POM", "Size", "", ""], ["Code", "82", "34", "36"], *_SIZE_ROWS[1:]],
+            "32",
+        ),
+        # Satır kodu boş: soru satırı tarif edemez.
+        (
+            _html([["POM", "MD", "LG"], ["Waist", "12", "40"], ["7", "15", "44"]]),
+            [["POM", "MD", "LG"], ["Waist", "12", "40"], ["7", "16", "44"]],
+            "15",
+        ),
+        # Başlıkta işaret çelişkisi: iki okuma sütun adında anlaşmıyor.
+        (
+            _html([["POM", "Tol (-)", "Tol (+)"], ["Waist", "-1 1/4", "1/4"]]),
+            [["POM", "Tol (+)", "Tol (-)"], ["Waist", "-1/4", "1/4"]],
+            "-1 1/4",
+        ),
+        # İkinci inceleme (düzeltme turundan sonra). İki katlı başlık, üst kat birleşik hücre
+        # yerine boş hücreyle yazılmış: "Level I" iki sütunu tarif eder, cevap komşu Rej'i okur.
+        (
+            _html([["Lot", "Level I", "", "Level II", ""], *_LEVELS]),
+            [["Lot", "Level I", "", "Level II", ""], *_LEVELS_SECOND],
+            "1",
+        ),
+        # Aynı kökten: "Size" üç sütunu tarif eder.
+        (
+            _html([["POM", "Size", "", ""], *_SIZE_ROWS]),
+            [["POM", "Size", "", ""], ["Code", "32", "34", "36"], ["Waist", "12", "13", "14"]],
+            "13",
+        ),
+        # Aynı tabloda alt başlık satırı veri satırı gibi soruluyordu.
+        (
+            _html([["POM", "Size", "", ""], *_SIZE_ROWS]),
+            [["POM", "Size", "", ""], ["Code", "82", "34", "36"], *_SIZE_ROWS[1:]],
+            "32",
+        ),
+    ],
+    ids=[
+        "kod-hucresi",
+        "kodu-uyusmayan-satir",
+        "tekrar-eden-sutun",
+        "iki-katli-baslik",
+        "sayisal-alt-baslik",
+        "bos-kod",
+        "isareti-celisen-baslik",
+        "iki-katli-baslik-bos-hucreli",
+        "ust-kat-uc-sutun",
+        "alt-baslik-satiri",
+    ],
+)
+def test_a_disputed_cell_no_question_can_single_out_stays_marked(
+    table: str, second: list[list[str]], reply: str
+) -> None:
+    rows = page_reader.html_rows(table)
+    marks = page_reader.row_mismatches(rows, second)
+    assert marks
+    assert reply in {cell for row in rows for cell in row}  # cevap okuyucunun yazdığı bir değer
+
+    def unavailable() -> str:
+        raise page_reader.CloudUnavailable("yok")
+
+    assert page_reader._third_reading(table, second, marks, unavailable) is None
+    assert page_reader.row_mismatches(rows, second) == marks

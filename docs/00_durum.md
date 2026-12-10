@@ -32,7 +32,7 @@ V2 (8–10 Aralık 2026), ürün sahibinin onayıyla 2026-12-10'da kapandı.
 - **Bilinen sınırlar (elle kapanıştan):** form satırları ürün adını taşımıyor (1, 12; kural 8); seçeneksiz netleştirme (4, 7); tolerans hücresinin belirsiz işareti doğru değeri gizliyor (3; 0065 küme 5); model alıntıyı koşudan koşuya farklı kesiyor (2, kararsız); çelişki notu İngilizce cevapta Türkçe (9) ([açık notlar](acik-notlar.md)).
 - **V2 dışı:** kural 8 form satırları, başlık onayı (B2), küme 2 ve 3, hakem yeniden denemesi ([açık notlar](acik-notlar.md), "V2 dışı").
 
-V3: C1 (tablo kırpıntısı) denendi, ürün sahibi ekranda uygun bulmadı, birleştirilmedi; kod v3-c1 dalında kayıt olarak durur. A ön ölçümü bekliyor.
+V3: C1 (tablo kırpıntısı) denendi, ürün sahibi ekranda uygun bulmadı, birleştirilmedi; kod v3-c1 dalında kayıt olarak durur. Okuma (`v3-okuma`, 2026-12-10): veri satırında üçüncü okuma (Opus 5.5) iki incelemede kural 1 açığı verdi, geri alındı; başlık işareti ve şekilde varlık adımları düştü; kod ve kural sürümleri değişmedi, on koruma testi kaldı ([0067](kararlar/okuma-ocr.md#karar-0067)).
 
 ## İzleme
 
