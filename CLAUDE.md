@@ -14,7 +14,7 @@ Raporlarını ve açıklamalarını Türkçe yaz.
 
 Burada birer satır; tam metin, güvencenin sınırı ve "senin için anlamı" [02](docs/02_calisma_kurallari.md), "Değişmez kurallar".
 
-1. **Kaynakta yazmayan değer asla gösterilmez; yazan ama doğrulanamayan değer uyarıyla gösterilir; hakem itiraz ederse cümle gizlenir.** Uyarıyı kaldıran ya da doğrulanamayan değeri uyarısız gösteren her değişiklik önce ekibe sorulur. Rozet "cevap doğru" demez ([02](docs/02_calisma_kurallari.md)).
+1. **Kaynakta yazmayan değer asla gösterilmez; yazan ama doğrulanamayan değer uyarıyla gösterilir; hakem itiraz ederse, cevap vermezse ya da hata verirse cümle gizlenir.** Uyarıyı kaldıran ya da doğrulanamayan değeri uyarısız gösteren her değişiklik önce ekibe sorulur. Rozet "cevap doğru" demez ([02](docs/02_calisma_kurallari.md)).
 2. **Alana bağımsız ve otomatik.** Belgeye, soruya ya da modele özel yama yok; tek vakadan doğan kural en az iki belgede ölçülür ([02](docs/02_calisma_kurallari.md)).
 3. **Karışık belge türleri.** PDF, taranmış PDF, Word, Excel, Markdown; dönüştürmede içerik kaybı olmaz ([02](docs/02_calisma_kurallari.md)).
 4. **Bulut yalnız ZDR ile.** Soru anında buluta yalnız soru ve ilgili parçalar gider ([02](docs/02_calisma_kurallari.md)).
@@ -36,7 +36,7 @@ Burada birer satır; tam metin, güvencenin sınırı ve "senin için anlamı" [
 ## Her oturumda geçerli sınırlar (tam metin 02)
 
 - Her iş kendi dalında; ana dala doğrudan yazma. Windows'ta PR'ı ürün sahibi birleştirir ("Çalışma biçimi").
-- Önce ekibe sor: yeniden okuma, ikinci yeniden işleme, gizlemeyi azaltan değişiklik, yeni model/bağımlılık/bileşen, cevap istemi, para, değerlendirme setlerinin içeriği, açık notlardan iş seçmek, kapanmış kararı açmak ("Karar yetkisi").
+- Önce ekibe sor: yeniden okuma, ikinci yeniden işleme, doğrulanamayan değeri uyarısız gösteren ya da kaynakta yazmayan değeri gösterebilen değişiklik (uyarıyı kaldırmak dahil), yeni model/bağımlılık/bileşen, cevap istemi, para, değerlendirme setlerinin içeriği, açık notlardan iş seçmek, kapanmış kararı açmak ("Karar yetkisi").
 - API limiti sınırlı: aynı soru ikinci kez çağrılmaz; tur pahalıya gidecekse dur ve sor ("Harcama ve yeniden işleme").
 - Gönderimden önce `ruff`, format, `mypy`, `pytest`; web değiştiyse `npm test` ve `npm run build`. Sonra yerel ve uzak uç karşılaştırılır ("Çalışma biçimi").
 - Rapor kısa ve dürüst; sorunlar ve tutmayan ölçütler en başta ("Rapor biçimi").
