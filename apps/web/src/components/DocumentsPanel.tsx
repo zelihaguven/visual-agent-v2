@@ -66,15 +66,36 @@ const CONFIRMATIONS = {
   },
 } as const;
 
+// Sunucunun küçük görsel uyarısı (ingest/pipeline.py, embedded_images); belge başına tek özette toplanır.
+const IMAGE_WARNING = /^Sayfa (\d+): görsel okunmadı \(kısa kenarı /;
+
 function DocumentNotes({ title, report }: { title: string; report: DocumentReport }) {
   if (report.warnings.length === 0 && report.uncertain_values === 0) {
     return null;
   }
+  const images = report.warnings.filter((warning) => IMAGE_WARNING.test(warning));
+  const pages = new Set(images.map((warning) => IMAGE_WARNING.exec(warning)?.[1]));
   return (
     <ul className="document-notes" aria-label={`${title} uyarıları`}>
-      {report.warnings.map((warning, index) => (
-        <li key={`${index}-${warning}`}>{warning}</li>
-      ))}
+      {report.warnings
+        .filter((warning) => !IMAGE_WARNING.test(warning))
+        .map((warning, index) => (
+          <li key={`${index}-${warning}`}>{warning}</li>
+        ))}
+      {images.length > 0 && (
+        <li>
+          <details>
+            <summary>
+              {pages.size} sayfada {images.length} küçük görsel okunmadı
+            </summary>
+            <ul>
+              {images.map((warning, index) => (
+                <li key={`${index}-${warning}`}>{warning}</li>
+              ))}
+            </ul>
+          </details>
+        </li>
+      )}
       {report.uncertain_values > 0 && (
         <li>
           {report.uncertain_values} değer net okunamadı; cevapta gizlenir. Gerekirse belgeden kontrol
