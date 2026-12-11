@@ -347,6 +347,57 @@ describe("App", () => {
     expect(screen.getByText("MD 25.")).toBeInTheDocument(); // uyarılı cümleler birleştirilmez
   });
 
+  // Kaynak görünümü: doğrulanmış, uyarılı ve gizlenen cümle bir bakışta ayırt edilir (sınıfla).
+  const hiddenItem = { ...warned, text: "", warned: false, notice: HIDDEN };
+  const tones = () =>
+    Array.from(document.querySelectorAll(".answer-item")).map((item) =>
+      ["is-verified", "is-warned", "is-unverified"].filter((tone) => item.classList.contains(tone)),
+    );
+
+  it("marks verified, warned and hidden sentences apart in the final answer", async () => {
+    const items = [answered.result.items[0], warned, hiddenItem];
+    stubApi({
+      "/api/documents": () => jsonResponse([]),
+      "/api/ask": () =>
+        sse([{ ...answered, result: { ...answered.result, status: "failed", items } }]),
+    });
+    render(<App />);
+
+    await ask("SM kaç?");
+
+    await screen.findByText(WARNING);
+    expect(tones()).toEqual([["is-verified"], ["is-warned", "is-unverified"], ["is-unverified"]]);
+  });
+
+  it("marks a warned sentence apart while the answer is still streaming", async () => {
+    const events = [
+      { type: "sources", sources: [CITATION] },
+      { type: "item_verified", index: 0, source_numbers: [1], text: "Bel 72." },
+      { type: "item_unverified", index: 1, source_numbers: [1], notice: WARNING, text: warned.text },
+      { type: "item_unverified", index: 2, source_numbers: [1], notice: HIDDEN },
+    ];
+    const body = events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("");
+    stubApi({
+      "/api/documents": () => jsonResponse([]),
+      // Akış kapanmaz: cümleler son cevaptan önceki hâlleriyle görünür.
+      "/api/ask": () =>
+        new Response(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(new TextEncoder().encode(body));
+            },
+          }),
+          { headers: { "Content-Type": "text/event-stream" } },
+        ),
+    });
+    render(<App />);
+
+    await ask("SM kaç?");
+
+    await screen.findByText(WARNING);
+    expect(tones()).toEqual([["is-verified"], ["is-warned", "is-unverified"], ["is-unverified"]]);
+  });
+
   function answeredWith(items: object[], status = "failed") {
     return { ...answered, result: { ...answered.result, status, items } };
   }
