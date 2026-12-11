@@ -74,6 +74,7 @@ Okuma: Haiku S2'yi çözüyor ama ilk jeton 0,6–0,9 sn'den 4,5–6,3 sn'ye ç�
   - Denetim hakemden sonra uygulanır: hakemin gizlediği cümle gizli kalır. Cümleyi gizlemez.
   - Cevabın üstüne not basılır: "Sorudaki “SS27” bu kaynakta geçmiyor; cevap en yakın kaynaktan, kontrol edin."
   - Cevap başka sorunsuzsa durum `partial`, rozet "Kısmen doğrulandı" olur ([0068](dogrulama.md#karar-0068)'deki istisna).
+  - Ortak cevap yolunda (netleştirme yerine bütün adaylarda aynı cevap, `shared_answer`, `agreement.py`) not ve uyarı yok; varsayımlı cümle varsa ortak cevap verilmez, netleştirme sorusu kalır. Bu dal birleşmeden önce code-reviewer'ın bulgusuyla eklendi: öncesinde bu yolda varsayımlı cümle notsuz ve "Doğrulandı" rozetiyle gösterilebiliyordu (test `test_agreed_answer_without_the_asked_code_keeps_the_clarification`). Ölçüm bu eklemeden önce alındı; ekleme yalnız bu yolu netleştirmeye çeker.
 - **Akış, web ve ses.**
   - Not `assumption` olayıyla ilk gösterilen cümleden önce gelir.
   - Web'de not cevabın başında, uyarı renginde ([arayüz](arayuz.md)).
@@ -81,7 +82,7 @@ Okuma: Haiku S2'yi çözüyor ama ilk jeton 0,6–0,9 sn'den 4,5–6,3 sn'ye ç�
 - **Dalda denenip çıkarılanlar (`a7fa716` → `b19b2ed`; main'e hiç girmedi):**
   - Şemada "varsayim" alanı: model hiç doldurmadı.
   - Rakip kuralı (sorudaki kodla aynı biçimde başka bir kod kaynaklarda varsa cümle gizlenir): 18B'yi yakalamadı, 14B'nin uyarılı cevabını gizledi.
-- **Kural sayımı ([02](../02_calisma_kurallari.md), "Kural değişiklikleri").** İstemden 3 kural çıktı. Doğrulamaya 1 denetim girdi; doğrulamadan denetim çıkmadı. Dalın içinde denenen 2 kod kuralı (varsayım alanı, rakip) birleşmeden önce çıkarıldı. Girdi uyarı yönünde, hiçbir cümleyi gizlemiyor. Birleştirme ürün sahibinin kararı (2026-12-11).
+- **Kural sayımı ([02](../02_calisma_kurallari.md), "Kural değişiklikleri").** İstemden 3 kural çıktı. Doğrulamaya 1 denetim girdi (ortak cevap yolunda aynı denetim netleştirmede bırakır); doğrulamadan denetim çıkmadı. Dalın içinde denenen 2 kod kuralı (varsayım alanı, rakip) birleşmeden önce çıkarıldı. Girdi uyarı yönünde, hiçbir cümleyi gizlemiyor. Birleştirme ürün sahibinin kararı (2026-12-11).
 
 **Neden.** İstemin niteleyici kuralları kaynak soruyu cevaplarken de modeli "bulunamadı"ya itiyordu.
 - Ölçümde: "Under Armour müşterisinin kalite misyonu nedir?" main'de 3/3 "bulunamadı" dedi, dalda 3/3 QM s.5'ten doğrulanmış cevap verdi.
@@ -131,6 +132,8 @@ Okuma: Haiku S2'yi çözüyor ama ilk jeton 0,6–0,9 sn'den 4,5–6,3 sn'ye ç�
 - Aynı alıntı birden çok parçaya eşleşirse eksik kodlar birleşir. Kod bir parçada yazsa da cümle varsayımlı sayılabilir (`answer.py`; uyarı yönünde).
 - Akışta not, gösterilen ilk varsayımlı cümlenin kodlarıyla bir kez gelir. Ses sonraki ya da daha tam bir notu okumaz; ondan önce gelen doğrulanmış cümle notun önünde okunur (`streaming.py`, `apps/api/voice.py`).
 - **Bilinen risk:** JSN'nin eski pilotta kapattığı B012 türü (başka varyantın değeri doğrulanmış) bu sette yok. Bu türe karşı güvence artık yalnız doğrulayıcı (Kural A–E, kaynakta olmayan kod) ve hakem.
+- **Denetimin kapsamı istemden çıkan kuraldan dar (code-reviewer).** Sorudaki kod `identifier_spans` ile bulunur: yalnız büyük harfli, boşluksuz kodlar. Şunlar yakalanmaz: küçük harf ya da sesten gelen yazım ("ss27", "SS 27"), noktalı sürüm farkı ("V2.4" sorusu, "V2.3" kaynağı), yıl, model adı ("B modeli"), departman. `asked_codes` yalnız bu turun ham sorusundan kurulur; takip sorusunda önceki turun kodu denetlenmez. Bu durumlarda cümle notsuz gösterilir; güvence yine doğrulayıcı ve hakem.
+- **Bir testin girdisi değişti:** `test_verification_qualifier.py`'de var olan bir testin kaynağına sorudaki kodu taşıyan bağlam eklendi; yeni denetim o testi varsayıma düşürüyordu, test başka bir şeyi sınıyor.
 
 **Kapanan.** Çıkarılan istem kuralları, "varsayim" alanı ve rakip kuralı kapanmış karardır; yeniden önermek yeni kanıt ister ([02](../02_calisma_kurallari.md), "Kapanan karar").
 
