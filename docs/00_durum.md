@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-10 / `v3-ikinci-cagri-4sn` (ikinci çağrı talimatı hakem 4 sn ile yeniden ölçüldü, birleşti).
+Son güncelleme: 2026-12-11 / `arayuz-ingilizce` (arayüzde İngilizce seçeneği).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -51,6 +51,8 @@ Hücre bağı hakeme (V3 6h, `v3-hucre-bagi-hakem`, 2026-12-10, Mac): gerekçele
 Hakemin süre sınırı (V3, `v3-hakem-sure`, 2026-12-10, Mac): 2,5 → 4 sn, süre aşımı ve hata yine gizler. 110 koşu (0,20 $), aynı gün Mac'te 2,5 sn'ye göre: cevaba ulaşan 63 → 74, QM 22/28 → 26/28, uyarısız yanlış 0, uydurma 0; hakem süre aşımı 22 → 4. Bedel: ilk doğrulanmış cümle p95 7,05 → 9,87 sn. QM'nin iki kaybı: 5B2 alıntı birebir değil (hakemle ilgisiz), 7A2 hakem 4 sn'yi aştı. Sonraki ölçümlerin tabanı bu ölçüm ([0075](kararlar/hakem.md#karar-0075)).
 
 İkinci çağrı talimatı birleşti (V3, `v3-ikinci-cagri-4sn`, 2026-12-10, Mac): 6i'de geri alınan not hakem 4 sn ile yeniden ölçüldü. 110 koşu (0,21 $), taban 4 sn ölçümü: cevaba ulaşan 74 → 75, QM 26/28 → 26/28 (gösterilen 27), uyarısız yanlış 0, uydurma 0; ikinci çağrıya giden 10 koşunun 9'u cevap (8A, 9A, 13B açıldı); kayıpların hiçbiri ikinci çağrıdan değil ([0074](kararlar/netlestirme-ve-sohbet.md#karar-0074)).
+
+Arayüzde İngilizce (`arayuz-ingilizce`, 2026-12-11, Windows): üst çubukta "Belgeler"in yanında EN / TR düğmesi; arayüzün sabit yazıları, sesli modun selamı ve bekleme cümleleri ile konuşma tanımanın dili değişir, seçim tarayıcıda saklanır. Cevabın dili sorunun dilini izler (ürün sahibi); sunucudan gelen metinler çevrilmez. Yalnız web ve ses ucu; doğrulama, arama ve istem değişmedi; soru sorulmadı. Ekran denetimi ürün sahibinde ([arayüz](kararlar/arayuz.md), "Arayüzde İngilizce seçeneği").
 
 ## İzleme
 

@@ -4,7 +4,7 @@ import asyncio
 import base64
 import logging
 from collections.abc import Callable
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -48,6 +48,15 @@ _MAX_SPOKEN_CHARS = 2000
 _NOTICE_INDEX = -1
 GREETING = "Merhaba, hoş geldiniz. Sorunuzu sorabilirsiniz."
 _WAITING = ("Bir saniye, bakıyorum.", "Hemen kontrol ediyorum.")
+# Arayüzün dili: sesli modun selamı ve bekleme cümleleri, konuşma tanımanın dili.
+InterfaceLanguage = Literal["tr", "en"]
+_PHRASES: dict[str, tuple[str, tuple[str, ...]]] = {
+    "tr": (GREETING, _WAITING),
+    "en": (
+        "Hello, welcome. You can ask your question.",
+        ("One moment, I'm looking.", "Let me check right away."),
+    ),
+}
 
 
 def fixed_notice_texts() -> tuple[str, ...]:
@@ -94,17 +103,18 @@ def _phrase(speech: Speech) -> PhraseAudio:
 
 
 class PhraseCache:
-    """Sabit cümleler bir kez üretilir; değer içermedikleri için bellekte kalabilir."""
+    """Sabit cümleler dil başına bir kez üretilir; değer içermedikleri için bellekte kalabilir."""
 
     def __init__(self) -> None:
-        self._ready: PhrasesResponse | None = None
+        self._ready: dict[str, PhrasesResponse] = {}
         self._lock = asyncio.Lock()
 
-    async def get(self, voice: Voice) -> PhrasesResponse:
+    async def get(self, voice: Voice, language: InterfaceLanguage = "tr") -> PhrasesResponse:
         async with self._lock:
-            if self._ready is None:
+            if language not in self._ready:
+                greeting_text, waiting_texts = _PHRASES[language]
                 greeting, *waiting = await asyncio.gather(
-                    *(voice.synthesize(text) for text in (GREETING, *_WAITING))
+                    *(voice.synthesize(text) for text in (greeting_text, *waiting_texts))
                 )
                 await asyncio.gather(
                     asyncio.gather(*(voice.synthesize(text) for text in fixed_reply_texts())),
@@ -113,10 +123,10 @@ class PhraseCache:
                         return_exceptions=True,
                     ),
                 )
-                self._ready = PhrasesResponse(
+                self._ready[language] = PhrasesResponse(
                     greeting=_phrase(greeting), waiting=[_phrase(item) for item in waiting]
                 )
-            return self._ready
+            return self._ready[language]
 
 
 def _inventory_summary(result: Inventory, language: str) -> str:
@@ -265,10 +275,12 @@ def voice_router(dependency: Callable[[], Voice | None]) -> APIRouter:
     phrases = PhraseCache()
 
     @router.get("/voice/phrases", response_model=PhrasesResponse)
-    async def ready_phrases(voice: Annotated[Voice | None, Depends(dependency)]) -> PhrasesResponse:
+    async def ready_phrases(
+        voice: Annotated[Voice | None, Depends(dependency)], lang: InterfaceLanguage = "tr"
+    ) -> PhrasesResponse:
         service = _available(voice)
         try:
-            return await phrases.get(service)
+            return await phrases.get(service, lang)
         except Exception as error:
             logger.warning("Hazır cümleler üretilemedi", exc_info=True)
             raise HTTPException(status_code=502, detail="Sesler hazırlanamadı.") from error
@@ -294,13 +306,16 @@ def voice_router(dependency: Callable[[], Voice | None]) -> APIRouter:
 
     @router.post("/transcribe", response_model=TranscriptResponse)
     async def transcribe(
-        request: Request, voice: Annotated[Voice | None, Depends(dependency)]
+        request: Request,
+        voice: Annotated[Voice | None, Depends(dependency)],
+        lang: InterfaceLanguage | None = None,
     ) -> TranscriptResponse:
+        """lang: arayüzün dili; verilmezse ayardaki dil (`stt_language`)."""
         service = _available(voice)
         audio_format = _audio_format(request.headers.get("content-type"))
         audio = await _recording(request)
         try:
-            return TranscriptResponse(text=await service.transcribe(audio, audio_format))
+            return TranscriptResponse(text=await service.transcribe(audio, audio_format, lang))
         except Exception as error:
             logger.warning("Ses yazıya çevrilemedi", exc_info=True)
             raise HTTPException(status_code=502, detail="Ses yazıya çevrilemedi.") from error

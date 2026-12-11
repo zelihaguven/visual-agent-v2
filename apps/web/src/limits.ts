@@ -1,6 +1,8 @@
 // API ile aynı olması gereken sabitler. Kaynakları parantez içinde; testler eşitliği denetler
 // (tests/test_web_limits.py).
 
+import { STRINGS } from "./i18n";
+
 /** En uzun soru (src/visual_agent/domain/conversation.py: MAX_QUESTION_CHARS). */
 export const MAX_QUESTION_CHARS = 2000;
 
@@ -11,6 +13,7 @@ export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 export const ACCEPTED_TYPES =
   ".pdf,.docx,.doc,.pptx,.ppt,.odt,.rtf,.xlsx,.xls,.jpg,.jpeg,.png,.tif,.tiff,.sql,.txt,.md";
 
-export function uploadLimitMessage(): string {
-  return `Dosya ${MAX_UPLOAD_BYTES / (1024 * 1024)} MB sınırını aşıyor.`;
+/** format: arayüzün dilindeki metin (i18n.ts, uploadLimit). */
+export function uploadLimitMessage(format = STRINGS.tr.uploadLimit): string {
+  return format(MAX_UPLOAD_BYTES / (1024 * 1024));
 }

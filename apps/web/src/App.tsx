@@ -37,9 +37,7 @@ import { MAX_QUESTION_CHARS } from "./limits";
 import { canListen } from "./listening";
 import { AudioQueue } from "./speech";
 import { applyEvent, newTurn, type Turn } from "./turn";
-
-const ASK_FAILED = "Cevap alınamadı. Bağlantınızı kontrol edip yeniden deneyin.";
-const ASK_STOPPED = "Soru durduruldu.";
+import { LanguageProvider, STRINGS, storeLanguage, storedLanguage, type Language } from "./i18n";
 
 type AskOptions = {
   context: ConversationContext | null;
@@ -61,6 +59,8 @@ function sourceOfHiddenAnswer(result: AskResult): Citation | null {
 }
 
 export function App() {
+  const [language, setLanguage] = useState<Language>(storedLanguage);
+  const text = STRINGS[language];
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const [isAsking, setIsAsking] = useState(false);
@@ -98,8 +98,14 @@ export function App() {
   const shownTurns = useRef(0);
 
   useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  useEffect(() => {
+    // Selam ve bekleme cümleleri arayüzün dilinde; dil değişince yenileri istenir.
     const controller = new AbortController();
-    fetchVoicePhrases(controller.signal)
+    phrases.current = null;
+    fetchVoicePhrases(controller.signal, language)
       .then((ready) => {
         if (ready === null) {
           setHasVoiceService(false);
@@ -109,7 +115,7 @@ export function App() {
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     // Yeni soru görünür alanın en üstüne gelir; önceki sorular yukarıda kalır.
@@ -174,7 +180,7 @@ export function App() {
         turnContext,
         speak,
         (event) => {
-          updateTurn((turn) => applyEvent(turn, event));
+          updateTurn((turn) => applyEvent(turn, event, text.audioUnavailable));
           if (event.type === "searching") {
             onSearching?.();
           }
@@ -200,11 +206,11 @@ export function App() {
           // Cevap tamamlandıktan sonra basılan Durdur bir şeyi yarıda kesmedi.
           return turn.result !== null
             ? { ...turn, stage: null }
-            : { ...turn, stage: null, notice: ASK_STOPPED };
+            : { ...turn, stage: null, notice: text.askStopped };
         }
         return control.signal.aborted
           ? { ...turn, stage: null }
-          : applyEvent(turn, { type: "error", message: ASK_FAILED });
+          : applyEvent(turn, { type: "error", message: text.askFailed });
       });
     } finally {
       signal?.removeEventListener("abort", stop);
@@ -276,7 +282,7 @@ export function App() {
       setSpeech({ turnId, status: "playing" });
       await audioQueue().whenIdle();
     } catch {
-      setVoiceError("Cevap seslendirilemedi. Yeniden deneyin.");
+      setVoiceError(text.speakFailed);
     }
     if (token === speechToken.current) {
       setSpeech(null);
@@ -306,144 +312,153 @@ export function App() {
     draftFromVoice.current = false;
   }
 
+  function switchLanguage() {
+    const next = language === "tr" ? "en" : "tr";
+    storeLanguage(next);
+    setLanguage(next);
+  }
+
   const isLanding = turns.length === 0;
   const canTalk = canListen() && hasVoiceService;
   return (
-    <div className={`layout ${isLanding ? "is-landing" : "is-asking"}`}>
-      <TopBar
-        isLanding={isLanding}
-        documentCount={summary?.total ?? null}
-        isLibraryOpen={isLibraryOpen}
-        onHome={goHome}
-        onOpenLibrary={() => setIsLibraryOpen(true)}
-      />
-      <main className="conversation">
-        {isLanding ? (
-          <div className="hero">
-            <h1>Belgelerinize sorun.</h1>
-            <p>Cevap, kaynağıyla birlikte gelir.</p>
-          </div>
-        ) : (
-          <div className="turns" ref={turnList}>
-            {turns.map((turn, index) => (
-              <TurnView
-                key={turn.id}
-                isLatest={index === turns.length - 1}
-                turn={turn}
-                onOpenSource={setSource}
-                onAskAgain={(question, docIds, allDocuments) =>
-                  void ask(question, docIds, { context: null, allDocuments })
-                }
-                isBusy={isAsking}
-                speechStatus={speech?.turnId === turn.id ? speech.status : "idle"}
-                onSpeak={(items) =>
-                  void speakAnswer(turn.id, items, turn.resolvedQuestion ?? turn.question)
-                }
+    <LanguageProvider value={text}>
+      <div className={`layout ${isLanding ? "is-landing" : "is-asking"}`}>
+        <TopBar
+          onSwitchLanguage={switchLanguage}
+          isLanding={isLanding}
+          documentCount={summary?.total ?? null}
+          isLibraryOpen={isLibraryOpen}
+          onHome={goHome}
+          onOpenLibrary={() => setIsLibraryOpen(true)}
+        />
+        <main className="conversation">
+          {isLanding ? (
+            <div className="hero">
+              <h1>{text.heroTitle}</h1>
+              <p>{text.heroText}</p>
+            </div>
+          ) : (
+            <div className="turns" ref={turnList}>
+              {turns.map((turn, index) => (
+                <TurnView
+                  key={turn.id}
+                  isLatest={index === turns.length - 1}
+                  turn={turn}
+                  onOpenSource={setSource}
+                  onAskAgain={(question, docIds, allDocuments) =>
+                    void ask(question, docIds, { context: null, allDocuments })
+                  }
+                  isBusy={isAsking}
+                  speechStatus={speech?.turnId === turn.id ? speech.status : "idle"}
+                  onSpeak={(items) =>
+                    void speakAnswer(turn.id, items, turn.resolvedQuestion ?? turn.question)
+                  }
+                />
+              ))}
+            </div>
+          )}
+          <div className="composer-area">
+            {context !== null && (
+              <ContextBar context={context} onClear={() => updateContext(null)} />
+            )}
+            {voiceError !== null && (
+              <p className="notice is-bad composer-notice" role="alert">
+                {voiceError}
+              </p>
+            )}
+            <form className="composer" onSubmit={handleSubmit}>
+              <label htmlFor="question" className="visually-hidden">
+                {text.questionLabel}
+              </label>
+              <input
+                id="question"
+                ref={draftInput}
+                value={draft}
+                maxLength={MAX_QUESTION_CHARS}
+                autoComplete="off"
+                placeholder={text.questionPlaceholder}
+                onChange={(event) => {
+                  if (event.target.value === "") {
+                    draftFromVoice.current = false;
+                  }
+                  setDraft(event.target.value);
+                }}
               />
-            ))}
+              <MicButton isDisabled={isAsking} onTranscript={handleTranscript} onError={setVoiceError} />
+              {canTalk && (
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={text.talkMode}
+                  title={text.talkMode}
+                  onClick={openConversation}
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                    <path
+                      fill="currentColor"
+                      d="M3 10h2v4H3v-4Zm4-4h2v12H7V6Zm4-3h2v18h-2V3Zm4 3h2v12h-2V6Zm4 4h2v4h-2v-4Z"
+                    />
+                  </svg>
+                </button>
+              )}
+              {isAsking && !isTalking ? (
+                <button type="button" className="stop-button" onClick={stopAsking}>
+                  {text.stop}
+                </button>
+              ) : (
+                <button type="submit" disabled={isAsking || draft.trim() === ""}>
+                  {text.ask}
+                </button>
+              )}
+            </form>
+            {isLanding && (
+              <LandingActions
+                canTalk={canTalk}
+                summary={summary}
+                onTalk={openConversation}
+                onAddDocument={() => {
+                  // Aynı tıklama içinde: tarayıcı dosya seçiciyi ancak kullanıcı hareketiyle açar.
+                  setIsLibraryOpen(true);
+                  uploadInput.current?.click();
+                }}
+                onOpenDocuments={() => setIsLibraryOpen(true)}
+              />
+            )}
           </div>
-        )}
-        <div className="composer-area">
-          {context !== null && (
-            <ContextBar context={context} onClear={() => updateContext(null)} />
-          )}
-          {voiceError !== null && (
-            <p className="notice is-bad composer-notice" role="alert">
-              {voiceError}
-            </p>
-          )}
-          <form className="composer" onSubmit={handleSubmit}>
-            <label htmlFor="question" className="visually-hidden">
-              Sorunuz
-            </label>
-            <input
-              id="question"
-              ref={draftInput}
-              value={draft}
-              maxLength={MAX_QUESTION_CHARS}
-              autoComplete="off"
-              placeholder="Sorunuzu yazın…"
-              onChange={(event) => {
-                if (event.target.value === "") {
-                  draftFromVoice.current = false;
-                }
-                setDraft(event.target.value);
+          {isTalking && (
+            <ConversationMode
+              audio={audioQueue()}
+              lastTurn={turns.at(-1) ?? null}
+              takeGreeting={takeGreeting}
+              playWaiting={playWaitingPhrase}
+              onAsk={(question, choice, signal, onAudio, onSearching) =>
+                ask(question, choice?.docIds ?? null, {
+                  // Seçim yeni bir sorudur; yazılı moddaki gibi bağlam taşımaz.
+                  context: choice === null ? latestContext.current : null,
+                  speak: true,
+                  signal,
+                  onAudio,
+                  onSearching,
+                  allDocuments: choice?.allDocuments,
+                })
+              }
+              onOpenSource={setSource}
+              onClose={closeConversation}
+              onGoodbye={goHome}
+              onWrite={() => {
+                closeConversation();
+                draftInput.current?.focus();
               }}
             />
-            <MicButton isDisabled={isAsking} onTranscript={handleTranscript} onError={setVoiceError} />
-            {canTalk && (
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Konuşma Modu"
-                title="Konuşma Modu"
-                onClick={openConversation}
-              >
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path
-                    fill="currentColor"
-                    d="M3 10h2v4H3v-4Zm4-4h2v12H7V6Zm4-3h2v18h-2V3Zm4 3h2v12h-2V6Zm4 4h2v4h-2v-4Z"
-                  />
-                </svg>
-              </button>
-            )}
-            {isAsking && !isTalking ? (
-              <button type="button" className="stop-button" onClick={stopAsking}>
-                Durdur
-              </button>
-            ) : (
-              <button type="submit" disabled={isAsking || draft.trim() === ""}>
-                Sor
-              </button>
-            )}
-          </form>
-          {isLanding && (
-            <LandingActions
-              canTalk={canTalk}
-              summary={summary}
-              onTalk={openConversation}
-              onAddDocument={() => {
-                // Aynı tıklama içinde: tarayıcı dosya seçiciyi ancak kullanıcı hareketiyle açar.
-                setIsLibraryOpen(true);
-                uploadInput.current?.click();
-              }}
-              onOpenDocuments={() => setIsLibraryOpen(true)}
-            />
           )}
-        </div>
-        {isTalking && (
-          <ConversationMode
-            audio={audioQueue()}
-            lastTurn={turns.at(-1) ?? null}
-            takeGreeting={takeGreeting}
-            playWaiting={playWaitingPhrase}
-            onAsk={(question, choice, signal, onAudio, onSearching) =>
-              ask(question, choice?.docIds ?? null, {
-                // Seçim yeni bir sorudur; yazılı moddaki gibi bağlam taşımaz.
-                context: choice === null ? latestContext.current : null,
-                speak: true,
-                signal,
-                onAudio,
-                onSearching,
-                allDocuments: choice?.allDocuments,
-              })
-            }
-            onOpenSource={setSource}
-            onClose={closeConversation}
-            onGoodbye={goHome}
-            onWrite={() => {
-              closeConversation();
-              draftInput.current?.focus();
-            }}
-          />
-        )}
-      </main>
-      <Drawer isOpen={isLibraryOpen} side="left" label="Belgeler" onClose={closeLibrary}>
-        <DocumentsPanel onClose={closeLibrary} onSummary={updateSummary} uploadInput={uploadInput} />
-      </Drawer>
-      <Drawer isOpen={source !== null} side="right" label="Kaynak" onClose={() => setSource(null)}>
-        {source !== null && <SourcePanel citation={source} onClose={() => setSource(null)} />}
-      </Drawer>
-    </div>
+        </main>
+        <Drawer isOpen={isLibraryOpen} side="left" label={text.documents} onClose={closeLibrary}>
+          <DocumentsPanel onClose={closeLibrary} onSummary={updateSummary} uploadInput={uploadInput} />
+        </Drawer>
+        <Drawer isOpen={source !== null} side="right" label={text.source} onClose={() => setSource(null)}>
+          {source !== null && <SourcePanel citation={source} onClose={() => setSource(null)} />}
+        </Drawer>
+      </div>
+    </LanguageProvider>
   );
 }

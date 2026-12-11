@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ChangeEvent, type Ref } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type Ref } from "react";
 
 import {
   DuplicateDocumentError,
@@ -12,6 +12,7 @@ import {
   type ProcessingStep,
 } from "../api";
 import { documentGroupNames, groupDocuments } from "../documentGroups";
+import { useStrings } from "../i18n";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Icon } from "./Icon";
 import { ACCEPTED_TYPES, MAX_UPLOAD_BYTES, uploadLimitMessage } from "../limits";
@@ -24,15 +25,6 @@ const MAX_GROUP_CHARS = 60;
 const POLL_MILLISECONDS = 3000;
 // Bekleyen belge yokken de seyrek bakılır: başka sekmeden ya da komutla yüklenen belge görünür.
 const IDLE_POLL_MILLISECONDS = 30000;
-// Hazır belgede etiket yok; yalnız dikkat isteyen durumlar etiketlenir.
-const STATUS_LABELS: Record<DocumentInfo["status"], string | null> = {
-  queued: "Kuyrukta",
-  processing: "İşleniyor",
-  ready: null,
-  failed: "Hata",
-  // Belge bozuk değil: taranmış sayfaların okuyucusu yok; gelince "Yeniden İşle" ile okunur.
-  waiting_reader: "Okuyucu bekleniyor",
-};
 // Bu kadar ya da daha az belgeli grup açık başlar; kalabalık grup başlığıyla gelir.
 const OPEN_GROUP_LIMIT = 10;
 
@@ -48,35 +40,22 @@ function needsAttention(document: DocumentInfo): boolean {
 type PendingAction = { kind: "reprocess" | "delete"; document: DocumentInfo };
 
 const CONFIRMATIONS = {
-  reprocess: {
-    question: "yeniden işlensin mi?",
-    body:
-      "Belge baştan okunur; parçaları ve arama dizini yenilenir. Bitene kadar belge işleniyor " +
-      "görünür. Taranmış belgelerde dakikalar sürebilir.",
-    confirmLabel: "Yeniden İşle",
-    confirmIcon: "refresh",
-    action: reprocessDocument,
-  },
-  delete: {
-    question: "silinsin mi?",
-    body: "Belge, parçaları ve dosyaları kalıcı olarak silinir.",
-    confirmLabel: "Sil",
-    confirmIcon: "trash",
-    action: deleteDocument,
-  },
+  reprocess: { confirmIcon: "refresh", action: reprocessDocument },
+  delete: { confirmIcon: "trash", action: deleteDocument },
 } as const;
 
 // Sunucunun küçük görsel uyarısı (ingest/pipeline.py, embedded_images); belge başına tek özette toplanır.
 const IMAGE_WARNING = /^Sayfa (\d+): görsel okunmadı \(kısa kenarı /;
 
 function DocumentNotes({ title, report }: { title: string; report: DocumentReport }) {
+  const { docs } = useStrings();
   if (report.warnings.length === 0 && report.uncertain_values === 0) {
     return null;
   }
   const images = report.warnings.filter((warning) => IMAGE_WARNING.test(warning));
   const pages = new Set(images.map((warning) => IMAGE_WARNING.exec(warning)?.[1]));
   return (
-    <ul className="document-notes" aria-label={`${title} uyarıları`}>
+    <ul className="document-notes" aria-label={docs.warnings(title)}>
       {report.warnings
         .filter((warning) => !IMAGE_WARNING.test(warning))
         .map((warning, index) => (
@@ -85,9 +64,7 @@ function DocumentNotes({ title, report }: { title: string; report: DocumentRepor
       {images.length > 0 && (
         <li>
           <details>
-            <summary>
-              {pages.size} sayfada {images.length} küçük görsel okunmadı
-            </summary>
+            <summary>{docs.imagesSkipped(pages.size, images.length)}</summary>
             <ul>
               {images.map((warning, index) => (
                 <li key={`${index}-${warning}`}>{warning}</li>
@@ -97,10 +74,7 @@ function DocumentNotes({ title, report }: { title: string; report: DocumentRepor
         </li>
       )}
       {report.uncertain_values > 0 && (
-        <li>
-          {report.uncertain_values} değer net okunamadı; cevapta gizlenir. Gerekirse belgeden kontrol
-          edin.
-        </li>
+        <li>{docs.uncertain(report.uncertain_values)}</li>
       )}
     </ul>
   );
@@ -124,6 +98,11 @@ type Props = {
 };
 
 export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
+  const text = useStrings();
+  const { docs } = text;
+  // Yoklama geri çağrısı dil değişince yeniden kurulmasın: metin ref'ten okunur.
+  const listFailed = useRef(docs.listFailed);
+  listFailed.current = docs.listFailed;
   const [documents, setDocuments] = useState<DocumentInfo[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -153,7 +132,7 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
       setListError(null);
     } catch {
       if (!signal?.aborted) {
-        setListError("Belge listesi alınamadı.");
+        setListError(listFailed.current);
       }
     }
   }, []);
@@ -202,7 +181,7 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      setError(uploadLimitMessage());
+      setError(uploadLimitMessage(text.uploadLimit));
       return;
     }
     await upload(file);
@@ -219,7 +198,7 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
         setDuplicate({ file, existing: uploadError.existing });
         return;
       }
-      setError(uploadError instanceof Error ? uploadError.message : "Belge yüklenemedi.");
+      setError(uploadError instanceof Error ? uploadError.message : docs.uploadFailed);
     } finally {
       setIsUploading(false);
     }
@@ -231,7 +210,7 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
     try {
       await action(document.doc_id);
     } catch (actionError: unknown) {
-      setError(actionError instanceof Error ? actionError.message : "İşlem tamamlanamadı.");
+      setError(actionError instanceof Error ? actionError.message : docs.actionFailed);
     } finally {
       setBusyId(null);
       await refresh();
@@ -259,34 +238,34 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
   return (
     <div className="documents">
       <header className="drawer-header">
-        <h2>Belgeler</h2>
+        <h2>{text.documents}</h2>
         <button type="button" className="ghost" onClick={onClose}>
           <Icon name="close" />
-          Kapat
+          {text.close}
         </button>
       </header>
       <div className="upload-group">
         <label>
-          <span>Yeni belgenin ekleneceği grup</span>
+          <span>{docs.groupLabel}</span>
           <select
             value={groupChoice}
             disabled={isUploading}
             onChange={(event) => setGroupChoice(event.target.value)}
           >
-            <option value="">Otomatik (konuya göre)</option>
+            <option value="">{docs.groupAuto}</option>
             {documentGroupNames(documents).map((name) => (
               <option key={name} value={name}>
                 {name}
               </option>
             ))}
-            <option value={NEW_GROUP}>Yeni grup…</option>
+            <option value={NEW_GROUP}>{docs.newGroup}</option>
           </select>
         </label>
         {groupChoice === NEW_GROUP && (
           <input
             type="text"
-            aria-label="Yeni grubun adı"
-            placeholder="Yeni grubun adı"
+            aria-label={docs.newGroupName}
+            placeholder={docs.newGroupName}
             maxLength={MAX_GROUP_CHARS}
             value={newGroup}
             disabled={isUploading}
@@ -297,13 +276,13 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
       <label className={`upload ${isUploading ? "is-busy" : ""}`}>
         <span>
           {!isUploading && <Icon name="plus" />}
-          {isUploading ? "Yükleniyor" : "Belge Ekle"}
+          {isUploading ? docs.uploading : docs.add}
         </span>
         <input
           ref={uploadInput}
           type="file"
           accept={ACCEPTED_TYPES}
-          aria-label="Belge Yükle"
+          aria-label={docs.upload}
           // Liste gelmeden seçilen dosya aynı ad denetiminden geçemezdi.
           // "Yeni grup…" seçiliyken adı yazılmadan yüklenmez (belge sessizce başka gruba düşmesin).
           disabled={
@@ -322,22 +301,23 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
             </p>
           ),
       )}
-      <ul className="document-groups" aria-label="Belgeler">
+      <ul className="document-groups" aria-label={text.documents}>
         {groupDocuments(documents).map(({ group, documents: members }) => {
           const open = isOpen(group, members);
+          const name = docs.groupNames[group] ?? group;
           return (
             <li key={group} className="document-group">
               <button
                 type="button"
                 className="group-toggle"
-                aria-label={`${group} (${members.length})`}
+                aria-label={`${name} (${members.length})`}
                 aria-expanded={open}
                 onClick={() => setToggled((current) => ({ ...current, [group]: !open }))}
               >
-                <span>{group}</span>
+                <span>{name}</span>
                 <span className="group-count">{members.length}</span>
               </button>
-              <ul className="document-list" aria-label={group} hidden={!open}>
+              <ul className="document-list" aria-label={name} hidden={!open}>
                 {members.map((document) => (
                   <DocumentRow
                     key={document.doc_id}
@@ -353,13 +333,17 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
         })}
       </ul>
       {documents.length === 0 && listError === null && (
-        <p className="muted">Soru sormak için önce bir belge ekleyin.</p>
+        <p className="muted">{docs.empty}</p>
       )}
       {pending !== null && (
         <ConfirmDialog
-          title={`"${pending.document.title}" ${CONFIRMATIONS[pending.kind].question}`}
-          body={CONFIRMATIONS[pending.kind].body}
-          confirmLabel={CONFIRMATIONS[pending.kind].confirmLabel}
+          title={
+            pending.kind === "delete"
+              ? docs.deleteQuestion(pending.document.title)
+              : docs.reprocessQuestion(pending.document.title)
+          }
+          body={pending.kind === "delete" ? docs.deleteBody : docs.reprocessBody}
+          confirmLabel={pending.kind === "delete" ? docs.delete : docs.reprocess}
           confirmIcon={CONFIRMATIONS[pending.kind].confirmIcon}
           isDanger={pending.kind === "delete"}
           onConfirm={confirmPending}
@@ -368,9 +352,9 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
       )}
       {duplicate !== null && (
         <ConfirmDialog
-          title="Bu içerikte bir belge zaten var. Yine de eklensin mi?"
-          body={`"${duplicate.file.name}", yüklü "${duplicate.existing}" ile aynı içerikte. Ayrı bir belge olarak eklenir; mevcut belge değişmez.`}
-          confirmLabel="Yine de Ekle"
+          title={docs.duplicateTitle}
+          body={docs.duplicateBody(duplicate.file.name, duplicate.existing)}
+          confirmLabel={docs.addAnyway}
           confirmIcon="plus"
           onConfirm={confirmDuplicate}
           onCancel={() => setDuplicate(null)}
@@ -380,7 +364,7 @@ export function DocumentsPanel({ onClose, onSummary, uploadInput }: Props) {
   );
 }
 
-const PHASES = ["Hazırlanıyor", "Okunuyor", "Parçalanıyor", "İndeksleniyor"];
+const PHASE_COUNT = 4;
 const STEP_PHASE: Record<ProcessingStep, number> = {
   prepare: 0,
   pages: 1,
@@ -389,36 +373,38 @@ const STEP_PHASE: Record<ProcessingStep, number> = {
   chunks: 2,
   index: 3,
 };
-const STEP_DETAIL: Partial<Record<ProcessingStep, string>> = {
-  pages: "Sayfa",
-  text: "metin çıkarılıyor",
-  images: "Görsel",
-};
 
 /** İşlemenin dört bölümü: biten dolu, süren bölüm sayısıyla dolar; sayısı bilinmeyen adımda
  * bölüm belirsiz görünür. Süreyi değil adımı gösterir. */
 function ProcessingBar({ progress }: { progress: ProcessingProgress }) {
+  const { docs } = useStrings();
+  const phases = docs.phases;
+  const details: Partial<Record<ProcessingStep, string>> = {
+    pages: docs.stepPage,
+    text: docs.stepText,
+    images: docs.stepImage,
+  };
   const phase = STEP_PHASE[progress.step];
   const counted = progress.total > 0;
   const fraction = counted ? Math.min(progress.done / progress.total, 1) : 0;
   // Yüzde yalnız bölümlerden: "Okunuyor"daki alt adımlar (sayfa, metin, görsel) arka arkaya
   // geldiği için alt adım oranı katılırsa ekran okuyucuda geri gider. Sayı etikette kalır.
-  const percent = Math.round((phase / PHASES.length) * 100);
-  const detail = STEP_DETAIL[progress.step];
+  const percent = Math.round((phase / PHASE_COUNT) * 100);
+  const detail = details[progress.step];
   const count = counted ? ` ${progress.done} / ${progress.total}` : "";
-  const label = detail ? `${PHASES[phase]} · ${detail}${count}` : PHASES[phase];
+  const label = detail ? `${phases[phase]} · ${detail}${count}` : phases[phase];
   return (
     <div className="document-progress">
       <div
         className="progress-track"
         role="progressbar"
-        aria-label="İşleme ilerlemesi"
+        aria-label={docs.progress}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
         aria-valuetext={label}
       >
-        {PHASES.map((name, index) => {
+        {phases.map((name, index) => {
           const state =
             index < phase ? "is-done" : index > phase ? "" : counted ? "is-current" : "is-waiting";
           return (
@@ -447,7 +433,10 @@ function DocumentRow({
   onReprocess: () => void;
   onDelete: () => void;
 }) {
-  const status = STATUS_LABELS[document.status];
+  const { docs } = useStrings();
+  // Hazır belgede etiket yok; yalnız dikkat isteyen durumlar etiketlenir. "Okuyucu bekleniyor":
+  // belge bozuk değil, taranmış sayfaların okuyucusu yok; gelince "Yeniden İşle" ile okunur.
+  const status = document.status === "ready" ? null : docs.status[document.status];
   const pending = isPending(document);
   // Sırada bekleyen ya da işlenen belgenin eski raporu yakında yenilenir; uyarı gösterilmez.
   const outdated = document.outdated === true && !pending;
@@ -462,28 +451,28 @@ function DocumentRow({
       <div className="document-meta">
         <span className="document-badges">
           {status !== null && <span className={`status is-${document.status}`}>{status}</span>}
-          {outdated && <span className="status is-outdated">Eski kural</span>}
+          {outdated && <span className="status is-outdated">{docs.outdated}</span>}
         </span>
         <div className="document-actions">
           <button
             type="button"
-            aria-label={`${document.title} Belgesini Yeniden İşle`}
+            aria-label={docs.reprocessDocument(document.title)}
             disabled={isBusy || pending}
-            title={pending ? "Belge işlenirken yeniden işlenemez." : undefined}
+            title={pending ? docs.busyReprocess : undefined}
             onClick={onReprocess}
           >
             <Icon name="refresh" size={15} />
-            Yeniden İşle
+            {docs.reprocess}
           </button>
           <button
             type="button"
             className="is-danger"
-            aria-label={`${document.title} Belgesini Sil`}
+            aria-label={docs.deleteDocument(document.title)}
             disabled={isBusy}
             onClick={onDelete}
           >
             <Icon name="trash" size={15} />
-            Sil
+            {docs.delete}
           </button>
         </div>
       </div>
@@ -495,9 +484,7 @@ function DocumentRow({
         <DocumentNotes title={document.title} report={document.report} />
       )}
       {outdated && (
-        <span className="document-error">
-          Eski okuma kuralıyla işlendi; güncel kuralla okunması için yeniden işleyin.
-        </span>
+        <span className="document-error">{docs.outdatedNote}</span>
       )}
     </li>
   );

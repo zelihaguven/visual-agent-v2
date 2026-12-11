@@ -1,3 +1,4 @@
+import { useStrings } from "../i18n";
 import { Icon } from "./Icon";
 
 type Props = {
@@ -6,10 +7,19 @@ type Props = {
   isLibraryOpen: boolean;
   onHome: () => void;
   onOpenLibrary: () => void;
+  onSwitchLanguage: () => void;
 };
 
-/** Üst çubuk: açılışta marka, sohbette ana sayfaya dönüş; sağda belgeler ve sayısı. */
-export function TopBar({ isLanding, documentCount, isLibraryOpen, onHome, onOpenLibrary }: Props) {
+/** Üst çubuk: açılışta marka, sohbette ana sayfaya dönüş; sağda dil düğmesi, belgeler ve sayısı. */
+export function TopBar({
+  isLanding,
+  documentCount,
+  isLibraryOpen,
+  onHome,
+  onOpenLibrary,
+  onSwitchLanguage,
+}: Props) {
+  const text = useStrings();
   return (
     <header className="topbar">
       {isLanding ? (
@@ -25,26 +35,38 @@ export function TopBar({ isLanding, documentCount, isLibraryOpen, onHome, onOpen
         <button
           type="button"
           className="home-button"
-          aria-label="Ana Sayfaya Dön"
-          title="Ana Sayfaya Dön"
+          aria-label={text.homeLabel}
+          title={text.homeLabel}
           onClick={onHome}
         >
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path fill="currentColor" d="M12 3 2 11.5h3V21h5.5v-6h3v6H19v-9.5h3L12 3Z" />
           </svg>
-          Ana Sayfa
+          {text.home}
         </button>
       )}
-      <button
-        type="button"
-        className="library-button"
-        aria-label={documentCount === null ? "Belgeler" : `Belgeler (${documentCount})`}
-        aria-expanded={isLibraryOpen}
-        onClick={onOpenLibrary}
-      >
-        <Icon name="folder" />
-        Belgeler{documentCount !== null && <span className="count">{documentCount}</span>}
-      </button>
+      <div className="topbar-actions">
+        <button
+          type="button"
+          className="language-button"
+          aria-label={text.switchLanguage.aria}
+          title={text.switchLanguage.aria}
+          onClick={onSwitchLanguage}
+        >
+          {text.switchLanguage.label}
+        </button>
+        <button
+          type="button"
+          className="library-button"
+          aria-label={documentCount === null ? text.documents : text.documentsWithCount(documentCount)}
+          aria-expanded={isLibraryOpen}
+          onClick={onOpenLibrary}
+        >
+          <Icon name="folder" />
+          {text.documents}
+          {documentCount !== null && <span className="count">{documentCount}</span>}
+        </button>
+      </div>
     </header>
   );
 }

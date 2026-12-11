@@ -50,6 +50,7 @@
 }
 
 .library-button,
+.language-button,
 .home-button {
   display: inline-flex;
   flex: none;
@@ -70,6 +71,7 @@
 
 @media (hover: hover) {
   .library-button:hover,
+  .language-button:hover,
   .home-button:hover {
     background: var(--color-raised-hover);
   }
@@ -80,8 +82,25 @@
 }
 
 .library-button:active,
+.language-button:active,
 .home-button:active {
   background: var(--color-raised-hover);
+}
+
+.topbar-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+/* Dil düğmesi öbür dilin kısa adını gösterir (EN / TR); dar, belgeler düğmesiyle aynı yükseklikte. */
+.language-button {
+  justify-content: center;
+  min-width: var(--touch-size);
+  padding: 0 var(--space-5);
+  font-size: var(--text-sm);
+  letter-spacing: 0.04em;
 }
 
 .home-button {

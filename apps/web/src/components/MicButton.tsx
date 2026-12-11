@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 
 import { transcribeAudio } from "../api";
+import { useStrings } from "../i18n";
 import { canListen, record, type Recording } from "../listening";
 
 const MAX_RECORDING_MS = 60_000;
@@ -13,12 +14,6 @@ type Props = {
   onError: (message: string) => void;
 };
 
-const LABELS: Record<MicState, string> = {
-  idle: "Konuşarak Sor",
-  recording: "Kaydı Bitir",
-  transcribing: "Yazıya çevriliyor",
-};
-
 const STATE_CLASS: Record<MicState, string> = {
   idle: "",
   recording: "is-active",
@@ -26,6 +21,7 @@ const STATE_CLASS: Record<MicState, string> = {
 };
 
 export function MicButton({ isDisabled, onTranscript, onError }: Props) {
+  const text = useStrings();
   const [state, setState] = useState<MicState>("idle");
   const active = useRef<{ stream: MediaStream; recording: Recording } | null>(null);
   const limit = useRef<number | undefined>(undefined);
@@ -33,14 +29,14 @@ export function MicButton({ isDisabled, onTranscript, onError }: Props) {
   async function send(audio: Blob) {
     setState("transcribing");
     try {
-      const text = await transcribeAudio(audio);
-      if (text) {
-        onTranscript(text);
+      const transcript = await transcribeAudio(audio, text.language);
+      if (transcript) {
+        onTranscript(transcript);
       } else {
-        onError("Konuşma anlaşılamadı. Yeniden deneyin.");
+        onError(text.notUnderstood);
       }
     } catch {
-      onError("Ses yazıya çevrilemedi. Yeniden deneyin ya da yazarak sorun.");
+      onError(text.transcribeFailed);
     } finally {
       setState("idle");
     }
@@ -51,7 +47,7 @@ export function MicButton({ isDisabled, onTranscript, onError }: Props) {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      onError("Mikrofona erişilemedi. Tarayıcı iznini kontrol edin.");
+      onError(text.noMicrophone);
       return;
     }
     active.current = { stream, recording: record(stream) };
@@ -90,8 +86,8 @@ export function MicButton({ isDisabled, onTranscript, onError }: Props) {
     <button
       type="button"
       className={`icon-button ${STATE_CLASS[state]}`}
-      aria-label={LABELS[state]}
-      title={LABELS[state]}
+      aria-label={text.mic[state]}
+      title={text.mic[state]}
       aria-pressed={state === "recording"}
       aria-busy={state === "transcribing"}
       disabled={state === "transcribing" || (isDisabled && state === "idle")}

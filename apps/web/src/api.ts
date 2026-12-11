@@ -268,9 +268,14 @@ export async function fetchSource(chunkId: string): Promise<SourceView> {
   return (await response.json()) as SourceView;
 }
 
+/** Türkçe sunucunun varsayılanı (ayardaki konuşma dili); yalnız İngilizce adreste söylenir. */
+function languageQuery(language: "tr" | "en"): string {
+  return language === "en" ? "?lang=en" : "";
+}
+
 /** Kayıt ham gövde olarak gider; sunucu onu yalnız bellekte okur (diske yazılmaz). */
-export async function transcribeAudio(audio: Blob): Promise<string> {
-  const response = await fetch("/api/transcribe", {
+export async function transcribeAudio(audio: Blob, language: "tr" | "en" = "tr"): Promise<string> {
+  const response = await fetch(`/api/transcribe${languageQuery(language)}`, {
     method: "POST",
     body: audio,
     headers: { "Content-Type": audio.type },
@@ -282,8 +287,11 @@ export async function transcribeAudio(audio: Blob): Promise<string> {
 }
 
 /** Sunucuda ses servisi yoksa (503) null; geçici hatalarda hata fırlatır. */
-export async function fetchVoicePhrases(signal: AbortSignal): Promise<VoicePhrases | null> {
-  const response = await fetch("/api/voice/phrases", { signal });
+export async function fetchVoicePhrases(
+  signal: AbortSignal,
+  language: "tr" | "en" = "tr",
+): Promise<VoicePhrases | null> {
+  const response = await fetch(`/api/voice/phrases${languageQuery(language)}`, { signal });
   if (response.status === 503) {
     return null;
   }

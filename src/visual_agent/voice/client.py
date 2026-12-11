@@ -24,7 +24,9 @@ class Speech:
 
 
 class Voice(Protocol):
-    async def transcribe(self, audio: bytes, audio_format: str) -> str: ...
+    async def transcribe(
+        self, audio: bytes, audio_format: str, language: str | None = None
+    ) -> str: ...
 
     async def synthesize(self, text: str) -> Speech: ...
 
@@ -37,8 +39,8 @@ class CachingVoice:
     fixed_texts: tuple[str, ...]
     _ready: dict[str, Speech] = field(default_factory=dict)
 
-    async def transcribe(self, audio: bytes, audio_format: str) -> str:
-        return await self.inner.transcribe(audio, audio_format)
+    async def transcribe(self, audio: bytes, audio_format: str, language: str | None = None) -> str:
+        return await self.inner.transcribe(audio, audio_format, language)
 
     async def synthesize(self, text: str) -> Speech:
         if text in self._ready:
@@ -75,14 +77,15 @@ class OpenRouterVoice:
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.api_key}"}
 
-    async def transcribe(self, audio: bytes, audio_format: str) -> str:
+    async def transcribe(self, audio: bytes, audio_format: str, language: str | None = None) -> str:
+        """language: arayüzün dili; verilmezse ayardaki dil."""
         response = await self.http.post(
             f"{self.base_url}/audio/transcriptions",
             headers=self._headers,
             timeout=_TRANSCRIBE_TIMEOUT_SECONDS,
             json={
                 "model": self.stt_model,
-                "language": self.stt_language,
+                "language": language or self.stt_language,
                 "input_audio": {
                     "data": base64.b64encode(audio).decode("ascii"),
                     "format": audio_format,

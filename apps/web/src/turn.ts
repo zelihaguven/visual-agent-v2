@@ -1,4 +1,5 @@
 import type { AskEvent, AskResult, Citation } from "./api";
+import { STRINGS } from "./i18n";
 
 export type ItemState = "streaming" | "verified" | "unverified";
 
@@ -45,7 +46,12 @@ function withItem(turn: Turn, index: number, item: TurnItem): Turn {
   return { ...turn, items: { ...turn.items, [index]: item } };
 }
 
-export function applyEvent(turn: Turn, event: AskEvent): Turn {
+/** audioUnavailable: arayüzün dilinde, ses gelmeyince gösterilen not. */
+export function applyEvent(
+  turn: Turn,
+  event: AskEvent,
+  audioUnavailable = STRINGS.tr.audioUnavailable,
+): Turn {
   switch (event.type) {
     case "status":
       return { ...turn, stage: event.stage };
@@ -87,7 +93,7 @@ export function applyEvent(turn: Turn, event: AskEvent): Turn {
     case "item_audio":
       return turn;
     case "audio_unavailable":
-      return { ...turn, notice: "Sesli okuma şu an kullanılamıyor; cevap ekranda." };
+      return { ...turn, notice: audioUnavailable };
     case "reset":
       return { ...turn, items: {} };
     case "incomplete":

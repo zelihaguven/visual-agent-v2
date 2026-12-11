@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 
+import { useStrings } from "../i18n";
 import { Icon, type IconName } from "./Icon";
 
 /** Kapanış animasyonunun süresi (confirm.css ile aynı); bitince karar üst bileşene bildirilir. */
@@ -32,6 +33,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
+  const text = useStrings();
   const titleId = useId();
   const bodyId = useId();
   const cancel = useRef<HTMLButtonElement>(null);
@@ -95,7 +97,7 @@ export function ConfirmDialog({
             onClick={() => close(onCancel)}
           >
             <Icon name="close" />
-            Vazgeç
+            {text.cancel}
           </button>
           <button
             ref={confirm}

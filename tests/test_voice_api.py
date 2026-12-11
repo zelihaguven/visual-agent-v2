@@ -41,9 +41,11 @@ class FakeVoice:
     delays: dict[str, float] = field(default_factory=dict)
     spoken: list[str] = field(default_factory=list)
     received: list[tuple[bytes, str]] = field(default_factory=list)
+    languages: list[str | None] = field(default_factory=list)
 
-    async def transcribe(self, audio: bytes, audio_format: str) -> str:
+    async def transcribe(self, audio: bytes, audio_format: str, language: str | None = None) -> str:
         self.received.append((audio, audio_format))
+        self.languages.append(language)
         if self.fail_on == "transcribe":
             raise RuntimeError("gizli ayrıntı")
         return self.transcript
@@ -272,7 +274,32 @@ def test_transcribe_returns_text_and_stores_nothing(tmp_path: Path) -> None:
     assert response.status_code == 200
     assert response.json() == {"text": "peki dış paça"}
     assert voice.received == [(b"ses", "webm")]
+    assert voice.languages == [None]  # dil verilmezse ayardaki dil
     assert list(tmp_path.iterdir()) == []
+
+
+def test_transcribe_uses_the_interface_language(tmp_path: Path) -> None:
+    voice = FakeVoice()
+    client = make_client(tmp_path, voice, [], ANSWERED)
+
+    response = client.post(
+        "/api/transcribe?lang=en", content=b"ses", headers={"content-type": "audio/webm"}
+    )
+
+    assert response.status_code == 200
+    assert voice.languages == ["en"]
+
+
+def test_transcribe_rejects_an_unknown_language(tmp_path: Path) -> None:
+    voice = FakeVoice()
+    client = make_client(tmp_path, voice, [], ANSWERED)
+
+    response = client.post(
+        "/api/transcribe?lang=de", content=b"ses", headers={"content-type": "audio/webm"}
+    )
+
+    assert response.status_code == 422
+    assert voice.received == []
 
 
 def test_transcribe_keeps_a_recording_over_one_megabyte_in_memory(
@@ -414,6 +441,20 @@ def test_ready_phrases_are_generated_once(tmp_path: Path) -> None:
     assert base64.b64decode(first.json()["greeting"]["audio"]).decode().startswith("Merhaba")
 
 
+def test_ready_phrases_follow_the_interface_language(tmp_path: Path) -> None:
+    voice = FakeVoice()
+    client = make_client(tmp_path, voice, [], ANSWERED)
+
+    turkish = client.get("/api/voice/phrases").json()
+    english = client.get("/api/voice/phrases?lang=en").json()
+    again = client.get("/api/voice/phrases?lang=en").json()
+
+    assert base64.b64decode(english["greeting"]["audio"]).decode().startswith("Hello")
+    assert english["greeting"] != turkish["greeting"]
+    assert again == english
+    assert voice.spoken.count("Hello, welcome. You can ask your question.") == 1
+
+
 def test_fixed_notices_are_prepared_with_the_phrases(tmp_path: Path) -> None:
     voice = FakeVoice()
 
@@ -500,6 +541,18 @@ def test_client_transcribes_with_zero_retention() -> None:
     assert sent[0]["provider"] == {"zdr": True, "data_collection": "deny"}
     assert sent[0]["language"] == "tr"
     assert sent[0]["input_audio"] == {"data": base64.b64encode(b"ses").decode(), "format": "webm"}
+
+
+def test_client_transcribes_in_the_requested_language() -> None:
+    sent: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json={"text": "hello"})
+
+    _run_voice(handler, lambda voice: voice.transcribe(b"ses", "webm", "en"))
+
+    assert sent[0]["language"] == "en"
 
 
 def test_client_speech_uses_zero_retention_and_mp3() -> None:

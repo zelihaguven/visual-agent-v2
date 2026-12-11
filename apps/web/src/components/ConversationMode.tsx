@@ -9,6 +9,7 @@ import {
   type FinishRequest,
   type Microphone,
 } from "../listening";
+import { useStrings } from "../i18n";
 import type { AudioQueue } from "../speech";
 import type { Turn } from "../turn";
 import { Icon as LineIcon } from "./Icon";
@@ -27,25 +28,9 @@ type Phase = "starting" | "listening" | "thinking" | "speaking";
 /** Halkanın görünümü: akışın evresi, ya da dinlerken son kaydın yazıya çevrilememesi. */
 type Ring = Phase | "not-heard";
 
-const STATUS: Record<Ring, string> = {
-  starting: "Mikrofon açılıyor",
-  listening: "Dinliyorum",
-  thinking: "Bakıyorum",
-  speaking: "Konuşuyorum",
-  "not-heard": "Anlayamadım",
-};
-
-const HINTS: Record<Ring, string> = {
-  starting: "Bir saniye.",
-  listening:
-    "Sorunuzu bekliyorum. Bitince halkaya basın. Kapatmak için \"kapat\" deyin ya da bir şey söylemeden halkaya basın.",
-  thinking: "Kaynaklarda arıyorum. Vazgeçmek için halkaya basın.",
-  speaking: "Araya girip konuşursanız ya da halkaya basarsanız susarım.",
-  "not-heard": "Bir daha söyler misiniz? Kodları harf harf söylemek işe yarar.",
-};
-
 /** Sesli modu bitiren sözcükler. Söylenenin tamamı bunlarla nezaket sözcüklerinden oluşmalı:
- * "Kapak nasıl kapatılır?" bir sorudur, "Tamam, teşekkürler, kapatabilirsin" kapatır. */
+ * "Kapak nasıl kapatılır?" bir sorudur, "Tamam, teşekkürler, kapatabilirsin" kapatır.
+ * İki dilin sözcükleri birlikte: arayüz İngilizceyken de Türkçe "kapat" kapatır. */
 const GOODBYE_WORDS = new Set([
   "kapat",
   "kapatabilirsin",
@@ -57,12 +42,15 @@ const GOODBYE_WORDS = new Set([
   "hoşçakal",
   "hoşça",
   "bye",
+  "goodbye",
+  "close",
 ]);
 const COURTESY_WORDS = new Set(
   (
     "tamam teşekkürler teşekkür ederim ediyorum sağol sağ ol sağolun olun eyvallah peki evet " +
     "okey oldu şimdilik artık lütfen e ee eee kal sesli modu mod modunu sen bunu şimdi o zaman " +
-    "çok iyi güzel harika bitti mısın misin musun"
+    "çok iyi güzel harika bitti mısın misin musun " +
+    "ok okay thanks thank you please now you can voice mode great done"
   ).split(" "),
 );
 
@@ -91,8 +79,6 @@ function withCodes(text: string) {
     .split(CODE_RE)
     .map((part, index) => (index % 2 === 1 ? <code key={index}>{part}</code> : part));
 }
-const VOICE_FAILED = "Ses servisine ulaşılamadı. \"Yazarak Sor\"a basıp yazarak sorabilirsiniz.";
-const NO_MICROPHONE = "Mikrofona erişilemedi. Tarayıcı iznini kontrol edin.";
 
 /** Ekrandaki netleştirme ya da "Tüm Belgelerde Ara" seçimi: soru o belgelerde yeniden sorulur. */
 export type Choice = { question: string; docIds: string[] | null; allDocuments?: boolean };
@@ -119,6 +105,7 @@ type Props = {
 
 export function ConversationMode(props: Props) {
   const { audio, lastTurn, onOpenSource, onClose, onWrite } = props;
+  const text = useStrings();
   const [phase, setPhase] = useState<Phase>("starting");
   const [isNotHeard, setIsNotHeard] = useState(false);
   const notHeard = useRef(false);
@@ -131,10 +118,10 @@ export function ConversationMode(props: Props) {
   const pendingChoice = useRef<Choice | null>(null);
   const finishRequest = useRef<FinishRequest>({ requested: false });
   const ringTappedAt = useRef(0);
-  const latest = useRef(props);
+  const latest = useRef({ ...props, text });
 
   useEffect(() => {
-    latest.current = props;
+    latest.current = { ...props, text };
   });
 
   useEffect(() => {
@@ -234,7 +221,7 @@ export function ConversationMode(props: Props) {
       try {
         mic = await openMicrophone();
       } catch {
-        setError(NO_MICROPHONE);
+        setError(latest.current.text.noMicrophone);
         return;
       }
       if (session.signal.aborted) {
@@ -301,14 +288,18 @@ export function ConversationMode(props: Props) {
         }
         if (recording !== null) {
           const heard = recording;
-          recording = await handleTurn(mic, () => transcribeAudio(heard), null);
+          recording = await handleTurn(
+            mic,
+            () => transcribeAudio(heard, latest.current.text.language),
+            null,
+          );
         }
       }
     }
 
     converse().catch(() => {
       if (!session.signal.aborted) {
-        setError(VOICE_FAILED);
+        setError(latest.current.text.talk.voiceFailed);
       }
       // Dinlemiyorken mikrofon açık görünmesin.
       microphone?.close();
@@ -359,16 +350,16 @@ export function ConversationMode(props: Props) {
   const heard = lastTurn !== null && lastTurn.id !== typedTurnId.current ? lastTurn : null;
   const icon = ring === "speaking" ? "speaker" : "mic";
   const ringLabel = canInterrupt
-    ? "Sözünü Kes"
+    ? text.talk.interrupt
     : canFinish
-      ? "Bitti, Gönder"
+      ? text.talk.finish
       : error !== null
-        ? "Sesli mod durdu"
-        : STATUS[ring];
+        ? text.talk.stopped
+        : text.talk.status[ring];
   // Gezinme düğmeleri gövdeden sonra gelir: klavyede ilk durak halka. Görsel yerleri CSS ızgarasında.
   return (
-    <section className="talk" aria-label="Konuşma modu">
-      <h2 className="talk-title">Sesli Mod</h2>
+    <section className="talk" aria-label={text.talk.region}>
+      <h2 className="talk-title">{text.talk.title}</h2>
       <div className="talk-body">
         <div className="talk-stage">
           <button
@@ -402,28 +393,28 @@ export function ConversationMode(props: Props) {
           ) : (
             <>
               <p className="talk-status" role="status">
-                {STATUS[ring]}
+                {text.talk.status[ring]}
               </p>
               <p className="talk-hint" id="talk-hint">
-                {HINTS[ring]}
+                {text.talk.hints[ring]}
               </p>
             </>
           )}
         </div>
         <div className="talk-side">
           <section className="talk-heard" aria-labelledby="talk-heard-title">
-            <h3 id="talk-heard-title">Duyduğum</h3>
+            <h3 id="talk-heard-title">{text.talk.heard}</h3>
             {ring === "not-heard" ? (
-              <p className="talk-heard-empty">Ses geldi ama sözcükler çıkarılamadı.</p>
+              <p className="talk-heard-empty">{text.talk.notHeard}</p>
             ) : heard !== null ? (
               <p className="talk-heard-text">{withCodes(heard.question)}</p>
             ) : (
-              <p className="talk-heard-empty">Henüz bir şey duymadım.</p>
+              <p className="talk-heard-empty">{text.talk.nothingHeard}</p>
             )}
             {canInterrupt && (
               <button type="button" className="ghost talk-pill" onClick={interrupt}>
                 <LineIcon name="refresh" />
-                Tekrar Söyleyeceğim
+                {text.talk.sayAgain}
               </button>
             )}
           </section>
@@ -442,11 +433,11 @@ export function ConversationMode(props: Props) {
       <header className="talk-top">
         <button type="button" className="ghost talk-pill" onClick={onClose}>
           <Icon name="close" />
-          <span className="talk-pill-label">Sesli Modu Kapat</span>
+          <span className="talk-pill-label">{text.talk.closeVoice}</span>
         </button>
         <button type="button" className="ghost talk-pill" onClick={onWrite}>
           <Icon name="keyboard" />
-          <span className="talk-pill-label">Yazarak Sor</span>
+          <span className="talk-pill-label">{text.talk.write}</span>
         </button>
       </header>
     </section>
