@@ -131,6 +131,10 @@ Arşivde: [_archive/kararlar-eski.md](../_archive/kararlar-eski.md#koyu-tema). Y
   Türkçe sorulan soru Türkçe cevaplanır. Sunucudan gelen metinler (cevap, gizleme ve uyarı
   metinleri, belge raporu, hata ayrıntıları) çevrilmez. Kural 1 uyarılarının ne zaman çıktığı
   değişmedi; yalnız rozetin dili değişir.
+- **İngilizce selam:** "hi", "hello", "good morning", "thanks", "goodbye" tek başına İngilizce
+  sayılır (`ask/language.py`, güçlü İngilizce sözcükler); önceden dil belli olmadığı için Türkçe
+  selamla cevaplanıyordu (ürün sahibi, 2026-12-11). Dili belli olmayan başka sorular eskisi gibi
+  Türkçe sayılır; arayüzün dili dil tespitine katılmaz.
 - **Bilinen sınır:** Arayüz İngilizceyken Türkçe cevapta, gizlenen alıntının yerine söylenen
   "kaynaktaki satır ekranda" cümlesi İngilizce seslendirilir.
 

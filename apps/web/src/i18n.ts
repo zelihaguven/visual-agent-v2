@@ -233,7 +233,8 @@ const en: Strings = {
   ocrBadge: "Read from a scan · check the source",
   hiddenBadge: (count) =>
     `Partly verified · ${count} ${count === 1 ? "sentence" : "sentences"} hidden`,
-  sourceLineSpoken: "The line from the source is shown on screen.",
+  // Sunucunun sesli uyarısıyla aynı (messages.py, VOICE_NOTICES "source_line"): sesi önbellekte.
+  sourceLineSpoken: "The source line is shown on the screen.",
   sourceQuoteLabel: "Text in the source",
   conflict: "The sources contradict each other.",
   speech: {

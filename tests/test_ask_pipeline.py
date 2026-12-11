@@ -219,6 +219,10 @@ def test_english_question_requests_english_answer() -> None:
         # Büyük harfli SQL anahtar sözcüğü güçlü sayılmaz.
         "siparis tablosunda WHERE kosulu calismiyor",
         "CASE WHEN kullanimi",
+        # Türkçe selam ve Türkçe ipucuyla İngilizce selam Türkçe kalır.
+        "merhaba",
+        "selam",
+        "hello bel kac",
     ],
 )
 def test_turkish_or_unclear_question_is_answered_in_turkish(question: str) -> None:
@@ -238,6 +242,13 @@ def test_turkish_or_unclear_question_is_answered_in_turkish(question: str) -> No
         "Which table stores order items?",
         "Where's the CPU temp?",
         "Is there a SQL command to rename a column?",
+        # İngilizce selam ve teşekkür: küçük sohbetin cevabı da İngilizce.
+        "hi",
+        "Hello",
+        "hello!",
+        "Good morning",
+        "thanks",
+        "goodbye",
     ],
 )
 def test_english_question_is_answered_in_english(question: str) -> None:
@@ -724,6 +735,16 @@ def test_translation_starts_while_the_intent_is_being_classified() -> None:
     assert not outcome.translation_failed
     # Süre, aramanın çeviriyi beklediği kadardır; çağrının tamamı değil.
     assert outcome.timings["translate"] < 0.2 and outcome.timings["retrieve"] >= 0
+
+
+@pytest.mark.parametrize(
+    ("question", "reply"),
+    [("hi", "Hello, how can I help?"), ("merhaba", "Merhaba, nasıl yardımcı olabilirim?")],
+)
+def test_greeting_is_answered_in_its_own_language(question: str, reply: str) -> None:
+    outcome = ask(make_deps(FakeClient(answer_payload("76,5"))), question)
+
+    assert outcome.result.text == reply
 
 
 def test_small_talk_cancels_the_translation_it_started() -> None:

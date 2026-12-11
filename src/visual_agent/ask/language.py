@@ -103,6 +103,12 @@ _STRONG_ENGLISH = frozenset(
         "those",
         "your",
         "please",
+        # Küçük sohbet (intent.py, _COMMON_SMALL_TALK): tek sözcüklük selam da İngilizce cevap alır.
+        "hi",
+        "hello",
+        "morning",
+        "thanks",
+        "goodbye",
     }
 )
 """Yalnız soru dili için: Türkçe soruda Türkçe harfsiz yazılsa da geçmeyen İngilizce sözcükler.

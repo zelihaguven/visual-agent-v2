@@ -1776,6 +1776,53 @@ describe("App", () => {
       ]);
     });
 
+    async function openInEnglish(fetchMock: ReturnType<typeof stubApi>) {
+      render(<App />);
+      fireEvent.click(screen.getByRole("button", { name: "Switch to English" }));
+      await waitFor(() =>
+        expect(
+          fetchMock.mock.calls.some(([url]) => String(url) === "/api/voice/phrases?lang=en"),
+        ).toBe(true),
+      );
+      await new Promise((resolve) => setTimeout(resolve));
+      fireEvent.click(screen.getByRole("button", { name: "Voice Mode" }));
+    }
+
+    it("listens in English and closes on an English goodbye", async () => {
+      window.localStorage.clear();
+      stubAudio();
+      hearInTurn("birinci", "ikinci");
+      const fetchMock = conversationApi(["What is the inseam?", "Thanks, you can close."]);
+
+      await openInEnglish(fetchMock);
+
+      await waitFor(() => expect(listening.close).toHaveBeenCalled());
+      expect(askBodiesOf(fetchMock)).toHaveLength(1);
+      const transcribed = fetchMock.mock.calls.filter(([url]) => String(url).startsWith("/api/transcribe"));
+      expect(transcribed.map(([url]) => String(url))).toEqual([
+        "/api/transcribe?lang=en",
+        "/api/transcribe?lang=en",
+      ]);
+      expect(screen.queryByRole("region", { name: "Voice mode" })).not.toBeInTheDocument();
+      window.localStorage.clear();
+    });
+
+    it("asks an English question about closing something instead of closing", async () => {
+      window.localStorage.clear();
+      stubAudio();
+      hearInTurn("birinci", "ikinci");
+      const fetchMock = conversationApi(["Thanks", "Close the valve"]);
+
+      await openInEnglish(fetchMock);
+
+      await waitFor(() => expect(askBodiesOf(fetchMock)).toHaveLength(2));
+      expect(askBodiesOf(fetchMock).map((body) => body.question)).toEqual([
+        "Thanks",
+        "Close the valve",
+      ]);
+      window.localStorage.clear();
+    });
+
     it("lets the greeting be interrupted by voice", async () => {
       stubAudio(false);
       hearInTurn();
