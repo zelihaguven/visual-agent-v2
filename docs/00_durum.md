@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-11 / `arayuz-ingilizce` (arayüzde İngilizce seçeneği).
+Son güncelleme: 2026-12-11 / `v3-niteleyici-sade` (istemden niteleyici kuralları çıktı; sorudaki kod kaynakta yoksa uyarı).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -53,6 +53,18 @@ Hakemin süre sınırı (V3, `v3-hakem-sure`, 2026-12-10, Mac): 2,5 → 4 sn, s�
 İkinci çağrı talimatı birleşti (V3, `v3-ikinci-cagri-4sn`, 2026-12-10, Mac): 6i'de geri alınan not hakem 4 sn ile yeniden ölçüldü. 110 koşu (0,21 $), taban 4 sn ölçümü: cevaba ulaşan 74 → 75, QM 26/28 → 26/28 (gösterilen 27), uyarısız yanlış 0, uydurma 0; ikinci çağrıya giden 10 koşunun 9'u cevap (8A, 9A, 13B açıldı); kayıpların hiçbiri ikinci çağrıdan değil ([0074](kararlar/netlestirme-ve-sohbet.md#karar-0074)).
 
 Arayüzde İngilizce (`arayuz-ingilizce`, 2026-12-11, Windows): üst çubukta "Belgeler"in yanında EN / TR düğmesi; arayüzün sabit yazıları, sesli modun selamı ve bekleme cümleleri ile konuşma tanımanın dili değişir, seçim tarayıcıda saklanır. Cevabın dili sorunun dilini izler (ürün sahibi); sunucudan gelen metinler çevrilmez. Yalnız web ve ses ucu; doğrulama, arama ve istem değişmedi; soru sorulmadı. Ekran denetimi ürün sahibinde ([arayüz](kararlar/arayuz.md), "Arayüzde İngilizce seçeneği").
+
+Niteleyici sadeleşti (V3, `v3-niteleyici-sade`, PR #275, 2026-12-11, Mac):
+- **İstem:** üç ifade çıkarıldı: "niteleyici kaynakta yoksa bulunamadı", "ürün/model/sürüm uyuşmuyorsa o kaynağı kullanma" ve "'bulunamadı' her zaman iyidir".
+- **Doğrulama:** tek denetim kaldı. Sorudaki kod cümlenin kaynağında yoksa cevabın üstüne not basılır ve cümle rozetsiz, uyarıyla gösterilir; hakemin gizlediği gizli kalır.
+- **Ölçüm** (aynı gün Mac, 110 koşu, main'e karşı; 0,45 $):
+  - cevaba ulaşan 78 → 78, QM 26/28 → 28/28, uyarısız yanlış 0, uydurma 0;
+  - Under Armour A 0/3 → 3/3 (main'de "bulunamadı").
+- **Bedeller:**
+  - 14B'de "14 ve 7" main'de 2/2 uyarılı görünüyordu, dalda 1/4;
+  - kod denetimi 118 koşuda bir kez çalıştı;
+  - 18B'de model doğru cevabı 6/6 yazdı, hakem 6/6 gizledi.
+- **Taban:** sonraki ölçümlerin tabanı bu ölçümün dal turu ([0076](kararlar/dogrulama-niteleyici.md#karar-0076)).
 
 ## İzleme
 

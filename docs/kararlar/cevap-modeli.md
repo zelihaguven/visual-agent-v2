@@ -78,7 +78,10 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
   - **Ayrı sesli metin alanı:** kaldırıldı (JS). Ses yalnız doğrulanmış öğelerden
     üretiliyor.
   - **Niteleyici kuralı (JSN):** B012 10 tekrarın 10'unda doğrulanmış yanlıştı, 0'a indi.
-    Yanlış ret 6'dan 10'a çıktı; bu bedel kabul edildi.
+    Yanlış ret 6'dan 10'a çıktı; bu bedel kabul edildi. **2026-12-11'de istemden çıkarıldı**
+    (madde 1'in niteleyici cümlesi, madde 6'nın ilk cümlesi ve girişteki "'Bulunamadı' demek
+    her zaman yanlış cevap vermekten iyidir"); yerine sorudaki kod kaynakta yoksa cümle uyarıyla
+    gösterilir ([0076](dogrulama-niteleyici.md#karar-0076)).
   - **Gevşek niteleyici eşleşmesi (JSNE):** reddedildi. Yanlış ret 10'da kaldı, ✓ 5 düştü.
   - **max_tokens 700'den 1200'e çıktı:** 700 sınırında uzun cevaplar kesiliyordu. 1200
     sınırı kesiklerin 6'sından 4'ünü kapattı. İlk doğrulanmış cümle süresi değişmedi
@@ -98,6 +101,7 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
 | `#30f7268` (`s2-ayrik-alinti`) | Kural 2: uzak parçalar kısaltılıp birleştirilmez, aynı kaynak numarasıyla ayrı alıntı verilir | Etkisiz (S2 3 koşuda 0); `s2-niteleyici-alinti` ile geri alındı |
 | `s2-niteleyici-alinti` (deneme cümlesi commit'lenmedi) | Önceki cümle yerine: "Cümlede bir niteleyici (renk, beden, varyant) iddia ediyorsan, onu gösteren hücreyi de aynı kaynaktan alıntıla." | Karar kuralını tutmadı (S2 5 koşuda doğrulanmış KNT-226131 0/5); iki cümle de çıkarıldı, istem 26 Kasım öncesi hâlinde (`a7d057b`) |
 | `istem-turu` (birleştirilmedi) | Üç değişiklik: durum, ad ve etiket değerleri belgedeki yazımıyla (C1); birim değerin kendi sütun başlığındaysa yazılır (B8, örnek "Ücret (EUR): 37,25"); `parça="şekil"` tanımlandı. Ölçütler ölçümden önce sabit: C1 5/5 özgün ifade, B8 5/5 "TL", taban setlerinde kötüleşen yok, doğrulanmış yanlış 0 | Windows, 2026-11-26, canlı, ≈0,053 $: C1 5/5 ve B8 5/5 tuttu; taban 7 38/40 (20 Kasım 39/40; `dikim-revizyon-netlestir` netleştirmeyi atladı, iki revizyonu listeledi), taban 11 39/40 (aynı); yüklü sınır seti 5 koşuda D6 iki kez şablon aralığını ("Apparel (XS-5XL)") doğrulanmış gösterdi, D1 bir kez sürümsüz değer. Ölçüt tutmadı; istem yeniden denenmedi, birleştirilmedi. D6'nın yeni istemden mi kaynaklandığı ayrılmadı (eski istemle aynı sette karşılaştırma koşusu yapılmadı); taban karşılaştırması 20 Kasım Windows çıktısıyla, aynı gün eski istemle koşu yok. **#171 (istem turu; eski açık notlarda "S4 işi", dil sorusu S4'ten ayrı):** birleştirilmeden kapatıldı; ölçüt tutmadı (taban 7'de `dikim-revizyon-netlestir`, D6). D6 artık Kural E ile korunuyor (#172). İstem değişmeden dondurma (ürün sahibi kararı, 2026-11-26; [0031](surec-ve-turlar.md#karar-0031)). 2026-12-02'de güncel `main`'e taşınıp aynı gün eski istemle karşılaştırmalı yeniden ölçüldü (`istem-turu-20261202`): C1 ve B8 5/5 ama D6'da doğrulanmış yanlış, yine birleştirilmedi ([0037](surec-ve-turlar.md#karar-0037)) |
+| `v3-niteleyici-sade` (PR #275) | Giriş: "emin olmadığın hiçbir şeyi söyleme … 'Bulunamadı' demek her zaman … iyidir" yerine "kaynakta yazmayan hiçbir değeri söyleme. Kaynak soruyu cevaplıyorsa cevap ver; kaynakta cevap yoksa 'bulunamadı' de". Madde 1'in niteleyici cümlesi ("ayırt edici niteleyici kaynakta yoksa bulunamadı") ve madde 6'nın ilk cümlesi ("ürün, model, sürüm uyuşmuyorsa o kaynağı kullanma") çıkarıldı | Mac, 2026-12-11, 110 koşu, aynı gün main'e karşı: cevaba ulaşan 78 → 78, QM 26/28 → 28/28, uyarısız yanlış 0, uydurma 0; Under Armour A 0/3 → 3/3 ([0076](dogrulama-niteleyici.md#karar-0076)) |
 
 - **Bedene özgü kural silindi (ekip kararı):** `#2ad898d`'nin gürültülü etiket kuralı
   ("Etiketin son harfi sorudaki bedenle aynıysa o sütun aranan sütundur") bedene özgüydü ve
