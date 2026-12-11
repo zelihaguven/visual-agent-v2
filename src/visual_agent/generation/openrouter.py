@@ -97,6 +97,7 @@ class AnswerClientOptions:
     first_token_seconds: float
     runaway_whitespace_limit: int
     stall_seconds: float = DEFAULT_ANSWER_STALL_SECONDS
+    reasoning_effort: str = ""
 
 
 @dataclass(frozen=True)
@@ -183,7 +184,11 @@ class AnswerClient:
             "max_tokens": options.max_tokens,
             "stream": True,
             "usage": {"include": True},
-            "reasoning": {"enabled": False},
+            "reasoning": (
+                {"effort": options.reasoning_effort}
+                if options.reasoning_effort
+                else {"enabled": False}
+            ),
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {"name": "cevap", "strict": False, "schema": options.schema},

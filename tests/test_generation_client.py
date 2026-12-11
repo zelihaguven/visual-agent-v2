@@ -43,6 +43,7 @@ def make_client(
     handler: Handler,
     providers: tuple[str, ...] = ("alpha", "beta"),
     first_token_seconds: float = 2.5,
+    reasoning_effort: str = "",
 ) -> AnswerClient:
     options = AnswerClientOptions(
         model=MODEL,
@@ -52,6 +53,7 @@ def make_client(
         max_tokens=100,
         first_token_seconds=first_token_seconds,
         runaway_whitespace_limit=5,
+        reasoning_effort=reasoning_effort,
     )
     http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     return AnswerClient(http, base_url="https://router.test/api/v1", api_key="k", options=options)
@@ -147,6 +149,19 @@ def test_request_always_enforces_zdr_and_single_provider() -> None:
         "ignore": ["risky"],
     }
     assert bodies[0]["stream"] is True
+    assert bodies[0]["reasoning"] == {"enabled": False}
+
+
+def test_reasoning_effort_is_sent_when_configured() -> None:
+    bodies: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, content=sse("x"))
+
+    stream_with(make_client(handler, reasoning_effort="low"))
+
+    assert bodies[0]["reasoning"] == {"effort": "low"}
 
 
 def _by_provider(responses: dict[str, httpx.Response]) -> Handler:

@@ -97,6 +97,7 @@ async def build_ask_deps(
         max_tokens=settings.answer_max_tokens,
         first_token_seconds=settings.answer_first_token_seconds,
         stall_seconds=settings.answer_stall_seconds,
+        reasoning_effort=settings.answer_reasoning_effort,
         runaway_whitespace_limit=settings.stream_runaway_limit,
     )
     answer = AnswerClient(http, base_url=url, api_key=api_key, options=options)

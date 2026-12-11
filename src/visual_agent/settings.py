@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     answer_providers: tuple[str, ...] = ("makora", "deepinfra")
     answer_max_tokens: int = Field(default=1200, gt=0)
     answer_first_token_seconds: float = Field(default=2.5, gt=0)
+    # Boşsa düşünme kapalı. Claude düşünmesiz çağrıyı reddediyor; onda "low" gibi bir düzey verilir.
+    answer_reasoning_effort: str = ""
     stream_runaway_limit: int = Field(default=40, gt=0)
     # Cevap akışı bu kadar saniye yeni veri getirmezse sağlayıcı düşmüş sayılır (durma sınırı).
     answer_stall_seconds: float = Field(default=DEFAULT_ANSWER_STALL_SECONDS, gt=0)
