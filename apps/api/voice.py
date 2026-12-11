@@ -159,8 +159,6 @@ def _answered_notice_key(result: Answered) -> str | None:
         if any(item.from_ocr for item in result.items):
             return "from_ocr"
     hidden = [item for item in result.items if not item.verified]
-    if result.assumption and not hidden:
-        return None  # tek neden varsayım; uyarısı cevaptan önce okundu
     if hidden and all(item.source_quote for item in hidden):
         return None  # gizlenen her cümlenin yerine kaynak satırı gösterildi ve söylendi
     all_hidden = bool(hidden) and len(hidden) == len(result.items)

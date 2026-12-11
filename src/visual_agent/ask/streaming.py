@@ -63,20 +63,6 @@ def mask_values(text: str, language: str) -> str:
     return "".join([*parts, text[last:]])
 
 
-_ANSWER_KEY_RE = re.compile(r'"cevap"\s*:')
-_ASSUMPTION_RE = re.compile(r'"varsayim"\s*:\s*"((?:[^"\\]|\\.)*)"')
-
-
-def model_assumption(content: str) -> str:
-    """Modelin "varsayim" alanı, "cevap" listesinden önce yazıldıysa; sonra yazılanı yalnız son
-    cevap işler (cümleler o sırada açılmış olabilir)."""
-    match = _ASSUMPTION_RE.search(content)
-    answer = _ANSWER_KEY_RE.search(content)  # "tur": "cevap" değeri anahtar değildir
-    if match is None or (answer is not None and answer.start() < match.start()):
-        return ""
-    return _decode_partial(match.group(1))
-
-
 def _string_end(content: str, start: int) -> int:
     """Açılış tırnağından sonra kapanış tırnağının konumu; yoksa metnin sonu."""
     escaped = False
@@ -217,7 +203,6 @@ class StreamAssembler:
         self._sources = sources
         self._qualifiers = build_qualifiers(sources, asked, previous, document_labels)
         self._language = language
-        self._asked = asked
         self._emit = emit
         self.first_verified_seconds: float | None = None
         self._clear()
@@ -228,12 +213,10 @@ class StreamAssembler:
         self._checked: list[tuple[ModelItem | None, ItemCheck | None]] = []
         self._cursor = 0
         self.verified: list[tuple[ModelItem, ItemCheck]] = []
-        self._model_assumption = ""
         self._assumption_sent = False
 
     def feed(self, content: str, seconds: float) -> None:
         self._clock = (seconds, time.perf_counter())
-        self._model_assumption = model_assumption(content)
         self._stream_text(content)
         self._check_closed_items(content)
         self._reveal(seconds)
@@ -302,6 +285,8 @@ class StreamAssembler:
                     return
                 shown = not judgement.result().hides
                 passed = passed and shown
+            # Sorudaki kod cümlenin kaynağında yok: değer doğrulandı, ürünü/sürümü doğrulanmadı.
+            passed = passed and not (check is not None and check.assumed)
             # Hakemin geçirdiği belirsiz okuma: doğrulanmış sayılmaz, uyarıyla gösterilir (0068).
             warned = shown and not passed
             if shown and check is not None:
@@ -348,9 +333,7 @@ class StreamAssembler:
         """Varsayım uyarısı gösterilen ilk cümleden önce bir kez gider; ses onu önce okur."""
         if self._assumption_sent:
             return
-        notice = answer_assumption(
-            self._model_assumption, check.assumed, self._asked, self._language
-        )
+        notice = answer_assumption(check.assumed, self._language)
         if notice:
             self._assumption_sent = True
             self._emit({"type": "assumption", "text": notice})

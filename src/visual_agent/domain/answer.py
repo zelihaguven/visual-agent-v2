@@ -57,8 +57,6 @@ class ModelAnswer(_Frozen):
     items: tuple[ModelItem, ...] = Field(default=(), alias="cevap")
     clarify: ClarifyRequest | None = Field(default=None, alias="netlestirme")
     has_conflict: bool = Field(default=False, alias="celiski_var")
-    assumption: str = Field(default="", alias="varsayim")
-    """Sorudaki, cevabın kaynağında yazmayan niteleyici; cevap uyarıyla gösterilir."""
 
     @model_validator(mode="after")
     def require_consistent_kind(self) -> Self:
@@ -102,7 +100,8 @@ class ItemCheck(_Frozen):
     warned: bool = False
     """Doğrulanamadı ama hakem geçirdi: cümle uyarıyla gösterilir (kural 1, kararlar 0068)."""
     assumed: tuple[str, ...] = ()
-    """Sorudaki, cümlenin kaynaklarında yazmayan kodlar: cevap varsayım uyarısıyla gösterilir."""
+    """Sorudaki, cümlenin kaynaklarında yazmayan kodlar: değer kaynakta yazıyor ama sorulan
+    ürüne ya da sürüme ait olduğu doğrulanmadı; cümle uyarıyla gösterilir (kural 1)."""
 
     @property
     def only_uncertain(self) -> bool:

@@ -12,7 +12,7 @@ from visual_agent.ask.steps import AskState, user_text
 from visual_agent.ask.streaming import StreamAssembler
 from visual_agent.domain.answer import AnswerKind, ItemCheck, ModelAnswer, ModelItem, PromptSource
 from visual_agent.domain.result import ConversationContext
-from visual_agent.verification.answer import ASSUMPTION_RIVAL, verify_answer, verify_item
+from visual_agent.verification.answer import verify_answer, verify_item
 from visual_agent.verification.qualifier import (
     DocumentLabels,
     Qualifiers,
@@ -239,7 +239,9 @@ def test_qualifiers_built_once_per_answer(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_stream_assembler_uses_the_users_question() -> None:
-    assembler = StreamAssembler(SIZES, "tr", lambda event: None, "CKT-7308 S beden bel kaç?")
+    # Sorudaki kod kaynağın bölüm adında: cümle varsayım değildir, rozetle açılır.
+    sources = _sources(WAIST, INSEAM, OUTSEAM, language="tr", context="CKT-7308 ölçü föyü")
+    assembler = StreamAssembler(sources, "tr", lambda event: None, "CKT-7308 S beden bel kaç?")
     item = '{"metin": "38,0", "alintilar": [{"kaynak_no": 1, "metin": "S: 38,0"}]}'
     content = f'{{"tur": "cevap", "cevap": [{item}]}}'
     assembler.feed(content, 0.1)
@@ -1311,21 +1313,10 @@ def test_code_written_in_cited_section_is_not_an_assumption() -> None:
     assert check.assumed == ()
 
 
-def test_assumption_is_dropped_when_sources_carry_another_version() -> None:
+def test_another_version_in_the_sources_does_not_hide_the_assumption() -> None:
     sources = _sources(BOLD_VALUES, "SS25 UNTIL FW26 | Stripe: 16")
 
     check = _check("Şerit 14.", "BOLD ESSENTIAL | Stripe: 14", sources, asked=Q27)
 
-    assert not check.ok
-    assert any(problem.startswith(ASSUMPTION_RIVAL) for problem in check.problems)
-
-
-def test_rival_shape_is_compared_character_by_character() -> None:
-    sources = _sources(BOLD_VALUES, "T1 to follow below stripe placement")
-
-    check = _check(
-        "Şerit 14.", "BOLD ESSENTIAL | Stripe: 14", sources, asked="FW26'ya kadar şerit?"
-    )
-
     assert check.ok
-    assert check.assumed == ("FW26",)
+    assert check.assumed == ("SS27",)

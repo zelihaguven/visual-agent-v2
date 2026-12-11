@@ -24,7 +24,6 @@ from visual_agent.verification.qualifier import (
     build_qualifiers,
     cell_bond_problems,
     quoted_parts,
-    rival_codes,
 )
 from visual_agent.verification.quote import (
     contains_whole,
@@ -59,7 +58,6 @@ Sources = Mapping[int, PromptSource]
 _NAME_JOINERS = re.compile(r"[-_]")
 _CELL_SPLIT = re.compile(r"\s*\|\s*")  # alıntıda ayraç boşluksuz da yazılabilir
 ABSENCE_CLAIM = "cümle belgede olmayan bir bilgiyi iddia ediyor"
-ASSUMPTION_RIVAL = "varsayım: sorudaki kod cümlenin kaynağında yok, kaynaklarda başka sürümü var"
 _NEGATED = r"(?:m[ae][mdy]\w*|m[ıiuü]yor\w*)"
 """Türkçe olumsuzluk eki ve ardından gelen ek: -memiş, -medi, -meyen, -miyor. Olumlu
 "belirtilmiş", "belirtilmekte", ad olan "belirtilmesi" ve genel yasak bildiren geniş zaman
@@ -395,20 +393,20 @@ def _rests_on_ocr(item: ModelItem, sources: Sources) -> bool:
     return any(number in sources and sources[number].from_ocr for number in numbers)
 
 
-def answer_assumption(model_term: str, assumed: Iterable[str], asked: str, language: str) -> str:
+def answer_assumption(assumed: Iterable[str], language: str) -> str:
     """Cevabın varsayım uyarısı; varsayım yoksa boş. assumed: gösterilen cümlelerin kaynağında
-    yazmayan sorudaki kodlar. Modelin yazdığı niteleyici yalnız soruda geçiyorsa adıyla anılır:
-    sorunun dışından gelen sözcük ekrana çıkmaz, uyarı genel metinle verilir."""
+    yazmayan sorudaki kodlar, sorudaki yazılışıyla."""
     terms = list(dict.fromkeys(assumed))
-    term = model_term.strip()
-    if not terms and not term:
-        return ""
-    known = {turkish_lower(t) for t in terms}
-    if term and turkish_lower(term) in turkish_lower(asked) and turkish_lower(term) not in known:
-        terms.append(term)
-    elif term and turkish_lower(term) not in known:
-        terms = []
-    return assumption_notice(language, terms)
+    return assumption_notice(language, terms) if terms else ""
+
+
+def warn_assumed(check: ItemCheck) -> ItemCheck:
+    """Sorudaki kod cümlenin kaynağında yazmıyor: değer kaynakta yazıyor ama sorulan ürüne ya da
+    sürüme ait olduğu doğrulanmadı. Cümle rozetsiz, uyarıyla gösterilir (kural 1). Hakemden
+    sonra uygulanır: hakemin gizlediği cümle gizli kalır."""
+    if check.ok and check.assumed:
+        return check.model_copy(update={"ok": False, "warned": True})
+    return check
 
 
 def verify_item(
@@ -443,9 +441,6 @@ def verify_item(
     problems += _absence_problems(item, language)
     problems += cell_bond_problems(item, sources, qualifiers, parts)
     assumed = assumed_codes(item, sources, qualifiers)
-    rivals = rival_codes(assumed, qualifiers)
-    if rivals:
-        problems.append(f"{ASSUMPTION_RIVAL}: {list(assumed)} yerine kaynaklarda {rivals}")
     units = _unit_problems(item, evidence, sources)
     problems += units
     if FOREIGN_SCRIPT_RE.search(item.text):

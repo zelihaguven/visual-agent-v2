@@ -18,6 +18,7 @@ from visual_agent.verification.answer import (
     answer_assumption,
     verify_answer,
     verify_item,
+    warn_assumed,
 )
 from visual_agent.verification.qualifier import build_qualifiers, table_labels
 
@@ -2515,31 +2516,42 @@ def test_cell_bound_mark_review_inputs_stay_hidden(
 
 # --- Varsayım uyarısı ---
 
-UA_QUESTION = "Under Armour müşterisinin kalite misyonu nedir?"
-
 
 def test_no_assumption_means_no_notice() -> None:
-    assert answer_assumption("", (), UA_QUESTION, "tr") == ""
+    assert answer_assumption((), "tr") == ""
 
 
-def test_model_term_from_the_question_is_named() -> None:
-    notice = answer_assumption("müşterisinin", (), UA_QUESTION, "tr")
+def test_assumed_code_is_named_once() -> None:
+    notice = answer_assumption(("FW26", "FW26"), "tr")
 
-    assert (
-        notice
-        == "Sorudaki “müşterisinin” bu kaynakta geçmiyor; cevap en yakın kaynaktan, kontrol edin."
-    )
+    assert notice == "Sorudaki “FW26” bu kaynakta geçmiyor; cevap en yakın kaynaktan, kontrol edin."
 
 
-def test_model_term_outside_the_question_is_not_shown() -> None:
-    notice = answer_assumption("Nike", ("SS27",), UA_QUESTION, "tr")
-
-    assert "Nike" not in notice
-    assert "SS27" not in notice
-    assert notice.startswith("Sorudaki bir ayrıntı")
+def test_assumed_code_is_named_in_the_answer_language() -> None:
+    assert answer_assumption(("SS27",), "en").startswith("“SS27” from the question")
 
 
-def test_code_and_model_term_are_named_once() -> None:
-    notice = answer_assumption("ss27", ("SS27",), "SS27 şerit kaç?", "en")
+def _passed(**update: object) -> ItemCheck:
+    check = ItemCheck(ok=True, from_ocr=False, problems=(), source_numbers=(1,))
+    return check.model_copy(update=update)
 
-    assert notice.startswith("“SS27” from the question")
+
+def test_verified_sentence_on_an_assumption_is_warned_not_verified() -> None:
+    check = warn_assumed(_passed(assumed=("FW26",)))
+
+    assert not check.ok
+    assert check.warned
+
+
+def test_sentence_without_assumption_keeps_its_badge() -> None:
+    check = warn_assumed(_passed())
+
+    assert check.ok
+    assert not check.warned
+
+
+def test_hidden_sentence_with_an_assumption_stays_hidden() -> None:
+    check = warn_assumed(_passed(ok=False, problems=("hakem: veto",), assumed=("FW26",)))
+
+    assert not check.ok
+    assert not check.warned
