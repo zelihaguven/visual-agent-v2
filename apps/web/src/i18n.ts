@@ -99,7 +99,7 @@ const tr = {
       listening:
         "Sorunuzu bekliyorum. Bitince halkaya basın. Kapatmak için \"kapat\" deyin ya da bir şey söylemeden halkaya basın.",
       thinking: "Kaynaklarda arıyorum. Vazgeçmek için halkaya basın.",
-      speaking: "Araya girip konuşursanız ya da halkaya basarsanız susarım.",
+      speaking: "Susmamı isterseniz halkaya basın.",
       "not-heard": "Bir daha söyler misiniz? Kodları harf harf söylemek işe yarar.",
     },
     voiceFailed: "Ses servisine ulaşılamadı. \"Yazarak Sor\"a basıp yazarak sorabilirsiniz.",
@@ -276,7 +276,7 @@ const en: Strings = {
       listening:
         "Waiting for your question. Tap the ring when you finish. To close, say \"close\" or tap the ring without saying anything.",
       thinking: "Searching the sources. Tap the ring to cancel.",
-      speaking: "If you start talking or tap the ring, I will stop.",
+      speaking: "Tap the ring if you want me to stop.",
       "not-heard": "Could you say that again? Spelling codes letter by letter helps.",
     },
     voiceFailed: "Could not reach the voice service. Tap \"Type Instead\" to ask in writing.",
