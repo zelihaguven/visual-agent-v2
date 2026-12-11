@@ -57,8 +57,9 @@ Arşivde: [_archive/kararlar-eski.md](../_archive/kararlar-eski.md#koyu-tema). Y
     döner); üstünde sayfanın parçası.
   - **Düğme adları Title Case** ("Ana Sayfa", "Yeniden İşle", "Tüm Belgelerde Ara"); durum
     metinleri, ipuçları, rozet ve uyarı metinleri değişmedi. Sesli modda iki ipucu genişledi:
-    "Kaynaklarda arıyorum. Vazgeçmek için halkaya basın." ve "Araya girip konuşursanız ya da
-    halkaya basarsanız susarım."; başlık "Sesli mod" (", eller serbest" kalktı).
+    "Kaynaklarda arıyorum. Vazgeçmek için halkaya basın." ve "Susmamı isterseniz halkaya
+    basın." (2026-12-11'e kadar "Araya girip konuşursanız ya da halkaya basarsanız susarım.";
+    sesle söz kesme kalktı, [0023](ses.md#karar-0023)); başlık "Sesli mod" (", eller serbest" kalktı).
   - **Rozetler:** doğrulama, "Taramadan okundu", gizlenen cümle ve belge durumu rozetleri aynen
     duruyor; durum rozetine simge eklendi (onay, ünlem, çarpı: yalnız renkle anlatılmaz). Süs
     niteliğindeki sayı çipleri ve "BAĞLAM" etiketi sadeleşti.

@@ -55,21 +55,12 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
 
 <a id="karar-0023"></a>
 
-### 0023: Sesle söz kesme; eşik kullanıcının sesiyle kilitlenmez, halkaya basınca söylenen gönderilir
-Tarih: 2026-11-22. Ürün sahibi kararı ve Mac'te elle deneme. Dal: `soz-kesme-esigi`.
+### 0023: Cevabı yalnız halka durdurur; sesle söz kesme 2026-12-11'de kaldırıldı
+Tarih: 2026-11-22 (eşikli söz kesme, `soz-kesme-esigi`); 2026-12-11 (söz kesme kaldırıldı, `ses-soz-kesme-kalkar`). Ürün sahibi kararı.
 
-**Sorun.** Sesli modda sistem konuşurken kullanıcı araya girince konuşma çoğu zaman durmuyordu. Söz kesme (`#dba91ee`, 9 Kasım) mikrofonu dinler; eşik en az 0,05 ya da duyulan en yüksek "yankının" 1,8 katıdır ve bunun üstünde 300 ms ses gerekir. Yankı engelleme açıktır (`echoCancellation`, `noiseSuppression`, `autoGainControl`).
+**Karar (2026-12-11).**
+- Sistem konuşurken (açılış selamı ve cevap) mikrofon dinlenmez; kullanıcının sesi ya da hoparlörün yankısı cevabı kesmez. Sistem düşünürken ya da konuşurken halkaya basmak susturur ve dinlemeye döner.
+- Dinlerken ses halkasına basmak "bitti" demektir: o ana kadar söylenen, sessizlik beklenmeden gönderilir; hiçbir şey söylenmediyse yok sayılır. "Bitti"nin hemen ardından gelen ikinci dokunuş (600 ms) soruyu iptal etmez. Önceki dinlemenin sonunda basılmış "bitti" sonraki dinlemeyi bitirmez.
+- Ses ipucu: "Susmamı isterseniz halkaya basın." / "Tap the ring if you want me to stop."
 
-**Ölçüm (Mac, dizüstü hoparlörü; geçici ölçüm satırı, silindi).** Sistemin kendi sesi mikrofonda en çok 0,035; kullanıcının sesi 0,10–0,27, hece aralarında 0,05'in altına düşüyor. İki ayrı kilitlenme ölçüldü:
-- Eşiğin hemen altında kalan her an "yankı" sayılıp tepe değeri oluyordu. Kullanıcının hece araları eşiği üç dilimde 0,05'ten 0,494'e çıkardı; ses 0,275'te kaldı, söz kesilemedi.
-- Turun ilk yarım saniyesindeki en yüksek ses "kalibrasyon" diye yankı sayılıyordu. O an sistem henüz konuşmuyor; duyulan sorunun son hecesiydi (0,08), eşik tur boyunca 0,144'e kilitlendi.
-
-**Karar.**
-- Yankı tahmini yavaş yükselir (50 ms'de aradaki farkın %5'i), hiç düşmez. Turun ilk yarım saniyesinde ne söz kesme sayılır ne yankı öğrenilir. 0,05 tabanı, 1,8 katsayısı ve 300 ms değişmedi.
-- Açılış selamı da sesle kesilebilir (önceden dinlenmiyordu).
-- Sistem sustuğu anda kullanıcı en az 150 ms'dir konuşuyorsa kayıt atılmaz, sözün tamamı soru olur (kısa cevapların sonunda ilk sözcükler kayboluyordu). Tur hatayla bittiyse uygulanmaz.
-- Dinlerken ses halkasına basmak "bitti" demektir: o ana kadar söylenen, sessizlik beklenmeden gönderilir; hiçbir şey söylenmediyse yok sayılır. Sistem düşünürken ya da konuşurken basmak eskisi gibi susturur. "Bitti"nin hemen ardından gelen ikinci dokunuş (600 ms) soruyu iptal etmez.
-
-**Sonuç.** Son denemede 7 turun 5'inde söz kesildi; kesilmeyen turun nedeni ikinci kilitlenmeydi ve ondan sonra düzeltildi. Son hâli elle bir kez daha denenmeli (bu kayıt yazılırken sonucu bilinmiyordu). Arayüz testleri 151 geçti.
-
-**Kabul edilen risk (kod incelemesi, benzetimle).** Koruma tek bir cihazda ölçülen yankıya (en çok 0,035) göre ayarlı. Yankısı 0,05'in üstünde dalgalanan cihazda (yankı engellemesi zayıf tarayıcı, yüksek sesli harici hoparlör, tablet) sistem kendi sesiyle kendini eskisinden kolay keser: rastgele dalgalı yankıyla 200 denemede kendi sözünü kesme, tepe 0,07'de 1 → 12, 0,08'de 3 → 73, 0,10'da 18 → 190. Aynı cihazlarda cevabın son hecesinin yankısı "sistem sustuğu anda süren söz" sayılıp sistemin kendi cümlesi soru olarak sorulabilir. Eski "kalibrasyon" bu korumayı uygulamada zaten sağlamıyordu (ölçüm sistem konuşmadan yapılıyordu); kaybolan, eşiğin altında kalan her ana sıçrayan tahmindi. Atölyede ve tablette denenmeden pilot cihazı için geçerli sayılmaz.
+**Neden kaldırıldı.** 22 Kasım'daki eşikli söz kesme (en az 0,05 ya da duyulan en yüksek yankının 1,8 katı, 300 ms; sistem sustuğu anda süren 150 ms'lik söz de soru sayılıyordu) tek bir cihazda ölçülen yankıya (en çok 0,035) göre ayarlıydı. Kod incelemesinin benzetiminde yankısı 0,05'in üstünde dalgalanan cihazda (zayıf yankı engellemesi, yüksek sesli hoparlör, tablet) sistem kendi sesiyle kendini kesiyor ve cevabın son hecesinin yankısı soru olarak sorulabiliyordu (200 denemede tepe 0,08'de 73, 0,10'da 190 kendi sözünü kesme). Atölyede ve tablette denenmemişti. Ekip sunumundan sonra ürün sahibi sesle kesmeyi kaldırdı. Eşik ölçümleri ve kod `547ff14` öncesi git geçmişinde.

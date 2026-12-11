@@ -1,14 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { transcribeAudio, type Citation, type PhraseAudio } from "../api";
-import {
-  listenForBargeIn,
-  listenForUtterance,
-  openMicrophone,
-  TURN_FAILED,
-  type FinishRequest,
-  type Microphone,
-} from "../listening";
+import { listenForUtterance, openMicrophone, type FinishRequest, type Microphone } from "../listening";
 import { useStrings } from "../i18n";
 import type { AudioQueue } from "../speech";
 import type { Turn } from "../turn";
@@ -146,37 +139,18 @@ export function ConversationMode(props: Props) {
       close();
     };
 
-    /** Cevabı verir; kullanıcı araya girdiyse onun kaydını döndürür. */
-    async function handleTurn(
-      mic: Microphone,
-      question: () => Promise<string>,
-      choice: Choice | null,
-    ): Promise<Blob | null> {
+    /** Cevabı verir. Sistem konuşurken mikrofon dinlenmez: cevabı yalnız halkaya basmak keser. */
+    async function handleTurn(question: () => Promise<string>, choice: Choice | null) {
       setPhase("thinking");
       markNotHeard(false);
       const control = new AbortController();
-      const monitorEnd = new AbortController();
-      let hasBargedIn = false;
       turnControl.current = control;
-      const monitor = listenForBargeIn(
-        mic,
-        session.signal,
-        monitorEnd.signal,
-        () => {
-          hasBargedIn = true;
-          control.abort();
-          audio.stop();
-          setPhase("listening");
-        },
-        finishRequest.current,
-      );
       let text: string;
       try {
         text = await question();
       } catch (error) {
         // Boş metin "duyulmadı"dır; servis hatası ayrı gösterilir ve döngü durur.
         turnControl.current = null;
-        monitorEnd.abort(TURN_FAILED);
         throw error;
       }
       if (!text && !control.signal.aborted && !session.signal.aborted) {
@@ -184,9 +158,8 @@ export function ConversationMode(props: Props) {
       }
       if (choice === null && isGoodbye(text) && !control.signal.aborted && !session.signal.aborted) {
         turnControl.current = null;
-        monitorEnd.abort();
         endSession(latest.current.onGoodbye);
-        return null;
+        return;
       }
       if (text && !control.signal.aborted && !session.signal.aborted) {
         let waitingTimer: number | undefined;
@@ -210,10 +183,6 @@ export function ConversationMode(props: Props) {
       }
       await audio.whenIdle();
       turnControl.current = null;
-      if (!hasBargedIn) {
-        monitorEnd.abort();
-      }
-      return monitor;
     }
 
     async function converse() {
@@ -229,71 +198,47 @@ export function ConversationMode(props: Props) {
         return;
       }
       microphone = mic;
-      let recording: Blob | null = null;
       const greeting = latest.current.takeGreeting();
       if (greeting !== null) {
-        // Selam da kesilebilir: kullanıcı selamı beklemeden sorusunu söyleyebilir.
+        // Selam da yalnız halkaya basınca susar; bu sırada söylenen dinlenmez.
         setPhase("speaking");
-        const greetingEnd = new AbortController();
-        let hasBargedIn = false;
-        const monitor = listenForBargeIn(
-          mic,
-          session.signal,
-          greetingEnd.signal,
-          () => {
-            hasBargedIn = true;
-            audio.stop();
-            setPhase("listening");
-          },
-          finishRequest.current,
-        );
         audio.enqueue(greeting.audio, greeting.mime);
         await audio.whenIdle();
-        if (!hasBargedIn) {
-          greetingEnd.abort();
-        }
-        recording = await monitor;
       }
       while (!session.signal.aborted) {
+        setPhase("listening");
+        showLevel(0);
+        // Ekrandaki seçim dinlemeyi keser ve döngünün içinde bir tur gibi cevaplanır:
+        // bekleme sesi aynı kalır, mikrofon cevabı soru sanmaz.
+        const listen = new AbortController();
+        const stopListening = () => listen.abort();
+        session.signal.addEventListener("abort", stopListening);
+        listenControl.current = listen;
+        setCanChoose(true);
+        const listeningSince = Date.now();
+        const recording = await listenForUtterance(mic, showLevel, listen.signal, finishRequest.current);
+        setCanChoose(false);
+        session.signal.removeEventListener("abort", stopListening);
+        listenControl.current = null;
+        // Dinleme bir kayıtla bittiği anda seçim de yapıldıysa seçim kazanır; kayıt atılır.
+        const choice = pendingChoice.current;
+        pendingChoice.current = null;
+        if (choice !== null && !session.signal.aborted) {
+          await handleTurn(async () => choice.question, choice);
+          continue;
+        }
         if (recording === null) {
-          setPhase("listening");
-          showLevel(0);
-          // Ekrandaki seçim dinlemeyi keser ve döngünün içinde bir tur gibi cevaplanır:
-          // araya girme ve bekleme sesi aynı kalır, mikrofon cevabı soru sanmaz.
-          const listen = new AbortController();
-          const stopListening = () => listen.abort();
-          session.signal.addEventListener("abort", stopListening);
-          listenControl.current = listen;
-          setCanChoose(true);
-          const listeningSince = Date.now();
-          recording = await listenForUtterance(mic, showLevel, listen.signal, finishRequest.current);
-          setCanChoose(false);
-          session.signal.removeEventListener("abort", stopListening);
-          listenControl.current = null;
-          // Dinleme bir kayıtla bittiği anda seçim de yapıldıysa seçim kazanır; kayıt atılır.
-          const choice = pendingChoice.current;
-          pendingChoice.current = null;
-          if (choice !== null && !session.signal.aborted) {
-            recording = await handleTurn(mic, async () => choice.question, choice);
-            continue;
-          }
           // Hiçbir şey söylenmeden halkaya basıldı: "Sesli Modu Kapat" gibi.
-          if (recording === null && !listen.signal.aborted && !session.signal.aborted) {
+          if (!listen.signal.aborted && !session.signal.aborted) {
             if (Date.now() - listeningSince < CLOSE_GRACE_MS) {
               continue;
             }
             endSession(latest.current.onClose);
             return;
           }
+          continue;
         }
-        if (recording !== null) {
-          const heard = recording;
-          recording = await handleTurn(
-            mic,
-            () => transcribeAudio(heard, latest.current.text.language),
-            null,
-          );
-        }
+        await handleTurn(() => transcribeAudio(recording, latest.current.text.language), null);
       }
     }
 
