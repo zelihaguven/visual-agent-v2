@@ -100,6 +100,12 @@ export async function openMicrophone(): Promise<Microphone> {
  * Dinlerken hiçbir şey söylenmeden basılırsa dinleme boş (null) döner. */
 export type FinishRequest = { requested: boolean };
 
+function clearFinish(finish: FinishRequest | undefined) {
+  if (finish !== undefined) {
+    finish.requested = false;
+  }
+}
+
 export type Recording = { stop: () => Promise<Blob>; cancel: () => void };
 
 export function record(stream: MediaStream): Recording {
@@ -135,10 +141,8 @@ export function listenForUtterance(
   finishRequest?: FinishRequest,
 ): Promise<Blob | null> {
   return new Promise((resolve) => {
-    // Sistem konuşurken basılmış "bitti" bu söz için değildir.
-    if (finishRequest !== undefined) {
-      finishRequest.requested = false;
-    }
+    // Önceki dinlemenin sonunda basılmış "bitti" bu söz için değildir.
+    clearFinish(finishRequest);
     let recording = record(microphone.stream);
     let vad = INITIAL_VAD;
     // Eşiği bir an bile aşan ses: kısa ya da kısık söz yutulmasın, yazıya çevrilsin.
@@ -160,9 +164,7 @@ export function listenForUtterance(
       hasHeardSound ||= vad.speechMs > 0;
       // İstek her tikte okunur ve silinir: bayat kalan istek sonraki sözü yarıda keserdi.
       const isAskedToFinish = finishRequest?.requested === true;
-      if (finishRequest !== undefined) {
-        finishRequest.requested = false;
-      }
+      clearFinish(finishRequest);
       if (isAskedToFinish && !hasHeardSound && step.decision !== "end") {
         recording.cancel();
         finish(timer, Promise.resolve(null));
