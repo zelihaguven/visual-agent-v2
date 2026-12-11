@@ -23,6 +23,8 @@ export type Turn = {
   items: Record<number, TurnItem>;
   result: AskResult | null;
   notice: string | null;
+  /** Varsayım uyarısı: cevabın başında gösterilir. */
+  assumption: string | null;
   error: string | null;
 };
 
@@ -38,6 +40,7 @@ export function newTurn(id: string, question: string): Turn {
     items: {},
     result: null,
     notice: null,
+    assumption: null,
     error: null,
   };
 }
@@ -94,14 +97,18 @@ export function applyEvent(
       return turn;
     case "audio_unavailable":
       return { ...turn, notice: audioUnavailable };
+    case "assumption":
+      return { ...turn, assumption: event.text };
     case "reset":
-      return { ...turn, items: {} };
+      return { ...turn, items: {}, assumption: null };
     case "incomplete":
       return { ...turn, notice: event.message };
     case "done":
       return {
         ...turn,
         result: event.result,
+        // Son cevap uyarının tam metnini taşır; model varsayımı geç yazdıysa ilk kez burada gelir.
+        assumption: event.result.kind === "answered" ? event.result.assumption || null : null,
         scopeInherited: event.scope_inherited,
         scopeNarrowed: event.scope_narrowed,
         stage: null,

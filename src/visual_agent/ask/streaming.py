@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from visual_agent.domain.answer import ItemCheck, ModelItem, PromptSource
 from visual_agent.domain.messages import Message, hidden_notice, localized
 from visual_agent.domain.result import Judgement
-from visual_agent.verification.answer import code_source_number, verify_item
+from visual_agent.verification.answer import answer_assumption, code_source_number, verify_item
 from visual_agent.verification.qualifier import DocumentLabels, build_qualifiers
 from visual_agent.verification.text import (
     UNIT_PATTERN,
@@ -61,6 +61,20 @@ def mask_values(text: str, language: str) -> str:
         parts += [text[last:start], _HIDDEN]
         last = end
     return "".join([*parts, text[last:]])
+
+
+_ANSWER_KEY_RE = re.compile(r'"cevap"\s*:')
+_ASSUMPTION_RE = re.compile(r'"varsayim"\s*:\s*"((?:[^"\\]|\\.)*)"')
+
+
+def model_assumption(content: str) -> str:
+    """Modelin "varsayim" alanı, "cevap" listesinden önce yazıldıysa; sonra yazılanı yalnız son
+    cevap işler (cümleler o sırada açılmış olabilir)."""
+    match = _ASSUMPTION_RE.search(content)
+    answer = _ANSWER_KEY_RE.search(content)  # "tur": "cevap" değeri anahtar değildir
+    if match is None or (answer is not None and answer.start() < match.start()):
+        return ""
+    return _decode_partial(match.group(1))
 
 
 def _string_end(content: str, start: int) -> int:
@@ -203,6 +217,7 @@ class StreamAssembler:
         self._sources = sources
         self._qualifiers = build_qualifiers(sources, asked, previous, document_labels)
         self._language = language
+        self._asked = asked
         self._emit = emit
         self.first_verified_seconds: float | None = None
         self._clear()
@@ -213,9 +228,12 @@ class StreamAssembler:
         self._checked: list[tuple[ModelItem | None, ItemCheck | None]] = []
         self._cursor = 0
         self.verified: list[tuple[ModelItem, ItemCheck]] = []
+        self._model_assumption = ""
+        self._assumption_sent = False
 
     def feed(self, content: str, seconds: float) -> None:
         self._clock = (seconds, time.perf_counter())
+        self._model_assumption = model_assumption(content)
         self._stream_text(content)
         self._check_closed_items(content)
         self._reveal(seconds)
@@ -286,6 +304,8 @@ class StreamAssembler:
                 passed = passed and shown
             # Hakemin geçirdiği belirsiz okuma: doğrulanmış sayılmaz, uyarıyla gösterilir (0068).
             warned = shown and not passed
+            if shown and check is not None:
+                self._announce_assumption(check)
             if item is not None and check is not None and passed and self._repeats(item):
                 # Son cevapta da bir kez gösterilir (steps._without_repeats); akışta tekrar
                 # ekrandan kalkar, seslendirilmez.
@@ -323,6 +343,17 @@ class StreamAssembler:
                     }
                 )
             self._cursor += 1
+
+    def _announce_assumption(self, check: ItemCheck) -> None:
+        """Varsayım uyarısı gösterilen ilk cümleden önce bir kez gider; ses onu önce okur."""
+        if self._assumption_sent:
+            return
+        notice = answer_assumption(
+            self._model_assumption, check.assumed, self._asked, self._language
+        )
+        if notice:
+            self._assumption_sent = True
+            self._emit({"type": "assumption", "text": notice})
 
     def _repeats(self, item: ModelItem) -> bool:
         return normalize(item.text) in self._said

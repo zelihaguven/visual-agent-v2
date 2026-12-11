@@ -5,6 +5,7 @@ sunucunun cevap yerine ya da cevapla birlikte gönderdiği metinler durur. Bilin
 Türkçe metin kullanılır.
 """
 
+from collections.abc import Sequence
 from enum import StrEnum
 
 DEFAULT_LANGUAGE = "tr"
@@ -27,6 +28,8 @@ class Message(StrEnum):
     HIDDEN_SEE_SOURCE = "hidden_see_source"
     HIDDEN_OCR = "hidden_ocr"
     UNCONFIRMED = "unconfirmed"
+    ASSUMPTION = "assumption"
+    ASSUMPTION_TERMS = "assumption_terms"
     MISSING_KEY = "missing_key"
     GENERIC_ERROR = "generic_error"
 
@@ -100,6 +103,16 @@ _TEXTS: dict[Message, dict[str, str]] = {
         "tr": "Bu değeri doğrulayamadım. Kaynağı aşağıda; değeri oradan okuyun.",
         "en": "I could not verify this value. The source is below; read the value there.",
     },
+    Message.ASSUMPTION: {
+        "tr": "Sorudaki bir ayrıntı bu kaynakta geçmiyor; cevap en yakın kaynaktan, kontrol edin.",
+        "en": "A detail of the question is not in this source; the answer is from the closest "
+        "source, check it.",
+    },
+    Message.ASSUMPTION_TERMS: {
+        "tr": "Sorudaki {terms} bu kaynakta geçmiyor; cevap en yakın kaynaktan, kontrol edin.",
+        "en": "{terms} from the question is not in this source; the answer is from the closest "
+        "source, check it.",
+    },
     Message.UNCONFIRMED: {
         "tr": "Doğrulanamadı, kaynaktan kontrol edin.",
         "en": "Not verified, check it in the source.",
@@ -160,6 +173,14 @@ def localized(message: Message, language: str, **values: str) -> str:
 def all_texts(message: Message) -> frozenset[str]:
     """Metnin bütün dillerdeki hâli: sonuçta bu uyarının olup olmadığını dil bilmeden denetler."""
     return frozenset(_TEXTS[message].values())
+
+
+def assumption_notice(language: str, terms: Sequence[str]) -> str:
+    """Varsayım uyarısı; terms boşsa hangi ayrıntı olduğu söylenmez."""
+    if not terms:
+        return localized(Message.ASSUMPTION, language)
+    quoted = ", ".join(f"“{term}”" for term in terms)
+    return localized(Message.ASSUMPTION_TERMS, language, terms=quoted)
 
 
 def hidden_notice(language: str, has_sources: bool, from_ocr: bool, warned: bool = False) -> str:

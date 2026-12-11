@@ -188,3 +188,26 @@ def test_sentence_hidden_only_for_its_unit_streams_its_quote() -> None:
     hidden = of_type(events, "item_unverified")
     assert [event["quote"] for event in hidden] == ["Beden M: 76,5"]
     assert of_type(events, "item_verified") == []
+
+
+def test_assumption_is_announced_before_the_first_revealed_sentence() -> None:
+    events: list[dict[str, object]] = []
+    assembler = StreamAssembler(SOURCES, "tr", events.append, asked="Erkek modelin iç paçası?")
+    body = {"tur": "cevap", "varsayim": "Erkek", "cevap": [item("İç paça 76,5.")]}
+
+    feed_all(assembler, json.dumps(body, ensure_ascii=False))
+
+    kinds = [event["type"] for event in events if event["type"] != "item_stream"]
+    assert kinds == ["assumption", "item_verified"]
+    assert "“Erkek”" in str(of_type(events, "assumption")[0]["text"])
+
+
+def test_assumption_written_after_the_answer_is_left_to_the_final_answer() -> None:
+    events: list[dict[str, object]] = []
+    assembler = StreamAssembler(SOURCES, "tr", events.append, asked="Erkek modelin iç paçası?")
+    body = {"tur": "cevap", "cevap": [item("İç paça 76,5.")], "varsayim": "Erkek"}
+
+    feed_all(assembler, json.dumps(body, ensure_ascii=False))
+
+    assert of_type(events, "assumption") == []
+    assert len(of_type(events, "item_verified")) == 1

@@ -220,6 +220,11 @@ export function TurnView(props: Props) {
         </p>
       )}
       <div className="answer" aria-live={props.isLatest ? "polite" : undefined}>
+        {turn.assumption !== null && turn.error === null && (
+          <p className="notice is-warn" role="note">
+            {turn.assumption}
+          </p>
+        )}
         {turn.stage !== null && (
           <p className="stage">{text.stages[turn.stage] ?? text.stagePreparing}</p>
         )}

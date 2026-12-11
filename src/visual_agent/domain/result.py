@@ -53,6 +53,8 @@ class Answered(FrozenModel):
     items: tuple[AnsweredItem, ...]
     has_conflict: bool = False
     problems: tuple[str, ...] = ()
+    assumption: str = ""
+    """Varsayım uyarısı, cevabın dilinde: sorudaki niteleyici cevabın kaynağında yazmıyor."""
 
 
 class ClarifyChoice(FrozenModel):

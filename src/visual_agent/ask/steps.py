@@ -49,6 +49,7 @@ from visual_agent.generation.sources import (
 from visual_agent.verification.answer import (
     ABSENCE_CLAIM,
     Sources,
+    answer_assumption,
     code_source_number,
     safe_clarify_question,
     verify_answer,
@@ -742,10 +743,23 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
         _answered_item(item, check, state.hits, sources, state.language)
         for item, check in zip(answer.items, checks, strict=True)
     )
+    shown = [check for check in checks if check.ok or check.warned]
+    # Gösterilen cümle yoksa uyarılacak cevap da yoktur.
+    assumption = answer_assumption(
+        answer.assumption if shown else "",
+        (code for check in shown for code in check.assumed),
+        user_text(state)[0],
+        state.language,
+    )
+    status = VerificationStatus.FAILED if by_judge else verification.status
     result = Answered(
-        status=VerificationStatus.FAILED if by_judge else verification.status,
+        # Varsayımla verilen cevap "doğrulandı" rozeti almaz; değerleri yine doğrulanmıştır.
+        status=VerificationStatus.PARTIAL
+        if assumption and status is VerificationStatus.VERIFIED
+        else status,
         items=items,
         has_conflict=answer.has_conflict,
         problems=(*verification.problems, *by_judge),
+        assumption=assumption,
     )
     return replace(state, result=result)

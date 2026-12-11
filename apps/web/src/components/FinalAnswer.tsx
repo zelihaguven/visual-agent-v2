@@ -29,6 +29,10 @@ function isOnlyScanned(result: AnsweredResult): boolean {
  * gizlenen cümle sayısını söyler (yalnız görünüm; durum aynı). Yalnız uyarılı cümlelerden oluşan
  * cevabın rozeti "Doğrulanamadı" kalır. */
 function badgeFor(result: AnsweredResult, text: Strings): Badge {
+  if (result.assumption && result.status === "partial") {
+    // Varsayımla verilen cevap: değerler doğrulandı ama soru tam bu kaynağın sorusu değil.
+    return { label: text.badges.partial, tone: "warn" };
+  }
   if (isOnlyScanned(result)) {
     return { label: text.ocrBadge, tone: "warn" };
   }

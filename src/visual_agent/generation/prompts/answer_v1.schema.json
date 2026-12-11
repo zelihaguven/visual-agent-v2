@@ -3,6 +3,7 @@
   "required": ["tur", "cevap", "celiski_var"],
   "properties": {
     "tur": { "type": "string", "enum": ["cevap", "netlestirme", "bulunamadi"] },
+    "varsayim": { "type": "string", "maxLength": 80 },
     "netlestirme": {
       "type": "object",
       "required": ["soru", "secenekler"],

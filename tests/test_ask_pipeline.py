@@ -2107,3 +2107,35 @@ def test_helper_requests_do_not_ask_for_usage() -> None:
 
     assert "usage" not in bodies[0] and bodies[1]["usage"] == {"include": True}
     assert used == ["Azure"]
+
+
+def test_answer_on_an_assumption_is_warned_and_loses_the_verified_badge() -> None:
+    payload = {**answer_payload("İç paça 76,5."), "varsayim": "erkek"}
+
+    outcome = ask(make_deps(FakeClient(payload)), "Erkek modelin iç paçası kaç?")
+
+    assert isinstance(outcome.result, Answered)
+    assert outcome.result.status.value == "partial"
+    assert outcome.result.items[0].verified
+    assert "“erkek”" in outcome.result.assumption
+
+
+def test_answer_without_assumption_keeps_the_verified_badge() -> None:
+    outcome = ask(make_deps(FakeClient(answer_payload("İç paça 76,5."))), "İç paça kaç?")
+
+    assert isinstance(outcome.result, Answered)
+    assert outcome.result.assumption == ""
+    assert outcome.result.status.value == "verified"
+
+
+def test_assumed_code_is_hidden_when_another_version_is_in_the_sources() -> None:
+    rival = chunk("a:9", "a", "SS25 UNTIL FW26 | İç paça | M: 74,0", title="PNT-4417 ölçü föyü")
+    elsewhere = chunk("a:8", "a", "FROM SS27 ONWARD", ChunkKind.TEXT, title="PNT-4417 ölçü föyü")
+    deps = make_deps(FakeClient(answer_payload("İç paça 76,5.")), FakeRetriever([CHUNKS[0], rival]))
+    deps = replace(deps, identifiers=build_identifier_index([*CHUNKS, rival, elsewhere]))
+
+    outcome = ask(deps, "SS27 iç paça?")
+
+    assert isinstance(outcome.result, Answered)
+    assert not outcome.result.items[0].verified
+    assert outcome.result.assumption == ""

@@ -159,6 +159,8 @@ def _answered_notice_key(result: Answered) -> str | None:
         if any(item.from_ocr for item in result.items):
             return "from_ocr"
     hidden = [item for item in result.items if not item.verified]
+    if result.assumption and not hidden:
+        return None  # tek neden varsayım; uyarısı cevaptan önce okundu
     if hidden and all(item.source_quote for item in hidden):
         return None  # gizlenen her cümlenin yerine kaynak satırı gösterildi ve söylendi
     all_hidden = bool(hidden) and len(hidden) == len(result.items)
@@ -185,12 +187,17 @@ class SpokenAnswer:
         self._tasks: list[asyncio.Task[object]] = []
         self._last: asyncio.Task[None] | None = None
         self._reported_failure = False
+        self._assumption_said = False
 
     def on_event(self, event: Event) -> None:
         self._emit(event)
         if event["type"] == "resolved":
             # Cevap tamamlanmış sorunun dilinde verilir ("ve L?" İngilizce sorunun takibiyse).
             self._language = detect_language(str(event["question"]))
+        elif event["type"] == "assumption":
+            # Varsayım uyarısı cümlelerden önce gelir ve önce okunur.
+            self._assumption_said = True
+            self._speak(_NOTICE_INDEX, spoken_text(str(event["text"]), self._language))
         elif event["type"] == "item_verified":
             text = spoken_text(str(event["text"]), self._language, has_code=bool(event["has_code"]))
             self._speak(int(str(event["index"])), text)
@@ -211,6 +218,9 @@ class SpokenAnswer:
             summary = _inventory_summary(result, self._language)
             self._speak(_NOTICE_INDEX, spoken_text(summary, self._language))
             return
+        if isinstance(result, Answered) and result.assumption and not self._assumption_said:
+            # Model varsayımını cümlelerden sonra yazdı: uyarı geç de olsa okunur.
+            self._speak(_NOTICE_INDEX, spoken_text(result.assumption, self._language))
         key = _notice_key(result)
         if key is not None:
             notices = VOICE_NOTICES.get(self._language, VOICE_NOTICES["tr"])

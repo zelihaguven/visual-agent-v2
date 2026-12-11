@@ -44,6 +44,8 @@ from visual_agent.verification.quote import (
 from visual_agent.verification.text import (
     UNIT_PATTERN,
     canonical_number,
+    compact_identifier,
+    identifier_spans,
     identifiers_in,
     normalize,
     numbers_in,
@@ -179,6 +181,10 @@ class Qualifiers:
     previous: str = ""
     document_labels: DocumentLabels = field(default_factory=dict)
     """Kaynakların belgelerindeki bütün tablo satırı etiketleri (Kural E)."""
+    asked_codes: Mapping[str, str] = field(default_factory=dict)
+    """Sorudaki kodlar: karşılaştırma biçimi -> sorudaki yazılışı (varsayım denetimi)."""
+    source_codes: frozenset[str] = frozenset()
+    """Bütün kaynakların (metin, başlık, bölüm) kodları, karşılaştırma biçiminde."""
 
 
 def table_labels(rows: Iterable[str]) -> dict[str, frozenset[str]]:
@@ -223,6 +229,51 @@ def build_qualifiers(
         asked=_norm(asked),
         previous=_norm(previous),
         document_labels=document_labels or {},
+        asked_codes={
+            compact_identifier(code): code
+            for code in (asked[start:end].strip("`") for start, end in identifier_spans(asked))
+        },
+        source_codes=frozenset(
+            code for source in sources.values() for code in _codes(_full_text(source))
+        ),
+    )
+
+
+def _codes(text: str) -> set[str]:
+    return {compact_identifier(code) for code in identifiers_in(text)}
+
+
+def _full_text(source: PromptSource) -> str:
+    return f"{source.title} {source.context} {source.text}"
+
+
+def _code_shape(code: str) -> str:
+    """Karakter karakter biçim: "ss27" ve "fw26" aynı, "t1" farklı."""
+    return re.sub(r"\d", "9", re.sub(r"[^\W\d_]", "a", code))
+
+
+def assumed_codes(
+    item: ModelItem, sources: Mapping[int, PromptSource], qualifiers: Qualifiers
+) -> tuple[str, ...]:
+    """Sorudaki, cümlenin dayandığı hiçbir kaynakta (metin, başlık, bölüm) yazmayan kodlar;
+    sorudaki yazılışıyla. Cümle sorudaki ürünü ya da sürümü varsayarak cevaplıyor."""
+    numbers = [q.source_no for q in item.quotes] + [item.code_source_no or 0]
+    cited = " ".join(_full_text(sources[n]) for n in dict.fromkeys(numbers) if n in sources)
+    if not cited:
+        return ()
+    present = _codes(cited)
+    return tuple(code for key, code in qualifiers.asked_codes.items() if key not in present)
+
+
+def rival_codes(assumed: Sequence[str], qualifiers: Qualifiers) -> list[str]:
+    """Kaynaklarda varsayılan kodla aynı biçimde başka kod (SS27 için SS25): kaynaklar başka bir
+    sürümü ya da sezonu anlatıyor olabilir, varsayım yapılmaz."""
+    shapes = {_code_shape(compact_identifier(code)) for code in assumed}
+    asked = set(qualifiers.asked_codes)
+    return sorted(
+        code
+        for code in qualifiers.source_codes
+        if code not in asked and _code_shape(code) in shapes
     )
 
 

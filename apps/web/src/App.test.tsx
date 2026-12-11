@@ -140,6 +140,30 @@ describe("applyEvent", () => {
     expect(turn.items[0].text).toBe("76,5");
   });
 
+  it("keeps the assumption notice from the stream until the final answer replaces it", () => {
+    let turn = applyEvent(newTurn("1", "soru"), { type: "assumption", text: "Sorudaki “SS27”…" });
+
+    expect(turn.assumption).toBe("Sorudaki “SS27”…");
+    expect(applyEvent(turn, { type: "reset" }).assumption).toBeNull();
+
+    turn = applyEvent(turn, {
+      type: "done",
+      result: {
+        kind: "answered",
+        status: "partial",
+        items: [],
+        has_conflict: false,
+        problems: [],
+        assumption: "Sorudaki bir ayrıntı…",
+      },
+      scope_inherited: false,
+      scope_narrowed: false,
+      context: null,
+    });
+
+    expect(turn.assumption).toBe("Sorudaki bir ayrıntı…");
+  });
+
   it("withdraws a repeated sentence from the stream", () => {
     let turn = newTurn("1", "soru");
     turn = applyEvent(turn, { type: "item_stream", index: 0, text: "İç paça ▒▒▒" });
@@ -219,6 +243,23 @@ describe("App", () => {
       await screen.findByText("Taramadan okundu · kaynaktan kontrol edin"),
     ).toBeInTheDocument();
     expect(screen.queryByText("Kısmen doğrulandı")).not.toBeInTheDocument();
+  });
+
+  it("shows the assumption first and no verified or scan badge", async () => {
+    const assumption =
+      "Sorudaki “SS27” bu kaynakta geçmiyor; cevap en yakın kaynaktan, kontrol edin.";
+    const answer = scannedAnswer([]);
+    stubApi({
+      "/api/documents": () => jsonResponse([]),
+      "/api/ask": () => sse([{ ...answer, result: { ...answer.result, assumption } }]),
+    });
+    render(<App />);
+
+    await ask("SS27 iç paça kaç?");
+
+    expect(await screen.findByText(assumption)).toBeInTheDocument();
+    expect(screen.getByText("Kısmen doğrulandı")).toBeInTheDocument();
+    expect(screen.queryByText(/Taramadan okundu/)).not.toBeInTheDocument();
   });
 
   it("keeps the partial badge when a scanned answer was cut short", async () => {

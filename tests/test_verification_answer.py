@@ -13,7 +13,12 @@ from visual_agent.domain.answer import (
     Quote,
     VerificationStatus,
 )
-from visual_agent.verification.answer import ABSENCE_CLAIM, verify_answer, verify_item
+from visual_agent.verification.answer import (
+    ABSENCE_CLAIM,
+    answer_assumption,
+    verify_answer,
+    verify_item,
+)
 from visual_agent.verification.qualifier import build_qualifiers, table_labels
 
 ROW = "İç paça | M: 76,5 | Tolerans: 0,5"
@@ -2506,3 +2511,35 @@ def test_cell_bound_mark_review_inputs_stay_hidden(
     text: str, row: str, uncertain: tuple[str, ...], quote: str | None, asked: str
 ) -> None:
     assert _ocr_hidden(text, row, uncertain, quote, asked=asked)
+
+
+# --- Varsayım uyarısı ---
+
+UA_QUESTION = "Under Armour müşterisinin kalite misyonu nedir?"
+
+
+def test_no_assumption_means_no_notice() -> None:
+    assert answer_assumption("", (), UA_QUESTION, "tr") == ""
+
+
+def test_model_term_from_the_question_is_named() -> None:
+    notice = answer_assumption("müşterisinin", (), UA_QUESTION, "tr")
+
+    assert (
+        notice
+        == "Sorudaki “müşterisinin” bu kaynakta geçmiyor; cevap en yakın kaynaktan, kontrol edin."
+    )
+
+
+def test_model_term_outside_the_question_is_not_shown() -> None:
+    notice = answer_assumption("Nike", ("SS27",), UA_QUESTION, "tr")
+
+    assert "Nike" not in notice
+    assert "SS27" not in notice
+    assert notice.startswith("Sorudaki bir ayrıntı")
+
+
+def test_code_and_model_term_are_named_once() -> None:
+    notice = answer_assumption("ss27", ("SS27",), "SS27 şerit kaç?", "en")
+
+    assert notice.startswith("“SS27” from the question")
