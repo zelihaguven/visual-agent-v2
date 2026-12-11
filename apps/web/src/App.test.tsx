@@ -2311,3 +2311,104 @@ describe("landing actions", () => {
     expect(screen.getByText(/doğrulanamadığı için gösterilmiyor/)).toHaveClass("hidden-note");
   });
 });
+
+describe("interface language", () => {
+  beforeEach(() => window.localStorage.clear());
+
+  function askInEnglish(question: string) {
+    fireEvent.change(screen.getByLabelText("Your question"), { target: { value: question } });
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+  }
+
+  it("switches the interface to English and back, and remembers the choice", async () => {
+    stubApi({ "/api/documents": () => jsonResponse([]) });
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch to English" }));
+
+    expect(screen.getByRole("heading", { name: "Ask your documents." })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Documents/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Türkçeye geç" })).toHaveTextContent("TR");
+    expect(document.documentElement.lang).toBe("en");
+    expect(window.localStorage.getItem("va-language")).toBe("en");
+
+    fireEvent.click(screen.getByRole("button", { name: "Türkçeye geç" }));
+
+    expect(screen.getByRole("heading", { name: "Belgelerinize sorun." })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Switch to English" })).toHaveTextContent("EN");
+    expect(document.documentElement.lang).toBe("tr");
+  });
+
+  it("opens in the stored language and asks for the voice phrases in it", async () => {
+    window.localStorage.setItem("va-language", "en");
+    const fetchMock = stubApi({ "/api/documents": () => jsonResponse([]) });
+    render(<App />);
+
+    expect(screen.getByLabelText("Your question")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/voice/phrases?lang=en")).toBe(
+        true,
+      ),
+    );
+  });
+
+  it("shows the badge and the answer's own text in English", async () => {
+    window.localStorage.setItem("va-language", "en");
+    const shown = answered.result.items[0];
+    const hidden = { ...shown, text: "", verified: false, problems: ["cümlede kaynakta olmayan kod"] };
+    stubApi({
+      "/api/documents": () => jsonResponse([]),
+      "/api/ask": () =>
+        sse([{ ...answered, result: { ...answered.result, status: "failed", items: [shown, hidden] } }]),
+    });
+    render(<App />);
+
+    askInEnglish("What is the inseam?");
+
+    expect(await screen.findByText("Partly verified · 1 sentence hidden")).toBeInTheDocument();
+    // Cevap metni sunucudan gelir ve sorunun dilindedir; arayüz onu çevirmez.
+    expect(screen.getByText("İç paça 76,5 cm.")).toBeInTheDocument();
+    expect(screen.getAllByRole("list", { name: "Sources" }).length).toBeGreaterThan(0);
+  });
+
+  it("asks for English speech recognition when the interface is English", async () => {
+    window.localStorage.setItem("va-language", "en");
+    stubBrowserRecording();
+    const fetchMock = stubApi({
+      "/api/documents": () => jsonResponse([]),
+      "/api/transcribe": () => jsonResponse({ text: "inseam size M" }),
+    });
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ask by Voice" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stop Recording" }));
+
+    await waitFor(() => expect(screen.getByLabelText("Your question")).toHaveValue("inseam size M"));
+    expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/transcribe?lang=en")).toBe(true);
+  });
+
+  it("shows the document panel in English", async () => {
+    window.localStorage.setItem("va-language", "en");
+    stubApi({
+      "/api/documents": () =>
+        jsonResponse([
+          {
+            doc_id: "d1",
+            title: "Fotoğraf",
+            filename: "foto.png",
+            status: "failed",
+            report: null,
+            error: null,
+            group: null,
+          },
+        ]),
+    });
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Documents/ }));
+
+    expect(await screen.findByRole("button", { name: "Image (1)" })).toBeInTheDocument();
+    expect(screen.getByText("Error")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete Fotoğraf" })).toBeInTheDocument();
+  });
+});

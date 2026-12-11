@@ -1,3 +1,4 @@
+import { useStrings, type Strings } from "../i18n";
 import type { DocumentSummary } from "./DocumentsPanel";
 
 type Props = {
@@ -49,22 +50,25 @@ function ActionCard({
   );
 }
 
-function statusText(summary: DocumentSummary): string {
+function statusText(summary: DocumentSummary, text: Strings): string {
   return [
-    `${summary.ready} belge hazır`,
-    summary.pending > 0 ? `${summary.pending} işleniyor` : "",
-    summary.failed > 0 ? `${summary.failed} hata` : "",
+    text.landing.ready(summary.ready),
+    summary.pending > 0 ? text.landing.pending(summary.pending) : "",
+    summary.failed > 0 ? text.landing.failed(summary.failed) : "",
   ]
     .filter(Boolean)
     .join(", ");
 }
 
 function StatusParts({ summary }: { summary: DocumentSummary }) {
+  const { landing } = useStrings();
   return (
     <>
-      <span className="status-ready">{summary.ready} belge hazır</span>
-      {summary.pending > 0 && <span className="status-pending">{summary.pending} işleniyor</span>}
-      {summary.failed > 0 && <span className="status-failed">{summary.failed} hata</span>}
+      <span className="status-ready">{landing.ready(summary.ready)}</span>
+      {summary.pending > 0 && (
+        <span className="status-pending">{landing.pending(summary.pending)}</span>
+      )}
+      {summary.failed > 0 && <span className="status-failed">{landing.failed(summary.failed)}</span>}
     </>
   );
 }
@@ -77,12 +81,13 @@ function DocumentStatus({
   summary: DocumentSummary;
   onOpenDocuments: () => void;
 }) {
+  const text = useStrings();
   if (summary.failed > 0) {
     return (
       <button
         type="button"
         className="status-card"
-        aria-label={`${statusText(summary)}. Belgeleri Aç`}
+        aria-label={`${statusText(summary, text)}. ${text.landing.openDocuments}`}
         onClick={onOpenDocuments}
       >
         <StatusParts summary={summary} />
@@ -91,7 +96,7 @@ function DocumentStatus({
   }
   if (summary.pending > 0) {
     return (
-      <p className="status-card" role="status" aria-label={statusText(summary)}>
+      <p className="status-card" role="status" aria-label={statusText(summary, text)}>
         <StatusParts summary={summary} />
       </p>
     );
@@ -99,7 +104,7 @@ function DocumentStatus({
   if (summary.total === 0) {
     return (
       <p className="status-card" role="status">
-        Henüz belge yok.
+        {text.landing.empty}
       </p>
     );
   }
@@ -108,6 +113,7 @@ function DocumentStatus({
 
 /** Açılış ekranının işlemleri: asıl yol üstteki soru kutusu, burada sesli sorma ve belge ekleme. */
 export function LandingActions({ canTalk, summary, onTalk, onAddDocument, onOpenDocuments }: Props) {
+  const { landing } = useStrings();
   return (
     <>
       <div className="actions">
@@ -115,16 +121,16 @@ export function LandingActions({ canTalk, summary, onTalk, onAddDocument, onOpen
           <ActionCard
             tone="talk"
             icon={ICONS.talk}
-            title="Sesli Sor"
-            text="Konuşma modunu açın."
+            title={landing.talkTitle}
+            text={landing.talkText}
             onClick={onTalk}
           />
         )}
         <ActionCard
           tone="add"
           icon={ICONS.add}
-          title="Belge Ekle"
-          text="PDF, Word, Excel ya da görsel yükleyin."
+          title={landing.addTitle}
+          text={landing.addText}
           onClick={onAddDocument}
         />
       </div>

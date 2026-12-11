@@ -1,4 +1,5 @@
 import type { AskResult, Citation, DocumentChoice, SpokenItem } from "../api";
+import { useStrings, type Strings } from "../i18n";
 import type { Turn, TurnItem } from "../turn";
 import { CitationList } from "./Citations";
 import { FinalAnswer, HiddenText, type SpeechStatus } from "./FinalAnswer";
@@ -10,15 +11,6 @@ export {
   SOURCE_QUOTE_LABEL,
   type SpeechStatus,
 } from "./FinalAnswer";
-
-const STAGE_LABELS: Record<string, string> = {
-  context: "Soru tamamlanıyor",
-  scope: "Belgeler belirleniyor",
-  intent: "Hazırlanıyor",
-  retrieve: "Kaynaklar aranıyor",
-  generate: "Cevap yazılıyor",
-  verify: "Kaynakla kontrol ediliyor",
-};
 
 type Props = {
   turn: Turn;
@@ -34,11 +26,12 @@ type Props = {
 };
 
 function MaskedText({ text }: { text: string }) {
+  const strings = useStrings();
   return (
     <>
       {text.split(/(▒▒▒)/).map((part, index) =>
         part === "▒▒▒" ? (
-          <span key={index} className="value-mask" aria-label="doğrulanıyor" />
+          <span key={index} className="value-mask" aria-label={strings.valueMasked} />
         ) : (
           part
         ),
@@ -82,13 +75,12 @@ function StreamedItems({
 }
 
 function InventoryView({ result }: { result: Extract<AskResult, { kind: "inventory" }> }) {
+  const text = useStrings();
   return (
     <div className="result-block inventory">
-      <p className="inventory-total">
-        {result.document_count} belge, {result.code_count} kod
-      </p>
+      <p className="inventory-total">{text.inventoryTotal(result.document_count, result.code_count)}</p>
       {result.documents.length === 0 && result.document_count > 0 && (
-        <p className="muted">Bir konu ya da belge adı yazarsanız ona göre ararım.</p>
+        <p className="muted">{text.inventoryHint}</p>
       )}
       <ul>
         {result.documents.map((document) => (
@@ -98,13 +90,13 @@ function InventoryView({ result }: { result: Extract<AskResult, { kind: "invento
               <p className="inventory-codes">
                 {document.codes.join(", ")}
                 {document.code_count > document.codes.length &&
-                  ` ve ${document.code_count - document.codes.length} kod daha`}
+                  text.moreCodes(document.code_count - document.codes.length)}
               </p>
             )}
           </li>
         ))}
       </ul>
-      {result.documents.length > 0 && <p className="muted">Hangisini soruyorsunuz?</p>}
+      {result.documents.length > 0 && <p className="muted">{text.inventoryAsk}</p>}
     </div>
   );
 }
@@ -139,16 +131,15 @@ function DocumentChoices({
   );
 }
 
-function notFoundText(turn: Turn): string {
+function notFoundText(turn: Turn, text: Strings): string {
   if (turn.scopeInherited) {
-    return "Bu bilgi bu belgede yok.";
+    return text.notFoundInDocument;
   }
-  return turn.scopeNarrowed
-    ? "Bu bilgi bu kodun geçtiği belgelerde yok."
-    : "Bu bilgi belgelerde bulunamadı.";
+  return turn.scopeNarrowed ? text.notFoundForCode : text.notFound;
 }
 
 function ResultView({ turn, onOpenSource, onAskAgain, speechStatus, onSpeak, isBusy = false }: Props) {
+  const text = useStrings();
   const { result } = turn;
   const fullQuestion = turn.resolvedQuestion ?? turn.question;
   const chooseDocument = (docId: string) => onAskAgain(fullQuestion, [docId]);
@@ -175,10 +166,8 @@ function ResultView({ turn, onOpenSource, onAskAgain, speechStatus, onSpeak, isB
     case "not_found":
       return (
         <div className="result-block">
-          <p className="notice">{notFoundText(turn)}</p>
-          <p className="muted">
-            {result.reason || "Soruyu başka sözcüklerle sorarsanız yeniden bakarım."}
-          </p>
+          <p className="notice">{notFoundText(turn, text)}</p>
+          <p className="muted">{result.reason || text.notFoundRetry}</p>
           <DocumentChoices
             choices={result.suggestions}
             isBusy={isBusy}
@@ -193,7 +182,7 @@ function ResultView({ turn, onOpenSource, onAskAgain, speechStatus, onSpeak, isB
                 onClick={() => onAskAgain(fullQuestion, null, true)}
               >
                 <Icon name="search" />
-                Tüm Belgelerde Ara
+                {text.searchAll}
               </button>
             </div>
           )}
@@ -221,13 +210,18 @@ function isRephrased(turn: Turn): boolean {
 
 export function TurnView(props: Props) {
   const { turn } = props;
+  const text = useStrings();
   return (
     <article className="turn">
       <h2 className="question">{turn.question}</h2>
-      {isRephrased(turn) && <p className="resolved">Anlaşılan soru: {turn.resolvedQuestion}</p>}
+      {isRephrased(turn) && (
+        <p className="resolved">
+          {text.rephrased} {turn.resolvedQuestion}
+        </p>
+      )}
       <div className="answer" aria-live={props.isLatest ? "polite" : undefined}>
         {turn.stage !== null && (
-          <p className="stage">{STAGE_LABELS[turn.stage] ?? "Hazırlanıyor"}</p>
+          <p className="stage">{text.stages[turn.stage] ?? text.stagePreparing}</p>
         )}
         {turn.error !== null ? (
           <p className="notice is-bad" role="alert">

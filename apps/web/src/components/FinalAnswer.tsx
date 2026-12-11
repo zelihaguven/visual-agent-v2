@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 import type { AskResult, SpokenItem } from "../api";
+import { STRINGS, useStrings, type Strings } from "../i18n";
 import { CitationList, type OpenSource } from "./Citations";
 
 /* Bitmiş cevabın gösterimi: doğrulama rozeti, büyük değer, gizlenen cümleler ve seslendirme.
@@ -9,13 +10,9 @@ import { CitationList, type OpenSource } from "./Citations";
 type AnsweredResult = Extract<AskResult, { kind: "answered" }>;
 type AnsweredItem = AnsweredResult["items"][number];
 
-const BADGES = {
-  verified: { label: "Doğrulandı", tone: "ok" },
-  partial: { label: "Kısmen doğrulandı", tone: "warn" },
-  failed: { label: "Doğrulanamadı", tone: "bad" },
-} as const;
+const BADGE_TONES = { verified: "ok", partial: "warn", failed: "bad" } as const;
 
-const OCR_BADGE = { label: "Taramadan okundu · kaynaktan kontrol edin", tone: "warn" } as const;
+type Badge = { label: string; tone: "ok" | "warn" | "bad" };
 
 /** Kısmi durumun tek nedeni taranmış kaynak mı (gizlenen ya da eksik cümle yok). */
 function isOnlyScanned(result: AnsweredResult): boolean {
@@ -31,18 +28,18 @@ function isOnlyScanned(result: AnsweredResult): boolean {
  * taşır ve "Kısmen doğrulandı" kalır. Doğrulanamayan cevapta en az bir cümle doğrulandıysa rozet
  * gizlenen cümle sayısını söyler (yalnız görünüm; durum aynı). Yalnız uyarılı cümlelerden oluşan
  * cevabın rozeti "Doğrulanamadı" kalır. */
-function badgeFor(result: AnsweredResult) {
+function badgeFor(result: AnsweredResult, text: Strings): Badge {
   if (isOnlyScanned(result)) {
-    return OCR_BADGE;
+    return { label: text.ocrBadge, tone: "warn" };
   }
   const hidden = result.items.filter((item) => !item.verified && !item.warned).length;
   if (result.status === "failed" && result.items.some((item) => item.verified)) {
     // Gizlenen yoksa doğrulanmayanların hepsi uyarıyla gösteriliyor.
     return hidden > 0
-      ? ({ label: `Kısmen doğrulandı · ${hidden} cümle gizlendi`, tone: "warn" } as const)
-      : BADGES.partial;
+      ? { label: text.hiddenBadge(hidden), tone: "warn" }
+      : { label: text.badges.partial, tone: "warn" };
   }
-  return BADGES[result.status];
+  return { label: text.badges[result.status], tone: BADGE_TONES[result.status] };
 }
 
 /** Düz sayı ("38,0", "1200"); işaretli, aralıklı, kesirli ya da ayraçlı yazım değil. */
@@ -81,10 +78,10 @@ function headlineValue(result: AnsweredResult): string | null {
 }
 
 /** Alıntı birden çok bedenin değerini taşıyabilir; sesle okunmaz, ekranda olduğu söylenir. */
-export const SOURCE_LINE_SPOKEN = "Kaynaktaki satır ekranda gösteriliyor.";
+export const SOURCE_LINE_SPOKEN = STRINGS.tr.sourceLineSpoken;
 
 /** Cümle yalnız kaynakta yazmayan birim yüzünden gizlendiyse kaynağın kendi yazdığı gösterilir. */
-export const SOURCE_QUOTE_LABEL = "Kaynaktaki metin";
+export const SOURCE_QUOTE_LABEL = STRINGS.tr.sourceQuoteLabel;
 
 /** Kaynak alıntısı nötr metin; gizleme mesajı (sunucudan, cevabın dilinde) uyarı rengiyle.
  * text: uyarıyla gösterilen cümle; uyarı cümlenin önünde, kaynak bağlantısı hemen altında. */
@@ -97,9 +94,10 @@ export function HiddenText({
   notice?: string;
   text?: string;
 }) {
+  const strings = useStrings();
   return quote ? (
     <span className="source-quote">
-      <span className="quote-label">{SOURCE_QUOTE_LABEL}</span> <q>{quote}</q>
+      <span className="quote-label">{strings.sourceQuoteLabel}</span> <q>{quote}</q>
     </span>
   ) : (
     <>
@@ -135,12 +133,12 @@ function mergeHidden(items: AnsweredItem[]): AnsweredItem[] {
 }
 
 /** Sesle okunacaklar: doğrulanmış cümleler; alıntının yerine yalnız ekranda olduğu söylenir. */
-function spokenItems(result: AnsweredResult): SpokenItem[] {
+function spokenItems(result: AnsweredResult, sourceLine: string): SpokenItem[] {
   return result.items.flatMap((item) => {
     if (item.verified) {
       return [{ text: item.text, has_code: item.code !== null }];
     }
-    return item.source_quote ? [{ text: SOURCE_LINE_SPOKEN, has_code: false }] : [];
+    return item.source_quote ? [{ text: sourceLine, has_code: false }] : [];
   });
 }
 
@@ -155,19 +153,14 @@ function shouldShowText(item: AnsweredItem, value: string | null): boolean {
 
 export type SpeechStatus = "idle" | "loading" | "playing";
 
-const SPEECH_LABELS: Record<SpeechStatus, string> = {
-  idle: "Cevabı Seslendir",
-  loading: "Ses hazırlanıyor",
-  playing: "Seslendirmeyi Durdur",
-};
-
 function SpeakButton({ status, onClick }: { status: SpeechStatus; onClick: () => void }) {
+  const label = useStrings().speech[status];
   return (
     <button
       type="button"
       className={`speak-button is-${status}`}
-      aria-label={SPEECH_LABELS[status]}
-      title={SPEECH_LABELS[status]}
+      aria-label={label}
+      title={label}
       aria-pressed={status === "playing"}
       disabled={status === "loading"}
       onClick={onClick}
@@ -193,9 +186,10 @@ export function FinalAnswer({
   speechStatus?: SpeechStatus;
   onSpeak?: (items: SpokenItem[]) => void;
 }) {
-  const badge = badgeFor(result);
+  const text = useStrings();
+  const badge = badgeFor(result, text);
   const value = headlineValue(result);
-  const spoken = spokenItems(result);
+  const spoken = spokenItems(result, text.sourceLineSpoken);
   return (
     <>
       <div className="answer-head">
@@ -204,7 +198,7 @@ export function FinalAnswer({
           <SpeakButton status={speechStatus} onClick={() => onSpeak(spoken)} />
         )}
       </div>
-      {result.has_conflict && <p className="notice">Kaynaklar birbiriyle çelişiyor.</p>}
+      {result.has_conflict && <p className="notice">{text.conflict}</p>}
       {value !== null && (
         // Uzunluk stile gider: yazı, değerin tamamı karta sığacak kadar küçülür (turn.css).
         <p className="answer-value" style={{ "--chars": value.length } as CSSProperties}>

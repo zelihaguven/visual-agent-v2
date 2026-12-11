@@ -116,6 +116,24 @@ Arşivde: [_archive/kararlar-eski.md](../_archive/kararlar-eski.md#koyu-tema). Y
   belge olur (aynı sekmede yükleme sürerken yeni yükleme açılmaz; eski ad denetiminde de vardı).
   İşlenemeyen ("Hata") belge de eşleşir: yeniden yüklemek yerine "Yeniden İşle" kullanılır.
 
+### Arayüzde İngilizce seçeneği
+- **Ne zaman:** 2026-12-11, `arayuz-ingilizce` dalı; ürün sahibi isteği ve plan onayı.
+- **Ne:** Üst çubukta "Belgeler"in yanında dil düğmesi var. Düğme öbür dili gösterir: Türkçedeyken
+  "EN", İngilizcedeyken "TR". Basınca arayüzün bütün sabit yazıları değişir: düğmeler, rozetler,
+  belge paneli, sesli mod ekranı ve ekran okuyucu etiketleri. Seçim tarayıcıda saklanır
+  (`localStorage`, `va-language`); varsayılan Türkçe. Yazılar `apps/web/src/i18n.ts` içinde; yeni
+  bağımlılık yok.
+- **Ses:** Arayüz İngilizceyken konuşma tanımaya dil `en` verilir (`/api/transcribe?lang=en`).
+  Sesli modun selamı ve bekleme cümleleri de İngilizce seslendirilir (`/api/voice/phrases?lang=en`,
+  dil başına bir kez üretilir). Türkçede adres değişmez; sunucu ayardaki dili (`stt_language`)
+  kullanır. Sesli modu kapatan sözcüklere İngilizceleri eklendi ("close", "goodbye").
+- **Değişmeyen:** Cevabın dili sorunun dilini izler (ürün sahibi, 2026-12-11): arayüz İngilizceyken
+  Türkçe sorulan soru Türkçe cevaplanır. Sunucudan gelen metinler (cevap, gizleme ve uyarı
+  metinleri, belge raporu, hata ayrıntıları) çevrilmez. Kural 1 uyarılarının ne zaman çıktığı
+  değişmedi; yalnız rozetin dili değişir.
+- **Bilinen sınır:** Arayüz İngilizceyken Türkçe cevapta, gizlenen alıntının yerine söylenen
+  "kaynaktaki satır ekranda" cümlesi İngilizce seslendirilir.
+
 ### İnternetsiz açılış: VA_MODELS_OFFLINE; BM25 önbelleği kalıcı klasörde
 - **Ne zaman:** 2026-11-13, `cevrimdisi-acilis` dalı; ürün sahibi isteği (fabrika ağında
   internet olmayabilir).
