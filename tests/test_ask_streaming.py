@@ -188,3 +188,16 @@ def test_sentence_hidden_only_for_its_unit_streams_its_quote() -> None:
     hidden = of_type(events, "item_unverified")
     assert [event["quote"] for event in hidden] == ["Beden M: 76,5"]
     assert of_type(events, "item_verified") == []
+
+
+def test_sentence_on_an_assumed_code_is_announced_and_warned() -> None:
+    events: list[dict[str, object]] = []
+    assembler = StreamAssembler(SOURCES, "tr", events.append, asked="SS27 iç paça kaç?")
+    body = {"tur": "cevap", "cevap": [item("İç paça 76,5.")]}
+
+    feed_all(assembler, json.dumps(body, ensure_ascii=False))
+
+    kinds = [event["type"] for event in events if event["type"] != "item_stream"]
+    assert kinds == ["assumption", "item_unverified"]
+    assert "“SS27”" in str(of_type(events, "assumption")[0]["text"])
+    assert of_type(events, "item_unverified")[0]["text"] == "İç paça 76,5."

@@ -239,7 +239,9 @@ def test_qualifiers_built_once_per_answer(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 def test_stream_assembler_uses_the_users_question() -> None:
-    assembler = StreamAssembler(SIZES, "tr", lambda event: None, "CKT-7308 S beden bel kaç?")
+    # Sorudaki kod kaynağın bölüm adında: cümle varsayım değildir, rozetle açılır.
+    sources = _sources(WAIST, INSEAM, OUTSEAM, language="tr", context="CKT-7308 ölçü föyü")
+    assembler = StreamAssembler(sources, "tr", lambda event: None, "CKT-7308 S beden bel kaç?")
     item = '{"metin": "38,0", "alintilar": [{"kaynak_no": 1, "metin": "S: 38,0"}]}'
     content = f'{{"tur": "cevap", "cevap": [{item}]}}'
     assembler.feed(content, 0.1)
@@ -1287,3 +1289,34 @@ def test_mixed_fraction_from_a_second_quote_does_not_escape_the_named_cell() -> 
     sources = _sources(row)
 
     assert not verify_item(model_item, sources, "tr", build_qualifiers(sources, "")).ok
+
+
+# --- Varsayım: sorudaki kod cümlenin kaynağında yok ---
+
+BOLD_VALUES = "BOLD ESSENTIAL | Stripe: 14 | Space: 7"
+Q27 = "SS27'den sonra Bold Essential şerit kaç?"
+
+
+def test_code_missing_from_cited_source_is_an_assumption() -> None:
+    check = _check("Şerit 14.", "BOLD ESSENTIAL | Stripe: 14", _sources(BOLD_VALUES), asked=Q27)
+
+    assert check.ok
+    assert check.assumed == ("SS27",)
+
+
+def test_code_written_in_cited_section_is_not_an_assumption() -> None:
+    sources = _sources(BOLD_VALUES, context="Bold 3 Stripes · FROM SS27 ONWARD")
+
+    check = _check("Şerit 14.", "BOLD ESSENTIAL | Stripe: 14", sources, asked=Q27)
+
+    assert check.ok
+    assert check.assumed == ()
+
+
+def test_another_version_in_the_sources_does_not_hide_the_assumption() -> None:
+    sources = _sources(BOLD_VALUES, "SS25 UNTIL FW26 | Stripe: 16")
+
+    check = _check("Şerit 14.", "BOLD ESSENTIAL | Stripe: 14", sources, asked=Q27)
+
+    assert check.ok
+    assert check.assumed == ("SS27",)

@@ -13,7 +13,13 @@ from visual_agent.domain.answer import (
     Quote,
     VerificationStatus,
 )
-from visual_agent.verification.answer import ABSENCE_CLAIM, verify_answer, verify_item
+from visual_agent.verification.answer import (
+    ABSENCE_CLAIM,
+    answer_assumption,
+    verify_answer,
+    verify_item,
+    warn_assumed,
+)
 from visual_agent.verification.qualifier import build_qualifiers, table_labels
 
 ROW = "İç paça | M: 76,5 | Tolerans: 0,5"
@@ -2506,3 +2512,46 @@ def test_cell_bound_mark_review_inputs_stay_hidden(
     text: str, row: str, uncertain: tuple[str, ...], quote: str | None, asked: str
 ) -> None:
     assert _ocr_hidden(text, row, uncertain, quote, asked=asked)
+
+
+# --- Varsayım uyarısı ---
+
+
+def test_no_assumption_means_no_notice() -> None:
+    assert answer_assumption((), "tr") == ""
+
+
+def test_assumed_code_is_named_once() -> None:
+    notice = answer_assumption(("FW26", "FW26"), "tr")
+
+    assert notice == "Sorudaki “FW26” bu kaynakta geçmiyor; cevap en yakın kaynaktan, kontrol edin."
+
+
+def test_assumed_code_is_named_in_the_answer_language() -> None:
+    assert answer_assumption(("SS27",), "en").startswith("“SS27” from the question")
+
+
+def _passed(**update: object) -> ItemCheck:
+    check = ItemCheck(ok=True, from_ocr=False, problems=(), source_numbers=(1,))
+    return check.model_copy(update=update)
+
+
+def test_verified_sentence_on_an_assumption_is_warned_not_verified() -> None:
+    check = warn_assumed(_passed(assumed=("FW26",)))
+
+    assert not check.ok
+    assert check.warned
+
+
+def test_sentence_without_assumption_keeps_its_badge() -> None:
+    check = warn_assumed(_passed())
+
+    assert check.ok
+    assert not check.warned
+
+
+def test_hidden_sentence_with_an_assumption_stays_hidden() -> None:
+    check = warn_assumed(_passed(ok=False, problems=("hakem: veto",), assumed=("FW26",)))
+
+    assert not check.ok
+    assert not check.warned

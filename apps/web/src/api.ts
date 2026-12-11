@@ -36,6 +36,8 @@ export type AskResult =
       has_conflict: boolean;
       /** Cevabın tanılarının türleri; akışı yarıda kalan cevapta "Cevap tamamlanamadı…". */
       problems: string[];
+      /** Varsayım uyarısı: sorudaki bir ayrıntı cevabın kaynağında yazmıyor. */
+      assumption?: string;
     }
   | { kind: "clarify"; question: string; options: DocumentChoice[] }
   | { kind: "not_found"; reason: string; suggestions: DocumentChoice[] }
@@ -81,6 +83,8 @@ export type AskEvent =
       /** Yalnız uyarıyla gösterilen cümlede gelir; gizlenen cümlenin metni cihaza gitmez. */
       text?: string;
     }
+  /** Varsayım uyarısı; gösterilen ilk cümleden önce gelir. */
+  | { type: "assumption"; text: string }
   | { type: "reset" }
   | { type: "incomplete"; message: string }
   | {

@@ -2,7 +2,7 @@
 
 import re
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 
 from visual_agent.domain.answer import (
     MIN_CLARIFY_OPTIONS,
@@ -15,11 +15,12 @@ from visual_agent.domain.answer import (
     PromptSource,
     VerificationStatus,
 )
-from visual_agent.domain.messages import Message, localized
+from visual_agent.domain.messages import Message, assumption_notice, localized
 from visual_agent.verification.qualifier import (
     DocumentLabels,
     Qualifiers,
     QuotedParts,
+    assumed_codes,
     build_qualifiers,
     cell_bond_problems,
     quoted_parts,
@@ -392,6 +393,22 @@ def _rests_on_ocr(item: ModelItem, sources: Sources) -> bool:
     return any(number in sources and sources[number].from_ocr for number in numbers)
 
 
+def answer_assumption(assumed: Iterable[str], language: str) -> str:
+    """Cevabın varsayım uyarısı; varsayım yoksa boş. assumed: gösterilen cümlelerin kaynağında
+    yazmayan sorudaki kodlar, sorudaki yazılışıyla."""
+    terms = list(dict.fromkeys(assumed))
+    return assumption_notice(language, terms) if terms else ""
+
+
+def warn_assumed(check: ItemCheck) -> ItemCheck:
+    """Sorudaki kod cümlenin kaynağında yazmıyor: değer kaynakta yazıyor ama sorulan ürüne ya da
+    sürüme ait olduğu doğrulanmadı. Cümle rozetsiz, uyarıyla gösterilir (kural 1). Hakemden
+    sonra uygulanır: hakemin gizlediği cümle gizli kalır."""
+    if check.ok and check.assumed:
+        return check.model_copy(update={"ok": False, "warned": True})
+    return check
+
+
 def verify_item(
     item: ModelItem, sources: Sources, language: str, qualifiers: Qualifiers | None = None
 ) -> ItemCheck:
@@ -406,7 +423,10 @@ def verify_item(
         for single in _single_source_items(item, sources)
     ]
     if checks and all(check.ok for check in checks):
-        return checks[0].model_copy(update={"from_ocr": any(c.from_ocr for c in checks)})
+        assumed = tuple(dict.fromkeys(code for check in checks for code in check.assumed))
+        return checks[0].model_copy(
+            update={"from_ocr": any(c.from_ocr for c in checks), "assumed": assumed}
+        )
     parts, unmatched = quoted_parts(item, sources)
     problems = _quote_problems(parts, unmatched)
     code_source = _code_source(item, sources)
@@ -420,6 +440,7 @@ def verify_item(
     problems += _whole_value_problems(item.text, evidence)
     problems += _absence_problems(item, language)
     problems += cell_bond_problems(item, sources, qualifiers, parts)
+    assumed = assumed_codes(item, sources, qualifiers)
     units = _unit_problems(item, evidence, sources)
     problems += units
     if FOREIGN_SCRIPT_RE.search(item.text):
@@ -432,6 +453,7 @@ def verify_item(
         source_numbers=numbers
         + ((item.code_source_no,) if item.code_source_no is not None else ()),
         quote=_unit_only_quote(item, sources) if units and problems == units else None,
+        assumed=assumed,
     )
 
 

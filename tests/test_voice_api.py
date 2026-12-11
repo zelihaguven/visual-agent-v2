@@ -699,3 +699,39 @@ def test_unverified_text_and_diagnosis_details_never_reach_the_client(tmp_path: 
     assert done["items"][1]["problems"] == ["OCR değeri belirsiz"]
     assert done["problems"] == ["OCR değeri belirsiz"]
     assert done["items"][1]["citations"][0]["location"]["page"] == 14
+
+
+# Varsayımlı cümle uyarılıdır: ses yalnız doğrulanan cümleyi okur, onu okumaz.
+ASSUMED = Answered(
+    status=VerificationStatus.PARTIAL,
+    items=(
+        AnsweredItem(text="Bel 4.", citations=(), verified=True),
+        AnsweredItem(text="Bel 5.", citations=(), verified=False, warned=True),
+    ),
+    assumption="Sorudaki “SS27” bu kaynakta geçmiyor.",
+)
+
+
+def test_assumption_is_spoken_first_and_the_warned_sentence_is_not_read(
+    tmp_path: Path,
+) -> None:
+    voice = FakeVoice()
+    events: list[dict[str, object]] = [
+        {"type": "assumption", "text": ASSUMED.assumption},
+        verified(0, "Bel 4."),
+        {"type": "item_unverified", "index": 1, "source_numbers": [1], "text": "Bel 5."},
+    ]
+
+    ask_events(make_client(tmp_path, voice, events, ASSUMED))
+
+    assert voice.spoken[0].startswith("Sorudaki")
+    assert not any("5" in text for text in voice.spoken)
+    assert len(voice.spoken) == 3  # uyarı, doğrulanan cümle, kısmi cevap uyarısı
+
+
+def test_assumption_found_only_in_the_final_answer_is_still_spoken(tmp_path: Path) -> None:
+    voice = FakeVoice()
+
+    ask_events(make_client(tmp_path, voice, [verified(0, "Bel 4.")], ASSUMED))
+
+    assert any(text.startswith("Sorudaki") for text in voice.spoken)

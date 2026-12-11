@@ -38,6 +38,9 @@ Arşivde: [_archive/kararlar-eski.md](../_archive/kararlar-eski.md#koyu-tema). Y
     değilse ("1-5", "M8x1,25", "27½", "−5", "%15") büyük değer gösterilmez.
   - Doğrulanamayan cevapta en az bir cümle gösterildiyse rozet "Kısmen doğrulandı · N cümle
     gizlendi"; hiçbiri gösterilmediyse "Doğrulanamadı".
+  - Varsayım notu (sorudaki kod cevabın kaynağında yok) cevabın başında, uyarı renginde; notlu
+    cevabın rozeti "Taramadan okundu" değil, "Kısmen doğrulandı" (2026-12-11,
+    [0076](dogrulama-niteleyici.md#karar-0076)).
 - **Bilinen sınır:** Cümledeki tek düz sayı cevabın kendisi olmayabilir ("Rev 2", boşluklu kod
   "GML 6473"); değer büyük, cümle altında görünür.
 

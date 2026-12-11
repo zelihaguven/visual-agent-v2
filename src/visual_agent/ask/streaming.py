@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from visual_agent.domain.answer import ItemCheck, ModelItem, PromptSource
 from visual_agent.domain.messages import Message, hidden_notice, localized
 from visual_agent.domain.result import Judgement
-from visual_agent.verification.answer import code_source_number, verify_item
+from visual_agent.verification.answer import answer_assumption, code_source_number, verify_item
 from visual_agent.verification.qualifier import DocumentLabels, build_qualifiers
 from visual_agent.verification.text import (
     UNIT_PATTERN,
@@ -213,6 +213,7 @@ class StreamAssembler:
         self._checked: list[tuple[ModelItem | None, ItemCheck | None]] = []
         self._cursor = 0
         self.verified: list[tuple[ModelItem, ItemCheck]] = []
+        self._assumption_sent = False
 
     def feed(self, content: str, seconds: float) -> None:
         self._clock = (seconds, time.perf_counter())
@@ -284,8 +285,12 @@ class StreamAssembler:
                     return
                 shown = not judgement.result().hides
                 passed = passed and shown
+            # Sorudaki kod cümlenin kaynağında yok: değer doğrulandı, ürünü/sürümü doğrulanmadı.
+            passed = passed and not (check is not None and check.assumed)
             # Hakemin geçirdiği belirsiz okuma: doğrulanmış sayılmaz, uyarıyla gösterilir (0068).
             warned = shown and not passed
+            if shown and check is not None:
+                self._announce_assumption(check)
             if item is not None and check is not None and passed and self._repeats(item):
                 # Son cevapta da bir kez gösterilir (steps._without_repeats); akışta tekrar
                 # ekrandan kalkar, seslendirilmez.
@@ -323,6 +328,15 @@ class StreamAssembler:
                     }
                 )
             self._cursor += 1
+
+    def _announce_assumption(self, check: ItemCheck) -> None:
+        """Varsayım uyarısı gösterilen ilk cümleden önce bir kez gider; ses onu önce okur."""
+        if self._assumption_sent:
+            return
+        notice = answer_assumption(check.assumed, self._language)
+        if notice:
+            self._assumption_sent = True
+            self._emit({"type": "assumption", "text": notice})
 
     def _repeats(self, item: ModelItem) -> bool:
         return normalize(item.text) in self._said

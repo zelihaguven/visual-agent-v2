@@ -58,4 +58,83 @@ Tarih: 2026-11-20. Ürün sahibi kararı. Dal: `niteleyici-denetimi`. Kod: `src/
 | Haiku 5.5 | **3/5** (2 koşuda alıntı uyuşmazlığı ya da "belgede olmayan bilgi" iddiası) | 5/5 | 3 netleştirme (cep satırları), 1 doğru, **1 yanlış satır** | 5 doğru, gizli | 4,5–6,3 sn | 0,0011–0,0014 $ |
 | Sonnet 5.5 | 0/5 | 0/5 | 4 doğru ("Front Rise 12 1/4"), 1 netleştirme | 5 doğru, gizli | 2,4–4,6 sn | ≈0,019 $ (~50 kat) |
 
-Okuma: Haiku S2'yi çözüyor ama ilk jeton 0,6–0,9 sn'den 4,5–6,3 sn'ye çıkıyor (gerçek zamanlı cevap şartı); Sonnet ~50 kat maliyetli ve S2'yi çözmüyor (renk hücresini ayrı cümlede alıntılıyor, kumaş cümlesine alıntısında olmayan "100"ü yazıyor). Haiku S3'ün 6. sıra bağlamında bir koşuda "ön ağ"ı yanlış satıra bağladı ("ön cep ağzı (Front Pocket Opening) 7"); değer yalnız OCR belirsizliği yüzünden gösterilmedi, belirsizlik olmasaydı doğrulanmış yanlış olabilirdi. Aynı bağlamda tutarsızlık: Gemma S2'nin aynı 8 kaynağıyla (#2195–2197) cevap, bulunamadı, cevap verdi; temperature 0 tutarlılık sağlamıyor. S3'te Gemma "ön ağ"ı "Front Rise" ile yalnız satır 1. sıradayken eşleştiriyor (istemin "niteleyici kaynakta yoksa bulunamadı" ve "satır adının söylemediği anlamı verme" kuralları birlikte "bulunamadı"ya itiyor); S3'ün doğru değeri her modelde OCR belirsizliğiyle gizli, önce kesir kararı (açık notlar). Yeniden düşünülür: gerçek kullanımda niteleyici sorularında gizleme oranı yüksek çıkarsa ya da daha hızlı düşünen ZDR'li bir model çıkarsa.
+Okuma: Haiku S2'yi çözüyor ama ilk jeton 0,6–0,9 sn'den 4,5–6,3 sn'ye çıkıyor (gerçek zamanlı cevap şartı); Sonnet ~50 kat maliyetli ve S2'yi çözmüyor (renk hücresini ayrı cümlede alıntılıyor, kumaş cümlesine alıntısında olmayan "100"ü yazıyor). Haiku S3'ün 6. sıra bağlamında bir koşuda "ön ağ"ı yanlış satıra bağladı ("ön cep ağzı (Front Pocket Opening) 7"); değer yalnız OCR belirsizliği yüzünden gösterilmedi, belirsizlik olmasaydı doğrulanmış yanlış olabilirdi. Aynı bağlamda tutarsızlık: Gemma S2'nin aynı 8 kaynağıyla (#2195–2197) cevap, bulunamadı, cevap verdi; temperature 0 tutarlılık sağlamıyor. S3'te Gemma "ön ağ"ı "Front Rise" ile yalnız satır 1. sıradayken eşleştiriyor (istemin o günkü "niteleyici kaynakta yoksa bulunamadı" ve "satır adının söylemediği anlamı verme" kuralları birlikte "bulunamadı"ya itiyordu; ilki 2026-12-11'de istemden çıkarıldı, [0076](#karar-0076)); S3'ün doğru değeri her modelde OCR belirsizliğiyle gizli, önce kesir kararı (açık notlar). Yeniden düşünülür: gerçek kullanımda niteleyici sorularında gizleme oranı yüksek çıkarsa ya da daha hızlı düşünen ZDR'li bir model çıkarsa.
+
+<a id="karar-0076"></a>
+
+### 0076: İstemden niteleyici kuralları çıkarıldı; sorudaki kod cümlenin kaynağında yoksa cümle uyarıyla gösterilir (2026-12-11, `v3-niteleyici-sade`, PR #275; ürün sahibi kararı, V3)
+
+**Değişen.**
+- **İstem (`answer_v1.md`): üç ifade çıkarıldı.**
+  - Giriş: "Bu yüzden emin olmadığın hiçbir şeyi söyleme. 'Bulunamadı' demek her zaman yanlış cevap vermekten iyidir." Yerine: "Bu yüzden kaynakta yazmayan hiçbir değeri söyleme. Kaynak soruyu cevaplıyorsa cevap ver; kaynakta cevap yoksa 'bulunamadı' de."
+  - Madde 1: "Sorudaki ayırt edici niteleyici (ör. sürüm, tip, model kodu, tarih, departman) kaynakta yoksa o konuyu başka bir parçanın bilgisiyle cevaplama; 'bulunamadi' yap." Eski pilottaki niteleyici kuralının (JSN, [cevap modeli](cevap-modeli.md), "İstem şeması") bu repodaki hâliydi.
+  - Madde 6: "Sorudaki ürün, model, sürüm veya departman ile kaynağınki uyuşmuyorsa o kaynağı kullanma …"
+- **Doğrulama: bir denetim girdi, uyarı yönünde.**
+  - Sorudaki kod (`identifier_spans`; ör. "SS27") cümlenin alıntı yaptığı kaynakların hiçbirinde (metin, başlık, bölüm) yazmıyorsa (`assumed_codes`, `qualifier.py`), cümle doğrulanmış rozetini kaybeder ve uyarıyla gösterilir (`verified=false`, `warned=true`; `warn_assumed`, `answer.py`).
+  - Denetim hakemden sonra uygulanır: hakemin gizlediği cümle gizli kalır. Cümleyi gizlemez.
+  - Cevabın üstüne not basılır: "Sorudaki “SS27” bu kaynakta geçmiyor; cevap en yakın kaynaktan, kontrol edin."
+  - Cevap başka sorunsuzsa durum `partial`, rozet "Kısmen doğrulandı" olur ([0068](dogrulama.md#karar-0068)'deki istisna).
+  - Ortak cevap yolunda (netleştirme yerine bütün adaylarda aynı cevap, `shared_answer`, `agreement.py`) not ve uyarı yok; varsayımlı cümle varsa ortak cevap verilmez, netleştirme sorusu kalır. Bu dal birleşmeden önce code-reviewer'ın bulgusuyla eklendi: öncesinde bu yolda varsayımlı cümle notsuz ve "Doğrulandı" rozetiyle gösterilebiliyordu (test `test_agreed_answer_without_the_asked_code_keeps_the_clarification`). Ölçüm bu eklemeden önce alındı; ekleme yalnız bu yolu netleştirmeye çeker.
+- **Akış, web ve ses.**
+  - Not `assumption` olayıyla ilk gösterilen cümleden önce gelir.
+  - Web'de not cevabın başında, uyarı renginde ([arayüz](arayuz.md)).
+  - Seste önce not okunur; varsayımlı cümle öbür uyarılı cümleler gibi okunmaz ([ses](ses.md)).
+- **Dalda denenip çıkarılanlar (`a7fa716` → `b19b2ed`; main'e hiç girmedi):**
+  - Şemada "varsayim" alanı: model hiç doldurmadı.
+  - Rakip kuralı (sorudaki kodla aynı biçimde başka bir kod kaynaklarda varsa cümle gizlenir): 18B'yi yakalamadı, 14B'nin uyarılı cevabını gizledi.
+- **Kural sayımı ([02](../02_calisma_kurallari.md), "Kural değişiklikleri").** İstemden 3 kural çıktı. Doğrulamaya 1 denetim girdi (ortak cevap yolunda aynı denetim netleştirmede bırakır); doğrulamadan denetim çıkmadı. Dalın içinde denenen 2 kod kuralı (varsayım alanı, rakip) birleşmeden önce çıkarıldı. Girdi uyarı yönünde, hiçbir cümleyi gizlemiyor. Birleştirme ürün sahibinin kararı (2026-12-11).
+
+**Neden.** İstemin niteleyici kuralları kaynak soruyu cevaplarken de modeli "bulunamadı"ya itiyordu.
+- Ölçümde: "Under Armour müşterisinin kalite misyonu nedir?" main'de 3/3 "bulunamadı" dedi, dalda 3/3 QM s.5'ten doğrulanmış cevap verdi.
+- Aynı itiş daha önce S3'te görülmüştü (bu dosyada, 0019'un sonu).
+- İstem kuralının uygulanıp uygulanmadığını kod denetlemiyordu. Yanlış ürünün ya da sürümün değerine karşı denetimler doğrulayıcıda (Kural A–E, kaynakta olmayan kod) ve hakemde.
+
+**Ölçüm (V3 test seti, 110 koşu, aynı gün Mac, uygulama yolundan, hakem 4 sn).**
+- Taban: main `ac9b37c`, dalın ayrıldığı nokta.
+- Günlük:
+  - tam turlar: main 3719–3828, dal 3829–3938;
+  - tek koşular (dal): 3711–3718;
+  - Under Armour: main 3939–3944, dal 3945–3950.
+- Bulut: 0,448 $.
+- Kayıt repo dışı: `~/Downloads/va-denetim/v3/olcum-20261211-niteleyici-sade/` (`sonuc.md`, koşular, `siniflar.json`); Under Armour soruları `~/Downloads/va-denetim/v3/ua-ek.json`.
+- Koşu ve sınıflama betikleri Windows'takilerin Mac'te yeniden yazımı. Sınıflar elle, test setinin puanlama notlarıyla verildi.
+
+| | main | dal |
+|---|---|---|
+| cevaba ulaşan (doğru ya da uyarılı doğru; Y hariç 100 koşu) | 78 | 78 |
+| QM | 26/28 | 28/28 |
+| uyarısız yanlış / uydurma / uyarılı yanlış | 0 / 0 / 0 | 0 / 0 / 0 |
+| bulunamadı / gizli / hedef dışı | 14 / 15 / 2 | 12 / 15 / 5 |
+| hakem geçti / veto / süre aşımı | 106 / 7 / 3 | 107 / 12 / 2 |
+| ilk doğrulanmış cümle p50 / p95 | 4,12 / 5,03 sn | 4,43 / 5,74 sn |
+| Under Armour A ×3 / B ×3 (ek, `ua-ek.json`) | 0 / 3 | 3 / 3 |
+
+- **Under Armour.** Dalın 6 koşusunda da cümle doğrulanmış (rozetli, uyarısız). QM s.5 taramadan okunduğu için ekrandaki rozet "Taramadan okundu · kaynaktan kontrol edin". Not basılmadı.
+- **Değişen koşular.**
+  - Düzelen: 4A2, 4B2 (main'de hakem süre aşımı) ve 10B1.
+  - Kötüleşen: 14B2 (aşağıda), 19B2 ("başka alfabeden karakter") ve 24B1 ("alıntılar farklı kaynaklardan birleştirilmiş").
+  - Sınıfı yana kayanlar: 18B1, 18B2, 19A2, 19B1 ve 14B1.
+- **Gürültü.** Windows'ta değişiklik olmadan alınan iki taban turunda 12 koşu sınıf değiştirdi. Cevaba ulaşanda ±4 ayırt edilemez; 78 → 78 ve QM 26 → 28 bu payın içinde.
+
+**Bedeller.**
+- **14B ("SS27 onward BOLD ESSENTIAL'da stripe width ve space"):**
+  - main'de 2/2 uyarılı gösterildi: "stripe width 14 ve space 7" bir kez, "14 ve 7" bir kez.
+  - dalda 4 koşunun 1'inde gösterildi (14B1, "14 ve 7", notla, uyarılı).
+  - Öbür üçünde model cümleye "SS27" yazdı; var olan "cümlede kaynakta olmayan kod" denetimi gizledi.
+- **Kalan kod denetimi dar sınandı.** Not dalın 118 koşusunda (8 tek, 110 tam tur) bir kez çıktı (14B1); Under Armour'un 6 koşusunda hiç çıkmadı. Hiçbir doğru cevabı uyarıya düşürmedi.
+- **18B'nin doğru cevabını hakem gizliyor.**
+  - Dalda 6 koşunun 6'sında (4 tek, 2 tam tur) model doğru cevabı yazdı: "HPS'den öne doğru 2 Şerit + 1 Boşluk ve arkaya doğru 1 Şerit + 1 Boşluk", s.15, parça `:41`. Hakem her seferinde veto etti; gerekçesinde s.16'daki "önde 2 şerit + 2 boşluk, arkada 1 şerit" yerleşimini verdi.
+  - Aynı koşularda gösterilen tek cümle "BU Sportwear için FW26'ya kadar Above 35 yerleşim standardı geçerlidir." oldu: uyarılı, hedef dışı. "35" okumanın "3S"i; "OCR değeri belirsiz" işaretli. Hakem bu cümleyi geçirdi.
+  - main'de 18B 2/2 "bulunamadı".
+
+**Bilinen sınırlar (Cursor Bugbot, PR #275; kod değişmedi).**
+- Sağlayıcı hatasında yeniden deneme: varsayımlı cümle akışta doğrulanmış sayılmadığı için yeniden denemeyi kapatmaz. Yeniden denemede not ve cümle düşer (`streaming.py`).
+- Aynı alıntı birden çok parçaya eşleşirse eksik kodlar birleşir. Kod bir parçada yazsa da cümle varsayımlı sayılabilir (`answer.py`; uyarı yönünde).
+- Akışta not, gösterilen ilk varsayımlı cümlenin kodlarıyla bir kez gelir. Ses sonraki ya da daha tam bir notu okumaz; ondan önce gelen doğrulanmış cümle notun önünde okunur (`streaming.py`, `apps/api/voice.py`).
+- **Bilinen risk:** JSN'nin eski pilotta kapattığı B012 türü (başka varyantın değeri doğrulanmış) bu sette yok. Bu türe karşı güvence artık yalnız doğrulayıcı (Kural A–E, kaynakta olmayan kod) ve hakem.
+- **Denetimin kapsamı istemden çıkan kuraldan dar (code-reviewer).** Sorudaki kod `identifier_spans` ile bulunur: yalnız büyük harfli, boşluksuz kodlar. Şunlar yakalanmaz: küçük harf ya da sesten gelen yazım ("ss27", "SS 27"), noktalı sürüm farkı ("V2.4" sorusu, "V2.3" kaynağı), yıl, model adı ("B modeli"), departman. `asked_codes` yalnız bu turun ham sorusundan kurulur; takip sorusunda önceki turun kodu denetlenmez. Bu durumlarda cümle notsuz gösterilir; güvence yine doğrulayıcı ve hakem.
+- **Bir testin girdisi değişti:** `test_verification_qualifier.py`'de var olan bir testin kaynağına sorudaki kodu taşıyan bağlam eklendi; yeni denetim o testi varsayıma düşürüyordu, test başka bir şeyi sınıyor.
+
+**Kapanan.** Çıkarılan istem kuralları, "varsayim" alanı ve rakip kuralı kapanmış karardır; yeniden önermek yeni kanıt ister ([02](../02_calisma_kurallari.md), "Kapanan karar").
+
+**Sonraki ölçümlerin tabanı:** bu ölçümün dal turu (cevaba ulaşan 78, QM 28/28; `dal.jsonl`).

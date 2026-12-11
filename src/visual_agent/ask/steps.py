@@ -49,9 +49,11 @@ from visual_agent.generation.sources import (
 from visual_agent.verification.answer import (
     ABSENCE_CLAIM,
     Sources,
+    answer_assumption,
     code_source_number,
     safe_clarify_question,
     verify_answer,
+    warn_assumed,
 )
 from visual_agent.verification.qualifier import DocumentLabels
 from visual_agent.verification.text import identifiers_in, marked_tokens, normalize
@@ -737,15 +739,26 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
         return replace(state, result=NotFound())
     if state.judge_runs:
         checks = await _judged(state.judge_runs[0], answer.items, checks)
+    checks = tuple(warn_assumed(check) for check in checks)
     by_judge = tuple(p for check in checks for p in check.problems if p.startswith(JUDGE_PREFIX))
     items = _without_repeats(
         _answered_item(item, check, state.hits, sources, state.language)
         for item, check in zip(answer.items, checks, strict=True)
     )
+    shown = [check for check in checks if check.ok or check.warned]
+    # Gösterilen cümle yoksa uyarılacak cevap da yoktur.
+    assumption = answer_assumption(
+        (code for check in shown for code in check.assumed), state.language
+    )
+    status = VerificationStatus.FAILED if by_judge else verification.status
     result = Answered(
-        status=VerificationStatus.FAILED if by_judge else verification.status,
+        # Varsayımla verilen cevap "doğrulandı" rozeti almaz; varsayımlı cümle uyarıyla gösterilir.
+        status=VerificationStatus.PARTIAL
+        if assumption and status is VerificationStatus.VERIFIED
+        else status,
         items=items,
         has_conflict=answer.has_conflict,
         problems=(*verification.problems, *by_judge),
+        assumption=assumption,
     )
     return replace(state, result=result)

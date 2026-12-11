@@ -102,6 +102,10 @@ def shared_answer(
     )
     if verification.status is not VerificationStatus.VERIFIED:
         return None
+    if any(check.assumed for check in verification.items):
+        # Varsayımlı cevap (sorudaki kod kaynakta yok) bu yolda uyarı ve not taşımaz; netleştirme
+        # sorusu kalır (kararlar 0076).
+        return None
     items = []
     for item, check in zip(parsed.items, verification.items, strict=True):
         if item.code_source_no is not None or not item.quotes:

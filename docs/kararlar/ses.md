@@ -41,6 +41,13 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
   ("3XL") okunmaz, "Değer ekranda gösteriliyor." söylenir. Okunmalarına izin vermek ayrı karar
   ister (açık notlardan taşındı, 2026-11-22).
 
+### Varsayım notu önce okunur; varsayımlı cümle okunmaz
+- **Ne zaman:** 2026-12-11, `v3-niteleyici-sade`
+  ([0076](dogrulama-niteleyici.md#karar-0076)).
+- Sorudaki kod cevabın kaynağında yoksa sesli modda önce not okunur, sonra kısmi cevap uyarısı.
+  Varsayımlı cümle uyarılı olduğu için öbür uyarılı cümleler gibi okunmaz
+  ([0068](dogrulama.md#karar-0068)).
+
 ### Ses yalnız bellekte işlenir, diske hiç yazılmaz
 - **Ne zaman:** 2026-12-09, `kucuk-duzeltmeler` dalı; ürün sahibi kararı. Açık notlardaki
   "ses yüklemesi geçici dosyaya düşebilir" maddesi (2026-12-08, ICM denetimi) kapandı.

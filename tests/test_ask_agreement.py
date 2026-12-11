@@ -153,6 +153,23 @@ def test_short_shared_quote_is_not_enough() -> None:
     assert isinstance(_ask(client, hits).result, Clarify)
 
 
+def test_agreed_answer_without_the_asked_code_keeps_the_clarification() -> None:
+    """Sorudaki kod ("SS27") ortak cevabın kaynağında yoksa cevap varsayımlıdır (kararlar 0076):
+    ortak cevap yolu uyarı ve not taşımadığı için netleştirme sorusu kalır."""
+    seasons = [_text("a:2", "a", "Season | SS27"), _text("b:2", "b", "Season | SS27")]
+    # Kodun geçtiği parça kaynak 1'e sabitlenir; cevap kodsuz kaynak 2'den alıntı yapar.
+    answer = _answer(SHARED)
+    answer["cevap"][0]["alintilar"][0]["kaynak_no"] = 2
+    deps = replace(
+        make_deps(SequenceClient([CLARIFY, answer]), FakeRetriever(hits=TWO_SAME)),  # type: ignore[arg-type]
+        identifiers=build_identifier_index([*TWO_SAME, *seasons]),
+    )
+
+    outcome = ask(deps, "SS27'de teslim tarihini nasıl değiştiririm?")
+
+    assert isinstance(outcome.result, Clarify)
+
+
 def test_unverified_or_unclear_second_answer_keeps_the_clarification() -> None:
     for reply in (
         CLARIFY,

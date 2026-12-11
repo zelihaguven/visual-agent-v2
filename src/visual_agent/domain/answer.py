@@ -99,6 +99,9 @@ class ItemCheck(_Frozen):
     """Cümle yalnız kaynakta yazmayan birim yüzünden geçemediyse doğrulanmış alıntısı."""
     warned: bool = False
     """Doğrulanamadı ama hakem geçirdi: cümle uyarıyla gösterilir (kural 1, kararlar 0068)."""
+    assumed: tuple[str, ...] = ()
+    """Sorudaki, cümlenin kaynaklarında yazmayan kodlar: değer kaynakta yazıyor ama sorulan
+    ürüne ya da sürüme ait olduğu doğrulanmadı; cümle uyarıyla gösterilir (kural 1)."""
 
     @property
     def only_uncertain(self) -> bool:
