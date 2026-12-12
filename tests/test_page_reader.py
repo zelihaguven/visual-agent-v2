@@ -2965,3 +2965,77 @@ def test_a_disputed_cell_no_question_can_single_out_stays_marked(
 
     assert page_reader._third_reading(table, second, marks, unavailable) is None
     assert page_reader.row_mismatches(rows, second) == marks
+
+
+# --- Mac paketi (2026-12-12): rakamlı sütun adı, B28 ---
+
+
+def test_a_material_table_with_a_numbered_colour_column_keeps_its_header() -> None:
+    # Föy B s.13: renk sütununun adı "001: Black // White"; altında "As Artwork", "Clear 960".
+    table = (
+        "<table><tr><td>Material Details</td><td>Composition Location</td><td>Qty</td>"
+        "<td>Usage</td><td>Only for Product Alternatives</td><td>001: Black // White</td></tr>"
+        '<tr><td colspan="6">Hangtag/Packaging (5)</td></tr>'
+        "<tr><td>HT-0152518/Apparel Hangtag Flat/CONTRACTOR//Approved/ea</td><td></td>"
+        "<td>1.0000</td><td>MAIN HANGTAG, TOP 3</td><td></td><td>As Artwork</td></tr>"
+        "<tr><td>HT-TR5731/5 inch barb/CONTRACTOR/TR5731/Approved/ea)</td><td></td>"
+        "<td>1.0000</td><td>HANGTAG ATTACHMENT</td><td></td><td>Clear 960</td></tr>"
+        "<tr><td>St-908271/Transit bag UPC sticker//Approved/ea)</td><td></td>"
+        "<td>1.0000</td><td>SEE STANDARDS FOR PLACEMENT</td><td></td><td>As Artwork</td></tr>"
+        "</table>"
+    )
+
+    texts = _table_texts(table)
+
+    hangtag = next(text for text in texts if "HT-0152518" in text)
+    assert hangtag.startswith("Material Details: HT-0152518/")
+    assert "Qty: 1.0000" in hangtag
+    assert "001: Black // White: As Artwork" in hangtag
+
+
+def test_two_numbered_column_names_still_mean_the_first_row_is_data() -> None:
+    form = (
+        "<table><tr><td>Style #</td><td>6013448</td><td>Season</td><td>FW27</td>"
+        "<td>Qty</td><td>Size</td></tr>"
+        "<tr><td>Style Name</td><td>Hoodie</td><td>Gender</td><td>Mens</td>"
+        "<td>2</td><td>XS 4</td></tr>"
+        "<tr><td>Division</td><td>Apparel</td><td>Fit</td><td>Loose</td>"
+        "<td>3</td><td>SM 6</td></tr>"
+        "</table>"
+    )
+
+    assert _table_texts(form)[0] == "Style # | 6013448 | Season | FW27 | Qty | Size"
+
+
+def test_a_form_whose_only_numbered_cell_is_a_value_is_not_a_header_table() -> None:
+    # İnceleme: tek rakamlı hücre değerse (sözcük taşımaz) ilk satır veri satırıdır.
+    form = (
+        "<table><tr><td>Style #</td><td>6013448</td><td>Season</td><td>Autumn</td>"
+        "<td>Qty</td><td>Size</td></tr>"
+        "<tr><td>Style Name</td><td>Hoodie</td><td>Gender</td><td>Mens</td>"
+        "<td>2</td><td>XS 4</td></tr>"
+        "<tr><td>Division</td><td>Apparel</td><td>Fit</td><td>Loose</td>"
+        "<td>3</td><td>SM 6</td></tr>"
+        "</table>"
+    )
+
+    assert _table_texts(form)[0] == "Style # | 6013448 | Season | Autumn | Qty | Size"
+
+
+def test_a_figure_reading_that_is_not_json_is_counted_for_the_report(tmp_path: Path) -> None:
+    from visual_agent.ingest.elements import CLOUD_OUTAGE, CloudOutage
+
+    outage = CloudOutage()
+    token = CLOUD_OUTAGE.set(outage)
+    try:
+        broken = _read_figure(tmp_path, lambda _: "okunamadı", _unavailable)
+        empty = _read_figure(tmp_path, lambda _: _json(), _unavailable)
+    finally:
+        CLOUD_OUTAGE.reset(token)
+
+    assert (broken, empty) == ([], [])
+    assert outage.unread_figures == 1
+    assert outage.unread_warning() == (
+        "1 şekil bloğunun okuması bozuk geldi; içeriği parçalara girmedi."
+    )
+    assert outage.warning() is None

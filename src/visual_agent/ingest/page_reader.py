@@ -759,8 +759,8 @@ def _cloud_marks(
 ) -> tuple[dict[int, list[str]], TableMarks, dict[int, str]]:
     """İkinci okuma bulutta: her blok bugünkü gibi sayılır; tablo bloğu ayrıca satır satır
     (`row_mismatches`). Bulut okuması alınamayan blok `second` (Tesseract) ile yalnız blok
-    düzeyinde sayılır: Tesseract'ın seyrek okuması satır vermez. Üçüncü dönen: kesirde üçüncü
-    okumayla düzeltilen tablo blokları ({blok no: yeni içerik})."""
+    düzeyinde sayılır: Tesseract'ın seyrek okuması satır vermez. Üçüncü dönen: üçüncü okumayla
+    düzeltilen tablo blokları ({blok no: yeni içerik}; kesirde, `_third_reading`)."""
     marks: dict[int, list[str]] = {}
     tables: TableMarks = {}
     fixed: dict[int, str] = {}
@@ -899,6 +899,14 @@ def _parts_text(parts: Sequence[FigurePart]) -> str:
     )
 
 
+def _counted_parts(content: str) -> list[FigurePart]:
+    """Şekil okumasının parçaları; JSON gelmeyen okuma raporda sayılır (B28), boş döner."""
+    parts = figure_parts(content)
+    if parts is None:
+        _outage().unread_figures += 1
+    return parts or []
+
+
 def read_figures(
     data: Mapping[str, Any], image: Image.Image, readers: CloudReaders
 ) -> tuple[dict[int, list[FigurePart]], dict[int, list[str]], TableMarks]:
@@ -916,7 +924,7 @@ def read_figures(
         if _is_blank(crop):
             continue
         try:
-            parts = figure_parts(readers.figure_read(crop))
+            parts = _counted_parts(readers.figure_read(crop))
         except CloudUnavailable as error:
             logger.warning("Şekil bloğu okunamadı; atlanır: %s", error)
             _outage().skipped_figures += 1
@@ -1001,13 +1009,27 @@ def _series_cells(header: Sequence[str]) -> set[int]:
     return series
 
 
+_MIN_HEADER_EVIDENCE = 2
+_WORD_RE = re.compile(r"[^\W\d_]{3,}")
+
+
+def _has_word(cell: str) -> bool:
+    """Hücrede en az üç harfli bir sözcük var mı ("001: Black // White" evet, "FW27" hayır)."""
+    return _WORD_RE.search(cell) is not None
+
+
 def _first_row_is_header(rows: Sequence[Sequence[str]], series: bool = False) -> bool:
     """Okuyucu başlık hücresini işaretlemez (HTML'de yalnız <td> var); karar tablonun yapısından
     verilir. Başlık kanıtı: bir sütunda ilk hücrede rakam yok, altındaki dolu hücrelerin en az
     yarısında var (etiketin altında değerler). Karşı kanıt: ilk hücrede rakam var, altındakilerin
     çoğunda yok (ilk hücre kendisi bir değer). Form gibi tablolarda (etiket ile değeri aynı
-    satırda yan yana) kanıt çıkmaz ya da karşı kanıt çıkar: ilk satır başlık değildir."""
-    evidence = counter = False
+    satırda yan yana) kanıt çıkmaz ya da karşı kanıt çıkar: ilk satır başlık değildir.
+
+    Rakamlı ama sözcük taşıyan (en az üç harfli bir sözcük) tek sütun adı, kanıtlı en az iki
+    sütunu olan tabloyu başlıksız bırakmaz: föy malzeme tablosunda renk sütununun adı "001: Black
+    // White", altında "As Artwork". Formun ilk satırındaki değer hücresi ("6013448", "FW27",
+    "XS-4XL") sözcük taşımaz, karşı kanıt olarak kalır."""
+    evidence = counter = named_counter = 0
     named = _series_cells(rows[0]) if series else set()
     for column in range(max((len(row) for row in rows), default=0)):
         head = rows[0][column] if column < len(rows[0]) else ""
@@ -1016,10 +1038,13 @@ def _first_row_is_header(rows: Sequence[Sequence[str]], series: bool = False) ->
             continue
         numeric = sum(bool(_DIGIT_RE.search(cell)) for cell in body) * 2 >= len(body)
         if _DIGIT_RE.search(head) and column not in named:
-            counter = counter or not numeric
+            counter += not numeric
+            named_counter += not numeric and _has_word(head)
         else:
-            evidence = evidence or numeric
-    return evidence and not counter
+            evidence += numeric
+    if not evidence:
+        return False
+    return counter == 0 or (counter == named_counter == 1 and evidence >= _MIN_HEADER_EVIDENCE)
 
 
 def _aligned(
