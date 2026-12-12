@@ -79,6 +79,9 @@ class NotFound(FrozenModel):
     reason: str = ""
     suggestions: tuple[ClarifyChoice, ...] = ()
     """Sorulan kodu içeren, kapsam dışındaki belgeler; arayüz bunları düğme olarak gösterir."""
+    problems: tuple[str, ...] = Field(default=(), exclude=True)
+    """Cevap doğrulamada "bulunamadı"ya döndüyse cümlelerin sorunları; yalnız soru kaydına
+    girer, arayüze gitmez."""
 
 
 class Failed(FrozenModel):
