@@ -267,7 +267,8 @@ def ingest_document(path: Path, meta: DocumentMeta, tools: IngestTools, work: Pa
         parsed = _parse(path, input_format, tools, work)
     finally:
         CLOUD_OUTAGE.reset(token)
-    cloud = [w for w in (outage.warning(), outage.rejection_warning()) if w is not None]
+    warnings = (outage.warning(), outage.rejection_warning(), outage.unread_warning())
+    cloud = [w for w in warnings if w is not None]
     for warning in cloud:
         logger.warning("%s: %s", meta.doc_id, warning)
     if cloud:

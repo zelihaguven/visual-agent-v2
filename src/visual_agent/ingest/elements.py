@@ -109,6 +109,8 @@ class CloudOutage:
     """Okuması alınamadığı için atlanan şekil bloğu sayısı."""
     unchecked_figures: int = 0
     """Denetim okuması alınamadığı için değerleri gizlenen şekil bloğu sayısı."""
+    empty_figures: int = 0
+    """Okuması boş ya da JSON olmayan (iki istekte de) için düşen şekil bloğu sayısı."""
     rejected_blocks: int = 0
     """Bulutun bloğa özgü 4xx ile reddettiği blok sayısı (devreyi açmaz)."""
     rejected_status: int | None = None
@@ -127,6 +129,15 @@ class CloudOutage:
         return (
             f"{self.rejected_blocks} blok bulutça reddedildi (HTTP {self.rejected_status});"
             " Tesseract'la denetlendi ya da şekil bloğu okunmadı."
+        )
+
+    def unread_warning(self) -> str | None:
+        """Okuması boş dönen şekil bloklarının rapor satırı (devreyi açmaz; B28 a)."""
+        if not self.empty_figures:
+            return None
+        return (
+            f"{self.empty_figures} şekil bloğunun okuması boş döndü;"
+            " bloğun yazısı parçalara girmedi."
         )
 
     def warning(self) -> str | None:
