@@ -1,6 +1,66 @@
 # Aktif görev: parçaya bağlam başlığı (üç belge, pilot)
 
-**Durum: sürüyor.** Aşama 1 bitti ve birleşti ([#282](https://github.com/zelihaguven/visual-agent-v2/pull/282)). **Aşama 2 yapılmayacak** (ürün sahibi, 2026-12-12). Gerekçe: aşama 1 asıl kazancı verdi, 18 dört koşuda düzeldi ve başlık kanıt olmadı; denetimden geçen 3 yanlış bağ aşama 2'de cevaba dönüşürdü. Sıradaki iş: yanlış bağları azaltmak. Teşhis ve öneri aşağıda; kod yok, onay bekliyor.
+**Durum: aşama 1'de kalınıyor.**
+- Aşama 1 bitti ve birleşti ([#282](https://github.com/zelihaguven/visual-agent-v2/pull/282)).
+- **Aşama 2 yapılmayacak** (ürün sahibi, 2026-12-12). Gerekçe: aşama 1 asıl kazancı verdi, 18 dört koşuda düzeldi ve başlık kanıt olmadı. Denetimden geçen 3 yanlış bağ aşama 2'de cevaba dönüşürdü.
+- Yanlış bağları istemle azaltma iki turda denendi ve düştü (aşağıda). Yerel indeks aşama 1 başlıklarında.
+- Görüntüyle ikinci denetim yapılmadı.
+- Yayılım kararı ürün sahibinde; hiçbir belgeye yayılmadı.
+
+## Denenen ve düşen: istemle yanlış bağ azaltma (2026-12-12, iki tur)
+
+**Ölçüt** (ürün sahibi; üçü birlikte):
+1. 56 koşuda cevaba ulaşan aşama 1'in 34'ünden geri gitmeyecek.
+2. Üç bilinen yanlış bağ düşecek: Bold s.12 `:29`, s.13 `:34` ve `:35`.
+3. 18'in kapsamı korunacak.
+
+Üçüncü tur yok.
+
+| | aşama 1 (taban) | tur 1: dört kural | tur 2: + belge kodu kuralı |
+|---|---|---|---|
+| başlık (Bold / Föy A / Föy B) | 48 / 57 / 98 | 47 / 50 / 67 | 50 / 34 / 51 |
+| üç bilinen hata | var | düştü | düştü |
+| 18'in kapsamı (`:41`) | var | var | var |
+| cevaba ulaşan (56) | 34 | **29** | **31** |
+| uyarılı yanlış | 0 | 0 | **1** (18A2) |
+| bulunamadı / gizli | 6 / 12 | 10 / 15 | 6 / 16 |
+| toplam süre p50 / p95 | 3,21 / 4,35 sn | 3,23 / 4,72 sn | 3,53 / 5,13 sn |
+| başlık maliyeti | 0,867 $ | 0,871 $ | 0,87 $ |
+
+**Tur 1** (`PROMPT`'a dört kapsam kuralı; [#284](https://github.com/zelihaguven/visual-agent-v2/pull/284), kapatıldı):
+- Kurallar:
+  - kapsam yalnız bir tablonun, bölümün ya da notun bütününe bağlıysa yazılır;
+  - etiket bütün kopyalanır, bölünmez;
+  - tek bir değerin yanındaki damga yalnız ona aittir;
+  - karışık parçadaki kapsam komşuya taşınmaz.
+- Hedef hatayı kapattı. Bekletme sayfalarında (ayarda kullanılmayan sayfalar) elle sayılan yanlış bağ 5'ten 2'ye indi.
+- Ama 23, Föy A, 4/4 doğru → bulunamadı:
+  - s.8'deki BOM satırlarının kapsamı "B&W"den "6026417-SS28-BOM-JADECA"ya döndü ve sorudaki ürün kodu artık bu satırların aranan metninde.
+  - Bu satırlar öne çıkıp cevap parçası `:5`'i (s.1, "Main Material # | KNT-202376") ilk 8 kaynaktan itti.
+
+**Tur 2** (tur 1'e ek kural: "belgenin kendi kodu ya da adı kapsam olarak yazılmaz"; dal `baglam-istem-kod`, birleştirilmedi):
+- 23 geri geldi (4/4 doğru). Ama 18 iki koşuda bozuldu:
+  - **18B1 bulunamadı.** s.15 `:39` ("BU Sportwear until FW26" notu) başlığını kaybetti ve kaynaklardan düştü.
+  - **18A2 uyarılı yanlış.** s.14 `:37` ve `:38` artık s.15 ile aynı tablo adını taşıyor ("3S PLACEMENT FOR TOP | 3S ON SHOULDER & SLEEVE"). Model s.14 ve s.16'nın genel yerleşimini (2 şerit + 2 boşluk) FW26 Sportwear cevabına uyarılı olarak ekledi.
+- Ayrıca:
+  - 19B2 ve 22B1 uyarılı doğru → gizli;
+  - Föy A başlığı 57'den 34'e indi;
+  - Föy A s.8'deki eski "B&W" yanlış bağı geri geldi.
+
+**Ne öğrenildi:**
+- İstem değişikliği her turda başlıkları geniş biçimde yeniden dağıtıyor.
+- Hedeflenen hata kapanıyor, ama ilgisiz sayfalardaki tablo ve kapsam etiketleri de değişiyor. Bu da arama sırasını, en çok 6.–8. sıradaki cevap parçasını, iki yöne itiyor.
+- Tek parça üstünde yapılan istem ayarı ölçümde kazanç olarak kalmıyor.
+
+**Kayıtlar:**
+- Ham çıktı ve ölçüm repo dışında: `baglam-20261212/istem/`, `istem-kod/`.
+- Yeni sınıf imzaları her turun `olcum/siniflar.json` dosyasında.
+
+## Mac paketi notu: okuma hatası (başlık işi değil)
+
+- Föy B (`4d812b9b…`) s.3'te üst satır "SS28-6026411-US-TORCH GARDEN LIMITED…" ayrı bir parçaya (`:25`) "SS²⁶" olarak bozuk düşmüş.
+- Sayfa görüntüsünde böyle bir metin yok. Tur 1'de bu metin iki başlığa "Kapsam: SS²⁶" olarak yazıldı, yani yanlış sezon.
+- Bu bir OCR hatası; Mac paketindeki okuma işine bırakılır.
 
 ## Teşhis: denetimden geçen yanlış bağlar (2026-12-12)
 
@@ -31,7 +91,7 @@
   - Bunların hiçbiri parçanın başlık yolunda yok. İsabet 5/89: yalnız metne bakan bir denetim bu hatayı ayıramıyor, çünkü bağ bilgisi metinde değil, şeklin yerleşiminde.
 - **"Etiket ancak tek hücrede geçiyorsa"** biçimindeki hücre ölçütü daha kötü: 156 başlık düşer.
 
-## Öneri (uygulanmadı; onay bekliyor)
+## Öneri (1. madde iki turda denendi ve düştü, yukarıda; 2. madde yapılmadı)
 
 1. **İstem** (ucuz, genel):
    - Kapsam etiketi kaynağındaki ifadenin bütünü olarak kopyalanır; satır sonundan bölünmez.
