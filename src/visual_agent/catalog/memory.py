@@ -8,6 +8,11 @@ from visual_agent.verification.text import identifiers_in, model_numbers, turkis
 
 _MIN_TITLE_WORDS_FOR_MATCH = 2
 _SQUASH_RE = re.compile(r"[\s\-_.]+")
+_TITLE_PART_RE = re.compile(r"[\W_]+")
+
+
+def _is_code_part(part: str) -> bool:
+    return any(char.isdigit() for char in part) and any(char.isalpha() for char in part)
 
 
 def squash(text: str) -> str:
@@ -59,9 +64,15 @@ class DocumentCatalog:
         )
 
     def is_document_name(self, identifier: str, doc_ids: Iterable[str]) -> bool:
-        """Kod, verilen belgelerden birinin başlığındaki kod mu."""
-        return any(
-            squash(identifier) == squash(known)
-            for doc_id in doc_ids
-            for known in identifiers_in(self._documents[doc_id].title)
-        )
+        """Kod, verilen belgelerden birinin başlığındaki kod ya da başlığın harf ve rakam
+        taşıyan bir bölümü mü ("6029278-SS27-…" başlığında "SS27"). Bölümler harf ve rakam
+        dışındaki her işaretten ayrılır; yalnız harf ya da yalnız rakam olan bölüm ("en",
+        "2024") kod sayılmaz."""
+        target = squash(identifier)
+        for doc_id in doc_ids:
+            title = self._documents[doc_id].title
+            parts = [part for part in _TITLE_PART_RE.split(title) if _is_code_part(part)]
+            known = [*identifiers_in(title), *parts]
+            if any(target == squash(name) for name in known):
+                return True
+        return False

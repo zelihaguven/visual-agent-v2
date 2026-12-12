@@ -1137,6 +1137,46 @@ def test_code_in_the_text_is_still_an_exact_match_even_if_another_document_is_na
     assert [hit.chunk.chunk_id for hit in outcome.hits][:1] == ["b:1"]
 
 
+SEASON_TITLE = "6029278-SS27-6029278-US-T föyü"
+
+
+def test_code_that_is_a_part_of_a_document_title_does_not_lead_the_sources() -> None:
+    """Başlığın tireyle ayrılmış bölümü olan kod ("SS27") belge niteliğidir: föyün kapak
+    satırı aramanın bulduğu parçanın önüne geçmez."""
+    cover = chunk("f:1", "f", "Season SS27 | Style 6029278", title=SEASON_TITLE)
+    target = chunk("g:1", "g", "SS27 onward stripe width 10 mm", ChunkKind.TEXT, title="Şerit")
+    client = FakeClient(answer_payload("Şerit genişliği 10 mm.", quote=target.text))
+    titles = {"f": SEASON_TITLE, "g": "Şerit"}
+    deps = _deps_with([cover, target], titles, client, hits=[target, cover])
+
+    outcome = ask(deps, "SS27 sonrası şerit genişliği kaç?")
+
+    assert [hit.chunk.chunk_id for hit in outcome.hits][:1] == ["g:1"]
+
+
+@pytest.mark.parametrize(
+    ("code", "named"),
+    [
+        ("SS27", True),
+        ("ss27", True),
+        ("SS2", False),
+        ("S27", False),
+        ("PNT-1162", True),
+        ("en", False),
+        ("2024", False),
+        ("orders", False),
+    ],
+)
+def test_document_name_includes_the_parts_of_a_title_code(code: str, named: bool) -> None:
+    """Yalnız harf ve rakam taşıyan başlık bölümü kod sayılır; sözcük ve yıl sayılmaz."""
+    catalog = DocumentCatalog()
+    catalog.add(DocumentMeta(doc_id="f", title=SEASON_TITLE, language="tr"))
+    catalog.add(DocumentMeta(doc_id="p", title="PNT-1162 föyü", language="tr"))
+    catalog.add(DocumentMeta(doc_id="o", title="orders_items en (v9.2) 2024", language="tr"))
+
+    assert catalog.is_document_name(code, ["f", "p", "o"]) is named
+
+
 @pytest.mark.parametrize("written", ["PNT 1162", "pnt-1162", "PNT_1162", "`PNT-1162 modu`"])
 def test_code_written_differently_in_the_text_is_still_an_exact_match(written: str) -> None:
     rows = [
