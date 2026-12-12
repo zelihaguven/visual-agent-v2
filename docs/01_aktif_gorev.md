@@ -5,11 +5,37 @@
 - **Aşama 2 yapılmayacak** (ürün sahibi, 2026-12-12). Gerekçe: aşama 1 asıl kazancı verdi, 18 dört koşuda düzeldi ve başlık kanıt olmadı. Denetimden geçen 3 yanlış bağ aşama 2'de cevaba dönüşürdü.
 - Yanlış bağları istemle azaltma iki turda denendi ve düştü (aşağıda). Yerel indeks aşama 1 başlıklarında.
 - Görüntüyle ikinci denetim yapılmadı.
-- Yayılım kararı ürün sahibinde; hiçbir belgeye yayılmadı.
+- QM ve RL'ye yayılım denendi ve şartı tutmadı (QM 27/28); başlıklar silindi. Ayrıntı aşağıda, "12 Aralık Mac turu". Başlık yalnız Bold, Föy A ve Föy B'de.
+
+## 12 Aralık Mac turu: sonuçlar (2026-12-12)
+
+Birleştirme şartı (ürün sahibi): uydurma 0, uyarısız yanlış 0, cevaba ulaşan ve QM aynı makinede ölçülen bir önceki main'den geri gitmez. Her ölçüm dondurulmuş tam set (110 koşu); ölçümler ve sınıflar `~/Downloads/va-denetim/v3/` altında (`baglam-20261212/yayilim/olcum/`, `sorgu-20261212/`, `mac-paketi/`).
+
+| İş | Taban → sonuç (cevaba ulaşan; QM) | Uydurma / uyarısız yanlış | Karar |
+|---|---|---|---|
+| Bağlam başlığı QM ve RL'ye (aşama 1 istemi; 3,13 $) | 80 → 83; **28/28 → 27/28** | 0 / 0 | **Düştü**, başlıklar silindi |
+| 3a "aksi belirtilmediği sürece" ve öbür koşul biçimleri ([#285](https://github.com/zelihaguven/visual-agent-v2/pull/285)) | 80 → 83; 28/28 | 0 / 0 | Birleşti |
+| 3b B3 değer–etiket yer değiştirmesi ([#286](https://github.com/zelihaguven/visual-agent-v2/pull/286), #269'u kapsar) | 83 → 84; **28/28 → 27/28** | 0 / 0 | **Düştü**, PR açık |
+| Mac paketi ([#287](https://github.com/zelihaguven/visual-agent-v2/pull/287)) | 83 → 84; 28/28 | 0 / 0 | Birleşti |
+
+**Denenen ve düşen: bağlam başlığı QM ve RL'de.** QM 126, RL 514 başlık (Opus 5.5, istem aşama 1'in hâli). Kazanç: 18A1, 18A2, 18B1, 18B2 uyarılı doğru; 24B2 gizli → doğru; bulunamadı 12 → 8; uyarılı yanlış 2 → 0. Kayıp: 4B1 (QM) doğru → gizli (hakem süre aşımı; aynı birinci kaynak, yalnız 6. sıra değişti); 8A2 (RL) doğru → netleştirme. Getirilen kaynaklar QM'nin 30 koşusunun 23'ünde değişti. Şart yazıldığı gibi uygulandı. Kayıtlı başlıklar `~/Downloads/va-denetim/v3/baglam-20261212/yayilim/` altında; `context_header --apply` ile modelsiz geri yazılır. Karar ürün sahibinde.
+
+**3b'nin düşüşü:** QM kaybı 7B1, hakem süre aşımı. Öbür iki kayıp (11A1, 20A1) "cümlede değerin varyantı yok" denetiminden; dalın değiştirdiği "cümlede adı geçen hücrenin değeri değil" denetimi hiçbir kayıpta yok. Şart yazıldığı gibi uygulandı; ikinci tur yok. Hakem süre aşımı QM geçidinde sayılmazsa dal şartı tutuyor: karar ürün sahibinde.
+
+**3a'nın kapsamı:** V3 setinde yeni koşul biçimleri geçmiyor (yalnız "belirtilmedikçe", #280); ölçüm yalnız geri gitmeyi denetledi. Kazançlar (14B2, 18'in dört koşusu) koşu değişkenliği.
+
+**Mac paketinin uygulanışı:** önce tam yedek (`data-yedek-mac-20261212/`, repo dışı). Tek yeniden işleme: 33 belge, önbellekten 912 sn, önbellek dışı okuma yok. Değişen parçalar yalnız iki malzeme tablosunda: 6026412 s.12 ve 6026411 s.13. Bozuk şekil okuması uyarısı yalnız Bold'da (1 blok). Bağlam başlıkları 198'in 193'ünde geri yazıldı; düşen 5'i s.13 satırlarındaydı, bilgileri artık satır metninde ve tablo notunda. Hedef tablolar dondurulmuş sette sorulmuyor: ölçüm yalnız geri gitmeyi denetledi.
+
+**Sorulacak, kod yazılmadı:**
+- **3c, 6013448 beden aralığı Türkçe:** arama sorunu değil. Model "Size Range | XS-4XL, SMT-4XLT" (s.1) ve "Chart Size Range | Apparel (XS-5XL)" (s.24) parçalarını görüyor ve Türkçe soruda "bulunamadı" diyor; İngilizcede cevaplıyor. Düzeltme cevap istemine dokunur: önce ekibe sor.
+- **3d, yalnız ürün adıyla sorulan soru:** iki parçası var.
+  - Ad → belge kapsamı adımı gerekiyor; sorgu anında yeni tasarım. Föy dosya adlarında ürün adı yok; ad yalnız parça metninde ("Style Name"), etikete bakan kural alana özel olur.
+  - Föy araması için soruda adı geçen belgede tekrar eden blokların ayıklanması, 2026-12-04'te reddedilen kararı açar (arama.md; 6026412 fark tablosu riski). Kapanmış karar: önce ekibe sor.
+- **Tablo dışında üçüncü okuma** (Föy B s.3 "SS²⁶", 18B "Above 35"): dal `mac-ucuncu-okuma`, gönderildi, PR açılmadı. Sıkı korumalar: yalnız birebir sözcük değişimi; kırpık tek satırda yalnız sayfa üstü bandı; Gemma Qwen'le aynı okumalı. İncelemenin bulduğu her açık testli. Kural 1 kapsamını genişlettiği için uygulanması ürün sahibine soruluyor; uygulanırsa kural sürümü 37 ve ikinci yeniden işleme gerekir.
 
 ## Mac paketi: okuyucu değişiklikleri (2026-12-12, dal `mac-paketi`)
 
-**Durum: kod yazıldı, test edildi ve incelendi; uygulanıp ölçülecek.** Tek paket, tek yeniden işleme. Kural sürümü PDF/Office 35→36, görsel 24→25. Etkilenen yalnız okuyucudan geçen belgeler: bu Mac'te 33 belge (28 PDF, 4 Office, 1 görsel). Markdown, Excel ve SQL değişmez. Önce tam yedek; ölçüt tutmazsa yedekten dönülür, ikinci yeniden işleme yok.
+**Durum: birleşti ([#287](https://github.com/zelihaguven/visual-agent-v2/pull/287)), uygulandı ve ölçüldü (yukarıda, "12 Aralık Mac turu").** Tasarım: Tek paket, tek yeniden işleme. Kural sürümü PDF/Office 35→36, görsel 24→25. Etkilenen yalnız okuyucudan geçen belgeler: bu Mac'te 33 belge (28 PDF, 4 Office, 1 görsel). Markdown, Excel ve SQL değişmez. Önce tam yedek; ölçüt tutmazsa yedekten dönülür, ikinci yeniden işleme yok.
 
 **Okuyucuda değişen iki şey:**
 
