@@ -1,6 +1,15 @@
 # Aktif görev: parçaya bağlam başlığı (üç belge, pilot)
 
-**Durum: plan** (ürün sahibinin onayını bekliyor; kod yazılmadı)
+**Durum: sürüyor** (2026-12-12 ürün sahibi onayı, dört şartla; yalnız aşama 1)
+
+**Onay şartları (ürün sahibi, 2026-12-12):**
+1. 14 kapsam dışı: "Space" etiketi çıkarılmış metinde yok, yalnız şekilde. Bu bir okuma sorunu; Mac paketindeki şekil etiketleri işine bırakıldı. Ölçümde raporlanır, hedef sayılmaz.
+2. Risk maddesi eklendi (aşağıda, "Bilinen risk").
+3. **Yalnız aşama 1 onaylı:** başlık yalnız aramaya gider; modele ve hakeme gitmez. 0066 alanı açılmaz. Aşama 2'nin kararı sonuçlara göre verilir.
+   - Onaylananlar: `anthropic/claude-opus-5.5` (`openai/gpt-6.1-sol` ile 6 sayfalık deneme), yeni dosya `ingest/context_header.py`, `Chunk`'a yeni alan.
+4. Aşama 1'in değeri föylerde, sütun adı taşımayan 77 tablo satırında. Föy soruları ölçümde ayrı raporlanır.
+   - Ek: 6 sayfalık denemede başlıkların kaçının değeri doğru kapsama bağladığı ve birebir denetiminden geçip yanlış bağ kuran başlık elle sayılır, örnekle yazılır. Bu sayı aşama 2 kararının temeli.
+   - TTS bulgusu düzeltilmez; rapor olarak kalır, ekip kararı.
 
 Durum değerleri: plan | onaylandı | sürüyor | bitti. Görev bitince sonucu [00_durum.md](00_durum.md)'ye tek satır geçer ve bu dosya bu şablona döner.
 
@@ -26,7 +35,11 @@ Tam yeniden işleme yok.
 0066'nın riski yalnız hakem tarafında kalır (aşağıda, aşama 2). Kapanmış alanı açmak ürün sahibinin kararı; bu plan o onayı istiyor.
 
 **Önceden bilinen sınırlar.**
-- **14 büyük olasılıkla düzelmez.** Bold s.6'nın çıkarılmış metninde "Space" sözcüğü hiç yok; etiket yalnız şeklin içinde. Kural 2 bu etiketi atar. Ayrıca s.6'daki parçalardan biri (`:12`) hem "SS25 UNTIL FW26" tablosunu hem "FROM SS27 ONWARD" bölümünü taşıyor; parça başına tek başlık iki kapsamı ayıramaz.
+- **Bilinen risk: birebir denetimi bağı doğrulamaz.** Denetim, etiketin sayfada geçtiğini doğrular; o değere ait olduğunu doğrulamaz.
+  - Örnek: Bold s.6'da hem "SS25 UNTIL FW26" hem "FROM SS27 ONWARD" geçiyor. Yanlış kapsamı doğru değere bağlayan başlık denetimden geçer.
+  - Aşama 1'de bu yalnız sıralamayı etkiler. Aşama 2'de model ve hakem başlığı görürse kendinden emin yanlış cevap üretebilir.
+  - Adım 1'deki elle sayım bu riskin ölçüsüdür.
+- **14 büyük olasılıkla düzelmez (kapsam dışı, şart 1).** Bold s.6'nın çıkarılmış metninde "Space" sözcüğü hiç yok; etiket yalnız şeklin içinde. Kural 2 bu etiketi atar. Ayrıca s.6'daki parçalardan biri (`:12`) hem "SS25 UNTIL FW26" tablosunu hem "FROM SS27 ONWARD" bölümünü taşıyor; parça başına tek başlık iki kapsamı ayıramaz.
 - **18B için gereken bilgi sayfada var.** s.15'te `:41` (2 şerit + 1 boşluk) ile `:42` ("Above 35 Placement standard applicable for BU Sportwear until FW26") ayrı parçalar. `:41`'in başlığına "BU Sportwear until FW26" yazılabilir; etiket s.15 metninde birebir geçiyor. Ama 18B'deki veto hakemden geliyor: düzelmesi için başlığın hakeme de gitmesi gerekir (aşama 2).
 
 ## Model (OpenRouter API'sinden, 2026-12-12)
