@@ -370,3 +370,69 @@ Doğrulama, niteleyici ve hakem karar dosyaları (doğrulayıcıya dokunulmuyor)
   - aşama 2'de başlığın hakeme gitmesi;
   - 0066 alanının açılması;
   - üç belgenin parçalarına yazılması (okuma yok, ama veri değişiyor).
+
+---
+
+## #278'den taşınan notlar (2026-12-12)
+
+**6f planı.** #279'un ikinci commit'iydi: `is_document_name` başlık kodunun bölümlerini tanır, "SS27" föy kapağını kaynakların başına eklemez. Ürün sahibi #279'u kapattı; yalnız ilk commit (10A koşul eki) #280 ile birleşti. 6f uygulanmadı. Planın tam metni `01-notlar` dalında, `git show 523f0f7:docs/01_aktif_gorev.md`. Ölçümü: `olcum-20261212-10a-6f/sonuc.md`; 14A/14B sonucu değişmedi.
+
+### Rafa kalkan: ad eşleştirici (2026-12-12, ürün sahibi kararı)
+
+**Karar:** rafa kalktı. Yerel `ad-eslestirici` dalı (`b70d6bb`, `1863029`, `7d1fd38`) gönderilmedi, PR açılmadı.
+- Kazanç tek belge: Nike.
+- Risk: gerçek Türkçe terimlerin bir ada çevrilmesi.
+- Ana dalda "Mike" ile sorulan metal tespiti sorusu 8/8 "bulunamadı" çıktı; yanlış marka zaten ekrana gelmiyordu.
+
+**Doğru yeri:** düzeltme, çeviriden sonraki İngilizce sorguya uygulanmalı. Bu iş ayrı parça olarak eklenmez; "sorgu aşamasının yeniden tasarımı" işine bağlanır. O iş ürün sahibinin planında duruyor, repoda henüz kaydı yok.
+
+**Ölçüm (Mac; kayıt `~/Downloads/va-denetim/v3/olcum-20261212-ad-eslestirici/sonuc.md`):**
+- **Çevrimdışı arama** ("What does Mike require for metal detection?"): Nike parçası ilk 8'de yoktu (0/8, ilk sırada RL), düzeltmeyle 1. sıraya çıktı. "Lacost" ile de aynı (ilk sürümde). Dondurulmuş setin ve UA sorularının 41 bozuk yazımında sıra değişmedi.
+- **Hedefli ölçüm** (4 soru × 2 koşu, İngilizce ve Türkçe, ilk sürüm):
+  - Ana dal 8/8 "bulunamadı".
+  - Dalda Nike 3/4 doğrulanmış doğru cevap.
+  - Dalda Lacoste için model 2 koşuda RL metnini yazdı; hakem 14/14 cümleyi gizledi.
+  - Ekranda yanlış marka 0.
+- **Tam set** (110 koşu, ilk sürüm):
+  - Cevaba ulaşan 81 (taban 78), QM 28/28.
+  - Uydurma 0, uyarısız yanlış 0.
+  - Uyarılı yanlış 1 (18B1; o koşuda düzeltme yok, hakem gürültüsü).
+  - 110 sorunun hiçbirinde ad düzeltilmedi.
+
+**Bilinen riskler:**
+- **Doğru yazılmış Türkçe terim bir ada çevriliyor.** Sözcük hiçbir parçada geçmiyorsa ve tek bir ada yakınsa düzeltiliyor. İnceleme turundan sonra da kalanlar:
+  - Gramaj → Gramax
+  - Japon → Japan
+  - Estonya → Estonia
+  - Rolex → Roles
+  - Expel → Excel
+  - Song → Hong
+  - Grace → Trace
+  - Nest → Nett
+  - Univers → Universal
+
+  Kök neden: Türkçe soru İngilizce belgeye sorulunca Türkçe sözcüklerin çoğu "dizinde yok" sayılıyor. Çeviriden sonraki İngilizce sorguda bu sınıf ortadan kalkar.
+- **Lacoste sözlükten düştü.** Belge markayı neredeyse hep "LACOSTE" diye yazıyor; karışık harfli yazılış metinde yalnız bir kez geçiyor, e-posta adreslerinde küçük harfle geçiyor. İnceleme turu tamamı büyük yazılışı ad saymayınca sözlük yalnız Nike'ı tuttu; kural 2'nin istediği ikinci belge yok.
+- **Kapatılan:** kod ve tablo adının tahminle düzeltilmesi (`OMAT` → OMATS, MATSHED → MATSCHED). Bu yalnız dalın ilk sürümündeydi; ana dalda ad düzeltme yok.
+
+**Bilinen sınırlar:**
+- Küçük harfle yazılan "mike" düzeltilmez.
+- "Nayki" 3 harf uzak olduğu için düzeltilmez.
+- Çok sözcüklü adlar ("Under Armor", "Ralf Loren") düzeltilmez.
+
+### Teşhis notları (2026-12-12, kod yok; ayrıntı `~/Downloads/va-denetim/v3/teshis-20261212-*`)
+
+- **Hakem, "sorulan şeyin değeri değil":**
+  - Dondurulmuş sette, 0076 sonrası: 20 yanlış durdurdu, 7 doğru gizledi (hepsi 18B), 5 nötr.
+  - 0076 öncesi: 76 yanlış durdurdu, 2 doğru gizledi.
+  - Yanıldığı kalıp:
+    - soru bir koşul taşıyor;
+    - kaynakta koşul ile değerin bağı açık değil (not ayrı parçada, "above" göndermesi, OCR bozuk);
+    - aynı yerde iki aday değer var.
+  - 18B'de "until FW26" notu (parça :42) yerleşim parçasından (:41) ayrı.
+  - Öneri: hakem değil parçalama. Kapsam notu yerleşimle aynı parçada taşınmalı (kural 8; yeniden işleme, ekibe sorulur). İstem gevşetme önerilmiyor.
+- **10A, "bulunamadı":**
+  - Sorunun kaynağı "Aksi belirtilmedikçe": `_ABSENCE_RE` + `_NEGATED` bu koşul ulacını yokluk iddiası sanıyor.
+  - Tek cümlede `steps.py` erken `NotFound()` dönüyor, cümlenin sorunları günlüğe taşınmıyor.
+  - 44 koşuda görüldü, hepsi soru 10. 7 koşu "bulunamadı" oldu, 37 koşuda cümle gizlendi.
+  - Öneri: "-medikçe/-madıkça" olumsuzluk sayılmasın. Erken dönüş sorunları günlüğe yazsın. Kural 1'e dokunur, onay gerekir.
