@@ -1,13 +1,13 @@
 # Durum
 
-Son güncelleme: 2026-12-12 / `belge-20261212-sonuclar` (12 Aralık Mac turu: 3a ve Mac paketi birleşti; QM/RL başlığı ve 3b düştü).
+Son güncelleme: 2026-12-12 / `belge-20261212-olcut` (birleştirme şartı düzeltildi; QM/RL başlığı ve 3b tekrar ölçülüp kaldı; Windows paketi `va-veri-20261212`).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
 ## Sürüm
 
 - V1 2026-12-06'da kapandı ([V1 özeti](_archive/v1-ozet.md)); **V2 2026-12-10'da kapandı** (ürün sahibi onayı; özet aşağıda, "V2 kapanış özeti").
-- Veri: 399 belge, 8.572 parça; kural sürümü PDF/Office 36, görsel 25 (Mac paketi, 2026-12-12; 33 belge Mac'te yeniden işlendi). **Windows paketi `va-veri-20261205.zip` artık eski:** kural sürümü 35'te ve bağlam başlıkları yok; Windows'ta 33 belge eskimiş görünür. Mac verisinden yeni paket üretilmeli ([01](01_aktif_gorev.md), "12 Aralık Mac turu"). Kaynaklar: [0065](kararlar/olcum.md#karar-0065); [V1 özeti](_archive/v1-ozet.md), "Uygulama ne yapıyor".
+- Veri: 399 belge, 8.572 parça; kural sürümü PDF/Office 36, görsel 25 (Mac paketi, 2026-12-12; 33 belge Mac'te yeniden işlendi). Bağlam başlığı beş belgede (Bold, Föy A, Föy B, QM, RL). **Windows paketi `va-veri-20261212.zip`** (commit `4ac9b0c`); `va-veri-20261205.zip` ve öncekiler geçersiz. Kurulum ve sha256: [açık notlar](acik-notlar.md), "Windows'a veri gönderme". Kaynaklar: [0065](kararlar/olcum.md#karar-0065); [V1 özeti](_archive/v1-ozet.md), "Uygulama ne yapıyor".
 - Kurulu paket, bilgisayara göre: Windows'ta (ürün sahibinin bilgisayarı) 2026-12-10'dan beri `va-veri-20261205.zip` (o güne kadar 2 Aralık paketi, kural sürümü 29, kuruluydu; eski veri `data-20261202` klasöründe duruyor).
 - Hakem açık: GPT-6.1 Terra (Azure, ZDR), süre sınırı 4 sn (2026-12-10'a kadar 2,5 sn; [0075](kararlar/hakem.md#karar-0075)); cevap vermezse cümle gizlenir ([0061](kararlar/hakem.md#karar-0061)). Acil durumda `VA_JUDGE_MODEL` boş verilir ([açık notlar](acik-notlar.md), "Ekibe devredildi").
 - Neyi güvence ediyor, neyi etmiyor: [0068](kararlar/dogrulama.md#karar-0068).
@@ -112,14 +112,16 @@ Kaynak: [V1 özeti](_archive/v1-ozet.md), "Bilinen kural 1 açıkları" (tam met
 *Hakemden gelen:*
 - Hakem sağlayıcısı çökerse ya da 4 sn'de cevap vermezse değer gösterilmez (yanlış değil, gizleme; [0061](kararlar/hakem.md#karar-0061)).
 
-12 Aralık Mac turu (2026-12-12, Mac; dört iş, her biri dondurulmuş tam sette 110 koşu):
+12 Aralık Mac turu (2026-12-12, Mac; her iş dondurulmuş tam sette 110 koşu; sayılar düzeltilmiş sınıfla):
+- **Birleştirme şartı düzeltildi:** hakem süre aşımından ya da sağlayıcı hatasından gelen kayıp gerileme sayılmaz; ölçüm bir kez tekrarlanır, tekrarda da düşerse gerileme sayılır.
 - **Birleşti:**
-  - 3a, koşul bildiren olumsuz biçimler yokluk iddiası sayılmaz (#285): cevaba ulaşan 80 → 83, QM 28/28.
-  - Mac paketi (#287): rakamlı sütun adlı malzeme tablosu başlıklı, bozuk şekil okuması rapora yazılır; kural sürümü 36: 83 → 84, QM 28/28.
-  - Uydurma 0, uyarısız yanlış 0.
-- **Düştü:**
-  - Bağlam başlığının QM ve RL'ye yayılması: QM 27/28; başlıklar silindi, kayıtlı başlıklarla modelsiz geri yazılabilir.
-  - 3b yer değiştirme (#286 açık): QM 27/28, hakem süre aşımı.
-- **Sorulacak:** 3c (cevap istemi), 3d (kapanmış karar), tablo dışında üçüncü okuma (Kural 1; dal `mac-ucuncu-okuma`).
+  - 3a, koşul bildiren olumsuz biçimler (#285): cevaba ulaşan 78 → 81, QM 28/28.
+  - Mac paketi (#287; kural sürümü 36): 81 → 82, QM 28/28.
+  - 3b yer değiştirme (#286; tekrar turu): 81 → 83, QM 28/28.
+- **Veride kaldı:** QM ve RL bağlam başlıkları (tekrar turu; 82 → 81, ±4 içinde; QM 28/28).
+- İlk turlardaki iki QM kaybı (4B1, 7B1) hakem süre aşımıydı. Uydurma ve uyarısız yanlış her ölçümde 0.
+- **Ölçülmedi:** 3a'nın yeni koşul biçimleri sette geçmiyor; Mac paketinin hedef tabloları sette sorulmuyor. İkisinde yalnız "geri gitmedi" bilgisi var.
+- **Yapılmayacak:** tablo dışında üçüncü okuma (dal `mac-ucuncu-okuma`).
+- **Sorulacak:** 3c (cevap istemi), 3d (kapanmış karar).
 
 Ayrıntı: [01](01_aktif_gorev.md), "12 Aralık Mac turu".

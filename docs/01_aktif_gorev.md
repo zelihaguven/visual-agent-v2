@@ -5,24 +5,42 @@
 - **Aşama 2 yapılmayacak** (ürün sahibi, 2026-12-12). Gerekçe: aşama 1 asıl kazancı verdi, 18 dört koşuda düzeldi ve başlık kanıt olmadı. Denetimden geçen 3 yanlış bağ aşama 2'de cevaba dönüşürdü.
 - Yanlış bağları istemle azaltma iki turda denendi ve düştü (aşağıda). Yerel indeks aşama 1 başlıklarında.
 - Görüntüyle ikinci denetim yapılmadı.
-- QM ve RL'ye yayılım denendi ve şartı tutmadı (QM 27/28); başlıklar silindi. Ayrıntı aşağıda, "12 Aralık Mac turu". Başlık yalnız Bold, Föy A ve Föy B'de.
+- QM ve RL'ye yayıldı (2026-12-12; düzeltilmiş şartla tekrar ölçüldü, QM 28/28). Başlık beş belgede: Bold, Föy A, Föy B, QM, RL. Ayrıntı aşağıda, "12 Aralık Mac turu".
 
 ## 12 Aralık Mac turu: sonuçlar (2026-12-12)
 
-Birleştirme şartı (ürün sahibi): uydurma 0, uyarısız yanlış 0, cevaba ulaşan ve QM aynı makinede ölçülen bir önceki main'den geri gitmez. Her ölçüm dondurulmuş tam set (110 koşu); ölçümler ve sınıflar `~/Downloads/va-denetim/v3/` altında (`baglam-20261212/yayilim/olcum/`, `sorgu-20261212/`, `mac-paketi/`).
+**Birleştirme şartı** (ürün sahibi; 2026-12-12'de düzeltildi):
+- Uydurma 0, uyarısız yanlış 0. Uyarılı yanlış kabul.
+- Cevaba ulaşan ve QM, aynı makinede ölçülen bir önceki main'den geri gitmez. Cevaba ulaşanda ±4 gürültü payı var.
+- **Hakem süre aşımından ya da sağlayıcı hatasından gelen kayıp gerileme sayılmaz.** Böyle bir kayıp varsa ölçüm bir kez tekrarlanır; tekrarda da düşerse gerileme sayılır. Gerekçe: QM de aynı süre aşımına tabi; aynı kodla Windows'ta 28 sonra 27, Mac'te 26 sonra 28 ölçüldü. Kaybın nedeni günlükteki `problems` alanından okunur.
+
+Her ölçüm dondurulmuş tam set (110 koşu). Ölçümler ve sınıflar `~/Downloads/va-denetim/v3/` altında (`baglam-20261212/yayilim/olcum/`, `sorgu-20261212/`, `mac-paketi/`, `yeniden-20261212/`). Sayılar düzeltilmiş sınıfla verildi; sınıf dosyası `yeniden-20261212/siniflar-duzeltilmis.json`, düzeltme aşağıda.
 
 | İş | Taban → sonuç (cevaba ulaşan; QM) | Uydurma / uyarısız yanlış | Karar |
 |---|---|---|---|
-| Bağlam başlığı QM ve RL'ye (aşama 1 istemi; 3,13 $) | 80 → 83; **28/28 → 27/28** | 0 / 0 | **Düştü**, başlıklar silindi |
-| 3a "aksi belirtilmediği sürece" ve öbür koşul biçimleri ([#285](https://github.com/zelihaguven/visual-agent-v2/pull/285)) | 80 → 83; 28/28 | 0 / 0 | Birleşti |
-| 3b B3 değer–etiket yer değiştirmesi ([#286](https://github.com/zelihaguven/visual-agent-v2/pull/286), #269'u kapsar) | 83 → 84; **28/28 → 27/28** | 0 / 0 | **Düştü**, PR açık |
-| Mac paketi ([#287](https://github.com/zelihaguven/visual-agent-v2/pull/287)) | 83 → 84; 28/28 | 0 / 0 | Birleşti |
+| 3a "aksi belirtilmediği sürece" ve öbür koşul biçimleri ([#285](https://github.com/zelihaguven/visual-agent-v2/pull/285)) | 78 → 81; 28/28 | 0 / 0 | Birleşti |
+| Mac paketi ([#287](https://github.com/zelihaguven/visual-agent-v2/pull/287)) | 81 → 82; 28/28 | 0 / 0 | Birleşti |
+| Bağlam başlığı QM ve RL'ye, 1. tur (aşama 1 istemi; 3,13 $) | 78 → 81; 28/28 → 27/28 | 0 / 0 | Eski şartla düştü |
+| Bağlam başlığı QM ve RL'ye, tekrar (kayıtlı başlıklar modelsiz geri yazıldı) | 82 → 81; 28/28 | 0 / 0 | **Kaldı** (veri) |
+| 3b B3 değer–etiket yer değiştirmesi, 1. tur | 81 → 83; 28/28 → 27/28 | 0 / 0 | Eski şartla düştü |
+| 3b, tekrar ([#286](https://github.com/zelihaguven/visual-agent-v2/pull/286); #269 kapandı) | 81 → 83; 28/28 | 0 / 0 | **Birleşti** |
 
-**Denenen ve düşen: bağlam başlığı QM ve RL'de.** QM 126, RL 514 başlık (Opus 5.5, istem aşama 1'in hâli). Kazanç: 18A1, 18A2, 18B1, 18B2 uyarılı doğru; 24B2 gizli → doğru; bulunamadı 12 → 8; uyarılı yanlış 2 → 0. Kayıp: 4B1 (QM) doğru → gizli (hakem süre aşımı; aynı birinci kaynak, yalnız 6. sıra değişti); 8A2 (RL) doğru → netleştirme. Getirilen kaynaklar QM'nin 30 koşusunun 23'ünde değişti. Şart yazıldığı gibi uygulandı. Kayıtlı başlıklar `~/Downloads/va-denetim/v3/baglam-20261212/yayilim/` altında; `context_header --apply` ile modelsiz geri yazılır. Karar ürün sahibinde.
+**QM kayıplarının nedeni (günlükten):**
+- Başlık 1. tur: 4B1, `["hakem: süre aşımı"]`. Aynı birinci kaynak; yalnız 6. sıra değişti.
+- 3b 1. tur: 7B1, günlük 4821, `["hakem: süre aşımı"]`.
+- İki tekrarda QM kaybı yok, hakem süre aşımı 0.
 
-**3b'nin düşüşü:** QM kaybı 7B1, hakem süre aşımı. Öbür iki kayıp (11A1, 20A1) "cümlede değerin varyantı yok" denetiminden; dalın değiştirdiği "cümlede adı geçen hücrenin değeri değil" denetimi hiçbir kayıpta yok. Şart yazıldığı gibi uygulandı; ikinci tur yok. Hakem süre aşımı QM geçidinde sayılmazsa dal şartı tutuyor: karar ürün sahibinde.
+**Başlık tekrarının kayıpları:** 14B1, 20A2, 24A1, 24B1. Dördünün de kapsamında QM ya da RL yok (yalnız föyler ve Bold), yani başlıklar bu koşulara ulaşmıyor. QM 126 ve RL 514 başlık yerelde kaldı; başlık şimdi beş belgede.
 
-**3a'nın kapsamı:** V3 setinde yeni koşul biçimleri geçmiyor (yalnız "belirtilmedikçe", #280); ölçüm yalnız geri gitmeyi denetledi. Kazançlar (14B2, 18'in dört koşusu) koşu değişkenliği.
+**3b tekrarının kayıpları:**
+- 11A2: "kendi alıntısında olmayan sayı" ve "değerin varyantı yok".
+- 24B2: "farklı kaynaklardan birleştirilmiş" ve OCR.
+
+Dalın değiştirdiği denetim hiçbirinde yok.
+
+**Sınıf düzeltmesi:** 11A'nın "s.29, numune 32" cevabı RL'den değil QM'den geliyor: QM s.29'daki örnekleme tablosu, başka belge. Soru belge adı vermiyor ve değer QM'de yazılı. Önceki turlarda yanlışlıkla `dogru` sayılmıştı, artık `hedef_disi`. Bütün ölçümler yeniden sayıldı; hiçbir karar değişmedi. 3b'nin iki turdaki 11A "kaybı" bu cevabın gizlenmesiydi.
+
+**3a ve Mac paketinin kapsamı (ölçülmedi):** 3a'nın yeni koşul biçimleri V3 setinde geçmiyor (yalnız "belirtilmedikçe", #280). Mac paketinin hedef tabloları (6026411 s.13, 6026412 s.12) sette sorulmuyor. İkisi için elimizde yalnız "geri gitmedi" bilgisi var.
 
 **Mac paketinin uygulanışı:** önce tam yedek (`data-yedek-mac-20261212/`, repo dışı). Tek yeniden işleme: 33 belge, önbellekten 912 sn, önbellek dışı okuma yok. Değişen parçalar yalnız iki malzeme tablosunda: 6026412 s.12 ve 6026411 s.13. Bozuk şekil okuması uyarısı yalnız Bold'da (1 blok). Bağlam başlıkları 198'in 193'ünde geri yazıldı; düşen 5'i s.13 satırlarındaydı, bilgileri artık satır metninde ve tablo notunda. Hedef tablolar dondurulmuş sette sorulmuyor: ölçüm yalnız geri gitmeyi denetledi.
 
@@ -31,7 +49,7 @@ Birleştirme şartı (ürün sahibi): uydurma 0, uyarısız yanlış 0, cevaba u
 - **3d, yalnız ürün adıyla sorulan soru:** iki parçası var.
   - Ad → belge kapsamı adımı gerekiyor; sorgu anında yeni tasarım. Föy dosya adlarında ürün adı yok; ad yalnız parça metninde ("Style Name"), etikete bakan kural alana özel olur.
   - Föy araması için soruda adı geçen belgede tekrar eden blokların ayıklanması, 2026-12-04'te reddedilen kararı açar (arama.md; 6026412 fark tablosu riski). Kapanmış karar: önce ekibe sor.
-- **Tablo dışında üçüncü okuma** (Föy B s.3 "SS²⁶", 18B "Above 35"): dal `mac-ucuncu-okuma`, gönderildi, PR açılmadı. Sıkı korumalar: yalnız birebir sözcük değişimi; kırpık tek satırda yalnız sayfa üstü bandı; Gemma Qwen'le aynı okumalı. İncelemenin bulduğu her açık testli. Kural 1 kapsamını genişlettiği için uygulanması ürün sahibine soruluyor; uygulanırsa kural sürümü 37 ve ikinci yeniden işleme gerekir.
+- **Tablo dışında üçüncü okuma** (Föy B s.3 "SS²⁶", 18B "Above 35"): **yapılmayacak** (ürün sahibi, 2026-12-12). Gerekçe: oturumda bir yeniden işleme yapıldı, Kural 1 kapsamı genişliyor ve kazancı ölçülmedi. Dal `mac-ucuncu-okuma`'da kalır, PR açılmadı. Sıkı korumalar: yalnız birebir sözcük değişimi; kırpık tek satırda yalnız sayfa üstü bandı; Gemma Qwen'le aynı okumalı. İncelemenin bulduğu her açık testli. Kural 1 kapsamını genişlettiği için uygulanması ürün sahibine soruluyor; uygulanırsa kural sürümü 37 ve ikinci yeniden işleme gerekir.
 
 ## Mac paketi: okuyucu değişiklikleri (2026-12-12, dal `mac-paketi`)
 
@@ -48,7 +66,7 @@ Birleştirme şartı (ürün sahibi): uydurma 0, uyarısız yanlış 0, cevaba u
 
 | Madde | Neden |
 |---|---|
-| **Föy B s.3 "SS²⁶" ve 18B "Above 35"** (okuyucu yanlış, Qwen doğru okuyor: "SS28-6026411-US-TORCH GARDEN…" satırı, "3S") | Tasarım: tablo dışındaki blokta okuyucu ile Qwen uyuşmazsa Gemma üçüncü kez okur, iki bulut okuması aynıysa blok Qwen'in metniyle yazılır. İnceleme iki açık buldu: Qwen'in fazla ya da eksik değeri ve kırpıntıya taşan komşu satır uyarısız gösterilebiliyordu. Ayrıca kesirdeki üçüncü okuma ürün sahibi kararıyla gelmişti; bu kural uyarısız gösterilen değerin kapsamını bütün metin bloklarına genişletir: Kural 1, **sorulacak**. Dal `mac-ucuncu-okuma` (sıkı korumalı hâli: yalnız birebir sözcük değişimi, kırpık tek satırda yalnız sayfa üstü bandı). |
+| **Föy B s.3 "SS²⁶" ve 18B "Above 35"** (okuyucu yanlış, Qwen doğru okuyor: "SS28-6026411-US-TORCH GARDEN…" satırı, "3S") | Tasarım: tablo dışındaki blokta okuyucu ile Qwen uyuşmazsa Gemma üçüncü kez okur, iki bulut okuması aynıysa blok Qwen'in metniyle yazılır. İnceleme iki açık buldu: Qwen'in fazla ya da eksik değeri ve kırpıntıya taşan komşu satır uyarısız gösterilebiliyordu. Ayrıca kesirdeki üçüncü okuma ürün sahibi kararıyla gelmişti; bu kural uyarısız gösterilen değerin kapsamını bütün metin bloklarına genişletir: Kural 1. Sıkı korumalı hâli dal `mac-ucuncu-okuma`'da (yalnız birebir sözcük değişimi, kırpık tek satırda yalnız sayfa üstü bandı); **yapılmayacak** (ürün sahibi, 2026-12-12). |
 | **14, Bold şekil etiketleri ("Space")** | Bold s.6 ve s.25'te "space" sözcüğü sayfada hiç yazılı değil; şerit ile boşluk ayrımı yalnız çizimde. Okuyucu yazılı olmayanı okuyamaz. Okuyucuya çizimi yorumlatmak, kaynakta yazmayan bir bağı metne yazar: Kural 1, **sorulacak**. s.14–18'de "Stripe / Space" etiketleri zaten metinde. |
 | **16 ve B28(b)** (boş okunan fotoğraf paneli) | Qwen boş dönünce Gemma'nın tek okumasını göstermek, tek okumalı değeri gösterir: Kural 1, **sorulacak**. |
 | **25B form satırı** | İki kez denendi ve Kural 1 açığıyla geri alındı (0050, 0064). Kural gereği üçüncü deneme yok: denenen ve düşen. |

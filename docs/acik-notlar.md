@@ -258,9 +258,35 @@ sqlite3 data/visual_agent.db "pragma wal_checkpoint(TRUNCATE);" >/dev/null && { 
 **Windows'ta** (uygulama kapalı, repo kökünde, tek PowerShell komutu). `$z` paketin indirildiği yer. Komut ilk hatada durur (`data/` taşınamazsa paket açılmaz). Mevcut `data/` `data-yedek-<tarih>` adıyla saklanır, paket repo köküne açılır. `PAKET.txt`'deki kural sürümleri koddakilerle aynıysa veri geçerlidir; değilse uyarı çıkar ve kod ya da paket güncellenir. Commit farklıysa yalnız uyarı yazar.
 
 ```powershell
-$ErrorActionPreference = 'Stop'; $z = "$HOME\Downloads\va-veri-20261205.zip"; if (Test-Path data) { Rename-Item data ("data-yedek-" + (Get-Date -Format yyyyMMdd-HHmm)) }; Expand-Archive -Path $z -DestinationPath .; $paket = Get-Content data\PAKET.txt -Encoding UTF8; $ps = ($paket | Where-Object { $_ -like 'kural*' } | Select-Object -Last 1) -replace '^[^:]+: ', ''; $ks = uv run --no-sync python -c "from visual_agent.ingest.formats import RULES_VERSIONS as r; print(', '.join(f'{k.value} {v}' for k, v in r.items()))" | Select-Object -Last 1; if ($ps -eq $ks) { "Veri geçerli; kural sürümleri aynı: $ks" } else { Write-Warning "Veri geçersiz; kural sürümleri farklı. Paket: $ps / Kod: $ks" }; $pc = ($paket | Where-Object { $_ -like 'commit*' }) -replace '^[^:]+: ', ''; $g = git log -1 --format=%H; if ($pc -ne $g) { Write-Warning "Commit farklı (yalnız bilgi): paket $pc, depo $g" }
+$ErrorActionPreference = 'Stop'; $z = "$HOME\Downloads\va-veri-20261212.zip"; if (Test-Path data) { Rename-Item data ("data-yedek-" + (Get-Date -Format yyyyMMdd-HHmm)) }; Expand-Archive -Path $z -DestinationPath .; $paket = Get-Content data\PAKET.txt -Encoding UTF8; $ps = ($paket | Where-Object { $_ -like 'kural*' } | Select-Object -Last 1) -replace '^[^:]+: ', ''; $ks = uv run --no-sync python -c "from visual_agent.ingest.formats import RULES_VERSIONS as r; print(', '.join(f'{k.value} {v}' for k, v in r.items()))" | Select-Object -Last 1; if ($ps -eq $ks) { "Veri geçerli; kural sürümleri aynı: $ks" } else { Write-Warning "Veri geçersiz; kural sürümleri farklı. Paket: $ps / Kod: $ks" }; $pc = ($paket | Where-Object { $_ -like 'commit*' }) -replace '^[^:]+: ', ''; $g = git log -1 --format=%H; if ($pc -ne $g) { Write-Warning "Commit farklı (yalnız bilgi): paket $pc, depo $g" }
 ```
 
-**sha256 (`va-veri-20261205.zip`, 256.671.585 bayt):** `2768f128f5f095ff96c250db49b7db099fea290b12f43466b9a947b782035146`. Mac'te `shasum -a 256 ~/va-veri-20261205.zip`; Windows'ta komuttan önce `(Get-FileHash "$HOME\Downloads\va-veri-20261205.zip" -Algorithm SHA256).Hash -eq '2768F128F5F095FF96C250DB49B7DB099FEA290B12F43466B9A947B782035146'` (`-eq` büyük-küçük harf duyarsız). Paket `53fc01a` ile üretildi (komut adı `date` yerine `20261205` ile yazıldı). `PAKET.txt`: `commit: 53fc01a8864f0d3a89827e319471035f228a966f`, `tarih: 2026-12-06T08:39Z`, `kural sürümleri: pdf 35, office 35, image 24, spreadsheet 7, legacy_spreadsheet 7, sql 5, text 2, markdown 3`, `belge: 399`, `parça: 8576`. Okuma önbelleği (`data/okuma-onbellegi`) ve gizli ölçüm dosyaları (`data/gercek-belgeler/`) pakette; `data/models` yok. Önceki paketler (`va-veri-20261204b.zip`, kural 33; `va-veri-20261204.zip`, kural 32; `va-veri-20261202.zip`, kural 29) geçersiz. Arşiv denetimi (`unzip -tq`) hatasız; dosya adlarında ASCII dışı karakter yok.
+**Güncel paket: `va-veri-20261212.zip`** (258.176.430 bayt):
+- **sha256:** `db349a2b1c9e69d0b7319865c8d7038757ccbe4dd369892a14cb89251f611c18`.
+- **Üretim:** commit `4ac9b0c` (main; #286 sonrası).
+- **`PAKET.txt`:**
+  - `commit: 4ac9b0c61430550ce0264c1c5e5e6f9073fdaa2c`
+  - `tarih: 2026-12-12T17:16Z`
+  - `kural sürümleri: pdf 36, office 36, image 25, spreadsheet 7, legacy_spreadsheet 7, sql 5, text 2, markdown 3`
+  - `belge: 399`
+  - `parça: 8572`
+- **İçerik:**
+  - Bağlam başlıkları beş belgede: Bold 48, Föy A 57, Föy B 93, QM 126, RL 514.
+  - Okuma önbelleği ve gizli ölçüm dosyaları pakette; `data/models` yok.
+  - Soru günlüğü 12 Aralık Mac ölçümlerini içerir.
+- **Denetim:** `unzip -tq` hatasız; dosya adlarında ASCII dışı karakter yok; paketteki veritabanında `integrity_check` ok.
+- **Önceki paketler geçersiz:** `va-veri-20261211.zip` ve `va-veri-20261205.zip` (ikisi de kural 35, başlıksız) ve öncekiler.
+
+**Windows'ta sıra** (uygulama kapalı):
+1. `git pull`. Kod en az `4ac9b0c` olmalı: kural sürümü 36 ondan eski kodda "Veri geçersiz" uyarısı verir.
+2. Paketi `Downloads`'a koy ve özetini denetle; `True` dönmeli: `(Get-FileHash "$HOME\Downloads\va-veri-20261212.zip" -Algorithm SHA256).Hash -eq 'DB349A2B1C9E69D0B7319865C8D7038757CCBE4DD369892A14CB89251F611C18'`.
+3. Repo kökünde yukarıdaki PowerShell komutunu çalıştır. "Veri geçerli; kural sürümleri aynı" yazmalı. Commit uyarısı yalnız bilgidir (belge PR'ı sonrası beklenir).
+4. `data/models`: yeni `data/` içinde yok, ilk açılışta yeniden oluşur. `VA_MODELS_OFFLINE` açıksa önce `models` klasörünü yedeklenen eski `data-yedek-<tarih>` klasöründen yeni `data`'ya kopyala.
+5. Uygulamayı aç ve denetle:
+   - belge listesinde 399 belge görünüyor;
+   - "Eski kural" rozeti hiçbir belgede yok;
+   - birkaç soru kaynağıyla dönüyor (ör. "6026411 Sleeve Length from Shoulder - LS, SM ölçüsü?" → 26, Föy B s.15).
+
+**Eski paket kaydı (`va-veri-20261205.zip`, geçersiz):** sha256 (256.671.585 bayt): `2768f128f5f095ff96c250db49b7db099fea290b12f43466b9a947b782035146`. Mac'te `shasum -a 256 ~/va-veri-20261205.zip`; Windows'ta komuttan önce `(Get-FileHash "$HOME\Downloads\va-veri-20261205.zip" -Algorithm SHA256).Hash -eq '2768F128F5F095FF96C250DB49B7DB099FEA290B12F43466B9A947B782035146'` (`-eq` büyük-küçük harf duyarsız). Paket `53fc01a` ile üretildi (komut adı `date` yerine `20261205` ile yazıldı). `PAKET.txt`: `commit: 53fc01a8864f0d3a89827e319471035f228a966f`, `tarih: 2026-12-06T08:39Z`, `kural sürümleri: pdf 35, office 35, image 24, spreadsheet 7, legacy_spreadsheet 7, sql 5, text 2, markdown 3`, `belge: 399`, `parça: 8576`. Okuma önbelleği (`data/okuma-onbellegi`) ve gizli ölçüm dosyaları (`data/gercek-belgeler/`) pakette; `data/models` yok. Önceki paketler (`va-veri-20261204b.zip`, kural 33; `va-veri-20261204.zip`, kural 32; `va-veri-20261202.zip`, kural 29) geçersiz. Arşiv denetimi (`unzip -tq`) hatasız; dosya adlarında ASCII dışı karakter yok.
 
 Sonra uygulama açılır; belge ve parça sayısının `PAKET.txt` ile aynı olduğu, "Eski kural" belge olmadığı ve birkaç sorunun kaynağıyla döndüğü denetlenir. `data/models` ilk açılışta yeniden oluşur; `VA_MODELS_OFFLINE` açıksa oluşmaz ve uygulama "Qdrant/bm25 önbellekte yok" diye durur: `models` klasörü yedeklenen eski `data`'dan kopyalanır (2026-12-10, Windows). Hedefin soru günlüğü kaynağınkiyle değişir. PowerShell komutu Windows'ta 2026-12-03'te kullanıldı (paket 20261202): "Veri geçerli; kural sürümleri aynı" ve beklenen commit uyarısı.
