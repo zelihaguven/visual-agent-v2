@@ -169,6 +169,7 @@ Bütün konular, okuma notları ve kapanmış kararı arama komutu: [CONTEXT.md]
   - 31 (PDF, Office; görsel 22): ızgara başlığının katları ikinci okumayla sütun hizasından eşlenir (satır sırası önemsiz; RL s.76, 2026-12-03).
   - 32 (PDF, Office; görsel 23): işareti iki okumada çelişen başlık onaylanmaz; kesirli hücrede okuyucu ile Qwen3-VL uyuşmazsa Gemma üçüncü kez okur, Gemma Qwen'le aynıysa değer Qwen'in yazımıyla gösterilir (ürün sahibi kararı, 2026-12-03).
   - 33 (PDF, Office; görsel 24): tablo başlığında önceki sayfada öğrenilen başlık ve ilk satırdaki sayı dizisi başlığı yolları kalktı (K4; 2026-12-04).
+  - 36 (PDF, Office; görsel 25): Mac paketi (2026-12-12). Tablo dışındaki blokta okuyucu ile Qwen3-VL uyuşmazsa Gemma üçüncü kez okur; Gemma'nın sözcükleri Qwen'inkilerle birebir aynıysa ve okuyucunun uyuşmayan değerleri dışındaki her sözcüğü Qwen'de de geçiyorsa blok Qwen'in metniyle yazılır (Bold s.15 "Above 35" → "3S"; föy sayfa üstü "SS²⁶"). Tek karşı kanıtlı sütun (rakamlı sütun adı), kanıtlı en az iki sütunu olan tablonun başlığını düşürmez (föy malzeme tablosu, "001: Black // White"). Okuması JSON gelmeyen şekil bloğu rapora uyarı yazar (B28).
   - Excel 5: altında satır olmayan başlık satırı başlık sayılmaz; satırları etiketsiz yazılır.
   - Excel 6: tek sütunlu sayfa başlıksızdır; her hücre ayrı, etiketsiz satır (ürün sahibi kararı).
   - Excel 7: para birimi simgesi ("[$₺-41F]", tırnaksız "TL") gösterilen yazıda kalır (B2 l).

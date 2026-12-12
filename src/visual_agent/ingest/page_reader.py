@@ -745,8 +745,8 @@ class CloudReaders:
     figure_read: SecondReader
     figure_check: SecondReader
     third: SecondReader | None = None
-    """Kesirde üçüncü okuma: tablo bloğunu `check` istemiyle Gemma
-    okur (`_third_reading`)."""
+    """Üçüncü okuma: bloğu `check` istemiyle Gemma okur; tabloda kesir (`_third_reading`), tablo
+    dışındaki blokta bütün metin (`_third_text`)."""
 
 
 TableMarks = dict[tuple[int, int], Mapping[int, list[str]]]
@@ -759,8 +759,9 @@ def _cloud_marks(
 ) -> tuple[dict[int, list[str]], TableMarks, dict[int, str]]:
     """İkinci okuma bulutta: her blok bugünkü gibi sayılır; tablo bloğu ayrıca satır satır
     (`row_mismatches`). Bulut okuması alınamayan blok `second` (Tesseract) ile yalnız blok
-    düzeyinde sayılır: Tesseract'ın seyrek okuması satır vermez. Üçüncü dönen: kesirde üçüncü
-    okumayla düzeltilen tablo blokları ({blok no: yeni içerik})."""
+    düzeyinde sayılır: Tesseract'ın seyrek okuması satır vermez. Üçüncü dönen: üçüncü okumayla
+    düzeltilen bloklar ({blok no: yeni içerik}): kesirde tablo blokları (`_third_reading`), tablo
+    dışındaki bloklarda bütün metin (`_third_text`)."""
     marks: dict[int, list[str]] = {}
     tables: TableMarks = {}
     fixed: dict[int, str] = {}
@@ -776,6 +777,12 @@ def _cloud_marks(
             text, rows = second(crop), False
         if mismatched := count_mismatches(content, text):
             marks[block_id] = mismatched
+        third = cloud.third if rows and block.get("block_label") != "table" else None
+        if mismatched and third is not None:
+            better = _third_text(content, text, mismatched, partial(third, crop))
+            if better is not None:
+                fixed[block_id] = better
+                marks.pop(block_id)
         if rows and block.get("block_label") == "table":
             table = str(block.get("block_content") or "")
             other = text_rows(text)
@@ -792,6 +799,30 @@ def _cloud_marks(
                 if again := count_mismatches(_block_text({**block, "block_content": better}), text):
                     marks[block_id] = again
     return marks, tables, fixed
+
+
+def _third_text(
+    content: str, second: str, mismatched: Sequence[str], read: Callable[[], str]
+) -> str | None:
+    """Tablo dışındaki blokta üçüncü okuma: okuyucu ile ikinci okuma (Qwen) uyuşmazsa blok bir
+    kez Gemma'ya gider. Gemma'nın sözcükleri ikinci okumanınkilerle birebir aynıysa blok ikinci
+    okumanın metniyle yazılır (iki bulut okuması, şekil bloklarındaki ve kesirdeki ilke); değilse
+    hiçbir şey değişmez, değerler bugünkü gibi belirsiz kalır. Okuyucunun uyuşmayan değerleri
+    dışındaki her sözcüğü ikinci okumada da geçmelidir: başka bir metin bloğun yerine geçmez.
+    Hedef: okuyucunun harf–rakam karışıklığı (Bold s.15 "Above 35", doğrusu "3S") ve kırpık
+    okuma (föy sayfa üstü "SS²⁶", doğrusu "SS28-6026411-…" satırı)."""
+    disputed = {_folded(token) for token in mismatched}
+    kept = {_folded(word) for word in _words(second)}
+    if not second.strip() or any(
+        _folded(word) not in kept for word in _words(content) if _folded(word) not in disputed
+    ):
+        return None
+    try:
+        third = read()
+    except CloudUnavailable as error:
+        logger.warning("Metin bloğunda üçüncü okuma alınamadı; değerler belirsiz kalır: %s", error)
+        return None
+    return second.strip() if _words(third) == _words(second) else None
 
 
 _FRACTION_RE = re.compile(r"(?<![\w/])\d+/\d+(?![\w/])")  # tarih ve kod değil
@@ -899,6 +930,14 @@ def _parts_text(parts: Sequence[FigurePart]) -> str:
     )
 
 
+def _counted_parts(content: str) -> list[FigurePart]:
+    """Şekil okumasının parçaları; JSON gelmeyen okuma raporda sayılır (B28), boş döner."""
+    parts = figure_parts(content)
+    if parts is None:
+        _outage().unread_figures += 1
+    return parts or []
+
+
 def read_figures(
     data: Mapping[str, Any], image: Image.Image, readers: CloudReaders
 ) -> tuple[dict[int, list[FigurePart]], dict[int, list[str]], TableMarks]:
@@ -916,7 +955,7 @@ def read_figures(
         if _is_blank(crop):
             continue
         try:
-            parts = figure_parts(readers.figure_read(crop))
+            parts = _counted_parts(readers.figure_read(crop))
         except CloudUnavailable as error:
             logger.warning("Şekil bloğu okunamadı; atlanır: %s", error)
             _outage().skipped_figures += 1
@@ -1001,13 +1040,20 @@ def _series_cells(header: Sequence[str]) -> set[int]:
     return series
 
 
+_MIN_HEADER_EVIDENCE = 2
+
+
 def _first_row_is_header(rows: Sequence[Sequence[str]], series: bool = False) -> bool:
     """Okuyucu başlık hücresini işaretlemez (HTML'de yalnız <td> var); karar tablonun yapısından
     verilir. Başlık kanıtı: bir sütunda ilk hücrede rakam yok, altındaki dolu hücrelerin en az
     yarısında var (etiketin altında değerler). Karşı kanıt: ilk hücrede rakam var, altındakilerin
     çoğunda yok (ilk hücre kendisi bir değer). Form gibi tablolarda (etiket ile değeri aynı
-    satırda yan yana) kanıt çıkmaz ya da karşı kanıt çıkar: ilk satır başlık değildir."""
-    evidence = counter = False
+    satırda yan yana) kanıt çıkmaz ya da karşı kanıt çıkar: ilk satır başlık değildir.
+
+    Tek karşı kanıtlı sütun, kanıtlı en az iki sütunu ve onlardan azsa başlığı düşürmez: rakamlı
+    sütun adı (föy malzeme tablosunda renk kodu "001: Black // White", altında "As Artwork")
+    bütün tabloyu başlıksız bırakıyordu. Formun ilk satırında kanıtlı sütun en çok bir tane."""
+    evidence = counter = 0
     named = _series_cells(rows[0]) if series else set()
     for column in range(max((len(row) for row in rows), default=0)):
         head = rows[0][column] if column < len(rows[0]) else ""
@@ -1016,10 +1062,10 @@ def _first_row_is_header(rows: Sequence[Sequence[str]], series: bool = False) ->
             continue
         numeric = sum(bool(_DIGIT_RE.search(cell)) for cell in body) * 2 >= len(body)
         if _DIGIT_RE.search(head) and column not in named:
-            counter = counter or not numeric
+            counter += not numeric
         else:
-            evidence = evidence or numeric
-    return evidence and not counter
+            evidence += numeric
+    return evidence > 0 and (counter == 0 or (counter == 1 and evidence >= _MIN_HEADER_EVIDENCE))
 
 
 def _aligned(

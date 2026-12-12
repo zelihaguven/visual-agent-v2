@@ -2965,3 +2965,130 @@ def test_a_disputed_cell_no_question_can_single_out_stays_marked(
 
     assert page_reader._third_reading(table, second, marks, unavailable) is None
     assert page_reader.row_mismatches(rows, second) == marks
+
+
+# --- Mac paketi (2026-12-12): tablo dışındaki blokta üçüncü okuma, rakamlı sütun adı, B28 ---
+
+
+def _text_read(
+    tmp_path: Path, paddle: str, qwen: str, gemma: str | None, label: str = "text"
+) -> Any:
+    calls: list[str] = []
+
+    def third(_: Image.Image) -> str:
+        calls.append("gemma")
+        if gemma is None:
+            raise page_reader.CloudUnavailable("yok")
+        return gemma
+
+    cloud = page_reader.CloudReaders(lambda _: qwen, _unavailable, _unavailable, third)
+    return _read(tmp_path, _paddle(paddle, label), lambda _: "", cloud), calls
+
+
+_NOTE = "Above 35 Placement standard applicable for BU Sportwear until FW26"
+_NOTE_QWEN = "Above 3S Placement standard applicable for BU Sportwear until FW26"
+
+
+@pytest.mark.parametrize(
+    ("gemma", "text", "uncertain"),
+    [
+        (_NOTE_QWEN, _NOTE_QWEN, ()),  # iki bulut okuması uyuştu
+        (_NOTE_QWEN + "  ", _NOTE_QWEN, ()),  # yalnız boşluk
+        (_NOTE, _NOTE, ("35",)),  # Gemma okuyucuyla aynı: değişmez
+        ("Above 38 Placement standard applicable for BU Sportwear until FW26", _NOTE, ("35",)),
+        (None, _NOTE, ("35",)),  # üçüncü okuma alınamadı
+    ],
+    ids=["uyustu", "bosluk", "okuyucuyla-ayni", "farkli", "alinamadi"],
+)
+def test_a_disputed_text_block_takes_the_second_reading_only_when_the_third_agrees(
+    tmp_path: Path, gemma: str | None, text: str, uncertain: tuple[str, ...]
+) -> None:
+    elements, calls = _text_read(tmp_path, _NOTE, _NOTE_QWEN, gemma)
+
+    assert calls == ["gemma"]
+    assert [(e.text, e.ocr_uncertain) for e in elements] == [(text, uncertain)]
+
+
+def test_a_truncated_line_is_written_as_both_cloud_readings_read_it(tmp_path: Path) -> None:
+    # Föy B s.3: okuyucu sayfa üstündeki satırı "SS²⁶" diye kırpık okudu; sayfada böyle metin yok.
+    line = "SS28-6026411-US-TORCH GARDEN LIMITED – 603186 – JADE TEXTILE CAIRO – Egypt"
+
+    elements, _ = _text_read(tmp_path, "SS²⁶", line, line, label="figure_title")
+
+    assert [(e.text, e.ocr_uncertain) for e in elements] == [(page_reader.canonical(line), ())]
+
+
+def test_a_different_text_does_not_replace_the_block_even_when_the_cloud_agrees(
+    tmp_path: Path,
+) -> None:
+    # Okuyucunun uyuşan sözcükleri ikinci okumada yoksa bulut başka bir yeri okumuştur.
+    elements, calls = _text_read(
+        tmp_path, "Basınç 135 bar, kod ZP-4471", "Sıcaklık 136 derece", "Sıcaklık 136 derece"
+    )
+
+    assert calls == []
+    assert [e.text for e in elements] == ["Basınç 135 bar, kod ZP-4471"]
+    assert elements[0].ocr_uncertain
+
+
+def test_agreeing_readings_do_not_call_the_third_reading(tmp_path: Path) -> None:
+    elements, calls = _text_read(tmp_path, _NOTE_QWEN, _NOTE_QWEN, _NOTE)
+
+    assert calls == []
+    assert [(e.text, e.ocr_uncertain) for e in elements] == [(_NOTE_QWEN, ())]
+
+
+def test_a_material_table_with_a_numbered_colour_column_keeps_its_header() -> None:
+    # Föy B s.13: renk sütununun adı "001: Black // White"; altında "As Artwork", "Clear 960".
+    table = (
+        "<table><tr><td>Material Details</td><td>Composition Location</td><td>Qty</td>"
+        "<td>Usage</td><td>Only for Product Alternatives</td><td>001: Black // White</td></tr>"
+        '<tr><td colspan="6">Hangtag/Packaging (5)</td></tr>'
+        "<tr><td>HT-0152518/Apparel Hangtag Flat/CONTRACTOR//Approved/ea</td><td></td>"
+        "<td>1.0000</td><td>MAIN HANGTAG, TOP 3</td><td></td><td>As Artwork</td></tr>"
+        "<tr><td>HT-TR5731/5 inch barb/CONTRACTOR/TR5731/Approved/ea)</td><td></td>"
+        "<td>1.0000</td><td>HANGTAG ATTACHMENT</td><td></td><td>Clear 960</td></tr>"
+        "<tr><td>St-908271/Transit bag UPC sticker//Approved/ea)</td><td></td>"
+        "<td>1.0000</td><td>SEE STANDARDS FOR PLACEMENT</td><td></td><td>As Artwork</td></tr>"
+        "</table>"
+    )
+
+    texts = _table_texts(table)
+
+    hangtag = next(text for text in texts if "HT-0152518" in text)
+    assert hangtag.startswith("Material Details: HT-0152518/")
+    assert "Qty: 1.0000" in hangtag
+    assert "001: Black // White: As Artwork" in hangtag
+
+
+def test_two_numbered_column_names_still_mean_the_first_row_is_data() -> None:
+    form = (
+        "<table><tr><td>Style #</td><td>6013448</td><td>Season</td><td>FW27</td>"
+        "<td>Qty</td><td>Size</td></tr>"
+        "<tr><td>Style Name</td><td>Hoodie</td><td>Gender</td><td>Mens</td>"
+        "<td>2</td><td>XS 4</td></tr>"
+        "<tr><td>Division</td><td>Apparel</td><td>Fit</td><td>Loose</td>"
+        "<td>3</td><td>SM 6</td></tr>"
+        "</table>"
+    )
+
+    assert _table_texts(form)[0] == "Style # | 6013448 | Season | FW27 | Qty | Size"
+
+
+def test_a_figure_reading_that_is_not_json_is_counted_for_the_report(tmp_path: Path) -> None:
+    from visual_agent.ingest.elements import CLOUD_OUTAGE, CloudOutage
+
+    outage = CloudOutage()
+    token = CLOUD_OUTAGE.set(outage)
+    try:
+        broken = _read_figure(tmp_path, lambda _: "okunamadı", _unavailable)
+        empty = _read_figure(tmp_path, lambda _: _json(), _unavailable)
+    finally:
+        CLOUD_OUTAGE.reset(token)
+
+    assert (broken, empty) == ([], [])
+    assert outage.unread_figures == 1
+    assert outage.unread_warning() == (
+        "1 şekil bloğunun okuması bozuk geldi; içeriği parçalara girmedi."
+    )
+    assert outage.warning() is None
