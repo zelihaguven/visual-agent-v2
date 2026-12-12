@@ -1,12 +1,234 @@
-# Aktif görev: <ad>
+# Aktif görev: parçaya bağlam başlığı (üç belge, pilot)
 
-**Durum: plan**
+**Durum: sürüyor** (2026-12-12 ürün sahibi onayı, dört şartla; yalnız aşama 1). Aşama 1 bitti, sonuç aşağıda; aşama 2 kararı ürün sahibinde.
+
+## Sonuç: aşama 1 (2026-12-12)
+
+Ham kayıtlar repo dışında: `~/Downloads/va-denetim/v3/baglam-20261212/` (`sonuc.md`, deneme ve tam yazım JSON'ları, ölçüm).
+
+**Deneme, 6 sayfa** (58 parça, elle sayıldı, Bold kapsamları sayfa görüntüsüyle):
+- **İlk istem.** Opus-metin 29 başlık yazdı; 1'i yanlış bağ: Bold s.6 `:12`, eski tablonun "BOLD PRO 16 8 64mm WOMEN | KIDS JUNIOR" satırına "Kapsam: SS27 ONWARD". 18B'nin parçası `:41` üç kipte de uzunluktan atıldı.
+- **İstem düzeltmesi** (genel; yeni kural değil): etiket en kısa birebir ifade olur, parçada yazan sütun adı tekrarlanmaz, iki tablo ya da kapsam karışan parçada tablo ve kapsam boş kalır.
+- **Düzeltilmiş istem:** Opus-metin 42, Opus-görüntü 11, Sol-görüntü 43 başlık yazdı; yanlış bağ 0/96.
+  - Opus-görüntü föyde metinde olmayan "POMs" etiketini yazdı; 29 başlık atıldı.
+  - İstem bu altı sayfada ayarlandı; 0 iyimser.
+- **Seçim:** Opus 5.5, metin kipi.
+  - Görüntü bağı iyileştirmedi.
+  - Akıl yürütme düşük düzeyde açık: bu model akıl yürütmenin kapatılmasına izin vermiyor.
+
+**Tam yazım** (59 sayfa, 392 parça, 0,87 $):
+- 203 başlık yazıldı; 189 parçayı model boş bıraktı; denetimde atılan 0.
+- Sütun adı taşımayan 77 satırın 18'i başlık aldı.
+- **Birebir denetiminden geçip yanlış bağ kuran 3 başlık**, hepsi Bold'da:
+  - s.13 `:34` (Suggestion#4, 82mm) ve `:35` (Suggestion#5, 102mm): "Kapsam: Applicable until, FW26". Şekilde etiket yalnız Suggestion#3'e (64mm) bağlı.
+  - s.12 `:29`, bütün "2 NEEDLE DISTANCE" satırı: "Kapsam: Applicable until". Etiket yalnız 64mm sütununa bağlı.
+- Föy başlıkları ürün ve föy kodu, birim ("Units: Fractions of inches") ve "Grade Rule Display: Increment"; sezon ya da sürüm bağı yok. Hücre hücre görüntüyle denetlenmedi.
+
+**Ölçüm, 56 koşu.** Önce: bugünkü main turu.
+
+| | main | aşama 1 |
+|---|---|---|
+| cevaba ulaşan | 30 | 34 |
+| uydurma / uyarısız yanlış | 0 / 0 | 0 / 0 |
+| uyarılı yanlış | 2 | 0 |
+| bulunamadı / gizli | 10 / 12 | 6 / 12 |
+| toplam süre p50 / p95 (sn) | 2,97 / 4,15 | 3,21 / 4,35 |
+| ilk doğrulanmış p50 / p95 (sn) | 3,64 / 4,13 | 3,67 / 4,16 |
+| arama p50 (sn) | 0,231 | 0,214 |
+
+Ayrıntı:
+- **18:** dört koşunun dördü düzeldi; s.15'teki değer uyarıyla gösteriliyor. Main'de 2 koşu "bulunamadı", 2 koşu s.16'nın yanlış değerini uyarıyla veriyordu.
+- **14 (hedef dışı):** iki koşu gizliden kısmiye geçti; yalnız boşluk 7 uyarıyla gösteriliyor.
+- **Föy A:** 12/16 → 12/16, değişim yok.
+- **Föy B:** 4/8 → 4/8.
+  - 24B2: gizli → doğru.
+  - 25A1: doğru → gizli ("alıntı birebir değil").
+  - 25B1 ve 25B2: bulunamadı → gizli ("hücre bağı").
+- **Y soruları:** değişim yok.
+- **Süre:** toplam p50 %8, p95 %5 arttı; arama süresi artmadı.
+
+**İnceleme sonrası düzeltmeler** (code-reviewer, tek tur):
+- Etiket sözcük sınırında ve tek parçanın içinde aranır: "FW2" ya da iki parçayı aşan ifade geçmez. Kayıtlı ham çıktı yeni denetimden geçirildi: 203 başlığın hepsi aynı kaldı; ölçülen indeks değişmedi.
+- `--pages` ile yazma reddedilir; yoksa seçilmeyen sayfaların başlıkları silinirdi.
+- `--clear` ve `--apply` eklendi; ikisi de model çağırmaz. `--apply` Bold'da denendi: aynı 48 başlık, nokta sayısı değişmedi.
+- Yazım sırası önce Qdrant `upsert`, sonra SQLite; silme yok, çünkü parça kimlikleri değişmiyor. Yarıda kalan yazım aynı komutla tamamlanır.
+- Sayfa çağrısı hata verirse yalnız o sayfa başlıksız kalır.
+- Sayfa metnindeki `</chunk`, `</page` nötrleştirilir.
+- Başlık yazımı belgenin `updated_at`'ini ilerletir; katalogdan kurulan dizinler yenilenir.
+- Testler eklendi:
+  - başlıktan yapılan alıntı birebir sayılmaz;
+  - `extra` ile ZDR ezilemez.
+- Yapılmayanlar:
+  - başlığın `Tablo:`/`Kapsam:` önekleri BM25'e giriyor (ölçümde ayrıca bakılmadı);
+  - `LazyIndexer` ile kopya yazma yolu (refactor ekip onayı ister).
+
+**Onay şartları (ürün sahibi, 2026-12-12):**
+1. 14 kapsam dışı: "Space" etiketi çıkarılmış metinde yok, yalnız şekilde. Bu bir okuma sorunu; Mac paketindeki şekil etiketleri işine bırakıldı. Ölçümde raporlanır, hedef sayılmaz.
+2. Risk maddesi eklendi (aşağıda, "Bilinen risk").
+3. **Yalnız aşama 1 onaylı:** başlık yalnız aramaya gider; modele ve hakeme gitmez. 0066 alanı açılmaz. Aşama 2'nin kararı sonuçlara göre verilir.
+   - Onaylananlar: `anthropic/claude-opus-5.5` (`openai/gpt-6.1-sol` ile 6 sayfalık deneme), yeni dosya `ingest/context_header.py`, `Chunk`'a yeni alan.
+4. Aşama 1'in değeri föylerde, sütun adı taşımayan 77 tablo satırında. Föy soruları ölçümde ayrı raporlanır.
+   - Ek: 6 sayfalık denemede başlıkların kaçının değeri doğru kapsama bağladığı ve birebir denetiminden geçip yanlış bağ kuran başlık elle sayılır, örnekle yazılır. Bu sayı aşama 2 kararının temeli.
+   - TTS bulgusu düzeltilmez; rapor olarak kalır, ekip kararı.
 
 Durum değerleri: plan | onaylandı | sürüyor | bitti. Görev bitince sonucu [00_durum.md](00_durum.md)'ye tek satır geçer ve bu dosya bu şablona döner.
 
 ## Görev
+
+Belge işlenirken bir LLM her parçaya kısa bir bağlam başlığı yazar: bu değer hangi tablonun, hangi sütunun, hangi sürüm ya da sezon kapsamının. Kapsam üç belge:
+- Bold 3 Stripes;
+- föy 6026417 (Föy A);
+- föy 6026411 (Föy B).
+
+Tam yeniden işleme yok.
+
+**Uydurmayı indekse yazdırmamak için üç kural** (ürün sahibi):
+1. LLM parçanın metnine dokunmaz; yalnız başlık ekler.
+2. Başlıktaki her etiket aynı sayfanın metninde birebir geçer. Kod denetler; geçmeyen başlık bütünüyle atılır.
+3. Doğrulayıcı cevabı yalnız özgün metne karşı denetler; başlık kanıt sayılmaz.
+
+**Kapanmış kararla ilişkisi: [0066](kararlar/parcalama-ve-donusturme.md#karar-0066).** 0066 satıra sütun adını *metnin içine* yazma yolunu reddetti. Gerekçesi: doğrulayıcı hücre bağını metinden okur, yanlış ad doğrulanmış görünür. Bu iş farklı:
+- başlık metne girmez, ayrı bir alandadır;
+- doğrulayıcı o alanı görmez (kural 3);
+- okuyucunun başlık yoluna ([0042](kararlar/surec-ve-turlar.md#karar-0042)) dokunulmaz.
+
+0066'nın riski yalnız hakem tarafında kalır (aşağıda, aşama 2). Kapanmış alanı açmak ürün sahibinin kararı; bu plan o onayı istiyor.
+
+**Önceden bilinen sınırlar.**
+- **Bilinen risk: birebir denetimi bağı doğrulamaz.** Denetim, etiketin sayfada geçtiğini doğrular; o değere ait olduğunu doğrulamaz.
+  - Örnek: Bold s.6'da hem "SS25 UNTIL FW26" hem "FROM SS27 ONWARD" geçiyor. Yanlış kapsamı doğru değere bağlayan başlık denetimden geçer.
+  - Aşama 1'de bu yalnız sıralamayı etkiler. Aşama 2'de model ve hakem başlığı görürse kendinden emin yanlış cevap üretebilir.
+  - Adım 1'deki elle sayım bu riskin ölçüsüdür.
+- **14 büyük olasılıkla düzelmez (kapsam dışı, şart 1).** Bold s.6'nın çıkarılmış metninde "Space" sözcüğü hiç yok; etiket yalnız şeklin içinde. Kural 2 bu etiketi atar. Ayrıca s.6'daki parçalardan biri (`:12`) hem "SS25 UNTIL FW26" tablosunu hem "FROM SS27 ONWARD" bölümünü taşıyor; parça başına tek başlık iki kapsamı ayıramaz.
+- **18B için gereken bilgi sayfada var.** s.15'te `:41` (2 şerit + 1 boşluk) ile `:42` ("Above 35 Placement standard applicable for BU Sportwear until FW26") ayrı parçalar. `:41`'in başlığına "BU Sportwear until FW26" yazılabilir; etiket s.15 metninde birebir geçiyor. Ama 18B'deki veto hakemden geliyor: düzelmesi için başlığın hakeme de gitmesi gerekir (aşama 2).
+
+## Model (OpenRouter API'sinden, 2026-12-12)
+
+- `/api/v1/endpoints/zdr`: 1.061 uç. `models?zdr=true`: 316 model. Anahtarımızla erişilen (`models/user`): 429 model.
+- Bizim kod ZDR'yi `safety_retention: false` olarak sayıyor (`generation/openrouter.py` `parse_zdr_index`). Bu kuralla görüntü alabilen ve erişilen model: 137.
+
+**Bugün kullanılanlar** (Kasım sonu çıkarmasından sonra):
+
+| model | sıkı ZDR (`safety_retention: false`) | not |
+|---|---|---|
+| cevap ve yardımcı: `google/gemma-4-26b-a4b-it` | makora ve deepinfra **listede**; ayrıca bedrock, cloudflare, coreweave, io-net, nextbit, parasail, primeintellect | google-vertex yalnız saklamalı |
+| okuyucu: `qwen/qwen3-vl-30b-a3b-instruct` | deepinfra listede | |
+| hakem: `openai/gpt-6.1-terra` | azure listede | openai saklamalı |
+| ses girişi (STT): `elevenlabs/scribe-v2` | elevenlabs listede | |
+| **ses çıkışı (TTS): `google/gemini-3.8-flash-lite-tts`** | **sıkı ZDR ucu yok** | tek uç google-vertex, `safety_retention: true` |
+
+TTS bulgusu bu görevin dışında. Ayrı raporlandı.
+
+**Seçim: `anthropic/claude-opus-5.5`** (Amazon Bedrock ve Google Vertex). Gerekçe:
+- İki bağımsız sağlayıcıda sıkı ZDR var; sağlayıcılardan biri düşerse öbürü kalır.
+- Görüntü girdisi ve JSON çıktısı destekleniyor.
+- p50 gecikme 2,9–3,0 sn. Fiyat 4 $ / 20 $ (milyon token, girdi / çıktı).
+- Hakemden (GPT ailesi) farklı bir aile. Başlık aşama 2'de hakeme de gideceği için yazan ile denetleyen aynı hatayı birlikte yapmamalı.
+
+Karşılaştırma adayı: `openai/gpt-6.1-sol` (yalnız Azure sıkı ZDR, 2 $ / 10 $). Üç model de (Opus 5.5, Sonnet 5.5, GPT-6.1 Sol) anahtarımızla, ZDR kısıtıyla veri göndermeden denendi; cevap verdi (toplam 0,0003 $). Seçim adım 1'deki denemenin sonucuna bağlı; deneme Opus'u tutmazsa Sol'a geçilir.
+
+## Metin mi, görüntü mü
+
+Taranmış belgelerde boş hücreli satırın sütun bağı çıkarılan metinde zaten yok. Üç belgenin 392 parçasının hepsi OCR'dan (`from_ocr`); sütun adı taşımayan tablo satırı 77 (Bold 3, A 33, B 41).
+
+- **Karar adım 1'deki denemeyle verilir.**
+- **Görüntü kipi:** model sayfa görüntüsünü *ve* sayfanın çıkarılmış metnini birlikte görür; etiketleri metinden kopyalar. Etiket kuralı (kural 2) iki kipte aynıdır. Görüntü yalnız bağı kurmaya yarar. "3S" görüntüde doğru okunsa bile metinde "35" yazıyorsa etiket "35" olur.
+- **Görüntü yalnız tablo ya da şekil sayfasına gider.** Ölçüt: sayfada tablo satırı parçası var, ya da okuma önbelleğindeki düzen çıktısında şekil bloğu var (yeniden okuma yok). Şekil bilgisi önbellekten çıkarılamazsa ölçüt yalnız tablo satırı olur; bu durumda Bold s.15 gibi şekil sayfaları metin kipinde kalır ve bu raporlanır.
+
+## Başlık biçimi
+
+- Model, sayfadaki her parça için JSON döndürür: `{"parca": "<chunk_id>", "tablo": "…", "sutunlar": ["…"], "kapsam": ["…"]}`. Alanlar boş kalabilir. Model parçanın metnini geri yazmaz.
+- **Denetim (kod):** her etiket aynı sayfanın parça metinlerinin birleşiminde birebir aranır. Boşluklar tekleştirilir; büyük-küçük harf korunur. Tek etiket bile bulunmazsa o parçanın başlığı bütünüyle atılır. Başlık en fazla 200 karakter.
+- **Saklanan biçim:** `Tablo: … · Sütunlar: … · Kapsam: …`, `Chunk`'ta yeni alan `context_header` (varsayılan boş). Eski kayıtlar değişmeden okunur. Parça metni ve kimliği değişmez; testle korunur.
+- **Örnek** (18B, `:41`): `Tablo: Stripe placement on pattern · Kapsam: BU Sportwear until FW26`.
+
+## Başlık nereye gider, doğrulama kodu nereye girer
+
+**Aşama 1: yalnız arama.**
+- `Chunk.embed_text` başlığı içerir; yoğun vektör ve BM25 ikisi de bu metinden.
+- Başlıktaki kodlar kod dizininin belge kaydına girer (`IdentifierIndex` `embed_text`'i okur). Parçayı kaynakların başına ekleyen kod eşleşmesi yalnız parçanın metnine bakar: "FW26" `:41`'i bu yolla öne almaz (inceleme bulgusu). Aşama 1'in etkisi yoğun vektör ve BM25 üzerinden.
+- Modele ve hakeme bir şey gitmez.
+
+**Aşama 2: aşama 1 + cevap modeli ve hakem.**
+- Kaynak satırına yeni bir öznitelik eklenir: modele `bağlam="…"` (`generation/sources.py`), hakeme `| Bağlam: …` (`helpers.judge_message`, "Bölüm:"ün yanında).
+- İstem metinleri değişmez.
+- **Kural 1 riski (0066'nın hakem tarafı):** yanlış bağ kuran bir başlık hakemin yanlış cümleyi geçirmesine yol açabilir; değer özgün metinde olduğu için cümle doğrulanmış görünür. Aşama 2 bu yüzden ayrı ölçülür ve ayrı onaylanır.
+
+**Doğrulayıcıya dokunulmaz.** `PromptSource.text` ve `PromptSource.context` başlık taşımaz. `context` bugün cümledeki teknik adlara izin veriyor; başlık oraya girerse kanıt sayılmış olur, bu yüzden girmez.
+
+Koruma testleri:
+- yalnız başlıkta geçen değer, kod ya da ad cümlede geçerse cümle gizlenir;
+- alıntı başlıktan yapılırsa "birebir değil" olur.
+
+**Kod yeri** (yeni dosya için onay gerekir):
+- **Yeni dosya** `src/visual_agent/ingest/context_header.py`: istem, sayfa gruplama, etiket denetimi, `python -m` ile belge kimliği alan giriş. Sayfa görüntüsü mevcut pypdfium2 ile, çağrı mevcut `JsonModel` ile; yeni bağımlılık yok.
+- Var olan parçalar okunur, başlık eklenir, belge yeniden vektörlenir (`LazyIndexer.index`) ve parçalar yazılır. Okuma tekrarlanmaz (yeniden okuma yok).
+- `DocumentProcessor`'a, yani yeni yüklenen belgelere bağlanması bu pilotta yok; ayrı karar.
+
+## Maliyet tahmini
+
+59 sayfa, ≈64 bin karakter.
+
+| kalem | hesap | tahmin |
+|---|---|---|
+| sayfa başına | girdi ≈ 1,0k istem + 0,4k sayfa metni + 1,6k görüntü; çıktı ≈ 0,4k | ≈ 0,02 $ |
+| üç belge | 59 sayfa | ≈ 1,2 $ |
+| deneme (adım 1) | 6 sayfa × 3 deneme | ≈ 0,3 $ |
+| ölçüm | aşama başına 56 koşu, ≈ 0,1 $ | ≈ 0,2 $ |
+| **toplam** | | **≈ 2 $** |
+
+Başlıklar bir kez yazılır; JSON çıktısı repo dışında saklanır. `--apply DIR` bu çıktıyı bugünkü denetimden geçirip model çağırmadan yazar. Cevap anı maliyeti aşama 2'de kaynak başına ≈ 30 token artar.
+
+## Geri alma
+
+1. **Başlamadan önce:** uygulama durdurulur; `data/visual_agent.db` ve `data/qdrant/` `data-yedek-baglam-20261212/` klasörüne kopyalanır (≈135 MB; `.gitignore`'da `data-yedek-*/`).
+2. **Bozulursa (tam dönüş):** uygulama durdurulur, iki yol yedekten geri kopyalanır.
+3. **Yedeksiz dönüş:** başlık ayrı bir alan olduğu için üç belgede `context_header` boşaltılır ve belge yeniden vektörlenir (`python -m visual_agent.ingest.context_header --clear DOC_ID …`, uygulama kapalıyken). Model çağrısı yoktur; 392 parça yerelde ≈ 1 dk.
+4. **Kod:** commit geri alınır. Alanın varsayılanı boş olduğundan başlıklı kayıtlar eski kodla da okunur.
+5. **Windows veri paketi değişmez;** iş yalnız Mac'te. Pakete girmesi ayrı karar.
+
 ## Bitti ölçütü
+
+- Üç belge başlıklandı. Rapor: kaç başlık yazıldı, kaçı denetimde atıldı (gerekçesiyle), kaç parça başlıksız kaldı.
+- Dondurulmuş setin bu üç belgeye ait soruları (14–25, Y1, Y2, Y4, Y5; 56 koşu) aşama 1 ve aşama 2 sonrası ölçüldü. Önce: bugünkü main turu (`olcum-20261212-10a-6f/main.jsonl`, aynı Mac). 14 ve 18B ayrıca yazılır.
+- Her aşamada:
+  - uydurma 0, uyarısız yanlış 0;
+  - bu soruların cevaba ulaşanı main'den geri gitmez;
+  - cevap süresi (toplam ve ilk doğrulanmış) p50 ve p95 main'den belirgin değişmez (fark ±%10 içinde).
+
 ## Girdiler
+
+- `src/visual_agent/domain/document.py` (`Chunk`, `embed_text`)
+- `generation/sources.py`, `generation/helpers.py` (`judge_message`, `JsonModel.read_image`)
+- `apps/worker/indexing.py`, `catalog/repository.py` (parça yazma)
+- Ölçüm araçları: `~/Downloads/va-denetim/v3/olcum-20261212-10a-6f/`
+
 ## Okunmayacaklar
+
+Doğrulama, niteleyici ve hakem karar dosyaları (doğrulayıcıya dokunulmuyor); okuma ve OCR kararlarının bütünü; `_archive/`.
+
 ## Adımlar
+
+1. **Deneme.**
+   - Sayfalar: Bold s.6, s.15, s.16; A s.3, s.11; B s.15.
+   - Üç kip: Opus metin, Opus görüntü + metin, Sol görüntü + metin.
+   - Başlıklar elle okunur: doğru, yanlış bağ, denetimde atılan.
+   - Kural: yanlış bağı 0 olan kipler arasında en çok doğru başlık yazan seçilir. Yanlış bağ her kipte varsa dur ve rapor ver.
+2. Yedek alınır (geri alma 1).
+3. Kod: alan, istem, denetim, giriş; koruma testleri önce kırmızı.
+4. Üç belgede başlık yazılır ve rapor çıkarılır. Atılan başlıklar ayrıca listelenir.
+5. **Aşama 1 ölçümü** (56 koşu). Önce/sonra; 14 ve 18B.
+6. **Aşama 2:** kod ve ölçüm (56 koşu). Önce/sonra; aşama 1 ile ayrı ayrı.
+7. code-reviewer, tek düzeltme turu. PR açılır, birleştirme ürün sahibinde. Karar kaydı ve 00 satırı ürün sahibinin onayıyla.
+
 ## Kontrol
+
+- Bir aşamada uydurma ya da uyarısız yanlış çıkarsa o aşama geri alınır (geri alma 3) ve rapor verilir.
+- Aşama 1 tutup aşama 2 tutmazsa yalnız aşama 1 önerilir.
+- **Onay gereken kararlar:**
+  - yeni model (Opus 5.5);
+  - yeni dosya (`ingest/context_header.py`);
+  - `Chunk`'a yeni alan;
+  - aşama 2'de başlığın hakeme gitmesi;
+  - 0066 alanının açılması;
+  - üç belgenin parçalarına yazılması (okuma yok, ama veri değişiyor).
