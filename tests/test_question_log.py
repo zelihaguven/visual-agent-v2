@@ -213,6 +213,17 @@ def test_question_that_needed_no_completion_has_no_resolved_question() -> None:
     assert record.cited_doc_ids == ()
 
 
+def test_problems_of_an_answer_turned_into_not_found_are_recorded() -> None:
+    """Bütün cümleleri yokluk iddiası sayılan cevap "bulunamadı" olur; neden kayıtta kalır."""
+    result = NotFound(problems=("cümle belgede olmayan bir bilgiyi iddia ediyor",))
+    outcome = AskOutcome(result=result, timings={}, question="Soru?")
+
+    record = record_for("Soru?", "text", "not_found", outcome, 0.5, None)
+
+    assert record.problem_details == ("cümle belgede olmayan bir bilgiyi iddia ediyor",)
+    assert record.problems == ("cümle belgede olmayan bir bilgiyi iddia ediyor",)
+
+
 def test_failed_question_is_recorded_as_an_error() -> None:
     record = record_for("Soru?", "text", "error", None, 3.0, None)
 
