@@ -133,8 +133,7 @@ yine okuyucudan geçen sayfalar (başlık yolları; K4); 33→34 metinli olmayan
 XObject içindeki görselin kutusu sayfaya taşındı: metinli sayfadaki gömülü görselin
 kırpıntısı, görsel kaplama oranıyla belirlenen tür ve metin katmanı sayımı (kutu içi
 sayılmaz; zayıf sayfa) değişebilir; 35→36 okuyucudan geçen sayfalar (taranmış ve zayıf sayfa,
-metinli sayfadaki gömülü görsel; tablo dışındaki blokta üçüncü okuma, rakamlı tek sütun adlı
-tablonun başlığı).
+metinli sayfadaki gömülü görsel; sözcüklü rakamlı tek sütun adı olan tablonun başlığı).
 
 Numaralar PDF ve Office sürümleridir. Görselin sürümleri başka numaradan gider; tablo ona
 uygulanmaz: sürümü eski görsel her zaman yeniden işlenir (bütünüyle okuyucudan geçer;

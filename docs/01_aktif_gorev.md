@@ -9,20 +9,20 @@
 
 ## Mac paketi: okuyucu değişiklikleri (2026-12-12, dal `mac-paketi`)
 
-**Durum: kod yazıldı ve test edildi; uygulanıp ölçülecek.** Tek paket, tek yeniden işleme. Kural sürümü PDF/Office 35→36, görsel 24→25. Etkilenen yalnız okuyucudan geçen belgeler: bu Mac'te 33 belge (28 PDF, 4 Office, 1 görsel). Markdown, Excel ve SQL değişmez. Önce tam yedek; ölçüt tutmazsa yedekten dönülür, ikinci yeniden işleme yok.
+**Durum: kod yazıldı, test edildi ve incelendi; uygulanıp ölçülecek.** Tek paket, tek yeniden işleme. Kural sürümü PDF/Office 35→36, görsel 24→25. Etkilenen yalnız okuyucudan geçen belgeler: bu Mac'te 33 belge (28 PDF, 4 Office, 1 görsel). Markdown, Excel ve SQL değişmez. Önce tam yedek; ölçüt tutmazsa yedekten dönülür, ikinci yeniden işleme yok.
 
-**Okuyucuda değişen üç şey:**
+**Okuyucuda değişen iki şey:**
 
 | # | Değişiklik | Hedeflenen bilinen kayıp | Kural 1 |
 |---|---|---|---|
-| 1 | Tablo dışındaki blokta okuyucu ile Qwen uyuşmazsa Gemma üçüncü kez okur (`_third_text`). Gemma'nın sözcükleri Qwen'inkilerle birebir aynıysa blok Qwen'in metniyle yazılır. Okuyucunun uyuşmayan değerleri dışındaki her sözcüğü Qwen'de de geçmelidir. | **18B "Above 35"** (Bold s.15 alt notu; Paddle "35", Qwen "3S"). **Föy B s.3 "SS²⁶"** (sayfa üstündeki "SS28-6026411-US-TORCH GARDEN…" satırı kırpık okunmuş; sayfada böyle metin yok). Aynı kırpık okuma föylerin sayfa üstlerinde de var ("SS²⁰" başlığı s.1'in bütün parçalarına belirsiz işaret taşıyor). | Değişmez. Değer iki bulut okuması uyuşunca gösterilir; şekil bloklarında (Qwen + Gemma) ve kesirde (üçüncü okuma) bugün geçerli ilke. Uyuşmazsa değer bugünkü gibi belirsiz kalır. |
-| 2 | Tablo başlığı kararında tek karşı kanıtlı sütun (rakamlı sütun adı, altında rakamsız değerler), kanıtlı en az iki sütunu olan tabloyu başlıksız bırakmaz (`_first_row_is_header`). | **Föy tablolarında sütun ilişkisi** (B31'in "başlıksız malzeme tablosu"): Föy B s.13 malzeme tablosunun renk sütunu "001: Black // White" bütün tabloyu başlıksız bırakıyordu; satırlar "HT-0152518/… \| (boş) \| 1.0000 \| MAIN HANGTAG…" diye adsız. Önbellekteki 506 okuyucu tablosunda yalnız 2 tablo değişiyor, ikisi de bu tür malzeme tablosu. | Değişmez. Form tablosu (ilk satır veri) korunur: formda kanıtlı sütun en çok bir; iki rakamlı adlı tablo da başlıksız kalır (testli). |
-| 3 | Okuması JSON gelmeyen şekil bloğu (yeniden istendikten sonra da) belgenin raporuna uyarı yazar (`unread_figures`). Geçerli boş JSON sayılmaz: şekil okumalarının çoğu yazısız görsel (#271 incelemesi). | **B28(a):** Bold s.25 blok 4 sessizce düşüyordu. | Davranış değişmez; yalnız rapor. |
+| 1 | Tablo başlığı kararında rakamlı ama sözcük taşıyan (en az üç harfli sözcük) tek sütun adı, kanıtlı en az iki sütunu olan tabloyu başlıksız bırakmaz (`_first_row_is_header`). | **Föy tablolarında sütun ilişkisi** (B31'in "başlıksız malzeme tablosu"): Föy B s.13 malzeme tablosunun renk sütunu "001: Black // White" bütün tabloyu başlıksız bırakıyordu; satırlar "HT-0152518/… \| (boş) \| 1.0000 \| MAIN HANGTAG…" diye adsız. Önbellekteki 506 okuyucu tablosunda yalnız 2 tablo değişiyor: 6026411 s.13 ve 6026412 s.12, ikisi de malzeme tablosu. | Değişmez. Formun ilk satırındaki değer hücresi ("6013448", "FW27") sözcük taşımaz, karşı kanıt kalır; form başlıklı olmaz (incelemenin örneğiyle testli). |
+| 2 | Okuması JSON gelmeyen şekil bloğu (yeniden istendikten sonra da) belgenin raporuna uyarı yazar (`unread_figures`). Geçerli boş JSON sayılmaz: şekil okumalarının çoğu yazısız görsel (#271 incelemesi). | **B28(a):** Bold s.25 blok 4 sessizce düşüyordu. | Davranış değişmez; yalnız rapor. |
 
 **Pakete girmeyenler ve nedeni:**
 
 | Madde | Neden |
 |---|---|
+| **Föy B s.3 "SS²⁶" ve 18B "Above 35"** (okuyucu yanlış, Qwen doğru okuyor: "SS28-6026411-US-TORCH GARDEN…" satırı, "3S") | Tasarım: tablo dışındaki blokta okuyucu ile Qwen uyuşmazsa Gemma üçüncü kez okur, iki bulut okuması aynıysa blok Qwen'in metniyle yazılır. İnceleme iki açık buldu: Qwen'in fazla ya da eksik değeri ve kırpıntıya taşan komşu satır uyarısız gösterilebiliyordu. Ayrıca kesirdeki üçüncü okuma ürün sahibi kararıyla gelmişti; bu kural uyarısız gösterilen değerin kapsamını bütün metin bloklarına genişletir: Kural 1, **sorulacak**. Dal `mac-ucuncu-okuma` (sıkı korumalı hâli: yalnız birebir sözcük değişimi, kırpık tek satırda yalnız sayfa üstü bandı). |
 | **14, Bold şekil etiketleri ("Space")** | Bold s.6 ve s.25'te "space" sözcüğü sayfada hiç yazılı değil; şerit ile boşluk ayrımı yalnız çizimde. Okuyucu yazılı olmayanı okuyamaz. Okuyucuya çizimi yorumlatmak, kaynakta yazmayan bir bağı metne yazar: Kural 1, **sorulacak**. s.14–18'de "Stripe / Space" etiketleri zaten metinde. |
 | **16 ve B28(b)** (boş okunan fotoğraf paneli) | Qwen boş dönünce Gemma'nın tek okumasını göstermek, tek okumalı değeri gösterir: Kural 1, **sorulacak**. |
 | **25B form satırı** | İki kez denendi ve Kural 1 açığıyla geri alındı (0050, 0064). Kural gereği üçüncü deneme yok: denenen ve düşen. |
