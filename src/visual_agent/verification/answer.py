@@ -58,11 +58,15 @@ Sources = Mapping[int, PromptSource]
 _NAME_JOINERS = re.compile(r"[-_]")
 _CELL_SPLIT = re.compile(r"\s*\|\s*")  # alıntıda ayraç boşluksuz da yazılabilir
 ABSENCE_CLAIM = "cümle belgede olmayan bir bilgiyi iddia ediyor"
-_NEGATED = r"(?:m[ae](?!d[ıi]kç)[mdy]\w*|m[ıiuü]yor\w*)"
+_NEGATED = (
+    r"(?:m[ae](?!d[ıi]kç|d[ıi]ğ[ıi]\s+(?:sürece|takdirde)|d[ıi]ğ[ıi]nde(?!n)|m[ıi]ş(?:se|sa)"
+    r"|d[ıi]y(?:se|sa))[mdy]\w*|m[ıiuü]yor\w*)"
+)
 """Türkçe olumsuzluk eki ve ardından gelen ek: -memiş, -medi, -meyen, -miyor. Olumlu
 "belirtilmiş", "belirtilmekte", ad olan "belirtilmesi", genel yasak bildiren geniş zaman
-("izin verilmez", "yapılamaz") ve koşul ulacı ("aksi belirtilmedikçe": unless) bu kalıba
-girmez."""
+("izin verilmez", "yapılamaz") ve koşul ("aksi belirtilmedikçe", "-mediği sürece",
+"-mediği takdirde", "-mediğinde", "-memişse", "-mediyse": unless) bu kalıba girmez.
+Gerekçe bildiren "-mediğinden" yokluk iddiasıdır."""
 _ABSENCE_RE = re.compile(
     rf"\b(?:belirtil|yer\s+al|bulun|geç|tanımlan|açıklan){_NEGATED}"
     r"|\bbulunam[aı]\w*"

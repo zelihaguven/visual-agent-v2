@@ -679,6 +679,8 @@ def test_sentence_claiming_the_document_lacks_something_is_not_verified() -> Non
         "There is no information about the fit type.",
         "Numune durumu belgede belirtilmedi.",
         "Tolerans belirtilmediği için ölçü verilemez.",
+        "Değer belgede belirtilmediğinden verilemez.",
+        "Tolerans belgede belirtilmemiş.",
     ],
 )
 def test_absence_claims_in_turkish_and_english_are_caught(sentence: str) -> None:
@@ -703,6 +705,13 @@ def test_absence_claims_in_turkish_and_english_are_caught(sentence: str) -> None
         # Koşul ulacı ("unless") olumsuzluk değildir: "Aksi belirtilmedikçe, en fazla 5 birim".
         "Aksi belirtilmedikçe, tek koliden en fazla 5 birim çekilebilir.",
         "Talimatta aksi yer almadıkça hız 3000 sti/min olur.",
+        # Aynı koşulun öbür yazılışları: sürece, takdirde, -diğinde, -mişse, -diyse, "-di ise".
+        "Aksi belirtilmediği sürece, tek koliden en fazla 5 birim çekilebilir.",
+        "Aksi belirtilmediği takdirde koli başına 5 birim çekilir.",
+        "Aksi belirtilmediğinde tolerans ±1/4 olur.",
+        "Aksi belirtilmemişse dikiş payı 1 cm'dir.",
+        "Aksi belirtilmediyse etiket sol yan dikişe takılır.",
+        "Talimatta aksi yer almadığı sürece hız 3000 sti/min olur.",
     ],
 )
 def test_negatives_and_positive_statements_are_not_absence_claims(sentence: str) -> None:
