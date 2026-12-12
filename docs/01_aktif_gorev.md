@@ -26,7 +26,7 @@
 | **14, Bold şekil etiketleri ("Space")** | Bold s.6 ve s.25'te "space" sözcüğü sayfada hiç yazılı değil; şerit ile boşluk ayrımı yalnız çizimde. Okuyucu yazılı olmayanı okuyamaz. Okuyucuya çizimi yorumlatmak, kaynakta yazmayan bir bağı metne yazar: Kural 1, **sorulacak**. s.14–18'de "Stripe / Space" etiketleri zaten metinde. |
 | **16 ve B28(b)** (boş okunan fotoğraf paneli) | Qwen boş dönünce Gemma'nın tek okumasını göstermek, tek okumalı değeri gösterir: Kural 1, **sorulacak**. |
 | **25B form satırı** | İki kez denendi ve Kural 1 açığıyla geri alındı (0050, 0064). Kural gereği üçüncü deneme yok: denenen ve düşen. |
-| **6g / 18B not bağı** (s.15 alt notunun yerleşime bağlanması) | Okuma sorunu değil; not ayrı parçada doğru okunuyor (1 düzelince "3S" ile). Bağı modele göstermek bağlam başlığı aşama 2 ya da 0071'in model girdisi yolu: **sorulacak**. Sayfa numarası yolu (0072) geri alındı. |
+| **6g / 18B not bağı** (s.15 alt notunun yerleşime bağlanması) | Okuma sorunu değil; not ayrı parçada okunuyor ("3S" yerine "35" yazımıyla; yukarıdaki sorulacak madde). Bağı modele göstermek bağlam başlığı aşama 2 ya da 0071'in model girdisi yolu: **sorulacak**. Sayfa numarası yolu (0072) geri alındı. |
 | **B29** (tek ZDR okuyucu sağlayıcısı) | Yeni model: **sorulacak**. |
 | **B31'in kalanı** (sayfa bandının başlık sayılması, çelişen başlığın reddi) | #271 incelemesi: bant ölçütü gerçek tekrar eden başlıkları da yakalıyor. Bu pakette yalnız malzeme tablosu kısmı (2) var. |
 
