@@ -5,7 +5,7 @@
 - **Aşama 2 yapılmayacak** (ürün sahibi, 2026-12-12). Gerekçe: aşama 1 asıl kazancı verdi, 18 dört koşuda düzeldi ve başlık kanıt olmadı. Denetimden geçen 3 yanlış bağ aşama 2'de cevaba dönüşürdü.
 - Yanlış bağları istemle azaltma iki turda denendi ve düştü (aşağıda). Yerel indeks aşama 1 başlıklarında.
 - Görüntüyle ikinci denetim yapılmadı.
-- QM ve RL'ye yayıldı (2026-12-12; düzeltilmiş şartla tekrar ölçüldü, QM 28/28). Başlık beş belgede: Bold, Föy A, Föy B, QM, RL. Ayrıntı aşağıda, "12 Aralık Mac turu".
+- QM ve RL'ye yayıldı (2026-12-12). **Dondurulmuş sette ölçülebilir kazanç yok:** iki tur +3 ve 0, gürültü içinde. Veride kalıyor, maliyeti yok, ama aşama 1'in kazancı Bold'a özgü. Föylere ve sayfasız belgelere yayılım şimdilik yapılmayacak (ürün sahibi, 2026-12-12). Başlık beş belgede: Bold, Föy A, Föy B, QM, RL. Ayrıntı aşağıda, "12 Aralık Mac turu".
 
 ## 12 Aralık Mac turu: sonuçlar (2026-12-12)
 
@@ -14,31 +14,36 @@
 - Cevaba ulaşan ve QM, aynı makinede ölçülen bir önceki main'den geri gitmez. Cevaba ulaşanda ±4 gürültü payı var.
 - **Hakem süre aşımından ya da sağlayıcı hatasından gelen kayıp gerileme sayılmaz.** Böyle bir kayıp varsa ölçüm bir kez tekrarlanır; tekrarda da düşerse gerileme sayılır. Gerekçe: QM de aynı süre aşımına tabi; aynı kodla Windows'ta 28 sonra 27, Mac'te 26 sonra 28 ölçüldü. Kaybın nedeni günlükteki `problems` alanından okunur.
 
-Her ölçüm dondurulmuş tam set (110 koşu). Ölçümler ve sınıflar `~/Downloads/va-denetim/v3/` altında (`baglam-20261212/yayilim/olcum/`, `sorgu-20261212/`, `mac-paketi/`, `yeniden-20261212/`). Sayılar düzeltilmiş sınıfla verildi; sınıf dosyası `yeniden-20261212/siniflar-duzeltilmis.json`, düzeltme aşağıda.
+Her ölçüm dondurulmuş tam set (110 koşu). Ölçümler ve sınıflar `~/Downloads/va-denetim/v3/` altında (`baglam-20261212/yayilim/olcum/`, `sorgu-20261212/`, `mac-paketi/`, `yeniden-20261212/`). **Sınıflama:** bütün sayılar tek bir sınıf dosyasıyla, test setinin dondurulmuş puanlama notlarına göre verildi (`yeniden-20261212/siniflar-taban.json`). PR yorumlarındaki sayılar bunun yerini almadı; geçerli olan bu tablo.
+
+**Taban: bugünkü main** (`4ac9b0c`; QM/RL başlıklı veri; kod 3b ölçümüyle aynı): cevaba ulaşan **84**, QM **28/28**. Ayrıca uydurma 0, uyarısız yanlış 0, uyarılı yanlış 0, bulunamadı 8, gizli 16. Kaynak ölçüm: `yeniden-20261212/b3-2.jsonl`. Sonraki ölçümler buna karşı yapılır.
 
 | İş | Taban → sonuç (cevaba ulaşan; QM) | Uydurma / uyarısız yanlış | Karar |
 |---|---|---|---|
-| 3a "aksi belirtilmediği sürece" ve öbür koşul biçimleri ([#285](https://github.com/zelihaguven/visual-agent-v2/pull/285)) | 78 → 81; 28/28 | 0 / 0 | Birleşti |
-| Mac paketi ([#287](https://github.com/zelihaguven/visual-agent-v2/pull/287)) | 81 → 82; 28/28 | 0 / 0 | Birleşti |
-| Bağlam başlığı QM ve RL'ye, 1. tur (aşama 1 istemi; 3,13 $) | 78 → 81; 28/28 → 27/28 | 0 / 0 | Eski şartla düştü |
-| Bağlam başlığı QM ve RL'ye, tekrar (kayıtlı başlıklar modelsiz geri yazıldı) | 82 → 81; 28/28 | 0 / 0 | **Kaldı** (veri) |
-| 3b B3 değer–etiket yer değiştirmesi, 1. tur | 81 → 83; 28/28 → 27/28 | 0 / 0 | Eski şartla düştü |
-| 3b, tekrar ([#286](https://github.com/zelihaguven/visual-agent-v2/pull/286); #269 kapandı) | 81 → 83; 28/28 | 0 / 0 | **Birleşti** |
+| 3a "aksi belirtilmediği sürece" ve öbür koşul biçimleri ([#285](https://github.com/zelihaguven/visual-agent-v2/pull/285)) | 80 → 82; 28/28 | 0 / 0 | Birleşti |
+| Mac paketi ([#287](https://github.com/zelihaguven/visual-agent-v2/pull/287)) | 82 → 83; 28/28 | 0 / 0 | Birleşti |
+| Bağlam başlığı QM ve RL'ye, 1. tur (aşama 1 istemi; 3,13 $) | 80 → 83; 28/28 → 27/28 | 0 / 0 | Eski şartla düştü |
+| Bağlam başlığı QM ve RL'ye, tekrar (kayıtlı başlıklar modelsiz geri yazıldı) | 83 → 83; 28/28 | 0 / 0 | **Kaldı** (veri) |
+| 3b B3 değer–etiket yer değiştirmesi, 1. tur | 82 → 83; 28/28 → 27/28 | 0 / 0 | Eski şartla düştü |
+| 3b, tekrar ([#286](https://github.com/zelihaguven/visual-agent-v2/pull/286); #269 kapandı) | 83 → 84; 28/28 | 0 / 0 | **Birleşti** |
 
 **QM kayıplarının nedeni (günlükten):**
 - Başlık 1. tur: 4B1, `["hakem: süre aşımı"]`. Aynı birinci kaynak; yalnız 6. sıra değişti.
 - 3b 1. tur: 7B1, günlük 4821, `["hakem: süre aşımı"]`.
 - İki tekrarda QM kaybı yok, hakem süre aşımı 0.
 
-**Başlık tekrarının kayıpları:** 14B1, 20A2, 24A1, 24B1. Dördünün de kapsamında QM ya da RL yok (yalnız föyler ve Bold), yani başlıklar bu koşulara ulaşmıyor. QM 126 ve RL 514 başlık yerelde kaldı; başlık şimdi beş belgede.
+**Başlık tekrarının kayıpları:** 20A2, 24A1, 24B1. Kazançları 10A1, 10B1, 24A2. Üç kaybın da kapsamı tek föy; QM ve RL başlıkları bu koşulara ulaşmıyor. QM 126 ve RL 514 başlık yerelde kaldı; başlık şimdi beş belgede.
 
 **3b tekrarının kayıpları:**
-- 11A2: "kendi alıntısında olmayan sayı" ve "değerin varyantı yok".
+- 11A2: "kendi alıntısında olmayan sayı" ve "değerin varyantı yok". QM'den belge adıyla gelen "numune 32" cümlesi gizlendi; aşağıda, "11A teşhisi".
 - 24B2: "farklı kaynaklardan birleştirilmiş" ve OCR.
 
 Dalın değiştirdiği denetim hiçbirinde yok.
 
-**Sınıf düzeltmesi:** 11A'nın "s.29, numune 32" cevabı RL'den değil QM'den geliyor: QM s.29'daki örnekleme tablosu, başka belge. Soru belge adı vermiyor ve değer QM'de yazılı. Önceki turlarda yanlışlıkla `dogru` sayılmıştı, artık `hedef_disi`. Bütün ölçümler yeniden sayıldı; hiçbir karar değişmedi. 3b'nin iki turdaki 11A "kaybı" bu cevabın gizlenmesiydi.
+**Sınıflama düzeltmeleri (2026-12-12):**
+- **11A, geri alındı.** #289'da 11A'nın QM s.29 cevabı `hedef_disi` sayılmıştı. Bu, test setinin dondurulmuş puanlama notuyla çelişiyordu. Not (ürün sahibi, 2026-12-10): soru 11 belge adı vermiyor; cevap değeri aldığı belgeyi adıyla gösteriyorsa ve değer o belgede doğruysa "doğru" sayılır. Sınıf yeniden `dogru`; #289'daki sayılar geçersiz.
+- **14, iki grup.** "BOLD ESSENTIAL için ölçüler 14 ve 7" (aksi 14B2, mac 14B1) o gün `uyarili_dogru` sayılmıştı. Puanlama notuna göre adı verilmemiş "14 ve 7" `kismen`. Önceki turlar aynı türü zaten `kismen` sayıyordu.
+- Bu iki düzeltmeyle hiçbir karar değişmedi.
 
 **3a ve Mac paketinin kapsamı (ölçülmedi):** 3a'nın yeni koşul biçimleri V3 setinde geçmiyor (yalnız "belirtilmedikçe", #280). Mac paketinin hedef tabloları (6026411 s.13, 6026412 s.12) sette sorulmuyor. İkisi için elimizde yalnız "geri gitmedi" bilgisi var.
 
@@ -50,6 +55,47 @@ Dalın değiştirdiği denetim hiçbirinde yok.
   - Ad → belge kapsamı adımı gerekiyor; sorgu anında yeni tasarım. Föy dosya adlarında ürün adı yok; ad yalnız parça metninde ("Style Name"), etikete bakan kural alana özel olur.
   - Föy araması için soruda adı geçen belgede tekrar eden blokların ayıklanması, 2026-12-04'te reddedilen kararı açar (arama.md; 6026412 fark tablosu riski). Kapanmış karar: önce ekibe sor.
 - **Tablo dışında üçüncü okuma** (Föy B s.3 "SS²⁶", 18B "Above 35"): **yapılmayacak** (ürün sahibi, 2026-12-12). Gerekçe: oturumda bir yeniden işleme yapıldı, Kural 1 kapsamı genişliyor ve kazancı ölçülmedi. Dal `mac-ucuncu-okuma`'da kalır, PR açılmadı. Sıkı korumalar: yalnız birebir sözcük değişimi; kırpık tek satırda yalnız sayfa üstü bandı; Gemma Qwen'le aynı okumalı. İncelemenin bulduğu her açık testli. Kural 1 kapsamını genişlettiği için uygulanması ürün sahibine soruluyor; uygulanırsa kural sürümü 37 ve ikinci yeniden işleme gerekir.
+
+## 11A teşhisi: neden netleştirme sorulmadı (2026-12-12; kod yok)
+
+**Soru 11A:** "501–1.200 adetlik partide işçilik denetimi için kaç numune alınır, kaç hatada ret?" Belge adı yok.
+
+**İki belge farklı şey söylüyor:**
+- **QM s.29** (Under Armour örnekleme tablosu): "Lot Size: 501 -1200 | Sample Size: 32"; ret sayısı AQL seviyesine göre 2, 3 ya da 4 (Normal 1.5, 2.5, 4.0).
+- **RL s.76** (Figure 4.3A): "Lot Size: 501-1,200". İşçilik (Workmanship/Visual AQL 2.5, Tightened Level II) için 80 / 3 / 4; ölçü (Measurement, Tightened Level I) için 32 / 1 / 2.
+
+Değerler farklı ve soru belge adı vermiyor. İstemin 7. maddesine göre beklenen davranış netleştirme ya da iki belgeyi kaynaklarıyla yazmak.
+
+**Ne oldu (bugünkü 5 ölçüm, 10 koşu, günlük 4725–5166):** 10 koşunun 10'unda model `tur: cevap` ve `celiski_var: false` döndü.
+- Birinci cümle: "501-1200 lot büyüklüğü için numune büyüklüğü 32" (QM).
+- İkinci cümle: üç AQL seviyesinin ret sayılarını sıralıyor. Doğrulayıcı bu cümleyi her koşuda gizledi ("hücre bağı: cümlede değerin varyantı yok").
+- Kullanıcı yalnız QM adıyla "numune 32" görüyor. Bu, dondurulmuş puanlamada `dogru`.
+
+**Neden sormadı: iki ayrı neden.**
+1. **Model RL'nin farklı değerini hiç görmedi (arama).**
+   - 10 koşunun hiçbirinde RL s.76 satırı modele giden 8 kaynakta yok. Model yalnız QM'nin 501–1200 satırını gördü; ortada çelişki yoktu.
+   - Çevrimdışı sıralama (günlükteki sorguyla; model çağrısı yok): RL s.76'nın 501-1,200 satırı 14. sırada, RL s.77'nin lüks marka satırı 12. sırada. İlk 8: RL s.98, QM s.20, QM s.29 (2 satır), RL s.74, RL s.81 (2 parça), RL s.64.
+   - Katkıda bulunan ama yetmeyen iki etken:
+     - **Çeviri:** "işçilik" "labor inspection" oldu. "workmanship" ile aynı sıralamada RL satırı 9. sıraya çıkıyor, yine 8'in dışında.
+     - **Sayı yazımı:** "501–1.200" kod sayılmıyor (`identifiers_in` boş), birebir eşleşen parça eklenmiyor. BM25 normalleştirmesi sayı yazımlarını birleştirmiyor: "1.200", "1,200" ve "1200" olduğu gibi kalıyor. Sözcük bölmede nasıl ayrıldıkları denetlenmedi.
+   - 11B'de soru "Workmanship/Visual AQL 2.5 Tightened Level II" sözcüklerini taşıdığı için 8 kaynağın 7'si RL s.76.
+2. **Tek belgedeki seviye farkı netleştirmeye dönmedi (istem).**
+   - QM satırında ret sayısı AQL seviyesine göre değişiyor ve soru seviye söylemiyor. Bu, 7. maddenin "farklı değerler tek bir kaynağın içinde olsa da" durumu.
+   - Ama madde boyutları yalnız "ürün, model, beden veya sürüm" diye sayıyor; model AQL seviyesini sıralanacak bir ayrıntı saydı (10/10).
+   - Kural 1 açısından sonuç güvende: sıralayan cümle gizlendi. Ama soru cevapsız kaldı.
+
+**Öneri (uygulanmadı; her biri ayrı dal ve tam set ölçümü):**
+- **A. İstem, 7. madde** (cevap istemi: önce ekibe sor). Boyut listesi kapalı sayım olmaktan çıkar: "ürün, model, beden, sürüm ya da sorunun belirtmediği başka bir koşul (seviye, sınıf, tip, plan)". Seviye değerleri farklıysa "Hangi AQL seviyesi?" diye sorar.
+  - Hedef: 11A'nın ikinci nedeni.
+  - Risk: netleştirme sayısı artar (0070, seçeneksiz netleştirme). Ölçüt: QM ve cevaba ulaşan geri gitmez; netleştirme sayısı ayrıca raporlanır.
+- **B. Arama: sayı aralığı birebir eşleşmesi.** Sorudaki aralık ("501–1.200") binlik ayırıcıdan bağımsız biçimde ("501-1200") tablo satırı etiketinde aranır. Her belgeden en iyi bir satır kaynaklara eklenir; `_exact_chunks` gibi, ama kod yerine aralık için.
+  - Hedef: birinci neden. Model iki belgenin satırını birlikte görür ve 7. madde devreye girer.
+  - Risk: aralıklar kodlardan daha sık geçer; yanlış satır öne çıkabilir.
+  - Kural 2: en az iki belgede ölçülür (RL ve QM örnekleme tabloları; föylerin beden aralıkları).
+  - Yeniden işleme gerekmez: eşleşme sorgu anında, var olan satır metninde yapılır.
+- **C. Çeviri sözlüğü yok.** "işçilik → workmanship" gibi bir eşleme alana özel olur (kural 2) ve tek başına yetmiyor (9. sıra).
+
+**Puanlama notu:** dondurulmuş puanlama 11 için belge adıyla gösterilen doğru değeri `dogru` sayıyor. A ya da B uygulanırsa 11A netleştirmeye dönebilir ve bugünkü puanlamada `netlestirme` (cevaba ulaşmayan) sayılır. Netleştirmeyi doğru davranış saymak, değerlendirme setinin içeriğini değiştirir: önce ekibe sor.
 
 ## Mac paketi: okuyucu değişiklikleri (2026-12-12, dal `mac-paketi`)
 
