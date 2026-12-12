@@ -1,6 +1,144 @@
 # Aktif görev: parçaya bağlam başlığı (üç belge, pilot)
 
-**Durum: sürüyor** (2026-12-12 ürün sahibi onayı, dört şartla; yalnız aşama 1). Aşama 1 bitti, sonuç aşağıda; aşama 2 kararı ürün sahibinde.
+**Durum: aşama 1'de kalınıyor.**
+- Aşama 1 bitti ve birleşti ([#282](https://github.com/zelihaguven/visual-agent-v2/pull/282)).
+- **Aşama 2 yapılmayacak** (ürün sahibi, 2026-12-12). Gerekçe: aşama 1 asıl kazancı verdi, 18 dört koşuda düzeldi ve başlık kanıt olmadı. Denetimden geçen 3 yanlış bağ aşama 2'de cevaba dönüşürdü.
+- Yanlış bağları istemle azaltma iki turda denendi ve düştü (aşağıda). Yerel indeks aşama 1 başlıklarında.
+- Görüntüyle ikinci denetim yapılmadı.
+- Yayılım kararı ürün sahibinde; hiçbir belgeye yayılmadı.
+
+## Denenen ve düşen: istemle yanlış bağ azaltma (2026-12-12, iki tur)
+
+**Ölçüt** (ürün sahibi; üçü birlikte):
+1. 56 koşuda cevaba ulaşan aşama 1'in 34'ünden geri gitmeyecek.
+2. Üç bilinen yanlış bağ düşecek: Bold s.12 `:29`, s.13 `:34` ve `:35`.
+3. 18'in kapsamı korunacak.
+
+Üçüncü tur yok.
+
+| | aşama 1 (taban) | tur 1: dört kural | tur 2: + belge kodu kuralı |
+|---|---|---|---|
+| başlık (Bold / Föy A / Föy B) | 48 / 57 / 98 | 47 / 50 / 67 | 50 / 34 / 51 |
+| üç bilinen hata | var | düştü | düştü |
+| 18'in kapsamı (`:41`) | var | var | var |
+| cevaba ulaşan (56) | 34 | **29** | **31** |
+| uyarılı yanlış | 0 | 0 | **1** (18A2) |
+| bulunamadı / gizli | 6 / 12 | 10 / 15 | 6 / 16 |
+| toplam süre p50 / p95 | 3,21 / 4,35 sn | 3,23 / 4,72 sn | 3,53 / 5,13 sn |
+| başlık maliyeti | 0,867 $ | 0,871 $ | 0,87 $ |
+
+**Tur 1** (`PROMPT`'a dört kapsam kuralı; [#284](https://github.com/zelihaguven/visual-agent-v2/pull/284), kapatıldı):
+- Kurallar:
+  - kapsam yalnız bir tablonun, bölümün ya da notun bütününe bağlıysa yazılır;
+  - etiket bütün kopyalanır, bölünmez;
+  - tek bir değerin yanındaki damga yalnız ona aittir;
+  - karışık parçadaki kapsam komşuya taşınmaz.
+- Hedef hatayı kapattı. Bekletme sayfalarında (ayarda kullanılmayan sayfalar) elle sayılan yanlış bağ 5'ten 2'ye indi.
+- Ama 23, Föy A, 4/4 doğru → bulunamadı:
+  - s.8'deki BOM satırlarının kapsamı "B&W"den "6026417-SS28-BOM-JADECA"ya döndü ve sorudaki ürün kodu artık bu satırların aranan metninde.
+  - Bu satırlar öne çıkıp cevap parçası `:5`'i (s.1, "Main Material # | KNT-202376") ilk 8 kaynaktan itti.
+
+**Tur 2** (tur 1'e ek kural: "belgenin kendi kodu ya da adı kapsam olarak yazılmaz"; dal `baglam-istem-kod`, birleştirilmedi):
+- 23 geri geldi (4/4 doğru). Ama 18 iki koşuda bozuldu:
+  - **18B1 bulunamadı.** s.15 `:39` ("BU Sportwear until FW26" notu) başlığını kaybetti ve kaynaklardan düştü.
+  - **18A2 uyarılı yanlış.** s.14 `:37` ve `:38` artık s.15 ile aynı tablo adını taşıyor ("3S PLACEMENT FOR TOP | 3S ON SHOULDER & SLEEVE"). Model s.14 ve s.16'nın genel yerleşimini (2 şerit + 2 boşluk) FW26 Sportwear cevabına uyarılı olarak ekledi.
+- Ayrıca:
+  - 19B2 ve 22B1 uyarılı doğru → gizli;
+  - Föy A başlığı 57'den 34'e indi;
+  - Föy A s.8'deki eski "B&W" yanlış bağı geri geldi.
+
+**Ne öğrenildi:**
+- İstem değişikliği her turda başlıkları geniş biçimde yeniden dağıtıyor.
+- Hedeflenen hata kapanıyor, ama ilgisiz sayfalardaki tablo ve kapsam etiketleri de değişiyor. Bu da arama sırasını, en çok 6.–8. sıradaki cevap parçasını, iki yöne itiyor.
+- Tek parça üstünde yapılan istem ayarı ölçümde kazanç olarak kalmıyor.
+
+**Kayıtlar:**
+- Ham çıktı ve ölçüm repo dışında: `baglam-20261212/istem/`, `istem-kod/`.
+- Yeni sınıf imzaları her turun `olcum/siniflar.json` dosyasında.
+
+## Mac paketi notu: okuma hatası (başlık işi değil)
+
+- Föy B (`4d812b9b…`) s.3'te üst satır "SS28-6026411-US-TORCH GARDEN LIMITED…" ayrı bir parçaya (`:25`) "SS²⁶" olarak bozuk düşmüş.
+- Sayfa görüntüsünde böyle bir metin yok. Tur 1'de bu metin iki başlığa "Kapsam: SS²⁶" olarak yazıldı, yani yanlış sezon.
+- Bu bir OCR hatası; Mac paketindeki okuma işine bırakılır.
+
+## Teşhis: denetimden geçen yanlış bağlar (2026-12-12)
+
+**Üç hata neden yazıldı?** Model metin kipinde yalnız çıkarılmış metni görür. İki sayfada da kapsam etiketi şekildeki bir rozet; okumada yerinden koptu.
+- **Bold s.13, `:34` ve `:35`** (Suggestion#4 ve #5):
+  - Rozet "Applicable until FW26" yalnız Suggestion#3'ün (64mm) köşesinde.
+  - Çıkarılmış metinde iki ayrı satır olarak `:33`'ün sonunda, "Suggestion#3"ün hemen ardından geçiyor ("…64mm / 8 / Suggestion#3 / Applicable until / FW26").
+  - `:33` öneri 1, 2 ve 3'ü birlikte taşıyor. İstemdeki "iki tablo ya da kapsam karışan parçada kapsam boş kalır" kuralı yüzünden model `:33`'e kapsam yazmadı.
+  - Etiketi metinde hemen ardından gelen, karışık olmayan `:34` ve `:35`'e taşıdı. Ayrıca etiketi satır sonundan "Applicable until" ve "FW26" diye iki parçaya böldü.
+- **Bold s.12, `:29`** ("2 NEEDLE DISTANCE" satırı):
+  - Rozet yalnız 64mm sütununda.
+  - OCR onu iki kez okudu:
+    - tablo satırında 64mm ile 72mm arasında ayrı bir hücre olarak ("Applicable unit: FW26", "until" yerine "unit");
+    - tablonun altında ayrı bir metin parçası olarak (`:31` "Applicable until / FW26 / mm Remarks…").
+  - Model `:31`'deki ilk satırı alıp bütün satıra yazdı. Etiket yine yarım: "FW26" yok.
+- **Ortak yön:**
+  - Etiket bir cümle değil, tek başına duran bir damga ya da rozet; neye ait olduğunu söyleyen bir özne taşımıyor.
+  - Metinde tek bir değer grubunun yanında geçiyor, ama o grup başka değerlerle aynı parçada.
+  - Model etiketi komşu parçaya taşıyor ve satır sonundan bölüyor.
+  - 18B'nin doğru kapsamı ise bir cümle: "Above 35 Placement standard applicable for BU Sportwear until FW26".
+
+**203 başlıkta sayım** (kapsam taşıyan başlık 174, kapsamlı sayfa 35):
+- **Kapsam her zaman başka parçadan gelir.** Kapsamlı 174 başlığın hepsinde kapsam etiketi parçanın kendi metninde yok; başlıktan, nottan ya da sayfa üst bilgisinden taşınmış. "Taşınan kapsamı at" denetimi 174 başlığın hepsini düşürür, 18B'nin kazancı da gider.
+- **"Kaynağında tek başına satır ya da hücre olan (damga) taşınan etiketi at"** (etiket düzeyinde; başlığın geri kalanı kalır):
+  - 87 başlıktan 89 etiket düşer; 21 başlık tamamen boşalır.
+  - Üç hatanın 5 etiketini yakalar, 18B'ye dokunmaz.
+  - Ama 84 doğru etiketi de düşürür: föy sayfa üst bilgisindeki ürün adı ve föy kodu (≈64), Bold'un s.11, s.14, s.21 ve s.22'deki bölüm adları (≈14), "Season: SS28" (2).
+  - Bunların hiçbiri parçanın başlık yolunda yok. İsabet 5/89: yalnız metne bakan bir denetim bu hatayı ayıramıyor, çünkü bağ bilgisi metinde değil, şeklin yerleşiminde.
+- **"Etiket ancak tek hücrede geçiyorsa"** biçimindeki hücre ölçütü daha kötü: 156 başlık düşer.
+
+## Öneri (1. madde iki turda denendi ve düştü, yukarıda; 2. madde yapılmadı)
+
+1. **İstem** (ucuz, genel):
+   - Kapsam etiketi kaynağındaki ifadenin bütünü olarak kopyalanır; satır sonundan bölünmez.
+   - Bir değerin, sütunun, hücrenin ya da önerinin yanında tek başına duran damga veya rozet yalnız ona aittir; başka parçaya yazılmaz.
+   - Etiketin geçtiği parça karışıksa kapsam komşu parçaya taşınmaz.
+   - Kapsam yalnız sayfa onu bir tablonun, bölümün ya da notun bütününe bağlıyorsa yazılır.
+2. **Görüntüyle ikinci denetim** (bağı gören tek yol):
+   - Kapsam etiketi taşıyan her başlık için ikinci bir model sayfa görüntüsünü ve parça metnini görür ve tek soruya cevap verir: "Bu etiket bu parçadaki değerlerin hepsine mi bağlı?" Cevap evet / bir kısmına / hayır olur.
+   - Yalnız "evet" kalır; ötekinde etiket atılır, başlığın geri kalanı kalır.
+   - Bu ikinci model hakemden ve başlığı yazandan farklı bir ailedense hata ilişkisi azalır. Başlığı Opus yazıyor; aday `openai/gpt-6.1-sol` (Azure, sıkı ZDR). Sol denemede görüntüyü sorunsuz okudu.
+   - Yalnız kapsamlı sayfalara gider (üç belgede 35/59 sayfa). Tahmini maliyet üç belge için ≈0,3–1 $.
+3. **Damga ölçütü denetim olarak değil, seçici olarak.** Yukarıdaki damga ölçütü 2. adımda öncelik belirlemek için kullanılabilir; tek başına başlığı düşürmez.
+4. **Ölçüm.**
+   - 3 hatanın düşmesi ve 18B'nin `:41` kapsamının kalması.
+   - Ayarlamada kullanılmayan sayfalarda elle yanlış bağ sayımı.
+   - 56 koşunun yeniden ölçümü: önce aşama 1, sonra öneri.
+   - Kural 2 gereği ölçüt en az iki belgede tutmalı.
+
+## Yayılım tahmini (bütün korpus)
+
+Hazır belge 399.
+- **Sayfa numaralı parça:** 4.915 parça, 632 sayfa. Pilot 59 sayfayı kapsadı.
+- **Sayfasız parça:** 3.661 parça, 366 belge; çoğu FastReact Markdown'ı (362 `.md`), ayrıca Excel ve Word.
+
+Bugünkü kod yalnız sayfaya göre gruplar. Sayfasız belgeler için gruplama (bölüm ya da sayfa) ayrı bir tasarım kararı.
+
+**Pilottan birim maliyet:** 0,87 $ / 59 sayfa / 392 parça / 64 bin karakter.
+
+| ölçek | sayfa başına | parça başına | karakter başına |
+|---|---|---|---|
+| bütün korpus (8.576 parça, 2,17 M karakter) | — | ≈19 $ | ≈30 $ |
+| yalnız sayfalı kısım (632 sayfa) | ≈9 $ | — | — |
+
+- **Tahmin:** bütün korpus ≈20–30 $. Öneri 2'deki görüntü denetimi ≈5–12 $ ekler.
+- **Süre (sıralı):** pilotta sayfa başına ≈6 sn (Föy A 14 sayfa 80 sn, Föy B 17 sayfa 108 sn; yeniden vektörleme dahil). Bütün korpus ≈1.100–1.200 çağrı demek.
+  - sıralı: ≈2 saat;
+  - 4 paralel: ≈30–40 dk;
+  - üstüne 8.576 parçanın yeniden vektörlenmesi: tahminen 10–15 dk.
+- **Ön koşul:** Windows veri paketi ayrıca yeniden üretilmeli.
+
+## Föyde kazanç yok (aşama 1)
+
+- Sütun adı taşımayan 77 tablo satırının yalnız 18'i başlık aldı.
+- Bu satırların çoğu anahtarı zaten satırın içinde taşıyan form satırı ("Measurement Chart | … | Style Actual Sizes | …"); başlık onlara bilgi eklemiyor.
+- POM satırları sütun adlarını zaten taşıyor.
+- Ölçümde Föy A 12/16 → 12/16, Föy B 4/8 → 4/8.
+- Aşama 1'in değeri Bold'da (18), föylerde değil.
 
 ## Sonuç: aşama 1 (2026-12-12)
 
