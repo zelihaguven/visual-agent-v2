@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-12 / `belge-20261212-olcut` (birleştirme şartı düzeltildi; QM/RL başlığı ve 3b tekrar ölçülüp kaldı; Windows paketi `va-veri-20261212`).
+Son güncelleme: 2026-12-12 / `belge-20261212-taban` (bugünkü main tabanı 84, QM 28/28; tek sınıflama; 11A teşhisi; başlık yayılımı durdu).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -112,16 +112,18 @@ Kaynak: [V1 özeti](_archive/v1-ozet.md), "Bilinen kural 1 açıkları" (tam met
 *Hakemden gelen:*
 - Hakem sağlayıcısı çökerse ya da 4 sn'de cevap vermezse değer gösterilmez (yanlış değil, gizleme; [0061](kararlar/hakem.md#karar-0061)).
 
-12 Aralık Mac turu (2026-12-12, Mac; her iş dondurulmuş tam sette 110 koşu; sayılar düzeltilmiş sınıfla):
+12 Aralık Mac turu (2026-12-12, Mac; her iş dondurulmuş tam sette 110 koşu; sayılar tek sınıf dosyasıyla, dondurulmuş puanlamaya göre):
+- **Taban, bugünkü main** (`4ac9b0c`, QM/RL başlıklı veri): cevaba ulaşan **84**, QM **28/28**, uydurma 0, uyarısız yanlış 0, uyarılı yanlış 0.
 - **Birleştirme şartı düzeltildi:** hakem süre aşımından ya da sağlayıcı hatasından gelen kayıp gerileme sayılmaz; ölçüm bir kez tekrarlanır, tekrarda da düşerse gerileme sayılır.
 - **Birleşti:**
-  - 3a, koşul bildiren olumsuz biçimler (#285): cevaba ulaşan 78 → 81, QM 28/28.
-  - Mac paketi (#287; kural sürümü 36): 81 → 82, QM 28/28.
-  - 3b yer değiştirme (#286; tekrar turu): 81 → 83, QM 28/28.
-- **Veride kaldı:** QM ve RL bağlam başlıkları (tekrar turu; 82 → 81, ±4 içinde; QM 28/28).
-- İlk turlardaki iki QM kaybı (4B1, 7B1) hakem süre aşımıydı. Uydurma ve uyarısız yanlış her ölçümde 0.
+  - 3a, koşul bildiren olumsuz biçimler (#285): cevaba ulaşan 80 → 82, QM 28/28.
+  - Mac paketi (#287; kural sürümü 36): 82 → 83, QM 28/28.
+  - 3b yer değiştirme (#286; tekrar turu): 83 → 84, QM 28/28.
+- **Veride kaldı:** QM ve RL bağlam başlıkları (iki tur +3 ve 0, gürültü içinde; ölçülebilir kazanç yok). Kazanç Bold'a özgü; föylere ve sayfasız belgelere yayılım şimdilik yapılmayacak.
+- İlk turlardaki iki QM kaybı (4B1, 7B1) hakem süre aşımıydı.
 - **Ölçülmedi:** 3a'nın yeni koşul biçimleri sette geçmiyor; Mac paketinin hedef tabloları sette sorulmuyor. İkisinde yalnız "geri gitmedi" bilgisi var.
+- **Teşhis, 11A:** RL'nin farklı değeri modele hiç gelmiyor (arama, 14. sıra). QM satırındaki AQL seviyesi farkı netleştirmeye dönmüyor (istem 7. madde). Öneri yazıldı, uygulanmadı.
 - **Yapılmayacak:** tablo dışında üçüncü okuma (dal `mac-ucuncu-okuma`).
-- **Sorulacak:** 3c (cevap istemi), 3d (kapanmış karar).
+- **Sorulacak:** 3c (cevap istemi), 3d (kapanmış karar), 11A önerileri.
 
 Ayrıntı: [01](01_aktif_gorev.md), "12 Aralık Mac turu".
