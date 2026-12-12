@@ -142,6 +142,25 @@ def test_uncertain_value_does_not_hide_a_longer_value_that_contains_it() -> None
     assert check.ok, check.problems
 
 
+DATE_LINE = "THE LINK ARE OPEN UNTIL APR 23 RD ,2025"
+
+
+def test_year_after_comma_is_not_a_decimal_that_hides_the_date() -> None:
+    """ ",2025" tarihteki yıldır, 0,2025 değil: cümledeki "2025" alıntıda bulunur. Belirsiz
+    okunan gün tek sorun kalır; cümle hakeme gider, gizlenmez."""
+    sentence = "Bağlantı 23 Nisan 2025 tarihine kadar açıktır."
+    plain = {1: PromptSource(number=1, text=DATE_LINE)}
+    uncertain = {
+        1: PromptSource(number=1, text=DATE_LINE, ocr_uncertain=("23", "RD"), from_ocr=True)
+    }
+
+    read = verify_item(item(sentence, quote=DATE_LINE), plain, "tr")
+    ocr = verify_item(item(sentence, quote=DATE_LINE), uncertain, "tr")
+
+    assert read.ok, read.problems
+    assert ocr.only_uncertain, ocr.problems
+
+
 SHIFTED_ROW = "Color Block | Over seam 3 stripes: adjust presser foot settings"
 SHIFTED_SOURCES = {
     1: PromptSource(
