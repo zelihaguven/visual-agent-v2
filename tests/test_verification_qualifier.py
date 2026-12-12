@@ -389,6 +389,14 @@ CELL_PROBLEM = "cümlede adı geçen hücrenin değeri değil"
         ),
         # Öznitelik karışması da yakalanır; doğru eşleşme geçer.
         ("Min: 5 | Max: 10", "Max 5.", "Min: 5 | Max: 10", False),
+        # İki adın değerleri yer değiştirmiş: ikisi de cümlede, ama her biri öbür adın yanında.
+        (
+            "Ebat: Bel | S: 38,0 | M: 40,0",
+            "Bel ölçüsü S beden için 40,0, M beden için 38,0.",
+            "S: 38,0 | M: 40,0",
+            False,
+        ),
+        ("Ebat: Bel | S: 38,0 | M: 40,0", "Bel 40,0 S, 38,0 M.", "S: 38,0 | M: 40,0", False),
         ("Min: 5 | Max: 10", "Max 10.", "Min: 5 | Max: 10", True),
     ],
 )
@@ -457,6 +465,19 @@ def test_year_columns_with_a_single_cell_sentence_pass() -> None:
             "38: 72,0 | 40: 74,0",
             True,
         ),
+        # Değer adından önce de yazılabilir.
+        ("Ebat: Bel | S: 38,0 | M: 40,0", "Bel 38,0 (S) ve 40,0 (M).", "S: 38,0 | M: 40,0", True),
+        # Bir değer başka hücrenin değerinin içinde de geçer ("24", "24 1/2"in başı): her konum
+        # birden çok hücreye ait olabilir (6026411 s.14, günlük 2718).
+        (
+            "Dim: BL005 | XS: 24 | SM: 24 1/2",
+            "SM beden 24 1/2, XS beden 24.",
+            "XS: 24 | SM: 24 1/2",
+            True,
+        ),
+        # Aralıkların ortak ucu ve aynı değerli iki hücre.
+        ("Ebat: Bel | S: 38-40 | M: 40-42", "S 38-40, M 40-42.", "S: 38-40 | M: 40-42", True),
+        ("Ebat: Bel | S: 40,0 | M: 40,0", "S beden 40,0, M beden 40,0.", "S: 40,0 | M: 40,0", True),
         # Renk yolu: etiket numarası değerin içinde de geçer.
         (THREAD, "100 renk yolunda iplik White 100.", THREAD, True),
         (THREAD, "100 renk yolunda iplik Black 001.", THREAD, False),
