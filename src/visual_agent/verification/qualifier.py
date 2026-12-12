@@ -357,21 +357,23 @@ def _misplaced_values(sentence: str, quotes: Sequence[str]) -> list[str]:
 
 def _beside_names(sentence: str, rest: str, cells: Sequence[_Column]) -> bool:
     """Her değer okuma yönünde kendinden önceki en yakın adın hücresine ait: ileri okuma ad-değer,
-    geri okuma değer-ad sırasıdır. Değeri adın konumunda geçen sayı ("38 beden") ad sayılır."""
+    geri okuma değer-ad sırasıdır. Değeri adın konumunda geçen sayı ("38 beden") ad sayılır.
+    Bir konum birden çok hücrenin değeri olabilir ("24", "24 1/2"in başı; aynı değerli iki
+    hücre): o konumda adın hücresi sahiplerden biriyse yer doğrudur."""
     names = [(m, c) for c in cells for p in c.parts for m in _pattern(p).finditer(rest)]
-    values = [
-        (m, c)
-        for c in cells
-        for m in _value_matches(c.value, sentence)
-        if not any(n.start() <= m.start() < n.end() for n, _ in names)
-    ]
-    marks = [(m.start(), c, False) for m, c in names] + [(m.start(), c, True) for m, c in values]
+    owners: dict[int, list[_Column]] = {}
+    for cell in cells:
+        for m in _value_matches(cell.value, sentence):
+            if not any(n.start() <= m.start() < n.end() for n, _ in names):
+                owners.setdefault(m.start(), []).append(cell)
+    marks = [(m.start(), [c], False) for m, c in names]
+    marks += [(start, found, True) for start, found in owners.items()]
     for backward in (False, True):
         owner: _Column | None = None
-        for _, cell, is_value in sorted(marks, key=lambda mark: mark[0], reverse=backward):
-            if is_value and owner is not cell:
+        for _, found, is_value in sorted(marks, key=lambda mark: mark[0], reverse=backward):
+            if is_value and owner not in found:
                 break
-            owner = owner if is_value else cell
+            owner = owner if is_value else found[0]
         else:
             return True
     return False
