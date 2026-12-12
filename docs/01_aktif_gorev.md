@@ -1,16 +1,79 @@
-# Aktif görev: <ad>
+# Aktif görev: 6f, belge niteliği olan kod parçası başa eklenmez
 
-**Durum: plan**
+**Durum: plan** (ürün sahibinin onayını bekliyor; kod yazılmadı)
 
 Durum değerleri: plan | onaylandı | sürüyor | bitti. Görev bitince sonucu [00_durum.md](00_durum.md)'ye tek satır geçer ve bu dosya bu şablona döner.
 
 ## Görev
+
+**Sorun.** Soruda geçen kod, kodu taşıyan parçayı kaynakların başına ekliyor (`ask/steps.py` `_exact_chunks`). Kod bir belgenin adının parçasıysa (sezon "SS27", föy başlığında "6029278-SS27-6029278-US-T…"), eklenen parça föyün kapak sayfası oluyor ve hedef parçayı aşağı itiyor.
+
+**Bugünkü kural ve açığı.**
+- Bugün yalnız başlıktaki kodun *tamamı* soruda geçerse ekleme yapılmıyor (`catalog.is_document_name`).
+- Başlıkta kod tek parça yazıldığı için ("6029278-SS27-…") "SS27" bu denetime takılmıyor.
+
+**Değişiklik.**
+- `is_document_name`, başlıktaki kodun tire ya da alt çizgiyle ayrılmış bölümlerini de tanır.
+- Yeni kural yok: mevcut denetim genişler. Tek çağıranı `_exact_chunks`.
+- Kapsam kararı (`_code_documents`) değişmez.
+
+**Çevrimdışı ölçüm** (2026-12-12, Mac, model yok; kayıt `~/Downloads/va-denetim/v3/teshis-20261212-6f/`).
+
+Test setinin kodlu bütün kalıpları ölçüldü:
+
+| Soru | Kod | Hedefin sırası şimdi | Değişiklikle | İlk sıradaki parça (şimdi → değişiklikle) |
+|---|---|---|---|---|
+| 14A | SS27 | 3 | **1** | föy 6029278 s.1 → Bold s.6 |
+| 14B | SS27 | 3 | **1** | aynı |
+| Y1 | SS27 | 3 | **1** | aynı |
+| 18A | FW26 | 4 | 4 | FW26 hiçbir başlıkta yok; değişmez |
+| 18B | FW26 | 3 | 3 | aynı |
+
+**Etki alanı.**
+- Günlükteki 278 farklı soru ve test seti tarandı.
+- Kodu bir başlıkta bölüm olarak geçen (ama başlık kodunun tamamı olmayan) soru 4: SS27 ile 3 soru, SS28 ile 1 soru ("6026411-SS28 föyünde BL005…"; BL005 eklenmeye devam eder).
+
+**6f'nin özgün tanımıyla ilişki.** "Çok belgede geçen kod kapsamı daraltmasın" bu değişiklikle çözülmüyor. Gece raporuna göre o tanımın kapsadığı dört sorunun hiçbiri buna dokunmuyor. Bu iş, aynı başlık altında ölçülen kalan kayıp.
+
 ## Bitti ölçütü
+
+1. Koruma testleri önce kırmızı, sonra yeşil:
+   - "SS27" başlıktaki "6029278-SS27-…" kodunun bölümü olarak tanınır.
+   - "SS2" ve "S27" tanınmaz.
+   - Başlık kodunun tamamı eskisi gibi tanınır.
+   - Bölümü olan kodun parçası başa eklenmez.
+   - Başlıkta olmayan kodun parçası eskisi gibi eklenir.
+2. Mevcut testler yeşil.
+3. Çevrimdışı ölçüm dalda tekrarlanır; 14A, 14B ve Y1'de hedef 1. sırada.
+4. Tam set (110 koşu), aynı makinede main ve dal. Birleştirme şartı:
+   - uydurma 0, uyarısız yanlış 0;
+   - cevaba ulaşan ve QM main'den geri gitmez.
+   - Raporda 14 ve Y1 koşuları ayrıca yazılır.
+
 ## Girdiler
+
+- `src/visual_agent/catalog/memory.py`: `is_document_name`, `squash`.
+- `src/visual_agent/ask/steps.py`: `_exact_chunks`.
+- Ölçüm betikleri: `~/Downloads/va-denetim/v3/teshis-20261212-6f/`.
+- Tam set: `~/Downloads/va-denetim/v3/test-seti.json`.
+
 ## Okunmayacaklar
+
+Doğrulama ve hakem karar dosyaları; okuma ve OCR kararları; `_archive/`.
+
 ## Adımlar
+
+1. Koruma testleri, kırmızı.
+2. `is_document_name` genişler; yeni yardımcı ya da dosya yok.
+3. Çevrimdışı ölçüm.
+4. Tam set: main ve dal.
+5. code-reviewer, tek düzeltme turu.
+6. PR. Karar kaydı (`kararlar/arama.md`) ve 00 satırı ürün sahibinin onayıyla.
+
 ## Kontrol
 
+- Tam sette şart tutmazsa kod geri alınır, rapor verilir.
+- Y1'de beklenen "bulunamadı". Hedefin 1. sıraya çıkması modelin SS27 öncesi tabloyu SS27 sonrası diye vermesini kolaylaştırabilir; Y1 koşularında uyarısız yanlış ayrıca sayılır.
 ---
 
 ## Rafa kalkan: ad eşleştirici (2026-12-12, ürün sahibi kararı)
