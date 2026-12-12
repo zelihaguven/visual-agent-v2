@@ -745,8 +745,8 @@ class CloudReaders:
     figure_read: SecondReader
     figure_check: SecondReader
     third: SecondReader | None = None
-    """Kesirde üçüncü okuma: tablo bloğunu `check` istemiyle Gemma
-    okur (`_third_reading`)."""
+    """Üçüncü okuma: bloğu `check` istemiyle Gemma okur; tabloda kesir (`_third_reading`), tablo
+    dışındaki blokta bütün metin (`_third_text`)."""
 
 
 TableMarks = dict[tuple[int, int], Mapping[int, list[str]]]
@@ -760,7 +760,8 @@ def _cloud_marks(
     """İkinci okuma bulutta: her blok bugünkü gibi sayılır; tablo bloğu ayrıca satır satır
     (`row_mismatches`). Bulut okuması alınamayan blok `second` (Tesseract) ile yalnız blok
     düzeyinde sayılır: Tesseract'ın seyrek okuması satır vermez. Üçüncü dönen: üçüncü okumayla
-    düzeltilen tablo blokları ({blok no: yeni içerik}; kesirde, `_third_reading`)."""
+    düzeltilen bloklar ({blok no: yeni içerik}): kesirde tablo blokları (`_third_reading`), tablo
+    dışındaki blokta bütün metin (`_third_text`)."""
     marks: dict[int, list[str]] = {}
     tables: TableMarks = {}
     fixed: dict[int, str] = {}
@@ -776,6 +777,12 @@ def _cloud_marks(
             text, rows = second(crop), False
         if mismatched := count_mismatches(content, text):
             marks[block_id] = mismatched
+        third = cloud.third if rows and block.get("block_label") != "table" else None
+        if mismatched and third is not None and _replaceable(data, block, text, mismatched):
+            better = _third_text(text, partial(third, crop))
+            if better is not None:
+                fixed[block_id] = better
+                marks.pop(block_id)
         if rows and block.get("block_label") == "table":
             table = str(block.get("block_content") or "")
             other = text_rows(text)
@@ -792,6 +799,64 @@ def _cloud_marks(
                 if again := count_mismatches(_block_text({**block, "block_content": better}), text):
                     marks[block_id] = again
     return marks, tables, fixed
+
+
+_TRUNCATED_SHARE = 0.2
+"""Kırpık satır: okunan yazı, kutunun bir satırlık genişliğine sığacak karakter sayısının
+%20'sinden az (önbellekteki 819 tek satırlık bloktan 26'sı; hepsi föy sayfa üstü bandı)."""
+_LINE_ASPECT = 8
+_CHAR_WIDTH = 0.6
+"""Bir karakterin genişliği, satır yüksekliği cinsinden (yaklaşık)."""
+_TOP_BAND = 0.05
+
+
+def _replaceable(
+    data: Mapping[str, Any], block: Mapping[str, Any], second: str, mismatched: Sequence[str]
+) -> bool:
+    """Tablo dışındaki blok ikinci okumanın metniyle yazılabilir mi (üçüncü okumadan önce).
+    İki durum:
+    - birebir sözcük değişimi: sözcük sayısı aynı, okuyucunun uyuşmayan değerleri dışındaki her
+      sözcük aynı yerde aynı (Bold s.15 "Above 35" → "Above 3S"). Değer eklenmez, düşmez, yer
+      değiştirmez;
+    - sayfa üstü bandında kırpık tek satır: bölüm başlığı değil, kutu bir satır ve geniş, okunan
+      yazı kutunun çok küçük bir kısmı, okuyucunun bütün değerleri uyuşmuyor (föy sayfa üstü
+      "SS²⁶", doğrusu "SS28-6026411-US-TORCH GARDEN…").
+    İkinci okumada " | " ya da birden çok satır varsa hiçbir durumda yazılmaz."""
+    content = _block_text(block)
+    if "|" in second or len(second.strip().splitlines()) > 1:
+        return False
+    disputed = {_folded(token) for token in mismatched}
+    mine, other = _words(content), _words(second)
+    if len(mine) == len(other) and all(
+        a == b or _folded(a) in disputed for a, b in zip(mine, other, strict=True)
+    ):
+        return True
+    left, top, right, bottom = block["block_bbox"]
+    width, height = right - left, bottom - top
+    page_height = float(data.get("height") or 0)
+    return (
+        block.get("block_label") not in _HEADING_LABELS
+        and height > 0
+        and page_height > 0
+        and top < _TOP_BAND * page_height
+        and "\n" not in content.strip()
+        and width / height >= _LINE_ASPECT
+        and len(content.strip()) < _TRUNCATED_SHARE * width / (_CHAR_WIDTH * height)
+        and all(_folded(word) in disputed for word in mine)
+    )
+
+
+def _third_text(second: str, read: Callable[[], str]) -> str | None:
+    """Tablo dışındaki blokta üçüncü okuma (`_replaceable` tutunca): Gemma'nın sözcükleri ikinci
+    okumanınkilerle (Qwen) birebir aynıysa blok Qwen'in metniyle yazılır; değer iki bulut
+    okumasıyla gösterilir (şekil blokları ve kesirdeki ilke). Değilse ya da üçüncü okuma
+    alınamazsa hiçbir şey değişmez, değerler bugünkü gibi belirsiz kalır."""
+    try:
+        third = read()
+    except CloudUnavailable as error:
+        logger.warning("Metin bloğunda üçüncü okuma alınamadı; değerler belirsiz kalır: %s", error)
+        return None
+    return second.strip() if _words(third) == _words(second) else None
 
 
 _FRACTION_RE = re.compile(r"(?<![\w/])\d+/\d+(?![\w/])")  # tarih ve kod değil

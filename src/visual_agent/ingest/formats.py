@@ -49,9 +49,9 @@ _MAGIC_LENGTH = 8
 RULES_VERSIONS: dict[InputFormat, int] = {
     # Sürümlerin ne değiştirdiği: docs/kararlar/parcalama-ve-donusturme.md, "Parçalama kuralının
     # sürümü belgeye kaydedilir" (sürüm geçmişi).
-    InputFormat.PDF: 36,
-    InputFormat.OFFICE: 36,
-    InputFormat.IMAGE: 25,
+    InputFormat.PDF: 37,
+    InputFormat.OFFICE: 37,
+    InputFormat.IMAGE: 26,
     InputFormat.SPREADSHEET: 7,
     InputFormat.LEGACY_SPREADSHEET: 7,
     InputFormat.SQL: 5,
@@ -110,6 +110,7 @@ _CHANGED_PAGE_KINDS = {
     33: ("none", "weak", "scanned"),
     34: ("none", "weak", "scanned", "text"),
     35: ("none", "weak", "scanned", "text"),
+    36: ("none", "weak", "scanned", "text"),
 }
 """Bu sürümden bir sonrakine geçiş yalnız bu tür sayfası olan belgelerin çıktısını değiştirdi:
 7→8 taranmış sayfalar sayfa okuyucusuna gitti ("scanned": OCR katmanlı tarama öyle kaydedilmiş
@@ -133,7 +134,8 @@ yine okuyucudan geçen sayfalar (başlık yolları; K4); 33→34 metinli olmayan
 XObject içindeki görselin kutusu sayfaya taşındı: metinli sayfadaki gömülü görselin
 kırpıntısı, görsel kaplama oranıyla belirlenen tür ve metin katmanı sayımı (kutu içi
 sayılmaz; zayıf sayfa) değişebilir; 35→36 okuyucudan geçen sayfalar (taranmış ve zayıf sayfa,
-metinli sayfadaki gömülü görsel; sözcüklü rakamlı tek sütun adı olan tablonun başlığı).
+metinli sayfadaki gömülü görsel; sözcüklü rakamlı tek sütun adı olan tablonun başlığı); 36→37 yine okuyucudan geçen
+sayfalar (tablo dışındaki blokta üçüncü okuma).
 
 Numaralar PDF ve Office sürümleridir. Görselin sürümleri başka numaradan gider; tablo ona
 uygulanmaz: sürümü eski görsel her zaman yeniden işlenir (bütünüyle okuyucudan geçer;

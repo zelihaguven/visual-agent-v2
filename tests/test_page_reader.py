@@ -3039,3 +3039,126 @@ def test_a_figure_reading_that_is_not_json_is_counted_for_the_report(tmp_path: P
         "1 şekil bloğunun okuması bozuk geldi; içeriği parçalara girmedi."
     )
     assert outage.warning() is None
+
+
+# --- Tablo dışındaki blokta üçüncü okuma (sorulacak; dal mac-ucuncu-okuma) ---
+
+
+def _paddle_box(content: str, box: list[int], label: str = "text") -> Any:
+    def read_page(image: Path) -> dict[str, Any]:
+        width, height = Image.open(image).size
+        block = {**_block(0, label, content), "block_bbox": box}
+        return {"width": width, "height": height, "parsing_res_list": [block]}
+
+    return read_page
+
+
+def _text_read(
+    tmp_path: Path,
+    paddle: str,
+    qwen: str,
+    gemma: str | None,
+    label: str = "text",
+    box: list[int] | None = None,
+) -> Any:
+    calls: list[str] = []
+
+    def third(_: Image.Image) -> str:
+        calls.append("gemma")
+        if gemma is None:
+            raise page_reader.CloudUnavailable("yok")
+        return gemma
+
+    cloud = page_reader.CloudReaders(lambda _: qwen, _unavailable, _unavailable, third)
+    read_page = _paddle_box(paddle, box or [100, 100, 500, 300], label)
+    return _read(tmp_path, read_page, lambda _: "", cloud), calls
+
+
+_NOTE = "Above 35 Placement standard applicable for BU Sportwear until FW26"
+_NOTE_QWEN = "Above 3S Placement standard applicable for BU Sportwear until FW26"
+_BAND = [10, 5, 590, 25]  # 600x800 sayfanın üst bandı, tek satır, geniş
+_LINE = "SS28-6026411-US-TORCH GARDEN LIMITED – 603186 – JADE TEXTILE CAIRO – Egypt"
+
+
+@pytest.mark.parametrize(
+    ("gemma", "text", "uncertain"),
+    [
+        (_NOTE_QWEN, _NOTE_QWEN, ()),  # iki bulut okuması uyuştu
+        (_NOTE_QWEN + "  ", _NOTE_QWEN, ()),  # yalnız boşluk
+        (_NOTE, _NOTE, ("35",)),  # Gemma okuyucuyla aynı: değişmez
+        ("Above 38 Placement standard applicable for BU Sportwear until FW26", _NOTE, ("35",)),
+        (None, _NOTE, ("35",)),  # üçüncü okuma alınamadı
+    ],
+    ids=["uyustu", "bosluk", "okuyucuyla-ayni", "farkli", "alinamadi"],
+)
+def test_a_disputed_word_takes_the_second_reading_only_when_the_third_agrees(
+    tmp_path: Path, gemma: str | None, text: str, uncertain: tuple[str, ...]
+) -> None:
+    elements, calls = _text_read(tmp_path, _NOTE, _NOTE_QWEN, gemma)
+
+    assert calls == ["gemma"]
+    assert [(e.text, e.ocr_uncertain) for e in elements] == [(text, uncertain)]
+
+
+@pytest.mark.parametrize(
+    ("paddle", "qwen"),
+    [
+        ("Waist 32 Hip 35", "Waist 3S | Hip 32"),  # biçim ve yer değiştirme
+        ("Waist 32 Hip 35", "Waist 3S Hip 32\nNext 77"),  # kırpıntıya taşan satır
+        ("Max current 10 mA", "Max current mA"),  # değer düşüyor
+        ("Max current 10 mA", "Max current 18 mA 40"),  # değer ekleniyor
+        ("Basınç 135 bar, kod ZP-4471", "Sıcaklık 136 derece"),  # başka metin
+    ],
+    ids=["bicim", "tasan-satir", "deger-dusuyor", "deger-ekleniyor", "baska-metin"],
+)
+def test_only_a_word_for_word_change_reaches_the_third_reading(
+    tmp_path: Path, paddle: str, qwen: str
+) -> None:
+    # İnceleme bulguları: fazla, eksik ya da yer değiştiren değer uyarısız gösterilmez.
+    elements, calls = _text_read(tmp_path, paddle, qwen, qwen)
+
+    assert calls == []
+    assert [e.text for e in elements] == [page_reader.canonical(paddle)]
+    assert elements[0].ocr_uncertain
+
+
+def test_a_truncated_line_in_the_top_band_is_written_as_both_cloud_readings_read_it(
+    tmp_path: Path,
+) -> None:
+    # Föy B s.3: okuyucu sayfa üstündeki satırı "SS²⁶" diye kırpık okudu; sayfada böyle metin yok.
+    elements, calls = _text_read(tmp_path, "SS²⁶", _LINE, _LINE, "figure_title", _BAND)
+
+    assert calls == ["gemma"]
+    assert [(e.text, e.ocr_uncertain) for e in elements] == [(page_reader.canonical(_LINE), ())]
+
+
+@pytest.mark.parametrize(
+    ("label", "box"),
+    [
+        ("paragraph_title", _BAND),  # bölüm başlığı: bütün sayfanın yoluna girer
+        ("figure_title", [10, 300, 590, 320]),  # sayfa ortası
+        ("figure_title", [10, 5, 150, 25]),  # dar kutu: kırpık sayılmaz
+    ],
+    ids=["baslik", "sayfa-ortasi", "dar-kutu"],
+)
+def test_other_short_readings_are_not_replaced(tmp_path: Path, label: str, box: list[int]) -> None:
+    elements, calls = _text_read(tmp_path, "SS²⁶", _LINE, _LINE, label, box)
+
+    assert calls == []
+    assert elements[0].text == "SS²⁶"
+    assert elements[0].ocr_uncertain
+
+
+def test_the_fallback_reader_never_calls_the_third_reading(tmp_path: Path) -> None:
+    calls: list[str] = []
+
+    def third(_: Image.Image) -> str:
+        calls.append("gemma")
+        return _NOTE_QWEN
+
+    cloud = page_reader.CloudReaders(_unavailable, _unavailable, _unavailable, third)
+
+    elements = _read(tmp_path, _paddle(_NOTE), lambda _: _NOTE_QWEN, cloud)
+
+    assert calls == []
+    assert [e.text for e in elements] == [_NOTE]
