@@ -340,6 +340,29 @@ class DocumentRepository:
         )
         return self._document(row) if row else None
 
+    async def document_chunks(self, doc_id: str) -> list[Chunk]:
+        rows = await self._db.run(
+            lambda connection: connection.execute(
+                "SELECT payload FROM chunks WHERE doc_id = ? ORDER BY position", (doc_id,)
+            ).fetchall()
+        )
+        return [_to_chunk(row["payload"]) for row in rows]
+
+    async def update_chunks(self, chunks: Sequence[Chunk]) -> None:
+        """Parçaların kaydı yenilenir; kimlik ve sıra değişmez (bağlam başlığı yazımı). Belgenin
+        güncellenme zamanı da ilerler: katalogdan kurulan dizinler yenilenir."""
+        rows = [(chunk.model_dump_json(), chunk.chunk_id) for chunk in chunks]
+        doc_ids = [(doc_id,) for doc_id in dict.fromkeys(chunk.doc_id for chunk in chunks)]
+
+        def write(connection: sqlite3.Connection) -> None:
+            connection.executemany("UPDATE chunks SET payload = ? WHERE chunk_id = ?", rows)
+            connection.executemany(
+                f"UPDATE documents SET updated_at = {_NOW} WHERE doc_id = ?",  # noqa: S608
+                doc_ids,
+            )
+
+        await self._db.run(lambda connection: _transaction(connection, write))
+
     async def get_chunk(self, chunk_id: str) -> Chunk | None:
         row = await self._db.run(
             lambda connection: connection.execute(

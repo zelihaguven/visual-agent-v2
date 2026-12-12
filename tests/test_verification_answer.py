@@ -142,6 +142,25 @@ def test_uncertain_value_does_not_hide_a_longer_value_that_contains_it() -> None
     assert check.ok, check.problems
 
 
+DATE_LINE = "THE LINK ARE OPEN UNTIL APR 23 RD ,2025"
+
+
+def test_year_after_comma_is_not_a_decimal_that_hides_the_date() -> None:
+    """ ",2025" tarihteki yıldır, 0,2025 değil: cümledeki "2025" alıntıda bulunur. Belirsiz
+    okunan gün tek sorun kalır; cümle hakeme gider, gizlenmez."""
+    sentence = "Bağlantı 23 Nisan 2025 tarihine kadar açıktır."
+    plain = {1: PromptSource(number=1, text=DATE_LINE)}
+    uncertain = {
+        1: PromptSource(number=1, text=DATE_LINE, ocr_uncertain=("23", "RD"), from_ocr=True)
+    }
+
+    read = verify_item(item(sentence, quote=DATE_LINE), plain, "tr")
+    ocr = verify_item(item(sentence, quote=DATE_LINE), uncertain, "tr")
+
+    assert read.ok, read.problems
+    assert ocr.only_uncertain, ocr.problems
+
+
 SHIFTED_ROW = "Color Block | Over seam 3 stripes: adjust presser foot settings"
 SHIFTED_SOURCES = {
     1: PromptSource(
@@ -658,6 +677,8 @@ def test_sentence_claiming_the_document_lacks_something_is_not_verified() -> Non
         "The sample status is not specified in the document.",
         "The document does not mention the supplier round.",
         "There is no information about the fit type.",
+        "Numune durumu belgede belirtilmedi.",
+        "Tolerans belirtilmediği için ölçü verilemez.",
     ],
 )
 def test_absence_claims_in_turkish_and_english_are_caught(sentence: str) -> None:
@@ -679,6 +700,9 @@ def test_absence_claims_in_turkish_and_english_are_caught(sentence: str) -> None
         "Yük %200'ü geçerse çubuğun tepesi gösterilmez.",
         "Planlama tahtası açıkken FastReact kapanmaz.",
         "Fiyat henüz verilmedi.",
+        # Koşul ulacı ("unless") olumsuzluk değildir: "Aksi belirtilmedikçe, en fazla 5 birim".
+        "Aksi belirtilmedikçe, tek koliden en fazla 5 birim çekilebilir.",
+        "Talimatta aksi yer almadıkça hız 3000 sti/min olur.",
     ],
 )
 def test_negatives_and_positive_statements_are_not_absence_claims(sentence: str) -> None:

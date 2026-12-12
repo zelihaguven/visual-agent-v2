@@ -736,7 +736,8 @@ async def verify(state: AskState, deps: AskDeps) -> AskState:
     checks = verification.items
     if checks and all(ABSENCE_CLAIM in check.problems for check in checks):
         # Cevabın tamamı "belgede yok" diyor: bu iddia yalnız "bulunamadı" olarak verilir.
-        return replace(state, result=NotFound())
+        problems = tuple(dict.fromkeys(p for check in checks for p in check.problems))
+        return replace(state, result=NotFound(problems=problems))
     if state.judge_runs:
         checks = await _judged(state.judge_runs[0], answer.items, checks)
     checks = tuple(warn_assumed(check) for check in checks)

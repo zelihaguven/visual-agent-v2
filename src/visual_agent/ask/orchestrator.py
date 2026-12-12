@@ -118,4 +118,4 @@ def with_related_headings(result: AskResult, hits: Sequence[Hit], language: str)
     if not isinstance(result, NotFound) or result.reason or not hits:
         return result
     lead = localized(Message.RELATED_LEAD, language)
-    return NotFound(reason=lead + "; ".join(headings) + ".", suggestions=result.suggestions)
+    return result.model_copy(update={"reason": lead + "; ".join(headings) + "."})

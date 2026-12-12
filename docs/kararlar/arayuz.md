@@ -142,6 +142,19 @@ Arşivde: [_archive/kararlar-eski.md](../_archive/kararlar-eski.md#koyu-tema). Y
 - **Bilinen sınır:** Arayüz İngilizceyken Türkçe cevapta, gizlenen alıntının yerine söylenen
   "kaynaktaki satır ekranda" cümlesi İngilizce seslendirilir.
 
+### Cevabın dayanağı daha okunur: kaynak etiketi büyüdü, cümlenin durumu şeritle görünür
+- **Ne zaman:** 2026-12-12, `arayuz-kaynak-okunur` dalı; ürün sahibi isteği.
+- **Ne:** Yalnız görünüm (`turn.css`, iki bileşende sınıf adı); metin, alan ve kural yok, TR ve EN
+  aynı.
+  - Kaynak etiketi 13 px'ten 15 px'e çıktı, orta kalınlıkta ve ince çerçeveli; "Kaynaktaki metin"
+    başlığı 13 px'ten 14 px'e.
+  - Doğrulanmış cümlenin solunda yeşil şerit; uyarıyla gösterilen cümle sarı zeminde, sarı şeritli,
+    notu kalın ve uyarı işaretli (önceden gizleme notuyla aynı kırmızıdaydı). Gizlenen cümle
+    şeritsiz, notu kırmızı kalır. Akış sırasında da aynı (uyarılı cümle metniyle gelen
+    doğrulanmamış cümle).
+- **Değişmeyen:** Rozetler, uyarıların ne zaman çıktığı ve seslendirme. Renk tek işaret değil:
+  uyarılı ve gizli cümlenin notu yazılı kalır.
+
 ### İnternetsiz açılış: VA_MODELS_OFFLINE; BM25 önbelleği kalıcı klasörde
 - **Ne zaman:** 2026-11-13, `cevrimdisi-acilis` dalı; ürün sahibi isteği (fabrika ağında
   internet olmayabilir).

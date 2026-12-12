@@ -32,7 +32,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from visual_agent.catalog.repository import SqliteDatabase
-from visual_agent.domain.result import JUDGE_PREFIX, Answered, AskOutcome, Clarify
+from visual_agent.domain.result import JUDGE_PREFIX, Answered, AskOutcome, Clarify, NotFound
 from visual_agent.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -232,11 +232,10 @@ def record_for(
         )
     result = outcome.result
     answered = result if isinstance(result, Answered) else None
-    problems = (
-        (*answered.problems, *(p for item in answered.items for p in item.problems))
-        if answered
-        else ()
-    )
+    if answered:
+        problems = (*answered.problems, *(p for item in answered.items for p in item.problems))
+    else:
+        problems = result.problems if isinstance(result, NotFound) else ()
     cited = (
         tuple(dict.fromkeys(c.doc_id for item in answered.items for c in item.citations))
         if answered

@@ -60,8 +60,15 @@ class Chunk(FrozenModel):
     from_ocr: bool = False
     table_note: str = ""
     """Tablo satırının bağlı olduğu tablo notu ve bölüm etiketi (bölüm adında da geçer)."""
+    context_header: str = ""
+    """Bağlam başlığı: bir LLM'in yazdığı, değerin tablosu, sütunları ve kapsamı. Etiketlerin her
+    biri aynı sayfanın metninde birebir geçer (`ingest/context_header.py`); etiketin o değere ait
+    olduğu doğrulanmamıştır. Yalnız aramaya girer; cevap modeline, hakeme ve doğrulayıcıya
+    gitmez."""
 
     @property
     def embed_text(self) -> str:
         heading = f"{self.title} | {self.section}" if self.section else self.title
+        if self.context_header:
+            heading = f"{heading}\n{self.context_header}"
         return f"{heading}\n{self.text}"

@@ -58,7 +58,11 @@ function StreamedItems({
         const item = turn.items[index];
         const citations = citationsOf(item);
         return (
-          <li key={index} className={`answer-item is-${item.state}`}>
+          // Akışta uyarılı cümle metniyle gelir; gizlenen cümlenin metni boştur.
+          <li
+            key={index}
+            className={`answer-item is-${item.state}${item.state === "unverified" && item.text && !item.quote ? " is-warned" : ""}`}
+          >
             {item.state === "streaming" && <MaskedText text={item.text} />}
             {item.state === "verified" && item.text}
             {item.state === "unverified" && (

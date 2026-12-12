@@ -101,6 +101,30 @@ class JsonModel:
         parsed: dict[str, Any] = json.loads(match.group(0)) if match else {}
         return parsed, float((body.get("usage") or {}).get("cost") or 0.0)
 
+    async def complete_image_with_cost(
+        self, system: str, user: str, png: bytes, max_tokens: int, **extra: Any
+    ) -> tuple[dict[str, Any], float]:
+        """`complete_with_cost` ile aynı, kullanıcı iletisine sayfa görüntüsü eklenir."""
+        image = "data:image/png;base64," + base64.b64encode(png).decode()
+        content: list[dict[str, Any]] = [
+            {"type": "text", "text": user},
+            {"type": "image_url", "image_url": {"url": image}},
+        ]
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": content},
+        ]
+        body = await self._body(
+            messages,
+            max_tokens,
+            response_format={"type": "json_object"},
+            usage={"include": True},
+            **extra,
+        )
+        match = _OBJECT_RE.search(str(body["choices"][0]["message"]["content"] or ""))
+        parsed: dict[str, Any] = json.loads(match.group(0)) if match else {}
+        return parsed, float((body.get("usage") or {}).get("cost") or 0.0)
+
     async def read_image(self, prompt: str, png: bytes, max_tokens: int) -> str:
         """Görüntü okuması (sayfa okuyucusunun ikinci okuması): modelin düz metni. Çıktı biçimi
         istemdedir; ölçümdeki istek gibi yanıt biçimi kısıtı konmaz."""
