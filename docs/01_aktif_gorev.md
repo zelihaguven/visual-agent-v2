@@ -118,3 +118,20 @@ Doğrulama ve hakem karar dosyaları; okuma ve OCR kararları; `_archive/`.
 - Küçük harfle yazılan "mike" düzeltilmez.
 - "Nayki" 3 harf uzak olduğu için düzeltilmez.
 - Çok sözcüklü adlar ("Under Armor", "Ralf Loren") düzeltilmez.
+
+## Teşhis notları (2026-12-12, kod yok; ayrıntı `~/Downloads/va-denetim/v3/teshis-20261212-*`)
+
+- **Hakem, "sorulan şeyin değeri değil":**
+  - Dondurulmuş sette, 0076 sonrası: 20 yanlış durdurdu, 7 doğru gizledi (hepsi 18B), 5 nötr.
+  - 0076 öncesi: 76 yanlış durdurdu, 2 doğru gizledi.
+  - Yanıldığı kalıp:
+    - soru bir koşul taşıyor;
+    - kaynakta koşul ile değerin bağı açık değil (not ayrı parçada, "above" göndermesi, OCR bozuk);
+    - aynı yerde iki aday değer var.
+  - 18B'de "until FW26" notu (parça :42) yerleşim parçasından (:41) ayrı.
+  - Öneri: hakem değil parçalama. Kapsam notu yerleşimle aynı parçada taşınmalı (kural 8; yeniden işleme, ekibe sorulur). İstem gevşetme önerilmiyor.
+- **10A, "bulunamadı":**
+  - Sorunun kaynağı "Aksi belirtilmedikçe": `_ABSENCE_RE` + `_NEGATED` bu koşul ulacını yokluk iddiası sanıyor.
+  - Tek cümlede `steps.py` erken `NotFound()` dönüyor, cümlenin sorunları günlüğe taşınmıyor.
+  - 44 koşuda görüldü, hepsi soru 10. 7 koşu "bulunamadı" oldu, 37 koşuda cümle gizlendi.
+  - Öneri: "-medikçe/-madıkça" olumsuzluk sayılmasın. Erken dönüş sorunları günlüğe yazsın. Kural 1'e dokunur, onay gerekir.
