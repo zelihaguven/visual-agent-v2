@@ -612,3 +612,32 @@ def test_a_document_is_found_by_its_content_digest_only(tmp_path: Path) -> None:
     found, other = asyncio.run(run())
     assert found == document
     assert other is None
+
+
+def test_update_chunks_rewrites_payload_in_place(tmp_path: Path) -> None:
+    repository = _repository(tmp_path)
+    chunks = [_chunk("a", 0), _chunk("a", 1)]
+
+    async def run() -> tuple[list[Chunk], str]:
+        await repository.create_document(_document("a"))
+        await repository.claim_next()
+        await repository.mark_ready("a", "tr", chunks, Report(pages=2), None)
+        with sqlite3.connect(tmp_path / "veri" / "katalog.db") as connection:
+            connection.execute("UPDATE documents SET updated_at = '2000-01-01T00:00:00.000'")
+        before = _updated_at(tmp_path)
+        labelled = chunks[1].model_copy(update={"context_header": "Tablo: Ölçü"})
+        await repository.update_chunks([labelled])
+        return await repository.document_chunks("a"), before
+
+    stored, before = asyncio.run(run())
+    assert _updated_at(tmp_path) > before
+    assert [c.chunk_id for c in stored] == ["a:0", "a:1"]
+    assert stored[0] == chunks[0]
+    assert stored[1].context_header == "Tablo: Ölçü"
+    assert stored[1].text == chunks[1].text
+
+
+def _updated_at(tmp_path: Path) -> str:
+    with sqlite3.connect(tmp_path / "veri" / "katalog.db") as connection:
+        row = connection.execute("SELECT updated_at FROM documents WHERE doc_id = 'a'").fetchone()
+    return str(row[0])

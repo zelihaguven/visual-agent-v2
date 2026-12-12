@@ -1,6 +1,66 @@
 # Aktif görev: parçaya bağlam başlığı (üç belge, pilot)
 
-**Durum: sürüyor** (2026-12-12 ürün sahibi onayı, dört şartla; yalnız aşama 1)
+**Durum: sürüyor** (2026-12-12 ürün sahibi onayı, dört şartla; yalnız aşama 1). Aşama 1 bitti, sonuç aşağıda; aşama 2 kararı ürün sahibinde.
+
+## Sonuç: aşama 1 (2026-12-12)
+
+Ham kayıtlar repo dışında: `~/Downloads/va-denetim/v3/baglam-20261212/` (`sonuc.md`, deneme ve tam yazım JSON'ları, ölçüm).
+
+**Deneme, 6 sayfa** (58 parça, elle sayıldı, Bold kapsamları sayfa görüntüsüyle):
+- **İlk istem.** Opus-metin 29 başlık yazdı; 1'i yanlış bağ: Bold s.6 `:12`, eski tablonun "BOLD PRO 16 8 64mm WOMEN | KIDS JUNIOR" satırına "Kapsam: SS27 ONWARD". 18B'nin parçası `:41` üç kipte de uzunluktan atıldı.
+- **İstem düzeltmesi** (genel; yeni kural değil): etiket en kısa birebir ifade olur, parçada yazan sütun adı tekrarlanmaz, iki tablo ya da kapsam karışan parçada tablo ve kapsam boş kalır.
+- **Düzeltilmiş istem:** Opus-metin 42, Opus-görüntü 11, Sol-görüntü 43 başlık yazdı; yanlış bağ 0/96.
+  - Opus-görüntü föyde metinde olmayan "POMs" etiketini yazdı; 29 başlık atıldı.
+  - İstem bu altı sayfada ayarlandı; 0 iyimser.
+- **Seçim:** Opus 5.5, metin kipi.
+  - Görüntü bağı iyileştirmedi.
+  - Akıl yürütme düşük düzeyde açık: bu model akıl yürütmenin kapatılmasına izin vermiyor.
+
+**Tam yazım** (59 sayfa, 392 parça, 0,87 $):
+- 203 başlık yazıldı; 189 parçayı model boş bıraktı; denetimde atılan 0.
+- Sütun adı taşımayan 77 satırın 18'i başlık aldı.
+- **Birebir denetiminden geçip yanlış bağ kuran 3 başlık**, hepsi Bold'da:
+  - s.13 `:34` (Suggestion#4, 82mm) ve `:35` (Suggestion#5, 102mm): "Kapsam: Applicable until, FW26". Şekilde etiket yalnız Suggestion#3'e (64mm) bağlı.
+  - s.12 `:29`, bütün "2 NEEDLE DISTANCE" satırı: "Kapsam: Applicable until". Etiket yalnız 64mm sütununa bağlı.
+- Föy başlıkları ürün ve föy kodu, birim ("Units: Fractions of inches") ve "Grade Rule Display: Increment"; sezon ya da sürüm bağı yok. Hücre hücre görüntüyle denetlenmedi.
+
+**Ölçüm, 56 koşu.** Önce: bugünkü main turu.
+
+| | main | aşama 1 |
+|---|---|---|
+| cevaba ulaşan | 30 | 34 |
+| uydurma / uyarısız yanlış | 0 / 0 | 0 / 0 |
+| uyarılı yanlış | 2 | 0 |
+| bulunamadı / gizli | 10 / 12 | 6 / 12 |
+| toplam süre p50 / p95 (sn) | 2,97 / 4,15 | 3,21 / 4,35 |
+| ilk doğrulanmış p50 / p95 (sn) | 3,64 / 4,13 | 3,67 / 4,16 |
+| arama p50 (sn) | 0,231 | 0,214 |
+
+Ayrıntı:
+- **18:** dört koşunun dördü düzeldi; s.15'teki değer uyarıyla gösteriliyor. Main'de 2 koşu "bulunamadı", 2 koşu s.16'nın yanlış değerini uyarıyla veriyordu.
+- **14 (hedef dışı):** iki koşu gizliden kısmiye geçti; yalnız boşluk 7 uyarıyla gösteriliyor.
+- **Föy A:** 12/16 → 12/16, değişim yok.
+- **Föy B:** 4/8 → 4/8.
+  - 24B2: gizli → doğru.
+  - 25A1: doğru → gizli ("alıntı birebir değil").
+  - 25B1 ve 25B2: bulunamadı → gizli ("hücre bağı").
+- **Y soruları:** değişim yok.
+- **Süre:** toplam p50 %8, p95 %5 arttı; arama süresi artmadı.
+
+**İnceleme sonrası düzeltmeler** (code-reviewer, tek tur):
+- Etiket sözcük sınırında ve tek parçanın içinde aranır: "FW2" ya da iki parçayı aşan ifade geçmez. Kayıtlı ham çıktı yeni denetimden geçirildi: 203 başlığın hepsi aynı kaldı; ölçülen indeks değişmedi.
+- `--pages` ile yazma reddedilir; yoksa seçilmeyen sayfaların başlıkları silinirdi.
+- `--clear` ve `--apply` eklendi; ikisi de model çağırmaz. `--apply` Bold'da denendi: aynı 48 başlık, nokta sayısı değişmedi.
+- Yazım sırası önce Qdrant `upsert`, sonra SQLite; silme yok, çünkü parça kimlikleri değişmiyor. Yarıda kalan yazım aynı komutla tamamlanır.
+- Sayfa çağrısı hata verirse yalnız o sayfa başlıksız kalır.
+- Sayfa metnindeki `</chunk`, `</page` nötrleştirilir.
+- Başlık yazımı belgenin `updated_at`'ini ilerletir; katalogdan kurulan dizinler yenilenir.
+- Testler eklendi:
+  - başlıktan yapılan alıntı birebir sayılmaz;
+  - `extra` ile ZDR ezilemez.
+- Yapılmayanlar:
+  - başlığın `Tablo:`/`Kapsam:` önekleri BM25'e giriyor (ölçümde ayrıca bakılmadı);
+  - `LazyIndexer` ile kopya yazma yolu (refactor ekip onayı ister).
 
 **Onay şartları (ürün sahibi, 2026-12-12):**
 1. 14 kapsam dışı: "Space" etiketi çıkarılmış metinde yok, yalnız şekilde. Bu bir okuma sorunu; Mac paketindeki şekil etiketleri işine bırakıldı. Ölçümde raporlanır, hedef sayılmaz.
@@ -86,7 +146,7 @@ Taranmış belgelerde boş hücreli satırın sütun bağı çıkarılan metinde
 
 **Aşama 1: yalnız arama.**
 - `Chunk.embed_text` başlığı içerir; yoğun vektör ve BM25 ikisi de bu metinden.
-- Başlıktaki kodlar kod dizinine de girer (`IdentifierIndex` `embed_text`'i okur). Örneğin "FW26" `:41`'i kod eşleşmesiyle öne alır.
+- Başlıktaki kodlar kod dizininin belge kaydına girer (`IdentifierIndex` `embed_text`'i okur). Parçayı kaynakların başına ekleyen kod eşleşmesi yalnız parçanın metnine bakar: "FW26" `:41`'i bu yolla öne almaz (inceleme bulgusu). Aşama 1'in etkisi yoğun vektör ve BM25 üzerinden.
 - Modele ve hakeme bir şey gitmez.
 
 **Aşama 2: aşama 1 + cevap modeli ve hakem.**
@@ -117,13 +177,13 @@ Koruma testleri:
 | ölçüm | aşama başına 56 koşu, ≈ 0,1 $ | ≈ 0,2 $ |
 | **toplam** | | **≈ 2 $** |
 
-Başlıklar bir kez yazılır; JSON çıktısı repo dışında saklanır, yeniden vektörleme ücretsizdir. Cevap anı maliyeti aşama 2'de kaynak başına ≈ 30 token artar.
+Başlıklar bir kez yazılır; JSON çıktısı repo dışında saklanır. `--apply DIR` bu çıktıyı bugünkü denetimden geçirip model çağırmadan yazar. Cevap anı maliyeti aşama 2'de kaynak başına ≈ 30 token artar.
 
 ## Geri alma
 
 1. **Başlamadan önce:** uygulama durdurulur; `data/visual_agent.db` ve `data/qdrant/` `data-yedek-baglam-20261212/` klasörüne kopyalanır (≈135 MB; `.gitignore`'da `data-yedek-*/`).
 2. **Bozulursa (tam dönüş):** uygulama durdurulur, iki yol yedekten geri kopyalanır.
-3. **Yedeksiz dönüş:** başlık ayrı bir alan olduğu için üç belgede `context_header` boşaltılır ve belge yeniden vektörlenir. Model çağrısı yoktur; 392 parça yerelde ≈ 1 dk.
+3. **Yedeksiz dönüş:** başlık ayrı bir alan olduğu için üç belgede `context_header` boşaltılır ve belge yeniden vektörlenir (`python -m visual_agent.ingest.context_header --clear DOC_ID …`, uygulama kapalıyken). Model çağrısı yoktur; 392 parça yerelde ≈ 1 dk.
 4. **Kod:** commit geri alınır. Alanın varsayılanı boş olduğundan başlıklı kayıtlar eski kodla da okunur.
 5. **Windows veri paketi değişmez;** iş yalnız Mac'te. Pakete girmesi ayrı karar.
 
