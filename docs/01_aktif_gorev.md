@@ -1,6 +1,79 @@
 # Aktif görev: parçaya bağlam başlığı (üç belge, pilot)
 
-**Durum: sürüyor.** Aşama 1 bitti ve birleşti ([#282](https://github.com/zelihaguven/visual-agent-v2/pull/282)). **Aşama 2 yapılmayacak** (ürün sahibi, 2026-12-12). Gerekçe: aşama 1 asıl kazancı verdi, 18 dört koşuda düzeldi ve başlık kanıt olmadı; denetimden geçen 3 yanlış bağ aşama 2'de cevaba dönüşürdü. Sıradaki iş: yanlış bağları azaltmak. Teşhis ve öneri aşağıda; kod yok, onay bekliyor.
+**Durum: sürüyor.**
+- Aşama 1 bitti ve birleşti ([#282](https://github.com/zelihaguven/visual-agent-v2/pull/282)).
+- **Aşama 2 yapılmayacak** (ürün sahibi, 2026-12-12). Gerekçe: aşama 1 asıl kazancı verdi, 18 dört koşuda düzeldi ve başlık kanıt olmadı. Denetimden geçen 3 yanlış bağ aşama 2'de cevaba dönüşürdü.
+- İstem düzeltmesi (öneri 1) uygulandı ve ölçüldü; sonuç hemen aşağıda.
+- Görüntüyle ikinci denetim yapılmadı (ürün sahibi: önce istemin tek başına etkisi görülecek).
+- Yayılım kararı ürün sahibinde; hiçbir belgeye yayılmadı.
+
+## Sonuç: istem düzeltmesi (2026-12-12)
+
+**Ne değişti:** `PROMPT`'a dört kapsam kuralı eklendi; kod +10/−1 satır.
+1. Kapsam yalnız sayfa onu bir tablonun, bölümün ya da notun bütününe bağlıyorsa yazılır.
+2. Etiket bütün ifade olarak kopyalanır; satır sonundan bölünmez.
+3. Tek bir değerin, sütunun, hücrenin ya da önerinin yanındaki damga yalnız ona aittir.
+4. Karışık parçadaki kapsam komşu parçaya taşınmaz.
+
+Üç belge aynı modelle (Opus, metin kipi) yeniden başlıklandırıldı: 0,871 $. Ham çıktı `baglam-20261212/istem/` altında; aşama 1 indeksinin yedeği `data-yedek-baglam-asama1-20261212/`.
+
+| | aşama 1 | istem |
+|---|---|---|
+| başlık (Bold / Föy A / Föy B) | 48 / 57 / 98 = 203 | 47 / 50 / 67 = 164 |
+| kapsam taşıyan başlık | 174 | 124 |
+| denetimin düşürdüğü | 0 | 0 |
+
+**Ölçüt 1: üç bilinen hata düştü (tutuyor).**
+- Bold s.12 `:29`: "Kapsam: Applicable until" yerine yalnız "Sütunlar: TOTAL 3S WIDTH".
+- s.13 `:34` ve `:35`: kapsam yok, yalnız tablo adı.
+
+**Ölçüt 2: 18'in kapsamı kaldı (tutuyor).**
+- `:41`, `:40` ve `:39` "Kapsam: BU Sportwear until FW26"yı koruyor.
+- 18 dört koşuda yine uyarılı doğru.
+
+**Ölçüt 3: bekletme sayfalarında yanlış bağ 5'ten 2'ye indi (tutuyor, ama yeni bir hata türü var).**
+- **Bekletme sayfaları:** istemin ayarında kullanılmayan sayfalar. Ayarda kullanılanlar: Bold 6, 12, 13, 15, 16; Föy A 3, 11; Föy B 15.
+- **Sayım yöntemi:** sayfa görüntüsüyle elle.
+- **Aşama 1, 5 başlık:**
+  - Bold s.14 `:37`: "3S ON SHOULDER & SLEEVE BACK BODY". Başlık ile şekildeki "BACK BODY" yazısı birleşmiş.
+  - Föy A s.8 `:49`–`:52`: "Kapsam: B&W". B&W çizimin altındaki resim yazısı; malzeme satırlarına ait değil.
+  - İstem beşini de düzeltti.
+- **İstem, 2 başlık (yeni):** Föy B s.3 `:27` ve `:28`, "Kapsam: SS²⁶".
+  - Etiket sayfa metninde var ama okuma hatası: üst bilgideki "SS28-6026411…" satırı ayrı bir parçaya "SS²⁶" olarak düşmüş.
+  - Sezon yanlış. İstem bunu bilemez; kaynağı okuma.
+- **Yeni ama yanlış olmayan:** Föy A s.12 ve Föy B s.8–9'da "Kapsam: SS28". Sezon doğru, ama üst bilgideki koddan kopmuş bir parça. 2. kurala ("bütün ifade") uymuyor.
+- **Kaybolan doğru kapsamlar:**
+  - Bold s.18 `:51` "all kinds of bottom items";
+  - Föy A s.2, s.6, s.9'da ürün adı;
+  - Föy B s.7, s.10, s.11, s.16'da föy kodu.
+
+**56 koşu** (taban aşama 1; sınıflar elle; yeni imzalar `istem/olcum/siniflar.json`):
+
+| | aşama 1 | istem |
+|---|---|---|
+| cevaba ulaşan | 34 | **29** |
+| uydurma / uyarısız yanlış / uyarılı yanlış | 0 / 0 / 0 | 0 / 0 / 0 |
+| bulunamadı | 6 | 10 |
+| gizli | 12 | 15 |
+| toplam süre p50 / p95 | 3,21 / 4,35 sn | 3,23 / 4,72 sn |
+| ilk doğrulanan p50 / p95 | 3,62 / 4,16 sn | 3,87 / 4,51 sn |
+
+- **Kötüleşenler (7 koşu):**
+  - **23, Föy A, 4/4: doğru → bulunamadı.**
+    - Cevap parçası `:5` (s.1, "Main Material # | KNT-202376"; iki turda da başlıksız) ilk 8 kaynaktan düştü; aşama 1'de 6. sıradaydı.
+    - Yerine s.8'in BOM satırları geçti. Bu satırların kapsamı "B&W"den "6026417-SS28-BOM-JADECA"ya döndü ve sorudaki ürün kodu artık bu satırların aranan metninde.
+    - Föy A'nın 16 koşusunda s.8 parçaları kaynaklarda 17 kez yer almıştı; şimdi 24 kez.
+    - Yani yanlış bağın düzeltilmesi aramada yeni bir kalabalık yarattı: doğru ama her satıra yazılan belge kodu, sorudaki kodla eşleşiyor.
+  - **20A, Föy A:** uyarılı doğru → bulunamadı ve gizli. s.8 `:52` iki koşuda da 1. sırada. `:93`, yani "Inseam - Shorts" satırı, bir koşuda kaynaklardan düştü. Öteki koşuda model yanlış satırdan "12 1/2" yazdı; hakem gizledi.
+  - **24A2:** doğru → gizli.
+- **Düzelenler (2 koşu):** 24B1 ve 25A1, gizli → doğru.
+- **Yan (3 koşu):** 14 dışarıda kalıyor; bulunamadı/kısmi → gizli.
+
+**Değerlendirme:**
+- İstem hedeflenen hatayı kapattı ve 18'i korudu.
+- Ama ölçümde 5 koşu kayıp var ve kaybın tamamı Föy A'da: aşama 1'de sabit olan 23 düştü.
+- Neden yanlış bağ değil, arama dengesi: belge ya da föy kodunu kapsam olarak her satıra yazmak, o kodu soran her soruda o satırları öne itiyor.
+- Bu turda düzeltilmedi.
 
 ## Teşhis: denetimden geçen yanlış bağlar (2026-12-12)
 
@@ -31,7 +104,7 @@
   - Bunların hiçbiri parçanın başlık yolunda yok. İsabet 5/89: yalnız metne bakan bir denetim bu hatayı ayıramıyor, çünkü bağ bilgisi metinde değil, şeklin yerleşiminde.
 - **"Etiket ancak tek hücrede geçiyorsa"** biçimindeki hücre ölçütü daha kötü: 156 başlık düşer.
 
-## Öneri (uygulanmadı; onay bekliyor)
+## Öneri (1. madde uygulandı, sonuç yukarıda; 2. madde yapılmadı)
 
 1. **İstem** (ucuz, genel):
    - Kapsam etiketi kaynağındaki ifadenin bütünü olarak kopyalanır; satır sonundan bölünmez.
