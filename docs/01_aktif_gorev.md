@@ -1,6 +1,84 @@
 # Aktif görev: parçaya bağlam başlığı (üç belge, pilot)
 
-**Durum: sürüyor** (2026-12-12 ürün sahibi onayı, dört şartla; yalnız aşama 1). Aşama 1 bitti, sonuç aşağıda; aşama 2 kararı ürün sahibinde.
+**Durum: sürüyor.** Aşama 1 bitti ve birleşti ([#282](https://github.com/zelihaguven/visual-agent-v2/pull/282)). **Aşama 2 yapılmayacak** (ürün sahibi, 2026-12-12). Gerekçe: aşama 1 asıl kazancı verdi, 18 dört koşuda düzeldi ve başlık kanıt olmadı; denetimden geçen 3 yanlış bağ aşama 2'de cevaba dönüşürdü. Sıradaki iş: yanlış bağları azaltmak. Teşhis ve öneri aşağıda; kod yok, onay bekliyor.
+
+## Teşhis: denetimden geçen yanlış bağlar (2026-12-12)
+
+**Üç hata neden yazıldı?** Model metin kipinde yalnız çıkarılmış metni görür. İki sayfada da kapsam etiketi şekildeki bir rozet; okumada yerinden koptu.
+- **Bold s.13, `:34` ve `:35`** (Suggestion#4 ve #5):
+  - Rozet "Applicable until FW26" yalnız Suggestion#3'ün (64mm) köşesinde.
+  - Çıkarılmış metinde iki ayrı satır olarak `:33`'ün sonunda, "Suggestion#3"ün hemen ardından geçiyor ("…64mm / 8 / Suggestion#3 / Applicable until / FW26").
+  - `:33` öneri 1, 2 ve 3'ü birlikte taşıyor. İstemdeki "iki tablo ya da kapsam karışan parçada kapsam boş kalır" kuralı yüzünden model `:33`'e kapsam yazmadı.
+  - Etiketi metinde hemen ardından gelen, karışık olmayan `:34` ve `:35`'e taşıdı. Ayrıca etiketi satır sonundan "Applicable until" ve "FW26" diye iki parçaya böldü.
+- **Bold s.12, `:29`** ("2 NEEDLE DISTANCE" satırı):
+  - Rozet yalnız 64mm sütununda.
+  - OCR onu iki kez okudu:
+    - tablo satırında 64mm ile 72mm arasında ayrı bir hücre olarak ("Applicable unit: FW26", "until" yerine "unit");
+    - tablonun altında ayrı bir metin parçası olarak (`:31` "Applicable until / FW26 / mm Remarks…").
+  - Model `:31`'deki ilk satırı alıp bütün satıra yazdı. Etiket yine yarım: "FW26" yok.
+- **Ortak yön:**
+  - Etiket bir cümle değil, tek başına duran bir damga ya da rozet; neye ait olduğunu söyleyen bir özne taşımıyor.
+  - Metinde tek bir değer grubunun yanında geçiyor, ama o grup başka değerlerle aynı parçada.
+  - Model etiketi komşu parçaya taşıyor ve satır sonundan bölüyor.
+  - 18B'nin doğru kapsamı ise bir cümle: "Above 35 Placement standard applicable for BU Sportwear until FW26".
+
+**203 başlıkta sayım** (kapsam taşıyan başlık 174, kapsamlı sayfa 35):
+- **Kapsam her zaman başka parçadan gelir.** Kapsamlı 174 başlığın hepsinde kapsam etiketi parçanın kendi metninde yok; başlıktan, nottan ya da sayfa üst bilgisinden taşınmış. "Taşınan kapsamı at" denetimi 174 başlığın hepsini düşürür, 18B'nin kazancı da gider.
+- **"Kaynağında tek başına satır ya da hücre olan (damga) taşınan etiketi at"** (etiket düzeyinde; başlığın geri kalanı kalır):
+  - 87 başlıktan 89 etiket düşer; 21 başlık tamamen boşalır.
+  - Üç hatanın 5 etiketini yakalar, 18B'ye dokunmaz.
+  - Ama 84 doğru etiketi de düşürür: föy sayfa üst bilgisindeki ürün adı ve föy kodu (≈64), Bold'un s.11, s.14, s.21 ve s.22'deki bölüm adları (≈14), "Season: SS28" (2).
+  - Bunların hiçbiri parçanın başlık yolunda yok. İsabet 5/89: yalnız metne bakan bir denetim bu hatayı ayıramıyor, çünkü bağ bilgisi metinde değil, şeklin yerleşiminde.
+- **"Etiket ancak tek hücrede geçiyorsa"** biçimindeki hücre ölçütü daha kötü: 156 başlık düşer.
+
+## Öneri (uygulanmadı; onay bekliyor)
+
+1. **İstem** (ucuz, genel):
+   - Kapsam etiketi kaynağındaki ifadenin bütünü olarak kopyalanır; satır sonundan bölünmez.
+   - Bir değerin, sütunun, hücrenin ya da önerinin yanında tek başına duran damga veya rozet yalnız ona aittir; başka parçaya yazılmaz.
+   - Etiketin geçtiği parça karışıksa kapsam komşu parçaya taşınmaz.
+   - Kapsam yalnız sayfa onu bir tablonun, bölümün ya da notun bütününe bağlıyorsa yazılır.
+2. **Görüntüyle ikinci denetim** (bağı gören tek yol):
+   - Kapsam etiketi taşıyan her başlık için ikinci bir model sayfa görüntüsünü ve parça metnini görür ve tek soruya cevap verir: "Bu etiket bu parçadaki değerlerin hepsine mi bağlı?" Cevap evet / bir kısmına / hayır olur.
+   - Yalnız "evet" kalır; ötekinde etiket atılır, başlığın geri kalanı kalır.
+   - Bu ikinci model hakemden ve başlığı yazandan farklı bir ailedense hata ilişkisi azalır. Başlığı Opus yazıyor; aday `openai/gpt-6.1-sol` (Azure, sıkı ZDR). Sol denemede görüntüyü sorunsuz okudu.
+   - Yalnız kapsamlı sayfalara gider (üç belgede 35/59 sayfa). Tahmini maliyet üç belge için ≈0,3–1 $.
+3. **Damga ölçütü denetim olarak değil, seçici olarak.** Yukarıdaki damga ölçütü 2. adımda öncelik belirlemek için kullanılabilir; tek başına başlığı düşürmez.
+4. **Ölçüm.**
+   - 3 hatanın düşmesi ve 18B'nin `:41` kapsamının kalması.
+   - Ayarlamada kullanılmayan sayfalarda elle yanlış bağ sayımı.
+   - 56 koşunun yeniden ölçümü: önce aşama 1, sonra öneri.
+   - Kural 2 gereği ölçüt en az iki belgede tutmalı.
+
+## Yayılım tahmini (bütün korpus)
+
+Hazır belge 399.
+- **Sayfa numaralı parça:** 4.915 parça, 632 sayfa. Pilot 59 sayfayı kapsadı.
+- **Sayfasız parça:** 3.661 parça, 366 belge; çoğu FastReact Markdown'ı (362 `.md`), ayrıca Excel ve Word.
+
+Bugünkü kod yalnız sayfaya göre gruplar. Sayfasız belgeler için gruplama (bölüm ya da sayfa) ayrı bir tasarım kararı.
+
+**Pilottan birim maliyet:** 0,87 $ / 59 sayfa / 392 parça / 64 bin karakter.
+
+| ölçek | sayfa başına | parça başına | karakter başına |
+|---|---|---|---|
+| bütün korpus (8.576 parça, 2,17 M karakter) | — | ≈19 $ | ≈30 $ |
+| yalnız sayfalı kısım (632 sayfa) | ≈9 $ | — | — |
+
+- **Tahmin:** bütün korpus ≈20–30 $. Öneri 2'deki görüntü denetimi ≈5–12 $ ekler.
+- **Süre (sıralı):** pilotta sayfa başına ≈6 sn (Föy A 14 sayfa 80 sn, Föy B 17 sayfa 108 sn; yeniden vektörleme dahil). Bütün korpus ≈1.100–1.200 çağrı demek.
+  - sıralı: ≈2 saat;
+  - 4 paralel: ≈30–40 dk;
+  - üstüne 8.576 parçanın yeniden vektörlenmesi: tahminen 10–15 dk.
+- **Ön koşul:** Windows veri paketi ayrıca yeniden üretilmeli.
+
+## Föyde kazanç yok (aşama 1)
+
+- Sütun adı taşımayan 77 tablo satırının yalnız 18'i başlık aldı.
+- Bu satırların çoğu anahtarı zaten satırın içinde taşıyan form satırı ("Measurement Chart | … | Style Actual Sizes | …"); başlık onlara bilgi eklemiyor.
+- POM satırları sütun adlarını zaten taşıyor.
+- Ölçümde Föy A 12/16 → 12/16, Föy B 4/8 → 4/8.
+- Aşama 1'in değeri Bold'da (18), föylerde değil.
 
 ## Sonuç: aşama 1 (2026-12-12)
 
