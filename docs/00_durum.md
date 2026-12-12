@@ -1,6 +1,6 @@
 # Durum
 
-Son güncelleme: 2026-12-11 / `v3-niteleyici-sade` (istemden niteleyici kuralları çıktı; sorudaki kod kaynakta yoksa uyarı).
+Son güncelleme: 2026-12-12 / `arayuz-kaynak-okunur` (kaynak etiketi büyüdü; uyarılı cümle sarı zeminde).
 
 Durumun tek yeri burası. Her satır kaynağına bağlı; ayrıntı kaynağında. Aktif görev: [01_aktif_gorev.md](01_aktif_gorev.md).
 
@@ -65,6 +65,8 @@ Niteleyici sadeleşti (V3, `v3-niteleyici-sade`, PR #275, 2026-12-11, Mac):
   - kod denetimi 118 koşuda bir kez çalıştı;
   - 18B'de model doğru cevabı 6/6 yazdı, hakem 6/6 gizledi.
 - **Taban:** sonraki ölçümlerin tabanı bu ölçümün dal turu ([0076](kararlar/dogrulama-niteleyici.md#karar-0076)).
+
+Cevabın dayanağı daha okunur (`arayuz-kaynak-okunur`, 2026-12-12, Mac): kaynak etiketi 15 px ve çerçeveli; doğrulanmış cümle yeşil şeritli, uyarılı cümle sarı zeminde ve notu uyarı işaretli, gizlenen cümle eskisi gibi. Yalnız web görünümü; metin, alan ve kural değişmedi ([arayüz](kararlar/arayuz.md), "Cevabın dayanağı daha okunur").
 
 ## İzleme
 

@@ -155,6 +155,14 @@ function shouldShowText(item: AnsweredItem, value: string | null): boolean {
   );
 }
 
+/** Cümlenin görünüm sınıfı: doğrulanmış, uyarıyla gösterilen ya da gizlenen. */
+function itemTone(item: AnsweredItem): string {
+  if (item.verified) {
+    return "is-verified";
+  }
+  return item.warned ? "is-unverified is-warned" : "is-unverified";
+}
+
 export type SpeechStatus = "idle" | "loading" | "playing";
 
 function SpeakButton({ status, onClick }: { status: SpeechStatus; onClick: () => void }) {
@@ -211,7 +219,7 @@ export function FinalAnswer({
       )}
       <ol className="answer-items">
         {mergeHidden(result.items).map((item, index) => (
-          <li key={index} className={`answer-item ${item.verified ? "is-verified" : "is-unverified"}`}>
+          <li key={index} className={`answer-item ${itemTone(item)}`}>
             {!item.verified && (
               <HiddenText
                 quote={item.source_quote}
